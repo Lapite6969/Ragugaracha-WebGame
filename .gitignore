@@ -1,0 +1,6 @@
+.env
+.env.*
+*.enc.zip
+node_modules/
+data/private/*
+!data/private/.gitkeep

@@ -1,0 +1,15 @@
+{
+  "name": "lakukkaracha-webgame",
+  "version": "0.3.0",
+  "private": true,
+  "description": "라꾸까라차 local social deduction web game",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "google-auth-library": "^11.4.1"
+  }
+}
