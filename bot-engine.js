@@ -43,8 +43,28 @@
     return { evidence, accusation, uncertainty, personalAttack, repeatedPressure, blockTalk, directTargets, signals, length: normalized.length };
   }
 
+  function polishText(text) {
+    return String(text || "")
+      .normalize("NFKC")
+      .replace(/[\u0000-\u001F\u007F]/g, " ")
+      .replace(/\s+/g, " ")
+      .replace(/\s+([,!?。])/g, "$1")
+      .replace(/([,!?])(?=\S)/g, "$1 ")
+      .replace(/([.!?。])(?:\s*[.!?。])+/g, "$1")
+      .trim();
+  }
+
+  function topicualize(text, topicWords = []) {
+    const clean = polishText(text);
+    const words = (topicWords || []).filter((word) => typeof word === "string" && word.replace(/[^\p{L}\p{N}]/gu, "").length >= 2);
+    const normalizedText = clean.toLocaleLowerCase("ko-KR").replace(/[^\p{L}\p{N}]/gu, "");
+    if (!words.length || words.some((word) => normalizedText.includes(word.toLocaleLowerCase("ko-KR").replace(/[^\p{L}\p{N}]/gu, "")))) return clean;
+    const word = words[Math.floor(Math.random() * words.length)].trim();
+    return polishText(`${clean} “${word}” 이야기도 같이 해 볼까요?`);
+  }
+
   function decide(context) {
-    const { bot, role, messages = [], posts = [], blockedAuthorIds = [], stress = 0, elapsedSeconds = 0, isLastTurn = false, suspectId = null, suspectScore = 0, suspectNickname = "그분", knownMafiaMission = null } = context;
+    const { bot, role, messages = [], stress = 0, elapsedSeconds = 0, isLastTurn = false, suspectId = null, suspectScore = 0, suspectNickname = "그분", knownMafiaMission = null, botPeerMessage = null, peerSuspectNickname = "" } = context;
     const now = Date.now();
     const recent = messages.slice(-10);
     const directedMessage = [...recent].reverse().find((message) =>
@@ -63,11 +83,31 @@
     if (role !== "mafia" && stress >= (bot.blockThreshold || 6) && context.pressureFromId && Math.random() < .42) {
       return { type: "block", targetId: context.pressureFromId, reason: "repeated-pressure" };
     }
+    if (botPeerMessage && now - Number(botPeerMessage.at || 0) < 120_000) {
+      const replies = peerSuspectNickname
+        ? [
+            `그 의심은 이해했어요. ${peerSuspectNickname}님 발언 중 어떤 부분이 근거였나요?`,
+            `저도 ${peerSuspectNickname}님 말을 다시 확인해 볼게요. 직접 본 내용인지 물어보면 좋겠어요.`,
+            `저는 아직 ${peerSuspectNickname}님을 의심할 근거가 부족해 보여요. 다른 대화와 비교해 보죠.`,
+          ]
+        : [
+            `그 의견은 확인해볼 만하네요. 다른 참가자들은 어떻게 보세요?`,
+            `저는 조금 다르게 봤어요. 그래도 짚어주신 내용은 같이 확인해보죠.`,
+            `그 의견의 근거가 된 대화나 기록도 알려주실 수 있나요?`,
+          ];
+      return {
+        type: "chat",
+        text: polishText(replies[Math.floor(Math.random() * replies.length)]),
+        replyTo: botPeerMessage.authorId,
+        replyToMessageId: botPeerMessage.id,
+        botConversation: true,
+      };
+    }
     if (direct && replyWindow && elapsedSeconds > bot.pace && Math.random() < (talkative ? .88 : .68)) {
       const reply = incoming.text.includes("?")
         ? voice + " 그 부분은 조금 더 생각해 볼게요."
         : voice;
-      return { type: "chat", text: reply, replyTo: incoming.authorId };
+      return { type: "chat", text: polishText(reply), replyTo: incoming.authorId };
     }
 
     const question = [...recent].reverse().find((message) => message.authorId !== bot.id && message.text?.includes("?"));
@@ -77,9 +117,9 @@
 
     if (role !== "mafia" && knownMafiaMission && Math.random() < .24) {
       const lead = knownMafiaMission.missionType === "sayWord"
-        ? " " + knownMafiaMission.locationLabel + " 근처에서 뭘 봤는지 기억나는 분 있어요?"
-        : " " + knownMafiaMission.targetNickname + "님, 요즘 다른 사람이 말을 유도한 적은 없었나요?";
-      return { type: "chat", text: voice + lead, plan: bot.planCitizen };
+        ? `${knownMafiaMission.locationLabel || "그 장소"}에서 직접 본 내용을 기억하는 분 있나요?`
+        : `${knownMafiaMission.targetNickname || "그분"}님에게 단어를 말해달라고 부탁한 사람이 있었나요?`;
+      return { type: "chat", text: polishText(`${voice} ${lead}`), plan: bot.planCitizen };
     }
     if (role !== "mafia" && suspectId && suspectScore >= .48 && Math.random() < (isLastTurn ? .52 : .25)) {
       return { type: "chat", text: suspectNickname + "님, " + voice, targetId: suspectId, plan: bot.planCitizen };
@@ -93,35 +133,14 @@
       return { type: "chat", text: deflect[Math.floor(Math.random() * deflect.length)], plan: bot.planMafia };
     }
 
-    const recentPost = [...posts].sort((a, b) => b.at - a.at).find((post) => post.authorId !== bot.id && !blockedAuthorIds.includes(post.authorId));
-    const analytical = /기록형|추론가|정리형|관찰형/.test(style);
-    if (recentPost && elapsedSeconds > bot.pace * 1.5 && !recentPost.comments?.some((comment) => comment.authorId === bot.id) && Math.random() < (talkative ? .24 : analytical ? .2 : .12)) {
-      const comment = role === "mafia"
-        ? ["이 글만으로 단정하긴 어려워 보여요. 다른 분 얘기도 들어보죠.", voice + " 시간하고 장소를 조금 더 맞춰 보면 좋겠어요."]
-        : analytical
-          ? ["글이 올라온 시간과 실제로 본 시간은 나눠서 봐야 할 것 같아요.", voice + " 직접 확인한 부분을 조금 더 적어주실 수 있나요?"]
-          : [voice + " 이 얘기 기억해둘게요.", "저도 비슷한 이야기를 들은 적 있는데, 시각은 잘 모르겠어요."];
-      return { type: "comment", targetId: recentPost.id, text: comment[Math.floor(Math.random() * comment.length)] };
-    }
-    if (recentPost && elapsedSeconds > bot.pace && !recentPost.likes?.has(bot.id) && Math.random() < (talkative ? .3 : .2)) {
-      return { type: "like", targetId: recentPost.id };
-    }
-
     const replyChance = talkative ? .29 : style.includes("조용한") ? .09 : .18;
     if (elapsedSeconds > bot.pace && Math.random() < replyChance) {
       return { type: "chat", text: voice, plan: role === "mafia" ? bot.planMafia : bot.planCitizen };
     }
-    if (elapsedSeconds > bot.pace * 2.5 && Math.random() < (talkative ? .12 : .06)) {
-      return {
-        type: "post",
-        board: role === "mafia" ? "game" : "daily",
-        text: role === "mafia"
-          ? "확실한 건 아직 없네요. 다른 사람들 얘기도 들어보죠."
-          : "오늘 나온 말들을 시간 순서대로 다시 보고 있어요.",
-      };
-    }
     return { type: "wait" };
   }
 
-  window.BotEngine = Object.freeze({ catalog, analyzeText, decide });
+  const engine = Object.freeze({ catalog, analyzeText, polishText, topicualize, decide });
+  if (typeof module !== "undefined" && module.exports) module.exports = engine;
+  else window.BotEngine = engine;
 })();

@@ -1,0 +1,885 @@
+{
+  "source": "https://kkukowiki.kr/w/주제",
+  "api": "https://kkukowiki.kr/api.php",
+  "license": "CC BY-SA 4.0",
+  "attribution": "끄코위키 (KkuKoWiki), topic-category word titles retrieved through its public MediaWiki API.",
+  "fetchedAt": "2026-12-20T14:58:51.058Z",
+  "topics": [
+    {
+      "id": "topic-001",
+      "name": "가톨릭",
+      "pageTitle": "가톨릭(주제)",
+      "count": 1421
+    },
+    {
+      "id": "topic-002",
+      "name": "건설",
+      "pageTitle": "건설(주제)",
+      "count": 6237
+    },
+    {
+      "id": "topic-003",
+      "name": "경제",
+      "pageTitle": "경제(주제)",
+      "count": 8693
+    },
+    {
+      "id": "topic-004",
+      "name": "고적",
+      "pageTitle": "고적(주제)",
+      "count": 2457
+    },
+    {
+      "id": "topic-005",
+      "name": "고유",
+      "pageTitle": "고유(주제)",
+      "count": 511
+    },
+    {
+      "id": "topic-006",
+      "name": "공업",
+      "pageTitle": "공업(주제)",
+      "count": 3867
+    },
+    {
+      "id": "topic-007",
+      "name": "광업",
+      "pageTitle": "광업(주제)",
+      "count": 3209
+    },
+    {
+      "id": "topic-008",
+      "name": "교육",
+      "pageTitle": "교육(주제)",
+      "count": 1499
+    },
+    {
+      "id": "topic-009",
+      "name": "교통",
+      "pageTitle": "교통(주제)",
+      "count": 1581
+    },
+    {
+      "id": "topic-010",
+      "name": "군사",
+      "pageTitle": "군사(주제)",
+      "count": 4894
+    },
+    {
+      "id": "topic-011",
+      "name": "기계",
+      "pageTitle": "기계(주제)",
+      "count": 2449
+    },
+    {
+      "id": "topic-012",
+      "name": "기독교",
+      "pageTitle": "기독교(주제)",
+      "count": 1171
+    },
+    {
+      "id": "topic-013",
+      "name": "논리",
+      "pageTitle": "논리(주제)",
+      "count": 719
+    },
+    {
+      "id": "topic-014",
+      "name": "농업",
+      "pageTitle": "농업(주제)",
+      "count": 4862
+    },
+    {
+      "id": "topic-015",
+      "name": "동물",
+      "pageTitle": "동물(주제)",
+      "count": 25201
+    },
+    {
+      "id": "topic-016",
+      "name": "문학",
+      "pageTitle": "문학(주제)",
+      "count": 3748
+    },
+    {
+      "id": "topic-017",
+      "name": "물리",
+      "pageTitle": "물리(주제)",
+      "count": 7857
+    },
+    {
+      "id": "topic-018",
+      "name": "미술",
+      "pageTitle": "미술(주제)",
+      "count": 1530
+    },
+    {
+      "id": "topic-019",
+      "name": "민속",
+      "pageTitle": "민속(주제)",
+      "count": 4817
+    },
+    {
+      "id": "topic-020",
+      "name": "법률",
+      "pageTitle": "법률(주제)",
+      "count": 9360
+    },
+    {
+      "id": "topic-021",
+      "name": "불교",
+      "pageTitle": "불교(주제)",
+      "count": 9013
+    },
+    {
+      "id": "topic-022",
+      "name": "사회",
+      "pageTitle": "사회(주제)",
+      "count": 2411
+    },
+    {
+      "id": "topic-023",
+      "name": "생물",
+      "pageTitle": "생물(주제)",
+      "count": 3367
+    },
+    {
+      "id": "topic-024",
+      "name": "수공",
+      "pageTitle": "수공(주제)",
+      "count": 2414
+    },
+    {
+      "id": "topic-025",
+      "name": "수산",
+      "pageTitle": "수산(주제)",
+      "count": 938
+    },
+    {
+      "id": "topic-026",
+      "name": "수학",
+      "pageTitle": "수학(주제)",
+      "count": 4054
+    },
+    {
+      "id": "topic-027",
+      "name": "식물",
+      "pageTitle": "식물(주제)",
+      "count": 28222
+    },
+    {
+      "id": "topic-028",
+      "name": "심리",
+      "pageTitle": "심리(주제)",
+      "count": 1597
+    },
+    {
+      "id": "topic-029",
+      "name": "약학",
+      "pageTitle": "약학(주제)",
+      "count": 1493
+    },
+    {
+      "id": "topic-030",
+      "name": "언론",
+      "pageTitle": "언론(주제)",
+      "count": 548
+    },
+    {
+      "id": "topic-031",
+      "name": "언어",
+      "pageTitle": "언어(주제)",
+      "count": 4155
+    },
+    {
+      "id": "topic-032",
+      "name": "역사",
+      "pageTitle": "역사(주제)",
+      "count": 19064
+    },
+    {
+      "id": "topic-033",
+      "name": "연영",
+      "pageTitle": "연영",
+      "count": 1749
+    },
+    {
+      "id": "topic-034",
+      "name": "예술",
+      "pageTitle": "예술(주제)",
+      "count": 1304
+    },
+    {
+      "id": "topic-035",
+      "name": "음악",
+      "pageTitle": "음악(주제)",
+      "count": 6602
+    },
+    {
+      "id": "topic-036",
+      "name": "의학",
+      "pageTitle": "의학(주제)",
+      "count": 10439
+    },
+    {
+      "id": "topic-037",
+      "name": "인명",
+      "pageTitle": "인명(주제)",
+      "count": 9408
+    },
+    {
+      "id": "topic-038",
+      "name": "전기",
+      "pageTitle": "전기(주제)",
+      "count": 3141
+    },
+    {
+      "id": "topic-039",
+      "name": "정치",
+      "pageTitle": "정치(주제)",
+      "count": 2157
+    },
+    {
+      "id": "topic-040",
+      "name": "종교",
+      "pageTitle": "종교(주제)",
+      "count": 1013
+    },
+    {
+      "id": "topic-041",
+      "name": "지리",
+      "pageTitle": "지리(주제)",
+      "count": 5967
+    },
+    {
+      "id": "topic-042",
+      "name": "지명",
+      "pageTitle": "지명(주제)",
+      "count": 11686
+    },
+    {
+      "id": "topic-043",
+      "name": "책명",
+      "pageTitle": "책명(주제)",
+      "count": 2015
+    },
+    {
+      "id": "topic-044",
+      "name": "천문",
+      "pageTitle": "천문(주제)",
+      "count": 2047
+    },
+    {
+      "id": "topic-045",
+      "name": "철학",
+      "pageTitle": "철학(주제)",
+      "count": 2007
+    },
+    {
+      "id": "topic-046",
+      "name": "체육",
+      "pageTitle": "체육(주제)",
+      "count": 4852
+    },
+    {
+      "id": "topic-047",
+      "name": "출판",
+      "pageTitle": "출판(주제)",
+      "count": 1445
+    },
+    {
+      "id": "topic-048",
+      "name": "컴퓨터",
+      "pageTitle": "컴퓨터(주제)",
+      "count": 1544
+    },
+    {
+      "id": "topic-049",
+      "name": "통신",
+      "pageTitle": "통신(주제)",
+      "count": 1106
+    },
+    {
+      "id": "topic-050",
+      "name": "한의학",
+      "pageTitle": "한의학(주제)",
+      "count": 4845
+    },
+    {
+      "id": "topic-051",
+      "name": "항공",
+      "pageTitle": "항공(주제)",
+      "count": 921
+    },
+    {
+      "id": "topic-052",
+      "name": "해양",
+      "pageTitle": "해양(주제)",
+      "count": 1165
+    },
+    {
+      "id": "topic-053",
+      "name": "화학",
+      "pageTitle": "화학(주제)",
+      "count": 11477
+    },
+    {
+      "id": "topic-054",
+      "name": "간식",
+      "pageTitle": "간식(주제)",
+      "count": 6338
+    },
+    {
+      "id": "topic-055",
+      "name": "국가문화유산",
+      "pageTitle": "국가문화유산(주제)",
+      "count": 3883
+    },
+    {
+      "id": "topic-056",
+      "name": "국내 방송 프로그램",
+      "pageTitle": "국내 방송 프로그램",
+      "count": 4178
+    },
+    {
+      "id": "topic-057",
+      "name": "넷플릭스",
+      "pageTitle": "넷플릭스(주제)",
+      "count": 1690
+    },
+    {
+      "id": "topic-058",
+      "name": "대한민국 공공기관",
+      "pageTitle": "대한민국 공공기관",
+      "count": 1483
+    },
+    {
+      "id": "topic-059",
+      "name": "대한민국 학교",
+      "pageTitle": "대한민국 학교",
+      "count": 212
+    },
+    {
+      "id": "topic-060",
+      "name": "모바일 애플리케이션",
+      "pageTitle": "모바일 애플리케이션",
+      "count": 507
+    },
+    {
+      "id": "topic-061",
+      "name": "성어",
+      "pageTitle": "성어(주제)",
+      "count": 1027
+    },
+    {
+      "id": "topic-062",
+      "name": "영화",
+      "pageTitle": "영화(주제)",
+      "count": 1778
+    },
+    {
+      "id": "topic-063",
+      "name": "웹툰",
+      "pageTitle": "웹툰(주제)",
+      "count": 2497
+    },
+    {
+      "id": "topic-064",
+      "name": "유네스코 유산",
+      "pageTitle": "유네스코 유산",
+      "count": 2510
+    },
+    {
+      "id": "topic-065",
+      "name": "유명인",
+      "pageTitle": "유명인(주제)",
+      "count": 3817
+    },
+    {
+      "id": "topic-066",
+      "name": "자동차",
+      "pageTitle": "자동차(주제)",
+      "count": 704
+    },
+    {
+      "id": "topic-067",
+      "name": "직업",
+      "pageTitle": "직업(주제)",
+      "count": 15589
+    },
+    {
+      "id": "topic-068",
+      "name": "한국 교통시설",
+      "pageTitle": "한국 교통시설",
+      "count": 2626
+    },
+    {
+      "id": "topic-069",
+      "name": "한국 대중음악",
+      "pageTitle": "한국 대중음악",
+      "count": 1109
+    },
+    {
+      "id": "topic-070",
+      "name": "한국 라디오 프로그램",
+      "pageTitle": "한국 라디오 프로그램",
+      "count": 682
+    },
+    {
+      "id": "topic-071",
+      "name": "한국사 사건사고",
+      "pageTitle": "한국사 사건사고",
+      "count": 1101
+    },
+    {
+      "id": "topic-072",
+      "name": "한국 행정구역",
+      "pageTitle": "한국 행정구역",
+      "count": 182
+    },
+    {
+      "id": "topic-073",
+      "name": "비디오 게임",
+      "pageTitle": "비디오 게임",
+      "count": 4890
+    },
+    {
+      "id": "topic-074",
+      "name": "보드게임",
+      "pageTitle": "보드게임(주제)",
+      "count": 895
+    },
+    {
+      "id": "topic-075",
+      "name": "끄투코리아",
+      "pageTitle": "끄투코리아(주제)",
+      "count": 849
+    },
+    {
+      "id": "topic-076",
+      "name": "냥코대전쟁",
+      "pageTitle": "냥코대전쟁(주제)",
+      "count": 73
+    },
+    {
+      "id": "topic-077",
+      "name": "동물의 숲",
+      "pageTitle": "동물의 숲",
+      "count": 7806
+    },
+    {
+      "id": "topic-078",
+      "name": "리그 오브 레전드",
+      "pageTitle": "리그 오브 레전드",
+      "count": 474
+    },
+    {
+      "id": "topic-079",
+      "name": "마인크래프트",
+      "pageTitle": "마인크래프트(주제)",
+      "count": 1752
+    },
+    {
+      "id": "topic-080",
+      "name": "메이플스토리",
+      "pageTitle": "메이플스토리(주제)",
+      "count": 330
+    },
+    {
+      "id": "topic-081",
+      "name": "모두의마블",
+      "pageTitle": "모두의마블(주제)",
+      "count": 2834
+    },
+    {
+      "id": "topic-082",
+      "name": "발로란트",
+      "pageTitle": "발로란트(주제)",
+      "count": 820
+    },
+    {
+      "id": "topic-083",
+      "name": "브롤스타즈",
+      "pageTitle": "브롤스타즈(주제)",
+      "count": 197
+    },
+    {
+      "id": "topic-084",
+      "name": "블루 아카이브",
+      "pageTitle": "블루 아카이브",
+      "count": 191
+    },
+    {
+      "id": "topic-085",
+      "name": "스타크래프트",
+      "pageTitle": "스타크래프트(주제)",
+      "count": 103
+    },
+    {
+      "id": "topic-086",
+      "name": "시드 마이어의 문명",
+      "pageTitle": "시드 마이어의 문명",
+      "count": 1731
+    },
+    {
+      "id": "topic-087",
+      "name": "엘소드",
+      "pageTitle": "엘소드(주제)",
+      "count": 179
+    },
+    {
+      "id": "topic-088",
+      "name": "오버워치",
+      "pageTitle": "오버워치(주제)",
+      "count": 2610
+    },
+    {
+      "id": "topic-089",
+      "name": "원신",
+      "pageTitle": "원신(주제)",
+      "count": 1095
+    },
+    {
+      "id": "topic-090",
+      "name": "유희왕",
+      "pageTitle": "유희왕(주제)",
+      "count": 11854
+    },
+    {
+      "id": "topic-091",
+      "name": "이터널 리턴",
+      "pageTitle": "이터널 리턴",
+      "count": 55
+    },
+    {
+      "id": "topic-092",
+      "name": "젤다의 전설",
+      "pageTitle": "젤다의 전설",
+      "count": 1040
+    },
+    {
+      "id": "topic-093",
+      "name": "카트라이더",
+      "pageTitle": "카트라이더(주제)",
+      "count": 1756
+    },
+    {
+      "id": "topic-094",
+      "name": "쿠키런",
+      "pageTitle": "쿠키런(주제)",
+      "count": 1131
+    },
+    {
+      "id": "topic-095",
+      "name": "프로젝트 세카이 컬러풀 스테이지! feat.하츠네 미쿠",
+      "pageTitle": "프로젝트 세카이 컬러풀 스테이지! feat.하츠네 미쿠",
+      "count": 80
+    },
+    {
+      "id": "topic-096",
+      "name": "하스스톤",
+      "pageTitle": "하스스톤(주제)",
+      "count": 3932
+    },
+    {
+      "id": "topic-097",
+      "name": "히어로즈 오브 더 스톰",
+      "pageTitle": "히어로즈 오브 더 스톰",
+      "count": 4034
+    },
+    {
+      "id": "topic-098",
+      "name": "도라에몽",
+      "pageTitle": "도라에몽(주제)",
+      "count": 358
+    },
+    {
+      "id": "topic-099",
+      "name": "라이트 노벨",
+      "pageTitle": "라이트 노벨",
+      "count": 1929
+    },
+    {
+      "id": "topic-100",
+      "name": "동방 프로젝트",
+      "pageTitle": "동방 프로젝트",
+      "count": 5049
+    },
+    {
+      "id": "topic-101",
+      "name": "디지몬",
+      "pageTitle": "디지몬(주제)",
+      "count": 454
+    },
+    {
+      "id": "topic-102",
+      "name": "포켓몬스터",
+      "pageTitle": "포켓몬스터(주제)",
+      "count": 382
+    },
+    {
+      "id": "topic-103",
+      "name": "가면라이더",
+      "pageTitle": "가면라이더(주제)",
+      "count": 0
+    },
+    {
+      "id": "topic-104",
+      "name": "개구리 중사 케로로",
+      "pageTitle": "개구리 중사 케로로",
+      "count": 8
+    },
+    {
+      "id": "topic-105",
+      "name": "나루토",
+      "pageTitle": "나루토(주제)",
+      "count": 802
+    },
+    {
+      "id": "topic-106",
+      "name": "니세코이",
+      "pageTitle": "니세코이(주제)",
+      "count": 2
+    },
+    {
+      "id": "topic-107",
+      "name": "도타 2‎",
+      "pageTitle": "도타 2‎",
+      "count": 16
+    },
+    {
+      "id": "topic-108",
+      "name": "듀라라라!!‎",
+      "pageTitle": "듀라라라!!‎",
+      "count": 2
+    },
+    {
+      "id": "topic-109",
+      "name": "러브 라이브!",
+      "pageTitle": "러브 라이브!",
+      "count": 649
+    },
+    {
+      "id": "topic-110",
+      "name": "로스트아크",
+      "pageTitle": "로스트아크(주제)",
+      "count": 1262
+    },
+    {
+      "id": "topic-111",
+      "name": "마법소녀 리리컬 나노하",
+      "pageTitle": "마법소녀 리리컬 나노하",
+      "count": 1
+    },
+    {
+      "id": "topic-112",
+      "name": "마법소녀 마도카☆마기카",
+      "pageTitle": "마법소녀 마도카☆마기카",
+      "count": 226
+    },
+    {
+      "id": "topic-113",
+      "name": "마블 코믹스",
+      "pageTitle": "마블 코믹스",
+      "count": 9
+    },
+    {
+      "id": "topic-114",
+      "name": "모노가타리 시리즈",
+      "pageTitle": "모노가타리 시리즈",
+      "count": 4
+    },
+    {
+      "id": "topic-115",
+      "name": "비쥬얼노벨",
+      "pageTitle": "비쥬얼노벨",
+      "count": 5
+    },
+    {
+      "id": "topic-116",
+      "name": "빙과",
+      "pageTitle": "빙과(주제)",
+      "count": 0
+    },
+    {
+      "id": "topic-117",
+      "name": "사이퍼즈",
+      "pageTitle": "사이퍼즈(주제)",
+      "count": 3
+    },
+    {
+      "id": "topic-118",
+      "name": "세븐나이츠",
+      "pageTitle": "세븐나이츠(주제)",
+      "count": 420
+    },
+    {
+      "id": "topic-119",
+      "name": "스즈미야 하루히",
+      "pageTitle": "스즈미야 하루히",
+      "count": 2
+    },
+    {
+      "id": "topic-120",
+      "name": "신조어",
+      "pageTitle": "신조어(주제)",
+      "count": 15
+    },
+    {
+      "id": "topic-121",
+      "name": "아지랑이 프로젝트",
+      "pageTitle": "아지랑이 프로젝트",
+      "count": 25
+    },
+    {
+      "id": "topic-122",
+      "name": "앙상블 스타즈!",
+      "pageTitle": "앙상블 스타즈!",
+      "count": 1213
+    },
+    {
+      "id": "topic-123",
+      "name": "오레이모",
+      "pageTitle": "오레이모",
+      "count": 1
+    },
+    {
+      "id": "topic-124",
+      "name": "원피스",
+      "pageTitle": "원피스(주제)",
+      "count": 2702
+    },
+    {
+      "id": "topic-125",
+      "name": "월드 오브 워크래프트",
+      "pageTitle": "월드 오브 워크래프트",
+      "count": 215
+    },
+    {
+      "id": "topic-126",
+      "name": "유루유리",
+      "pageTitle": "유루유리(주제)",
+      "count": 0
+    },
+    {
+      "id": "topic-127",
+      "name": "일본 철도 역",
+      "pageTitle": "일본 철도 역",
+      "count": 8523
+    },
+    {
+      "id": "topic-128",
+      "name": "하이큐!!",
+      "pageTitle": "하이큐!!",
+      "count": 298
+    },
+    {
+      "id": "topic-129",
+      "name": "함대 컬렉션",
+      "pageTitle": "함대 컬렉션",
+      "count": 4
+    },
+    {
+      "id": "topic-130",
+      "name": "THE iDOLM@STER",
+      "pageTitle": "THE iDOLM@STER",
+      "count": 883
+    },
+    {
+      "id": "topic-131",
+      "name": "VOCALOID",
+      "pageTitle": "VOCALOID",
+      "count": 2
+    },
+    {
+      "id": "topic-132",
+      "name": "리듬게임",
+      "pageTitle": "리듬게임(주제)",
+      "count": 0
+    },
+    {
+      "id": "topic-133",
+      "name": "PC 게임",
+      "pageTitle": "PC 게임",
+      "count": 0
+    },
+    {
+      "id": "topic-134",
+      "name": "모바일 게임",
+      "pageTitle": "모바일 게임",
+      "count": 0
+    },
+    {
+      "id": "topic-135",
+      "name": "콘솔 게임",
+      "pageTitle": "콘솔 게임",
+      "count": 0
+    },
+    {
+      "id": "topic-136",
+      "name": "대한민국 철도역",
+      "pageTitle": "대한민국 철도역",
+      "count": 1056
+    },
+    {
+      "id": "topic-137",
+      "name": "버스 터미널",
+      "pageTitle": "버스 터미널",
+      "count": 0
+    },
+    {
+      "id": "topic-138",
+      "name": "메카쿠시티 액터즈",
+      "pageTitle": "메카쿠시티 액터즈",
+      "count": 1
+    },
+    {
+      "id": "topic-139",
+      "name": "감정",
+      "pageTitle": "감정(주제)",
+      "count": 2
+    },
+    {
+      "id": "topic-140",
+      "name": "날씨",
+      "pageTitle": "날씨(주제)",
+      "count": 1
+    },
+    {
+      "id": "topic-141",
+      "name": "사람",
+      "pageTitle": "사람(주제)",
+      "count": 18313
+    },
+    {
+      "id": "topic-142",
+      "name": "음식",
+      "pageTitle": "음식(주제)",
+      "count": 3549
+    },
+    {
+      "id": "topic-143",
+      "name": "인체",
+      "pageTitle": "인체(주제)",
+      "count": 3529
+    },
+    {
+      "id": "topic-144",
+      "name": "Deemo",
+      "pageTitle": "Deemo(주제)",
+      "count": 592
+    },
+    {
+      "id": "topic-145",
+      "name": "글로벌 브랜드",
+      "pageTitle": "글로벌 브랜드",
+      "count": 104
+    },
+    {
+      "id": "topic-146",
+      "name": "세계 대중음악",
+      "pageTitle": "세계 대중음악",
+      "count": 1375
+    }
+  ]
+}

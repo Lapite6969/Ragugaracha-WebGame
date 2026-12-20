@@ -1,26 +1,34 @@
 "use strict";
 
-// Local demo server: RSS proxy + private participation audit log.
-// Bind to loopback by default. Do not expose this unauthenticated demo to the internet.
+// Web game server: online multiplayer, private participation audit, and consent storage.
+// Bind to loopback by default; hosted deployments should set HOST=0.0.0.0.
 const http = require("node:http");
 const fs = require("node:fs/promises");
 const path = require("node:path");
 const net = require("node:net");
 const crypto = require("node:crypto");
 const { OAuth2Client } = require("google-auth-library");
+const { createOnlineMultiplayer } = require("./online-multiplayer.js");
 
 const ROOT = __dirname;
 const HOST = process.env.HOST || "127.0.0.1";
 const PORT = Number(process.env.PORT || 4173);
-const AUDIT_DIR = path.join(ROOT, "data", "private");
+const AUDIT_DIR = process.env.AUDIT_DIR ? path.resolve(process.env.AUDIT_DIR) : path.join(ROOT, "data", "private");
 const AUDIT_FILE = path.join(AUDIT_DIR, "participation-audit.jsonl");
+const CONSENT_FILE = path.join(AUDIT_DIR, "participation-consent.json");
+const CONSENT_SECRET_FILE = path.join(AUDIT_DIR, "participation-consent.key");
 const requestedRetentionDays = Number(process.env.AUDIT_RETENTION_DAYS || 30);
 const AUDIT_RETENTION_DAYS = Number.isFinite(requestedRetentionDays) ? Math.max(1, Math.min(365, requestedRetentionDays)) : 30;
 const MAX_BODY_BYTES = 8 * 1024;
 const AUDIT_WINDOW_MS = 60_000;
 const AUDIT_MAX_PER_WINDOW = 45;
 const TRUSTED_PROXY_IP = process.env.TRUSTED_PROXY_IP || "";
+const TRUST_RENDER_FORWARDED_IP = process.env.TRUST_RENDER_FORWARDED_IP === "true";
 const GOOGLE_CLIENT_ID = String(process.env.GOOGLE_CLIENT_ID || "").trim();
+const SUPABASE_URL = String(process.env.SUPABASE_URL || "").trim().replace(/\/+$/, "");
+const SUPABASE_SECRET_KEY = String(process.env.SUPABASE_SECRET_KEY || "").trim();
+const SUPABASE_CONSENT_ENABLED = Boolean(SUPABASE_URL && SUPABASE_SECRET_KEY);
+const SUPABASE_CONSENT_TABLE = "participation_consents";
 const GOOGLE_SESSION_TTL_SECONDS = 12 * 60 * 60;
 const GOOGLE_COOKIE_SECURE = process.env.COOKIE_SECURE === "true";
 const auditRate = new Map();
@@ -28,7 +36,9 @@ const googleAuthRate = new Map();
 const googleSessions = new Map();
 const googleVerifier = new OAuth2Client();
 let auditWriteQueue = Promise.resolve();
-let newsCache = { refreshedAt: 0, items: [] };
+let consentWriteQueue = Promise.resolve();
+let consentSecret = null;
+let acceptedConsentHashes = new Set();
 
 const MIME = {
   ".html": "text/html; charset=utf-8",
@@ -42,8 +52,10 @@ const MIME = {
   ".jpg": "image/jpeg",
   ".jpeg": "image/jpeg",
   ".woff2": "font/woff2",
+  ".json": "application/json; charset=utf-8",
+  ".md": "text/markdown; charset=utf-8",
 };
-const PUBLIC_FILES = new Set(["/index.html", "/styles.css", "/game.js", "/bot-engine.js"]);
+const PUBLIC_FILES = new Set(["/index.html", "/styles.css", "/game.js", "/bot-engine.js", "/online-client.js"]);
 
 function securityHeaders(res) {
   res.setHeader("X-Content-Type-Options", "nosniff");
@@ -52,7 +64,7 @@ function securityHeaders(res) {
   res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
   res.setHeader("Cross-Origin-Resource-Policy", "same-origin");
   res.setHeader("Cross-Origin-Opener-Policy", "same-origin-allow-popups");
-  res.setHeader("Content-Security-Policy", "default-src 'self'; img-src 'self' blob: https://*.googleusercontent.com; media-src 'self'; font-src 'self'; style-src 'self' https://accounts.google.com/gsi/style; script-src 'self' https://accounts.google.com/gsi/client; connect-src 'self' https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
+  res.setHeader("Content-Security-Policy", "default-src 'self'; img-src 'self' blob: data: https://*.googleusercontent.com; media-src 'self'; font-src 'self'; style-src 'self' https://accounts.google.com/gsi/style; script-src 'self' https://accounts.google.com/gsi/client; connect-src 'self' ws://localhost:* ws://127.0.0.1:* wss://ragugaracha.kro.kr wss://*.ragugaracha.kro.kr wss://*.onrender.com https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
 }
 
 function sendJson(res, status, value) {
@@ -60,62 +72,102 @@ function sendJson(res, status, value) {
   res.end(JSON.stringify(value));
 }
 
-function decodeEntities(input) {
-  return input
-    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
-    .replace(/&amp;/g, "&")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;|&apos;/g, "'")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&#(\d+);/g, (_, number) => String.fromCodePoint(Number(number)))
-    .replace(/&#x([\da-f]+);/gi, (_, number) => String.fromCodePoint(parseInt(number, 16)))
-    .replace(/<[^>]*>/g, "")
-    .trim();
+function consentHash(kind, value) {
+  if (!consentSecret || !value) return "";
+  return crypto.createHmac("sha256", consentSecret).update(kind + ":" + value).digest("hex");
 }
 
-function xmlTag(xml, tag) {
-  const match = xml.match(new RegExp(`<${tag}(?:\\s[^>]*)?>([\\s\\S]*?)<\\/${tag}>`, "i"));
-  return match ? decodeEntities(match[1]) : "";
+async function loadConsentStore() {
+  if (Boolean(SUPABASE_URL) !== Boolean(SUPABASE_SECRET_KEY)) throw new Error("SUPABASE_URL and SUPABASE_SECRET_KEY must be set together");
+  if (SUPABASE_CONSENT_ENABLED) {
+    consentSecret = Buffer.from(process.env.CONSENT_HASH_SECRET || SUPABASE_SECRET_KEY, "utf8");
+    acceptedConsentHashes = new Set();
+    return;
+  }
+  await fs.mkdir(AUDIT_DIR, { recursive: true });
+  try { consentSecret = await fs.readFile(CONSENT_SECRET_FILE); }
+  catch (error) {
+    if (error.code !== "ENOENT") throw error;
+    const generated = crypto.randomBytes(32);
+    try { await fs.writeFile(CONSENT_SECRET_FILE, generated, { flag: "wx", mode: 0o600 }); consentSecret = generated; }
+    catch (writeError) {
+      if (writeError.code !== "EEXIST") throw writeError;
+      consentSecret = await fs.readFile(CONSENT_SECRET_FILE);
+    }
+  }
+  try {
+    const parsed = JSON.parse(await fs.readFile(CONSENT_FILE, "utf8"));
+    acceptedConsentHashes = new Set(Array.isArray(parsed.hashes) ? parsed.hashes.filter((hash) => /^[a-f0-9]{64}$/.test(hash)) : []);
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+    acceptedConsentHashes = new Set();
+  }
 }
 
-async function getNews() {
-  if (Date.now() - newsCache.refreshedAt < 120_000 && newsCache.items.length) return newsCache;
-  const response = await fetch("https://www.gamemeca.com/rss.php", { signal: AbortSignal.timeout(5_000), headers: { "User-Agent": "RakuKkaracha local demo news reader" } });
-  if (!response.ok) throw new Error("GameMeca RSS request failed");
-  const xml = await response.text();
-  const items = [...xml.matchAll(/<item(?:\s[^>]*)?>([\s\S]*?)<\/item>/gi)]
-    .slice(0, 16)
-    .map(([, item]) => {
-      const title = xmlTag(item, "title").slice(0, 180);
-      const rawLink = xmlTag(item, "link");
-      const published = xmlTag(item, "pubDate");
-      let link = "https://www.gamemeca.com/news.php";
-      try {
-        const candidate = new URL(rawLink);
-        if (candidate.protocol === "https:" && candidate.hostname === "www.gamemeca.com") link = candidate.href;
-      } catch { /* use the known GameMeca news page */ }
-      return { title, link, published };
-    })
-    .filter((item) => item.title);
-  if (!items.length) throw new Error("GameMeca RSS had no readable stories");
-  newsCache = { refreshedAt: Date.now(), items };
-  return newsCache;
+function consentIdentityHashes(req) {
+  const address = remoteIp(req);
+  const ipHash = net.isIP(address) ? consentHash("ip", address) : "";
+  const googleHash = consentHash("google", currentGoogleSession(req)?.subject || "");
+  return { ipHash, googleHash };
+}
+
+function supabaseHeaders(prefer = "") {
+  const headers = { apikey: SUPABASE_SECRET_KEY, "Content-Type": "application/json" };
+  if (SUPABASE_SECRET_KEY.startsWith("eyJ")) headers.Authorization = `Bearer ${SUPABASE_SECRET_KEY}`;
+  if (prefer) headers.Prefer = prefer;
+  return headers;
+}
+
+async function consentMatches(req) {
+  const { ipHash, googleHash } = consentIdentityHashes(req);
+  if (SUPABASE_CONSENT_ENABLED) {
+    const hashes = [ipHash, googleHash].filter(Boolean);
+    if (!hashes.length) return { ip: false, google: false };
+    const url = new URL(`/rest/v1/${SUPABASE_CONSENT_TABLE}`, SUPABASE_URL);
+    url.searchParams.set("select", "identity_hash");
+    url.searchParams.set("identity_hash", `in.(${hashes.join(",")})`);
+    const response = await fetch(url, { headers: supabaseHeaders(), signal: AbortSignal.timeout(5_000) });
+    if (!response.ok) throw new Error(`Supabase consent lookup failed (${response.status})`);
+    const rows = await response.json();
+    const found = new Set(Array.isArray(rows) ? rows.map((row) => row.identity_hash) : []);
+    return { ip: Boolean(ipHash && found.has(ipHash)), google: Boolean(googleHash && found.has(googleHash)) };
+  }
+  return { ip: Boolean(ipHash && acceptedConsentHashes.has(ipHash)), google: Boolean(googleHash && acceptedConsentHashes.has(googleHash)) };
+}
+
+async function recordConsent(req) {
+  const { ipHash, googleHash } = consentIdentityHashes(req);
+  const hashes = [ipHash, googleHash].filter(Boolean);
+  if (SUPABASE_CONSENT_ENABLED) {
+    if (!hashes.length) throw new Error("no consent identity available");
+    const url = new URL(`/rest/v1/${SUPABASE_CONSENT_TABLE}`, SUPABASE_URL);
+    url.searchParams.set("on_conflict", "identity_hash");
+    const response = await fetch(url, {
+      method: "POST",
+      headers: supabaseHeaders("resolution=ignore-duplicates,return=minimal"),
+      body: JSON.stringify(hashes.map((identity_hash) => ({ identity_hash }))),
+      signal: AbortSignal.timeout(5_000),
+    });
+    if (!response.ok) throw new Error(`Supabase consent write failed (${response.status})`);
+    return;
+  }
+  if (ipHash) acceptedConsentHashes.add(ipHash);
+  if (googleHash) acceptedConsentHashes.add(googleHash);
+  consentWriteQueue = consentWriteQueue.catch(() => {}).then(async () => {
+    const data = JSON.stringify({ version: 1, hashes: [...acceptedConsentHashes] }) + "\n";
+    const temporary = CONSENT_FILE + "." + process.pid + "." + crypto.randomBytes(6).toString("hex") + ".tmp";
+    await fs.writeFile(temporary, data, { encoding: "utf8", mode: 0o600 });
+    await fs.rename(temporary, CONSENT_FILE);
+  });
+  await consentWriteQueue;
 }
 
 function validOrigin(req) {
   const origin = req.headers.origin;
   if (typeof origin !== "string" || !origin) return false;
   try {
-    const directAddress = (req.socket.remoteAddress || "").replace(/^::ffff:/, "");
-    const trustedProxy = TRUSTED_PROXY_IP && directAddress === TRUSTED_PROXY_IP;
-    const forwardedProtocol = trustedProxy ? String(req.headers["x-forwarded-proto"] || "").toLowerCase() : "";
-    const protocol = ["http", "https"].includes(forwardedProtocol)
-      ? forwardedProtocol
-      : req.socket.encrypted ? "https" : "http";
-    const expected = new URL(`${protocol}://${req.headers.host}`).origin;
     const parsed = new URL(origin);
-    return parsed.origin === expected && !parsed.username && !parsed.password && parsed.pathname === "/" && !parsed.search && !parsed.hash;
+    return ["http:", "https:"].includes(parsed.protocol) && parsed.host === req.headers.host && !parsed.username && !parsed.password && parsed.pathname === "/" && !parsed.search && !parsed.hash;
   } catch { return false; }
 }
 
@@ -126,6 +178,10 @@ function remoteIp(req) {
   if (TRUSTED_PROXY_IP && normalizedAddress === TRUSTED_PROXY_IP) {
     const forwarded = String(req.headers["x-real-ip"] || "").trim();
     if (net.isIP(forwarded)) return forwarded;
+  }
+  if (TRUST_RENDER_FORWARDED_IP) {
+    const forwarded = String(req.headers["x-forwarded-for"] || "").split(",").map((value) => value.trim()).find((value) => net.isIP(value));
+    if (forwarded) return forwarded;
   }
   return normalizedAddress;
 }
@@ -229,7 +285,7 @@ async function signInWithGoogle(req, res) {
     }
     const sessionId = crypto.randomBytes(32).toString("hex");
     const user = publicGoogleProfile(claims);
-    googleSessions.set(sessionId, { user, expiresAt: Date.now() + GOOGLE_SESSION_TTL_SECONDS * 1000 });
+    googleSessions.set(sessionId, { user, subject: claims.sub, expiresAt: Date.now() + GOOGLE_SESSION_TTL_SECONDS * 1000 });
     setGoogleSessionCookie(req, res, sessionId, GOOGLE_SESSION_TTL_SECONDS);
     sendJson(res, 200, { user });
   } catch (error) {
@@ -263,6 +319,25 @@ async function writeAudit(req, payload) {
   await auditWriteQueue;
 }
 
+function recordOnlineAudit(record) {
+  const allowedEvents = new Set(["session.join", "session.leave", "room.create", "room.join", "room.leave", "room.disband", "room.host_transfer", "game.start", "game.finish", "profile.nickname_change"]);
+  if (!record || !allowedEvents.has(record.event)) return;
+  const userId = typeof record.userId === "string" && /^[a-zA-Z0-9_-]{4,64}$/.test(record.userId) ? record.userId : "online-guest";
+  const nickname = typeof record.nickname === "string" ? record.nickname.slice(0, 18) : "게스트";
+  const roomId = typeof record.roomId === "string" && /^[A-Z0-9-]{2,24}$/.test(record.roomId) ? record.roomId : null;
+  const ip = net.isIP(String(record.ip || "")) ? String(record.ip) : "unknown";
+  auditWriteQueue = auditWriteQueue.catch(() => {}).then(async () => {
+    await fs.mkdir(AUDIT_DIR, { recursive: true });
+    await fs.appendFile(AUDIT_FILE, `${JSON.stringify({ at: record.at || new Date().toISOString(), event: record.event, userId, nickname, roomId, ip })}\n`, { encoding: "utf8", mode: 0o600 });
+  });
+}
+
+const onlineMultiplayer = createOnlineMultiplayer({
+  secureCookies: GOOGLE_COOKIE_SECURE,
+  getClientIp: remoteIp,
+  recordAudit: recordOnlineAudit,
+});
+
 async function pruneAudit() {
   let contents;
   try { contents = await fs.readFile(AUDIT_FILE, "utf8"); }
@@ -289,7 +364,9 @@ async function serveStatic(pathname, res) {
   try { decoded = decodeURIComponent(requested); } catch { res.writeHead(400); res.end("Bad request"); return; }
   if (/^\/(?:data(?:\/|$)|\.env(?:[./]|$))/i.test(decoded)) { res.writeHead(404); res.end("Not found"); return; }
   const isPublicAsset = /^\/assets\/[a-z0-9_-]+(?:\/[a-z0-9_-]+)?\.(?:svg|webp|png|jpe?g|wav|ogg|woff2)$/i.test(decoded);
-  if (!PUBLIC_FILES.has(decoded) && !isPublicAsset) { res.writeHead(404); res.end("Not found"); return; }
+  const isTopicAsset = /^\/assets\/topic-words\/(?:index|topic-\d{3})\.json$/i.test(decoded);
+  const isTopicAttribution = /^\/assets\/topic-words\/ATTRIBUTION\.md$/i.test(decoded);
+  if (!PUBLIC_FILES.has(decoded) && !isPublicAsset && !isTopicAsset && !isTopicAttribution) { res.writeHead(404); res.end("Not found"); return; }
   const fullPath = path.resolve(ROOT, `.${decoded}`);
   if (fullPath !== ROOT && !fullPath.startsWith(`${ROOT}${path.sep}`)) { res.writeHead(403); res.end("Forbidden"); return; }
   try {
@@ -311,13 +388,27 @@ const server = http.createServer(async (req, res) => {
   try { url = new URL(req.url, `http://${req.headers.host || "localhost"}`); }
   catch { res.writeHead(400); res.end("Bad request"); return; }
 
-  if (req.method === "GET" && url.pathname === "/api/news") {
+  if (await onlineMultiplayer.handleHttp(req, res, url)) return;
+
+  if (req.method === "GET" && url.pathname === "/api/consent/status") {
     try {
-      const news = await getNews();
-      sendJson(res, 200, { source: "GameMeca RSS", updatedAt: new Date(news.refreshedAt).toISOString(), items: news.items });
+      const matches = await consentMatches(req);
+      sendJson(res, 200, { consented: Object.values(matches).some(Boolean), matches, storage: SUPABASE_CONSENT_ENABLED ? "supabase" : "local" });
     } catch {
-      sendJson(res, 502, { error: "GameMeca 소식을 불러오지 못했습니다." });
+      sendJson(res, 503, { error: "consent store unavailable" });
     }
+    return;
+  }
+  if (req.method === "POST" && url.pathname === "/api/consent") {
+    if (!validOrigin(req)) { sendJson(res, 403, { error: "origin rejected" }); return; }
+    if (!auditLimited(remoteIp(req))) { sendJson(res, 429, { error: "too many requests" }); return; }
+    if (!String(req.headers["content-type"] || "").toLowerCase().startsWith("application/json")) { sendJson(res, 415, { error: "JSON required" }); return; }
+    try {
+      const payload = await readJson(req);
+      if (payload?.accepted !== true) { sendJson(res, 400, { error: "consent acceptance required" }); return; }
+      await recordConsent(req);
+      sendJson(res, 200, { ok: true, storage: SUPABASE_CONSENT_ENABLED ? "supabase" : "local" });
+    } catch (error) { sendJson(res, error.status || 503, { error: error.status ? error.message : "consent store unavailable" }); }
     return;
   }
   if (req.method === "GET" && url.pathname === "/api/auth/config") {
@@ -356,9 +447,10 @@ const server = http.createServer(async (req, res) => {
 
 async function startServer() {
   await fs.mkdir(AUDIT_DIR, { recursive: true });
+  await loadConsentStore();
   await pruneAudit();
   server.listen(PORT, HOST, () => {
-    process.stdout.write(`라꾸까라차 local demo: http://${HOST}:${PORT}\n`);
+    process.stdout.write(`라꾸까라차 server: http://${HOST}:${PORT}\n`);
     process.stdout.write(`Private participation log: ${path.relative(ROOT, AUDIT_FILE)} (retention: ${AUDIT_RETENTION_DAYS} days)\n`);
   });
   const retentionTimer = setInterval(() => {
@@ -366,6 +458,8 @@ async function startServer() {
   }, 86_400_000);
   retentionTimer.unref();
 }
+
+onlineMultiplayer.attach(server);
 
 startServer().catch((error) => {
   process.stderr.write(`Server startup failed: ${error.message}\n`);

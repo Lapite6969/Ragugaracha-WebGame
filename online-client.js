@@ -1,0 +1,98 @@
+"use strict";
+
+(() => {
+  let socket = null;
+  let player = null;
+  let sessionPromise = null;
+  let reconnectTimer = null;
+  let heartbeatTimer = null;
+  let closedByUser = false;
+
+  function dispatch(name, detail) {
+    window.dispatchEvent(new CustomEvent(`online:${name}`, { detail }));
+  }
+
+  function revive(value) {
+    if (Array.isArray(value)) return value.map(revive);
+    if (!value || typeof value !== "object") return value;
+    if (Array.isArray(value.__set)) return new Set(value.__set.map(revive));
+    if (Array.isArray(value.__map)) return new Map(value.__map.map(([key, item]) => [revive(key), revive(item)]));
+    return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, revive(item)]));
+  }
+
+  async function ensureSession(profile = {}) {
+    if (!sessionPromise) {
+      sessionPromise = fetch("/api/play/session", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ nickname: profile.nickname || "게스트", avatarUrl: profile.avatarUrl || null }),
+      }).then(async (response) => {
+        const payload = await response.json();
+        if (!response.ok || !payload.player?.id) throw new Error(payload.error || "온라인 세션을 만들 수 없습니다.");
+        player = payload.player;
+        return player;
+      }).catch((error) => { sessionPromise = null; throw error; });
+    }
+    return sessionPromise;
+  }
+
+  function openSocket() {
+    if (socket && [WebSocket.OPEN, WebSocket.CONNECTING].includes(socket.readyState)) return Promise.resolve(player);
+    closedByUser = false;
+    return new Promise((resolve, reject) => {
+      const protocol = location.protocol === "https:" ? "wss:" : "ws:";
+      const next = new WebSocket(`${protocol}//${location.host}/ws`);
+      socket = next;
+      let settled = false;
+      next.addEventListener("open", () => {
+        dispatch("status", { connected: true });
+        clearInterval(heartbeatTimer);
+        heartbeatTimer = setInterval(() => send("heartbeat"), 25_000);
+      });
+      next.addEventListener("message", (event) => {
+        let message;
+        try { message = revive(JSON.parse(event.data)); } catch { return; }
+        if (message.type === "ready") {
+          player = message.player;
+          dispatch("ready", message.player);
+          if (!settled) { settled = true; resolve(player); }
+        } else if (message.type === "rooms") dispatch("rooms", message.rooms || []);
+        else if (message.type === "ranking") dispatch("ranking", message.ranking || []);
+        else if (message.type === "snapshot") dispatch("snapshot", message);
+        else if (message.type === "left") dispatch("left", message);
+        else if (message.type === "error") dispatch("error", message);
+      });
+      next.addEventListener("error", () => {
+        if (!settled) { settled = true; reject(new Error("온라인 서버에 연결하지 못했습니다.")); }
+      });
+      next.addEventListener("close", (event) => {
+        clearInterval(heartbeatTimer);
+        dispatch("status", { connected: false, code: event.code });
+        if (!settled) { settled = true; reject(new Error(event.code === 4001 ? "이 계정은 다른 창에서 접속 중입니다." : "온라인 연결이 끊어졌습니다.")); }
+        if (!closedByUser && event.code !== 4001) {
+          clearTimeout(reconnectTimer);
+          reconnectTimer = setTimeout(() => openSocket().catch(() => {}), 1800);
+        }
+      });
+    });
+  }
+
+  async function connect(profile = {}) {
+    await ensureSession(profile);
+    return openSocket();
+  }
+
+  function send(type, payload = {}) {
+    if (!socket || socket.readyState !== WebSocket.OPEN) return false;
+    socket.send(JSON.stringify({ type, ...payload }));
+    return true;
+  }
+
+  function updateProfile(profile = {}) {
+    if (profile.nickname) player = { ...player, nickname: profile.nickname, avatarUrl: profile.avatarUrl || null };
+    return send("profile.update", { nickname: profile.nickname || player?.nickname || "게스트", avatarUrl: profile.avatarUrl || player?.avatarUrl || null });
+  }
+
+  window.OnlineGame = Object.freeze({ connect, send, updateProfile, get player() { return player; }, get connected() { return socket?.readyState === WebSocket.OPEN; } });
+})();
