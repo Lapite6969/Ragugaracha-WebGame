@@ -13,6 +13,14 @@
     window.dispatchEvent(new CustomEvent(`online:${name}`, { detail }));
   }
 
+  function scheduleReconnect() {
+    if (closedByUser) return;
+    clearTimeout(reconnectTimer);
+    reconnectTimer = setTimeout(() => {
+      connect({ nickname: player?.nickname || "게스트", avatarUrl: player?.avatarUrl || null }).catch(() => scheduleReconnect());
+    }, 1800);
+  }
+
   function revive(value) {
     if (Array.isArray(value)) return value.map(revive);
     if (!value || typeof value !== "object") return value;
@@ -83,8 +91,8 @@
         dispatch("status", { connected: false, code: event.code });
         finish(new Error(event.code === 4001 ? "이 계정은 다른 창에서 접속 중입니다." : "온라인 연결이 끊어졌습니다. 잠시 후 다시 시도해 주세요."));
         if (!closedByUser && event.code !== 4001) {
-          clearTimeout(reconnectTimer);
-          reconnectTimer = setTimeout(() => openSocket().catch(() => {}), 1800);
+          sessionPromise = null;
+          scheduleReconnect();
         }
       });
       readyTimer = setTimeout(() => {

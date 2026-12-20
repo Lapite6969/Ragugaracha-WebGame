@@ -431,6 +431,7 @@ async function newRoom(name, topicIds) {
       window.OnlineGame.updateProfile({ nickname: state.nickname, avatarUrl: state.googleProfile?.picture || null });
       if (!window.OnlineGame.send("room.create", { name, topicIds })) throw new Error("온라인 서버에 연결되지 않았습니다. 다시 시도해 주세요.");
     } catch (error) {
+      if (!window.OnlineGame.connected) setOnlineConnectionStatus("온라인 서버 연결에 실패했습니다. 다시 연결 중");
       toast(error?.message || "온라인 서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.");
     } finally {
       state.roomCreating = false;
@@ -1889,13 +1890,16 @@ function applyOnlineSnapshot(snapshot) {
 
 function initializeOnlinePlay() {
   state.rooms = [];
+  setOnlineConnectionStatus("온라인 서버 연결 확인 중");
   renderRoomList();
   window.addEventListener("online:status", (event) => {
     state.onlineConnected = Boolean(event.detail?.connected);
+    setOnlineConnectionStatus(state.onlineConnected ? "온라인 서버 연결됨" : "온라인 서버 재연결 중");
     if (state.onlineConnected) window.OnlineGame.send("rooms.list");
   });
   window.addEventListener("online:ready", (event) => {
     state.onlineReady = true;
+    setOnlineConnectionStatus("온라인 서버 연결됨");
     const player = event.detail;
     if (player?.id) { state.userId = player.id; storeWrite("blockout_user_id", player.id); }
     window.OnlineGame.updateProfile({ nickname: state.nickname, avatarUrl: state.googleProfile?.picture || null });
@@ -1928,7 +1932,16 @@ function initializeOnlinePlay() {
     if (player?.id) { state.userId = player.id; storeWrite("blockout_user_id", player.id); }
     window.OnlineGame.updateProfile({ nickname: state.nickname, avatarUrl: state.googleProfile?.picture || null });
     window.OnlineGame.send("rooms.list");
-  }).catch(() => { state.onlineReady = false; state.onlineConnected = false; });
+  }).catch(() => {
+    state.onlineReady = false;
+    state.onlineConnected = false;
+    setOnlineConnectionStatus("온라인 서버 연결 실패 · 재시도 중");
+  });
+}
+
+function setOnlineConnectionStatus(message) {
+  const element = $("onlineConnectionStatus");
+  if (element) element.textContent = message;
 }
 
 function setupEvents() {
