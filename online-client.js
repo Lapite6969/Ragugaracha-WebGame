@@ -6,6 +6,7 @@
   let sessionPromise = null;
   let reconnectTimer = null;
   let heartbeatTimer = null;
+  let connectionPromise = null;
   let closedByUser = false;
 
   function dispatch(name, detail) {
@@ -38,13 +39,23 @@
   }
 
   function openSocket() {
-    if (socket && [WebSocket.OPEN, WebSocket.CONNECTING].includes(socket.readyState)) return Promise.resolve(player);
+    if (socket?.readyState === WebSocket.OPEN && player) return Promise.resolve(player);
+    if (socket && [WebSocket.OPEN, WebSocket.CONNECTING].includes(socket.readyState) && connectionPromise) return connectionPromise;
+    clearTimeout(reconnectTimer);
     closedByUser = false;
-    return new Promise((resolve, reject) => {
-      const protocol = location.protocol === "https:" ? "wss:" : "ws:";
-      const next = new WebSocket(`${protocol}//${location.host}/ws`);
-      socket = next;
-      let settled = false;
+    const protocol = location.protocol === "https:" ? "wss:" : "ws:";
+    const next = new WebSocket(`${protocol}//${location.host}/ws`);
+    socket = next;
+    let settled = false;
+    let readyTimer = null;
+    const pending = new Promise((resolve, reject) => {
+      const finish = (error, value) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(readyTimer);
+        if (socket === next) connectionPromise = null;
+        if (error) reject(error); else resolve(value);
+      };
       next.addEventListener("open", () => {
         dispatch("status", { connected: true });
         clearInterval(heartbeatTimer);
@@ -56,7 +67,7 @@
         if (message.type === "ready") {
           player = message.player;
           dispatch("ready", message.player);
-          if (!settled) { settled = true; resolve(player); }
+          finish(null, player);
         } else if (message.type === "rooms") dispatch("rooms", message.rooms || []);
         else if (message.type === "ranking") dispatch("ranking", message.ranking || []);
         else if (message.type === "snapshot") dispatch("snapshot", message);
@@ -64,18 +75,25 @@
         else if (message.type === "error") dispatch("error", message);
       });
       next.addEventListener("error", () => {
-        if (!settled) { settled = true; reject(new Error("온라인 서버에 연결하지 못했습니다.")); }
+        finish(new Error("온라인 서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요."));
+        next.close();
       });
       next.addEventListener("close", (event) => {
         clearInterval(heartbeatTimer);
         dispatch("status", { connected: false, code: event.code });
-        if (!settled) { settled = true; reject(new Error(event.code === 4001 ? "이 계정은 다른 창에서 접속 중입니다." : "온라인 연결이 끊어졌습니다.")); }
+        finish(new Error(event.code === 4001 ? "이 계정은 다른 창에서 접속 중입니다." : "온라인 연결이 끊어졌습니다. 잠시 후 다시 시도해 주세요."));
         if (!closedByUser && event.code !== 4001) {
           clearTimeout(reconnectTimer);
           reconnectTimer = setTimeout(() => openSocket().catch(() => {}), 1800);
         }
       });
+      readyTimer = setTimeout(() => {
+        finish(new Error("온라인 서버 응답이 늦습니다. 잠시 후 다시 시도해 주세요."));
+        next.close();
+      }, 60_000);
     });
+    connectionPromise = pending;
+    return pending;
   }
 
   async function connect(profile = {}) {

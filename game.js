@@ -421,7 +421,20 @@ function joinRoom(seed) {
 
 async function newRoom(name, topicIds) {
   if (window.OnlineGame) {
-    onlineSend("room.create", { name, topicIds });
+    if (state.roomCreating) return;
+    state.roomCreating = true;
+    try {
+      if (!window.OnlineGame.connected) {
+        toast("온라인 서버에 연결 중입니다. 잠시만 기다려 주세요.");
+        await window.OnlineGame.connect({ nickname: state.nickname, avatarUrl: state.googleProfile?.picture || null });
+      }
+      window.OnlineGame.updateProfile({ nickname: state.nickname, avatarUrl: state.googleProfile?.picture || null });
+      if (!window.OnlineGame.send("room.create", { name, topicIds })) throw new Error("온라인 서버에 연결되지 않았습니다. 다시 시도해 주세요.");
+    } catch (error) {
+      toast(error?.message || "온라인 서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.");
+    } finally {
+      state.roomCreating = false;
+    }
     return;
   }
   const topicId = topicIds[0];
