@@ -68,6 +68,7 @@ const state = {
   onlineLastStartedAt: 0,
   onlineShownEndAt: 0,
   onlineShownLiveAt: 0,
+  onlineShownVoteKey: "",
   onlinePrepStartedAt: 0,
   onlineStartCutinPending: false,
   onlineGameAbandoned: false,
@@ -775,7 +776,7 @@ function queueGameCutin(kind, detail, after, resultSound = "win") {
 
 async function showGameCutin(kind, detail, after, resultSound = "win") {
   const ending = kind === "end";
-  const title = kind === "live" ? "\uBCF8 \uAC8C\uC784 \uC2DC\uC791" : ending ? "\uAC8C\uC784 \uC885\uB8CC" : "SNS \uC900\uBE44 \uC2DC\uC791";
+  const title = kind === "live" ? "\uC218\uC0AC \uD398\uC774\uC988 \uC2DC\uC791" : kind === "vote" ? "\uD22C\uD45C \uC2DC\uC791" : ending ? "\uAC8C\uC784 \uC885\uB8CC" : "\uAC8C\uC784 \uC2DC\uC791";
   const overlay = $("gameCutin");
   document.body.classList.toggle("game-starting", kind === "prep" || kind === "start" || kind === "live");
   preparePixelCurtain();
@@ -787,7 +788,7 @@ async function showGameCutin(kind, detail, after, resultSound = "win") {
   overlay.classList.add("message-visible");
   const voiceName = ending
     ? detail.includes("\uB9C8\uD53C\uC544") ? "mafiaVictory" : detail.includes("\uC2DC\uBBFC") ? "citizenVictory" : null
-    : "gameStarted";
+    : kind === "prep" || kind === "start" ? "gameStarted" : null;
   const messageVisibleAt = performance.now();
   await Promise.all([playVoice(voiceName), playSfxToEnd(ending ? resultSound : "start")]);
   const minimumMessageTime = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? 900 : 1_600;
@@ -826,14 +827,15 @@ function renderPlayersApp() {
   const me = currentPlayer();
   const pendingAssassination = game.pendingAssassination?.length > 0;
   const readers = new Map((me?.role === "mafia" ? game.assassinationTargets || [] : []).map((reader) => [reader.id, reader]));
-  const canAssassinate = me?.role === "mafia" && me.alive && game.phase === "live" && !game.ended;
+  const cooldown = Math.max(0, Number(game.assassinationCooldownSeconds) || 0);
+  const canAssassinate = me?.role === "mafia" && me.alive && game.phase === "live" && !game.ended && cooldown === 0;
   const availableTargets = [...readers.keys()].filter((id) => game.players.some((player) => player.id === id && player.alive));
   $("playersAppSummary").innerHTML = `<b>${alive} / ${game.players.length}명 생존</b><span>내 역할: ${me?.role === "mafia" ? "마피아" : "시민"}</span>`;
-  const assassinationNote = me?.role === "mafia" ? `<div class="mafia-assassination-note"><b>암살</b><span>${pendingAssassination ? `암살 진행 중 · ${esc(game.pendingAssassination[0].nickname)} · ${formatTimer(game.pendingAssassination[0].seconds)}` : canAssassinate && availableTargets.length ? "내 게시글을 최근에 본 생존 시민을 선택하세요." : game.phase !== "live" ? "본 게임이 시작되면 이곳에서 대상을 고를 수 있습니다." : "최근에 내 게시글을 연 생존 시민이 없습니다."}</span></div>` : "";
+  const assassinationNote = me?.role === "mafia" ? `<div class="mafia-assassination-note"><b>암살</b><span>${pendingAssassination ? `암살 진행 중 · ${esc(game.pendingAssassination[0].nickname)} · ${formatTimer(game.pendingAssassination[0].seconds)}` : game.phase !== "live" ? "수사 페이즈 시작 1분 후 사용할 수 있습니다." : cooldown ? `암살 가능까지 ${formatTimer(cooldown)}` : availableTargets.length ? "내 게시글을 최근에 본 생존 시민을 선택하세요. 선택 즉시 암살됩니다." : "최근 3분 안에 내 게시글을 연 생존 시민이 없습니다."}</span></div>` : "";
   $("gamePlayersAppList").innerHTML = game.players.map((player) => {
     const self = player.id === state.userId;
-    const eligible = !self && player.alive && availableTargets.includes(player.id) && canAssassinate;
-    return `<article class="game-player-app-row ${player.alive ? "alive" : "dead"}"><span class="player-app-avatar">${esc(avatarLetter(player.nickname))}</span><div><button type="button" class="game-player-name" data-sns-profile="${esc(player.id)}">${esc(player.nickname)}${self ? " · 나" : ""}</button><small>${player.alive ? "생존" : "관전 중"}${player.isBot ? " · 봇" : ""}</small></div>${self ? "" : `<div class="player-app-actions">${eligible ? `<button class="mafia-assassinate-button" data-assassinate-target="${esc(player.id)}" ${pendingAssassination ? "disabled" : ""}>암살</button>` : ""}<button data-block-user="${esc(player.id)}">차단</button></div>`}</article>`;
+    const eligible = !self && player.alive && availableTargets.includes(player.id) && me?.role === "mafia" && me.alive && game.phase === "live" && !game.ended;
+    return `<article class="game-player-app-row ${player.alive ? "alive" : "dead"}"><span class="player-app-avatar">${esc(avatarLetter(player.nickname))}</span><div><button type="button" class="game-player-name" data-sns-profile="${esc(player.id)}">${esc(player.nickname)}${self ? " · 나" : ""}</button><small>${player.alive ? "생존" : "관전 중"}${player.isBot ? " · 봇" : ""}</small></div>${self ? "" : `<div class="player-app-actions">${eligible ? `<button class="mafia-assassinate-button" data-assassinate-target="${esc(player.id)}" ${!canAssassinate || pendingAssassination ? "disabled" : ""}>${cooldown ? `대기 ${formatTimer(cooldown)}` : "암살"}</button>` : ""}<button data-block-user="${esc(player.id)}">차단</button></div>`}</article>`;
   }).join("");
   if (assassinationNote) $("gamePlayersAppList").insertAdjacentHTML("afterbegin", assassinationNote);
 }
@@ -2175,6 +2177,8 @@ function startOnlineTicker() {
       });
     }
     for (const pending of state.game.pendingAssassination || []) pending.seconds = Math.max(0, pending.seconds - 1);
+    if (state.game.assassinationReadyAt) state.game.assassinationCooldownSeconds = Math.max(0, Math.ceil((state.game.assassinationReadyAt - Date.now()) / 1000));
+    if (state.currentApp === "players" && currentPlayer()?.role === "mafia") renderPlayersApp();
     const remaining = state.game.phase === "prep" ? state.game.prepSeconds : state.game.seconds;
     $("gameTimer").textContent = formatTimer(remaining);
     $("gamePhase").textContent = state.game.phase === "prep" ? "PREPARATION" : "INVESTIGATION";
@@ -2223,6 +2227,7 @@ function applyOnlineSnapshot(snapshot) {
   const previousRoomId = state.room?.id || null;
   const previousGame = state.game;
   const nextGame = snapshot.game;
+  const previousVote = previousGame?.voteState;
   const nextRoom = { ...snapshot.room, online: true };
   const isNewGame = Boolean(nextGame && nextGame.startedAt !== state.onlineLastStartedAt);
   const gameStarting = Boolean(nextGame && !nextGame.ended && (isNewGame || state.onlineStartCutinPending));
@@ -2257,6 +2262,7 @@ function applyOnlineSnapshot(snapshot) {
       state.onlineLastStartedAt = nextGame.startedAt;
       state.onlineShownEndAt = 0;
       state.onlineShownLiveAt = 0;
+      state.onlineShownVoteKey = "";
       state.onlinePrepStartedAt = nextGame.startedAt;
       state.onlineStartCutinPending = false;
       state.onlineGameAbandoned = false;
@@ -2303,6 +2309,14 @@ function applyOnlineSnapshot(snapshot) {
       } else if (!nextGame.ended && !state.onlineGameAbandoned) startOnlineTicker();
       if (nextGame.ended && state.screen === "lobbyScreen") renderLobby();
       if (nextGame.ended && !wasEnded && !state.onlineGameAbandoned) showOnlineGameEnd(nextGame);
+    }
+    if (!gameStarting && nextGame.voteState?.status === "active" && !state.onlineGameAbandoned) {
+      const voteKey = `${nextGame.startedAt}:${nextGame.voteState.startedAt}`;
+      const voteJustStarted = previousVote?.status !== "active" || previousVote?.startedAt !== nextGame.voteState.startedAt;
+      if (voteJustStarted && state.onlineShownVoteKey !== voteKey) {
+        state.onlineShownVoteKey = voteKey;
+        queueGameCutin("vote", "투표가 시작되었습니다. 제한 시간은 2분입니다.", null, "start");
+      }
     }
   } else {
     state.game = null;
@@ -2354,6 +2368,7 @@ function initializeOnlinePlay() {
     state.onlineLastStartedAt = 0;
     state.onlineShownEndAt = 0;
     state.onlineShownLiveAt = 0;
+    state.onlineShownVoteKey = "";
     state.onlinePrepStartedAt = 0;
     state.onlineStartCutinPending = false;
     clearInterval(state.onlineTickerId);

@@ -2251,10 +2251,12 @@ body.game-immersive #gameScreen {
   position: fixed;
   top: 56px;
   left: 10px;
-  width: 110px;
+  width: min(300px, 42vw);
   display: grid;
-  grid-template-columns: 1fr;
-  gap: 7px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: minmax(74px, auto);
+  align-content: start;
+  gap: 7px 9px;
   margin: 0;
 }
 .game-immersive .phone-app-icon {
@@ -2494,6 +2496,7 @@ body.game-immersive #gameScreen {
   background: transparent;
 }
 .game-cutin.hidden { display: none !important; }
+.game-cutin.message-visible { background: #000; }
 .pixel-curtain {
   position: absolute;
   z-index: 1;
@@ -2621,11 +2624,11 @@ body.game-immersive #gameScreen {
     position: fixed !important;
     top: 64px !important;
     right: auto !important;
-    bottom: 48px !important;
+    bottom: auto !important;
     left: 8px !important;
     display: grid !important;
     width: min(224px, 55vw) !important;
-    height: auto !important;
+    height: min(420px, calc(100dvh - 124px)) !important;
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     grid-template-rows: repeat(3, minmax(0, 1fr)) !important;
     align-content: stretch !important;
