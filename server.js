@@ -363,7 +363,7 @@ async function serveStatic(pathname, res) {
   let decoded;
   try { decoded = decodeURIComponent(requested); } catch { res.writeHead(400); res.end("Bad request"); return; }
   if (/^\/(?:data(?:\/|$)|\.env(?:[./]|$))/i.test(decoded)) { res.writeHead(404); res.end("Not found"); return; }
-  const isPublicAsset = /^\/assets\/[a-z0-9_-]+(?:\/[a-z0-9_-]+)?\.(?:svg|webp|png|jpe?g|wav|ogg|woff2)$/i.test(decoded);
+  const isPublicAsset = /^\/assets\/(?:[a-z0-9_-]+\/){0,3}[a-z0-9_-]+\.(?:svg|webp|png|jpe?g|wav|ogg|woff2)$/i.test(decoded);
   const isTopicAsset = /^\/assets\/topic-words\/(?:index|topic-\d{3})\.json$/i.test(decoded);
   const isTopicAttribution = /^\/assets\/topic-words\/ATTRIBUTION\.md$/i.test(decoded);
   if (!PUBLIC_FILES.has(decoded) && !isPublicAsset && !isTopicAsset && !isTopicAttribution) { res.writeHead(404); res.end("Not found"); return; }
