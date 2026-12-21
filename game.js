@@ -35,6 +35,8 @@ const VOICE = Object.freeze({
   aiNo: "./assets/sfx/tts/ai-no.wav",
   aiLimit: "./assets/sfx/tts/ai-limit.wav",
   gameStarted: "./assets/sfx/tts/game-started.wav",
+  investigationStarted: "./assets/sfx/tts/investigation-start.wav",
+  voteStarted: "./assets/sfx/tts/vote-start.wav",
   assassinated: "./assets/sfx/tts/assassinated.wav",
   identityLeaked: "./assets/sfx/tts/identity-leaked.wav",
   mafiaVictory: "./assets/sfx/tts/mafia-victory.wav",
@@ -728,6 +730,12 @@ function startMatch() {
   if (!state.room || state.room.hostId !== state.userId) { toast("방장만 게임을 시작할 수 있어요."); return; }
   if (!isOnlineRoom()) { toast("새 SNS 수사 게임은 온라인 서버가 필요합니다."); return; }
   state.onlineStartCutinPending = true;
+  clearTimeout(state.onlineSettingsTimer);
+  onlineSend("room.settings", {
+    durationMinutes: state.room.durationMinutes,
+    mafiaCount: state.room.mafiaCount,
+    topicIds: [...state.room.topicIds],
+  });
   if (!onlineSend("game.start")) state.onlineStartCutinPending = false;
 }
 
@@ -790,10 +798,12 @@ async function showGameCutin(kind, detail, after, resultSound = "win") {
   overlay.classList.add("message-visible");
   const voiceName = ending
     ? detail.includes("\uB9C8\uD53C\uC544") ? "mafiaVictory" : detail.includes("\uC2DC\uBBFC") ? "citizenVictory" : null
-    : kind === "prep" || kind === "start" ? "gameStarted" : null;
+    : kind === "live" ? "investigationStarted"
+      : kind === "vote" ? "voteStarted"
+        : kind === "prep" || kind === "start" ? "gameStarted" : null;
   const messageVisibleAt = performance.now();
   await Promise.all([playVoice(voiceName), playSfxToEnd(ending ? resultSound : "start")]);
-  const minimumMessageTime = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? 900 : 1_600;
+  const minimumMessageTime = 2_000;
   const remainingMessageTime = minimumMessageTime - (performance.now() - messageVisibleAt);
   if (remainingMessageTime > 0) await new Promise((resolve) => setTimeout(resolve, remainingMessageTime));
   overlay.classList.remove("message-visible");
@@ -833,11 +843,13 @@ function renderPlayersApp() {
   const canAssassinate = me?.role === "mafia" && me.alive && game.phase === "live" && !game.ended && cooldown === 0;
   const availableTargets = [...readers.keys()].filter((id) => game.players.some((player) => player.id === id && player.alive));
   $("playersAppSummary").innerHTML = `<b>${alive} / ${game.players.length}명 생존</b><span>내 역할: ${me?.role === "mafia" ? "마피아" : "시민"}</span>`;
-  const assassinationNote = me?.role === "mafia" ? `<div class="mafia-assassination-note"><b>암살</b><span>${pendingAssassination ? `암살 진행 중 · ${esc(game.pendingAssassination[0].nickname)} · ${formatTimer(game.pendingAssassination[0].seconds)}` : game.phase !== "live" ? "수사 페이즈 시작 1분 후 사용할 수 있습니다." : cooldown ? `암살 가능까지 ${formatTimer(cooldown)}` : availableTargets.length ? "내 게시글을 최근에 본 생존 시민을 선택하세요. 선택 즉시 암살됩니다." : "최근 3분 안에 내 게시글을 연 생존 시민이 없습니다."}</span></div>` : "";
+  const executionDelay = Math.max(0, Number(game.assassinationDelaySeconds) || 0);
+  const repeatWait = Math.max(0, Number(game.assassinationRepeatWaitSeconds) || 0);
+  const assassinationNote = me?.role === "mafia" ? `<div class="mafia-assassination-note"><b>암살</b><span>${pendingAssassination ? `암살 예약 · ${esc(game.pendingAssassination[0].nickname)} · 실행까지 ${formatTimer(game.pendingAssassination[0].seconds)}` : game.phase !== "live" ? "수사 페이즈가 시작되면 인원수와 판 길이에 따른 대기 후 사용할 수 있습니다." : cooldown ? `다음 암살 가능까지 ${formatTimer(cooldown)}` : availableTargets.length ? `내 글을 최근에 읽은 생존 시민을 선택하세요. ${executionDelay}초 뒤 처리되며 이후 ${repeatWait}초 대기합니다.` : "최근 3분 안에 내 게시글을 읽은 생존 시민이 없습니다."}</span></div>` : "";
   $("gamePlayersAppList").innerHTML = game.players.map((player) => {
     const self = player.id === state.userId;
     const eligible = !self && player.alive && availableTargets.includes(player.id) && me?.role === "mafia" && me.alive && game.phase === "live" && !game.ended;
-    return `<article class="game-player-app-row ${player.alive ? "alive" : "dead"}"><span class="player-app-avatar">${esc(avatarLetter(player.nickname))}</span><div><button type="button" class="game-player-name" data-sns-profile="${esc(player.id)}">${esc(player.nickname)}${self ? " · 나" : ""}</button><small>${player.alive ? "생존" : "관전 중"}${player.isBot ? " · 봇" : ""}</small></div>${self ? "" : `<div class="player-app-actions">${eligible ? `<button class="mafia-assassinate-button" data-assassinate-target="${esc(player.id)}" ${!canAssassinate || pendingAssassination ? "disabled" : ""}>${cooldown ? `대기 ${formatTimer(cooldown)}` : "암살"}</button>` : ""}<button data-block-user="${esc(player.id)}">차단</button></div>`}</article>`;
+    return `<article class="game-player-app-row ${player.alive ? "alive" : "dead"}"><span class="player-app-avatar">${esc(avatarLetter(player.nickname))}</span><div><button type="button" class="game-player-name" data-sns-profile="${esc(player.id)}">${esc(player.nickname)}${self ? " · 나" : ""}</button><small>${player.alive ? "생존" : "관전 중"}${player.isBot ? " · 봇" : ""}</small></div>${self ? "" : `<div class="player-app-actions">${eligible ? `<button class="mafia-assassinate-button" data-assassinate-target="${esc(player.id)}" ${!canAssassinate || pendingAssassination ? "disabled" : ""}>${pendingAssassination ? "예약 중" : cooldown ? `대기 ${formatTimer(cooldown)}` : "암살 예약"}</button>` : ""}<button data-block-user="${esc(player.id)}">차단</button></div>`}</article>`;
   }).join("");
   if (assassinationNote) $("gamePlayersAppList").insertAdjacentHTML("afterbegin", assassinationNote);
 }
@@ -1321,7 +1333,7 @@ function renderPostBoard() {
   const profileBanner = profile ? `<div class="sns-profile-banner"><b>${esc(profile.nickname)}님의 개인 SNS</b><button type="button" data-profile-back>전체 게시글</button></div>` : "";
   feed.innerHTML = profileBanner + (!profile ? deathClues : "") + (posts.length ? posts.map((post) => {
      const privateReaders = me.role === "mafia" && post.authorId === me.id
-       ? `<div class="mafia-reader-list"><b>내 글을 연 플레이어</b>${post.viewers?.length ? post.viewers.map((reader) => `<div><span>${esc(reader.nickname)} · ${reader.secondsAgo < 60 ? `${reader.secondsAgo}초 전` : `${Math.floor(reader.secondsAgo / 60)}분 전`}</span><button type="button" data-assassinate-target="${esc(reader.id)}" ${!game.players.find((player) => player.id === reader.id)?.alive || game.phase !== "live" || game.pendingAssassination?.length ? "disabled" : ""}>암살</button></div>`).join("") : '<small>아직 최근 열람 기록이 없습니다.</small>'}</div>` : "";
+       ? `<div class="mafia-reader-list"><b>내 글을 읽은 플레이어</b>${post.viewers?.length ? post.viewers.map((reader) => `<div><span>${esc(reader.nickname)} · ${reader.secondsAgo < 60 ? `${reader.secondsAgo}초 전` : `${Math.floor(reader.secondsAgo / 60)}분 전`}</span><button type="button" data-assassinate-target="${esc(reader.id)}" ${!game.players.find((player) => player.id === reader.id)?.alive || game.phase !== "live" || Number(game.assassinationCooldownSeconds) > 0 || game.pendingAssassination?.length ? "disabled" : ""}>${game.pendingAssassination?.length ? "예약 중" : Number(game.assassinationCooldownSeconds) > 0 ? `대기 ${formatTimer(game.assassinationCooldownSeconds)}` : "암살 예약"}</button></div>`).join("") : '<small>아직 최근 열람 기록이 없습니다.</small>'}</div>` : "";
     const blocked = me.blocks.has(post.authorId);
     if (post.opened) state.observedPostIds.add(post.id);
     return `<article class="sns-post-card" data-sns-post="${esc(post.id)}"><header><span class="sns-avatar">${esc((post.nickname || "게스트").slice(0, 1))}</span><div><button type="button" class="sns-author-button" data-sns-profile="${esc(post.authorId)}">${esc(post.nickname)}</button><small>${new Date(post.at).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" })}</small></div>${post.authorId !== me.id ? `<button type="button" class="sns-block-button" data-block-user="${esc(post.authorId)}">${blocked ? "차단 해제" : "차단"}</button>` : ""}</header><p class="sns-post-text">${esc(post.text)}</p>${privateReaders}<footer><span>조회 ${post.viewCount || 0}</span>${post.autoGenerated ? `<small class="sns-generated-label">자동 보충 글</small>` : ""}${post.authorId === me.id ? "· 내 게시글" : ""}</footer></article>`;
@@ -2155,7 +2167,7 @@ function exitGameToLobby() {
     openModal({ title: "온라인 대전에서 나가기", body: "이번 게임에서 나와 온라인 대전 방 목록으로 이동합니다.", confirmText: "온라인 대전으로", onConfirm: () => {
       state.onlineGameAbandoned = true;
       onlineGameAction("leave");
-      clearInterval(state.onlineTickerId);
+      stopOnlineTicker();
       showScreen("roomsScreen");
       renderRoomList();
     } });
@@ -2170,6 +2182,11 @@ function onlineOwnMissions(game) {
   return player.role === "mafia" ? game.mafiaMissions.filter((mission) => mission.ownerId === state.userId) : (game.citizenMissions.get(state.userId) || []);
 }
 
+function stopOnlineTicker() {
+  if (state.onlineTickerId !== null) clearInterval(state.onlineTickerId);
+  state.onlineTickerId = null;
+}
+
 function startOnlineTicker() {
   if (state.onlineTickerId !== null) return;
   state.onlineTickerId = setInterval(() => {
@@ -2178,8 +2195,9 @@ function startOnlineTicker() {
       state.onlineTickerId = null;
       return;
     }
-    if (state.game.phase === "prep") state.game.prepSeconds = Math.max(0, state.game.prepSeconds - 1);
-    else state.game.seconds = Math.max(0, Math.ceil((state.game.clientEndsAt - Date.now()) / 1000));
+    const remainingSeconds = Math.max(0, Math.ceil((state.game.clientEndsAt - Date.now()) / 1000));
+    if (state.game.phase === "prep") state.game.prepSeconds = remainingSeconds;
+    else state.game.seconds = remainingSeconds;
     const vote = state.game.voteState;
     if (vote.status === "active") {
       vote.seconds = Math.max(0, Math.ceil((vote.clientEndsAt - Date.now()) / 1000));
@@ -2190,9 +2208,18 @@ function startOnlineTicker() {
         line.textContent = `남은 시간 ${formatTimer(vote.seconds)} · ${vote.ballots.size} / ${state.game.players.filter((player) => player.alive).length}명 투표`;
       });
     }
-    for (const pending of state.game.pendingAssassination || []) pending.seconds = Math.max(0, pending.seconds - 1);
-    if (state.game.assassinationReadyAt) state.game.assassinationCooldownSeconds = Math.max(0, Math.ceil((state.game.assassinationReadyAt - Date.now()) / 1000));
+    for (const pending of state.game.pendingAssassination || []) pending.seconds = Math.max(0, Math.ceil((pending.clientDueAt - Date.now()) / 1000));
+    if (state.game.assassinationClientReadyAt) state.game.assassinationCooldownSeconds = Math.max(0, Math.ceil((state.game.assassinationClientReadyAt - Date.now()) / 1000));
     if (state.currentApp === "players" && currentPlayer()?.role === "mafia") renderPlayersApp();
+    if (currentPlayer()?.role === "mafia") {
+      const cooldown = Math.max(0, Number(state.game.assassinationCooldownSeconds) || 0);
+      const pendingAssassination = state.game.pendingAssassination?.length > 0;
+      document.querySelectorAll("#postFeed [data-assassinate-target]").forEach((button) => {
+        const target = state.game.players.find((player) => player.id === button.dataset.assassinateTarget);
+        button.disabled = !target?.alive || state.game.phase !== "live" || cooldown > 0 || pendingAssassination;
+        button.textContent = pendingAssassination ? "예약 중" : cooldown ? `대기 ${formatTimer(cooldown)}` : "암살 예약";
+      });
+    }
     const remaining = state.game.phase === "prep" ? state.game.prepSeconds : state.game.seconds;
     $("gameTimer").textContent = formatTimer(remaining);
     $("gamePhase").textContent = state.game.phase === "prep" ? "PREPARATION" : "INVESTIGATION";
@@ -2207,7 +2234,7 @@ function startOnlineTicker() {
 function showOnlineGameEnd(game) {
   if (!game || state.onlineShownEndAt === game.startedAt) return;
   state.onlineShownEndAt = game.startedAt;
-  clearInterval(state.onlineTickerId);
+  stopOnlineTicker();
   const player = currentPlayer();
   const won = Boolean(player && ((player.role === "mafia" && game.outcome === "mafia") || (player.role === "citizen" && game.outcome === "citizen")));
   const points = won ? (game.outcome === "mafia" ? 100 : 20) : 0;
@@ -2241,7 +2268,6 @@ function applyOnlineSnapshot(snapshot) {
   const previousRoomId = state.room?.id || null;
   const previousGame = state.game;
   const nextGame = snapshot.game;
-  const previousVote = previousGame?.voteState;
   const nextRoom = { ...snapshot.room, online: true };
   const isNewGame = Boolean(nextGame && nextGame.startedAt !== state.onlineLastStartedAt);
   const gameStarting = Boolean(nextGame && !nextGame.ended && (isNewGame || state.onlineStartCutinPending));
@@ -2253,10 +2279,41 @@ function applyOnlineSnapshot(snapshot) {
   nextRoom.online = true;
   state.room = nextRoom;
   if (nextGame) {
+    const voteStartedAt = Number(nextGame.voteState?.lastStartedAt || (nextGame.voteState?.status === "active" ? nextGame.voteState.startedAt : 0));
+    if (!gameStarting && voteStartedAt && !state.onlineGameAbandoned) {
+      const voteKey = `${nextGame.startedAt}:${voteStartedAt}`;
+      if (state.onlineShownVoteKey !== voteKey) {
+        state.onlineShownVoteKey = voteKey;
+        queueGameCutin("vote", "투표가 시작되었습니다. 제한 시간은 2분입니다.", null, "start");
+      }
+    }
+  }
+  if (nextGame) {
     nextGame.timerId = null;
     nextGame.botTimerId = null;
-    nextGame.clientEndsAt = Date.now() + Math.max(0, Number(nextGame.seconds) || 0) * 1000;
-    if (nextGame.voteState?.status === "active") nextGame.voteState.clientEndsAt = Date.now() + Math.max(0, Number(nextGame.voteState.seconds) || 0) * 1000;
+    const serverNow = Number(snapshot.serverNow) || Date.now();
+    const reportedPhaseDeadline = Date.now() + Math.max(0, Number(nextGame.phaseEndsAt) - serverNow);
+    nextGame.clientEndsAt = previousGame?.startedAt === nextGame.startedAt && previousGame.phase === nextGame.phase && Number.isFinite(previousGame.clientEndsAt)
+      ? Math.min(previousGame.clientEndsAt, reportedPhaseDeadline)
+      : reportedPhaseDeadline;
+    const displayedPhaseSeconds = Math.max(0, Math.ceil((nextGame.clientEndsAt - Date.now()) / 1000));
+    if (nextGame.phase === "prep") nextGame.prepSeconds = displayedPhaseSeconds;
+    else nextGame.seconds = displayedPhaseSeconds;
+    if (nextGame.voteState?.status === "active") {
+      const reportedVoteDeadline = Date.now() + Math.max(0, Number(nextGame.voteState.endsAt) - serverNow);
+      nextGame.voteState.clientEndsAt = previousGame?.voteState?.id === nextGame.voteState.id && Number.isFinite(previousGame.voteState.clientEndsAt)
+        ? Math.min(previousGame.voteState.clientEndsAt, reportedVoteDeadline)
+        : reportedVoteDeadline;
+      nextGame.voteState.seconds = Math.max(0, Math.ceil((nextGame.voteState.clientEndsAt - Date.now()) / 1000));
+    }
+    nextGame.assassinationClientReadyAt = Date.now() + Math.max(0, Number(nextGame.assassinationReadyAt) - serverNow);
+    const previousPending = new Map((previousGame?.pendingAssassination || []).map((pending) => [pending.targetId, pending]));
+    for (const pending of nextGame.pendingAssassination || []) {
+      const previous = previousPending.get(pending.targetId);
+      const reportedDueAt = Date.now() + Math.max(0, Number(pending.dueAt) - serverNow);
+      pending.clientDueAt = previous && Number.isFinite(previous.clientDueAt) ? Math.min(previous.clientDueAt, reportedDueAt) : reportedDueAt;
+      pending.seconds = Math.max(0, Math.ceil((pending.clientDueAt - Date.now()) / 1000));
+    }
     if (isNewGame) state.localVoteDraft = null;
     if (nextGame.voteState?.status === "idle" && state.localVoteDraft) {
       nextGame.voteState.status = "draft";
@@ -2272,6 +2329,7 @@ function applyOnlineSnapshot(snapshot) {
     }
     if (isNewGame) state.onlineLastStartedAt = nextGame.startedAt;
     if (gameStarting) {
+      stopOnlineTicker();
       state.currentApp = "home";
       state.onlineLastStartedAt = nextGame.startedAt;
       state.onlineShownEndAt = 0;
@@ -2290,11 +2348,12 @@ function applyOnlineSnapshot(snapshot) {
       showScreen("gameScreen");
       setPhoneView("home");
       renderGame();
+      startOnlineTicker();
       queueGameCutin("prep", "SNS 준비 페이즈가 시작됩니다.", () => {
         if (state.game?.startedAt === nextGame.startedAt && state.game.phase === "live" && state.onlineShownLiveAt !== nextGame.startedAt) {
           state.onlineShownLiveAt = nextGame.startedAt;
-          queueGameCutin("live", "SNS 준비가 끝났습니다. 본 게임을 시작합니다.", () => startOnlineTicker());
-        } else startOnlineTicker();
+          queueGameCutin("live", "SNS 준비가 끝났습니다. 본 게임을 시작합니다.");
+        }
       });
     } else {
       if (previousGame?.startedAt === nextGame.startedAt) {
@@ -2321,18 +2380,10 @@ function applyOnlineSnapshot(snapshot) {
       const prepEnded = nextGame.phase === "live" && hadPrepPhase;
       if (prepEnded && state.onlineShownLiveAt !== nextGame.startedAt && !state.onlineGameAbandoned) {
         state.onlineShownLiveAt = nextGame.startedAt;
-        queueGameCutin("live", "SNS 준비가 끝났습니다. 본 게임을 시작합니다.", () => startOnlineTicker());
+        queueGameCutin("live", "SNS 준비가 끝났습니다. 본 게임을 시작합니다.");
       } else if (!nextGame.ended && !state.onlineGameAbandoned) startOnlineTicker();
       if (nextGame.ended && state.screen === "lobbyScreen") renderLobby();
       if (nextGame.ended && !wasEnded && !state.onlineGameAbandoned) showOnlineGameEnd(nextGame);
-    }
-    if (!gameStarting && nextGame.voteState?.status === "active" && !state.onlineGameAbandoned) {
-      const voteKey = `${nextGame.startedAt}:${nextGame.voteState.startedAt}`;
-      const voteJustStarted = previousVote?.status !== "active" || previousVote?.startedAt !== nextGame.voteState.startedAt;
-      if (voteJustStarted && state.onlineShownVoteKey !== voteKey) {
-        state.onlineShownVoteKey = voteKey;
-        queueGameCutin("vote", "투표가 시작되었습니다. 제한 시간은 2분입니다.", null, "start");
-      }
     }
   } else {
     state.game = null;
@@ -2387,7 +2438,7 @@ function initializeOnlinePlay() {
     state.onlineShownVoteKey = "";
     state.onlinePrepStartedAt = 0;
     state.onlineStartCutinPending = false;
-    clearInterval(state.onlineTickerId);
+    stopOnlineTicker();
     showScreen("roomsScreen");
     renderRoomList();
   });
