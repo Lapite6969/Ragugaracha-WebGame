@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#f5f5f5" />
+    <meta name="theme-color" content="#008080" />
     <meta name="description" content="바퀴벌레가 돌아다니는 인터넷 커뮤니티에서 말과 행동을 추리하는 게임, 라꾸까라차" />
     <title>라꾸까라차 — 인터넷 커뮤니티 추리 게임</title>
     <link rel="preload" href="./assets/fonts/neodgm.woff2" as="font" type="font/woff2" crossorigin />
@@ -65,7 +65,7 @@
         <section id="lobbyScreen" class="screen hidden">
           <div class="screen-heading lobby-title-row"><div><button class="back-link" id="leaveLobbyTop">← 대전 목록</button><div class="eyebrow"><i></i> PRIVATE ROOM / <span id="roomCodeLabel">B-0000</span></div><h1 id="lobbyRoomName">사설방</h1><p>방장 <b id="lobbyHostName">게스트</b> <span class="separator">·</span> <span id="lobbyPlayerCount">1 / 30</span>명 <span class="separator">·</span> <span id="lobbyDurationDisplay">20분</span></p></div><div class="lobby-top-actions"><button class="quiet-button" id="copyInvite">초대 링크 복사 <span>↗</span></button><button class="danger-outline-button" id="exitLobby">나가기</button></div></div>
           <div class="lobby-grid">
-            <section class="panel lobby-players-panel"><div class="panel-head"><div><span class="section-kicker">PLAYER ROSTER</span><h2>참가자</h2></div><button class="secondary-button compact-button" id="addBotButton">＋ 봇 추가</button></div><div class="lobby-player-list" id="lobbyPlayerList"></div><div class="host-tools" id="hostTools"><label for="hostSelect">방장 위임</label><select id="hostSelect"></select><button class="secondary-button compact-button" id="transferHost">위임</button><button class="danger-outline-button compact-button hidden" id="disbandRoom">방 해산</button></div><div class="duration-setting"><div><label for="gameDurationRange">게임 제한 시간</label><output id="gameDurationOutput" for="gameDurationRange">20분</output></div><input id="gameDurationRange" type="range" min="10" max="60" step="1" value="20" /><small>10분~1시간 · 기본 20분 · 방장만 변경 가능</small></div><div class="mission-settings"><div class="duration-setting"><div><label for="mafiaCountRange">마피아 수</label><output id="mafiaCountOutput" for="mafiaCountRange">1명</output></div><input id="mafiaCountRange" type="range" min="1" max="5" step="1" value="1" /><small>인원에 맞춰 최대 5명 · 추가 마피아마다 투표 기회 +2</small></div><p class="mission-plan-summary" id="missionPlanSummary">미션 2개/마피아 · 리롤 2개</p></div><button id="startMatchButton" class="primary-button start-match-button">게임 시작 <span>→</span></button></section>
+             <section class="panel lobby-players-panel"><div class="panel-head"><div><span class="section-kicker">PLAYER ROSTER</span><h2>참가자</h2></div><button class="secondary-button compact-button" id="addBotButton">＋ 봇 추가</button></div><div class="lobby-player-list" id="lobbyPlayerList"></div><div class="host-tools" id="hostTools"><label for="hostSelect">방장 위임</label><select id="hostSelect"></select><button class="secondary-button compact-button" id="transferHost">위임</button><button class="danger-outline-button compact-button hidden" id="disbandRoom">방 해산</button></div><div class="duration-setting"><div><label for="gameDurationRange">게임 제한 시간</label><output id="gameDurationOutput" for="gameDurationRange">20분</output></div><input id="gameDurationRange" type="range" min="10" max="60" step="1" value="20" /><small>10분~1시간 · 기본 20분 · 방장만 변경 가능</small></div><div class="duration-setting"><div><label for="mafiaCountRange">마피아 수</label><output id="mafiaCountOutput" for="mafiaCountRange">1명</output></div><input id="mafiaCountRange" type="range" min="1" max="5" step="1" value="1" /><small>인원에 맞춰 최대 5명 · 추가 마피아마다 투표 기회 +2</small></div><button id="startMatchButton" class="primary-button start-match-button">게임 시작 <span>→</span></button></section>
             <section class="panel lobby-chat-panel"><div class="panel-head"><div><span class="section-kicker">ROOM CHAT / LIVE</span><h2>대기실 채팅</h2></div><span class="live-dot-label"><i></i> LIVE</span></div><div class="lobby-chat-feed" id="lobbyChatFeed" aria-live="polite"></div><form class="chat-compose" id="lobbyChatForm"><input id="lobbyChatInput" maxlength="160" placeholder="대기실에 메시지 보내기" autocomplete="off" /><button class="send-button" aria-label="보내기">↗</button></form></section>
           </div>
           <footer class="page-footer"><span>봇은 준비된 프로필과 대화 계획으로 움직입니다.</span><span>같은 봇은 방에 두 번 들어올 수 없습니다.</span></footer>
@@ -75,7 +75,7 @@
           <div class="match-bar"><div><button class="back-link" id="gameRoomLink">← 대기실</button><div class="match-code">ROOM <b id="gameRoomCode">B-0000</b> <i>·</i> <span id="gamePhase">LOBBY</span></div></div><div class="match-center"><span class="phase-pip"></span><b id="gameTimer">20:00</b><small>남은 시간</small></div></div>
           <div class="game-layout">
             <section class="phone-area">
-              <div class="phone-intro"><span class="section-kicker">PLAYER DEVICE / ONLINE</span><p>채팅방에서 대화하고 단서를 모으세요.</p></div>
+              <div class="phone-intro"><span class="section-kicker">PLAYER DEVICE / ONLINE</span><p>게시글을 열어 읽고 흔적을 살펴보세요.</p></div>
               <div class="phone-device-row">
               <div class="phone" role="region" aria-label="게임 내 스마트폰">
                 <div class="phone-frame">
@@ -83,30 +83,30 @@
                   <div class="phone-status"><span id="phoneClock">23:17</span><span class="phone-status-icons">▮ ▮ ▴</span></div>
                   <div class="phone-screen">
                     <section id="phoneHome" class="phone-home">
-                      <div class="phone-wallpaper-grid"></div><div class="phone-home-heading"><span>LOCAL NET / TODAY'S TOPIC</span><b id="phoneCurrentTopic">주제 선택 대기</b><small id="phoneParticipantCount">접속 대기</small></div>
+                      <div class="phone-wallpaper-grid"></div><div class="phone-home-heading"><span>LOCAL NET / SNS CASE</span><b id="phoneCurrentTopic">SNS 준비 페이즈</b><small id="phoneParticipantCount">접속 대기</small><strong id="phoneRoleBadge" class="phone-role-badge">역할 확인 중</strong></div>
                       <div class="phone-app-grid">
-                        <button class="phone-app-icon" id="openMessenger"><img src="./assets/app-chat.svg" alt="" /><b>모임채팅</b><small>메신저</small></button>
+                        <button class="phone-app-icon" id="openMessenger"><img src="./assets/app-chat.svg" alt="" /><b>SNS 게시판</b><small>글 작성 · 열람</small></button>
                         <button class="phone-app-icon" id="openBlocked"><span class="system-app-icon block-app-icon">⊘</span><b>차단 관리</b><small id="phoneBlockedCount">0명 차단</small></button>
                         <button class="phone-app-icon" id="openPhoneProfile"><span class="system-app-icon profile-app-icon">▣</span><b>내 프로필</b><small>닉네임 · 스킨</small></button>
-                        <button class="phone-app-icon" id="openMission"><span class="system-app-icon mission-app-icon">?</span><b>비공개 미션</b><small>내 역할과 임무</small></button>
+                        <button class="phone-app-icon" id="openInvestigation"><span class="system-app-icon mission-app-icon">?</span><b>피해자 조사</b><small>열람 글 질문</small></button>
                         <button class="phone-app-icon" id="openVote"><span class="system-app-icon vote-app-icon">✓</span><b>투표</b><small>제안 · 투표</small></button>
                       </div>
-                      <div class="phone-home-feed"><b>공용 채팅</b><span>오늘의 주제</span><p>대화 속에서 단서와 미션을 찾아보세요.</p></div>
+                      <div class="phone-home-feed"><b>공개 SNS</b><span>수사 기록</span><p>게시글을 직접 열어 읽고 서로 다른 단서를 찾아보세요.</p></div>
                     </section>
-
-                    <input id="photoInput" type="file" accept="image/jpeg,image/png,image/webp" hidden />
 
                     <section id="chatApp" class="phone-app hidden">
-                      <div class="phone-app-header chat-header"><button class="phone-back" data-phone-home aria-label="휴대폰 홈">‹</button><div><small>모임 대화</small><b id="chatRoomTitle">막차 후 모임</b></div><button class="phone-more" id="chatOptions">···</button></div>
-                      <div class="chat-room-strip" id="chatRoomStrip"><button class="channel-pill active" data-channel="general"># 지금-이야기</button><button class="channel-pill" data-channel="station"># 역-앞</button><button class="channel-pill" data-channel="photos"># 사진-공유</button><button class="channel-pill create-chat-room-button" data-create-chat-room aria-label="채팅방 만들기">＋ 방</button><button class="channel-pill people-tab" data-channel="players">참가자</button></div>
-                      <div class="chat-warning" id="textAnalysis">텍스트 감식: 게임 메시지 대기</div>
-                      <div id="messageList" class="message-list" aria-live="polite"></div>
-                      <form id="gameChatForm" class="phone-chat-compose"><button type="button" id="chatAttachButton" aria-label="사진 보내기">＋</button><input id="gameChatInput" maxlength="240" placeholder="메시지 보내기" autocomplete="off" /><button class="chat-send" aria-label="전송">➤</button></form>
+                      <div class="phone-app-header chat-header"><button class="phone-back" data-phone-home aria-label="휴대폰 홈">‹</button><div><small id="postPhaseLabel">PREPARATION / 05:00</small><b>SNS 게시판</b></div><span id="postCountLabel">0 posts</span></div>
+                      <div class="sns-mafia-panel hidden" id="mafiaReaderPanel"></div>
+                      <div class="sns-feed" id="postFeed" aria-live="polite"></div>
+                      <form id="postForm" class="sns-compose"><textarea id="postInput" maxlength="500" placeholder="오늘의 일을 짧게 기록하세요." required></textarea><div><small>준비 중 한 편 이상 작성 · 글 수 제한 없음</small><button class="primary-button compact-button" type="submit">게시하기</button></div></form>
                     </section>
 
-                    <section id="missionApp" class="phone-app hidden">
-                      <div class="phone-app-header"><button class="phone-back" data-phone-home aria-label="휴대폰 홈">‹</button><div><small>PRIVATE / ONLY YOU</small><b>비공개 미션</b></div></div>
-                      <div class="mission-app-scroll"><div class="mission-app-role" id="missionAppRole"><span id="missionRoleBadge">?</span><div><small>현재 직업</small><b id="missionRoleName">역할 확인</b></div></div><p id="missionObjective" class="mission-objective">미션 정보를 불러오는 중입니다.</p><div id="mafiaMissionList" class="mafia-mission-list"></div></div>
+                    <section id="investigationApp" class="phone-app hidden">
+                      <div class="phone-app-header"><button class="phone-back" data-phone-home aria-label="휴대폰 홈">‹</button><div><small>POST CONTENT / INQUIRY</small><b>피해자 조사</b></div></div>
+                      <div class="investigation-intro">질문과 피해자가 읽은 게시글 문구를 대조합니다. 피해자마다 두 번 질문할 수 있으며, 근거가 부족하면 중립 답변을 제공합니다.</div>
+                      <section class="post-identity-check" id="postIdentityCheck"></section>
+                      <form id="investigationForm" class="investigation-compose"><label for="investigationVictim">피해자</label><select id="investigationVictim" required></select><label for="investigationQuestion">질문</label><textarea id="investigationQuestion" maxlength="240" placeholder="예: 이 사람은 여행 이야기를 했나요?" required></textarea><button class="primary-button compact-button" type="submit">질문하기</button></form>
+                      <div id="investigationHistory" class="investigation-history" aria-live="polite"></div>
                     </section>
 
                     <section id="voteApp" class="phone-app hidden">
@@ -116,7 +116,7 @@
 
                     <section id="blockedApp" class="phone-app hidden">
                       <div class="phone-app-header"><button class="phone-back" data-phone-home aria-label="휴대폰 홈">‹</button><div><small>YOUR SETTINGS</small><b>차단 관리</b></div></div>
-                      <div class="block-intro"><span>⊘</span><b>차단은 당신의 선택입니다.</b><p>차단한 플레이어의 글과 채팅을 숨깁니다. 차단은 승리 조건에 영향을 주지 않습니다.</p></div>
+                      <div class="block-intro"><span>⊘</span><b>차단은 당신의 선택입니다.</b><p>차단한 플레이어의 게시글을 숨깁니다. 차단은 승리 조건에 영향을 주지 않습니다.</p></div>
                       <div id="blockList" class="block-list"></div>
                     </section>
 
@@ -135,7 +135,7 @@
               </div>
             </section>
           </div>
-          <footer class="page-footer game-footer"><span id="gameFooterMessage">토론 종료까지 20분</span><span>모든 비공개 미션 완료 또는 제한 시간 종료로 승부가 납니다.</span></footer>
+           <footer class="page-footer game-footer"><span id="gameFooterMessage">게시글 준비 중</span><span>게시글을 읽고 단서를 찾아 마피아를 추리하세요.</span></footer>
           <div class="game-cutin hidden" id="gameCutin" role="status" aria-live="assertive" aria-atomic="true"><div class="cutin-stage"><span class="cutin-eyebrow" id="cutinEyebrow">LOCAL NET / ALERT</span><div class="cutin-pixel-figure" aria-hidden="true"><i></i><b></b></div><h2 id="cutinTitle">새로운 인물이 나타났다!</h2><p id="cutinSubtitle">ROLE ASSIGNED</p><span class="cutin-press">잠시 후 계속됩니다 · PLEASE WAIT</span></div></div>
         </section>
       </main>
