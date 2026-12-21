@@ -67,7 +67,8 @@ const state = {
   onlineLastStartedAt: 0,
   onlineShownEndAt: 0,
   onlineShownLiveAt: 0,
-  roomCreationCutinPending: false,
+  onlinePrepStartedAt: 0,
+  onlineStartCutinPending: false,
   onlineGameAbandoned: false,
   onlineTickerId: null,
   onlineSettingsTimer: null,
@@ -538,13 +539,8 @@ async function newRoom(name) {
       await window.OnlineGame.connect({ nickname: state.nickname, avatarUrl: state.googleProfile?.picture || null });
     }
     window.OnlineGame.updateProfile({ nickname: state.nickname, avatarUrl: state.googleProfile?.picture || null });
-    state.roomCreationCutinPending = true;
-    if (!window.OnlineGame.send("room.create", { name })) {
-      state.roomCreationCutinPending = false;
-      throw new Error("방을 만들지 못했습니다. 서버 연결을 확인해 주세요.");
-    }
+    if (!window.OnlineGame.send("room.create", { name })) throw new Error("방을 만들지 못했습니다. 서버 연결을 확인해 주세요.");
   } catch (error) {
-    state.roomCreationCutinPending = false;
     if (!window.OnlineGame.connected) setOnlineConnectionStatus("온라인 서버에 연결하지 못했습니다. 다시 시도해 주세요.");
     toast(error?.message || "온라인 방을 만들지 못했습니다. 잠시 후 다시 시도해 주세요.");
   } finally {
@@ -689,7 +685,8 @@ function startMatch() {
   }
   if (!state.room || state.room.hostId !== state.userId) { toast("방장만 게임을 시작할 수 있어요."); return; }
   if (!isOnlineRoom()) { toast("새 SNS 수사 게임은 온라인 서버가 필요합니다."); return; }
-  onlineSend("game.start");
+  state.onlineStartCutinPending = true;
+  if (!onlineSend("game.start")) state.onlineStartCutinPending = false;
 }
 
 function preparePixelCurtain() {
@@ -730,11 +727,18 @@ function animatePixelCurtain(reveal) {
   return new Promise((resolve) => setTimeout(resolve, duration));
 }
 
+let gameCutinQueue = Promise.resolve();
+function queueGameCutin(kind, detail, after, resultSound = "win") {
+  const queued = gameCutinQueue.then(() => showGameCutin(kind, detail, after, resultSound));
+  gameCutinQueue = queued.catch(() => {});
+  return queued;
+}
+
 async function showGameCutin(kind, detail, after, resultSound = "win") {
   const ending = kind === "end";
-  const title = kind === "room" ? "\uC0AC\uC124\uBC29 \uC0DD\uC131" : kind === "live" ? "\uBCF8 \uAC8C\uC784 \uC2DC\uC791" : ending ? "\uAC8C\uC784 \uC885\uB8CC" : "\uAC8C\uC784 \uC2DC\uC791";
+  const title = kind === "live" ? "\uBCF8 \uAC8C\uC784 \uC2DC\uC791" : ending ? "\uAC8C\uC784 \uC885\uB8CC" : "SNS \uC900\uBE44 \uC2DC\uC791";
   const overlay = $("gameCutin");
-  document.body.classList.toggle("game-starting", kind === "start" || kind === "live");
+  document.body.classList.toggle("game-starting", kind === "prep" || kind === "start" || kind === "live");
   preparePixelCurtain();
   $("cutinEyebrow").textContent = "\uB77C\uAFB8\uAE4C\uB77C\uCC28";
   $("cutinTitle").textContent = title;
@@ -744,7 +748,7 @@ async function showGameCutin(kind, detail, after, resultSound = "win") {
   overlay.classList.add("message-visible");
   const voiceName = ending
     ? detail.includes("\uB9C8\uD53C\uC544") ? "mafiaVictory" : detail.includes("\uC2DC\uBBFC") ? "citizenVictory" : null
-    : kind === "room" ? null : "gameStarted";
+    : "gameStarted";
   const messageVisibleAt = performance.now();
   await Promise.all([playVoice(voiceName), playSfxToEnd(ending ? resultSound : "start")]);
   const minimumMessageTime = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? 900 : 1_600;
@@ -1572,7 +1576,7 @@ function endGame(winner, detail) {
   const roleRows = state.game.players.map((item) => `<div class="modal-choice"><span>${esc(item.nickname)}</span><strong>${item.role === "mafia" ? "마피아" : "시민"}</strong></div>`).join("");
   const winnerText = winner === "mafia" ? "마피아 팀 승리" : winner === "citizen" ? "시민 팀 승리" : "무승부 · 게임 종료";
   const showResult = () => openModal({ title: winnerText, kicker: "MATCH RESULT / ROLE REVEAL", body: `<p>${esc(detail)}</p><p>${playerWon ? `내 점수 <strong>+${points}</strong>` : "이번 판 점수는 오르지 않았습니다."}</p><div class="modal-list">${roleRows}</div>`, confirmText: "대기실로", hideCancel: true, onConfirm: () => { showScreen("lobbyScreen"); renderLobby(); } });
-  if (state.screen === "gameScreen") showGameCutin("end", winnerText, showResult, playerWon ? "win" : "lose");
+  if (state.screen === "gameScreen") queueGameCutin("end", winnerText, showResult, playerWon ? "win" : "lose");
   else showResult();
 }
 
@@ -2116,7 +2120,7 @@ function showOnlineGameEnd(game) {
     hideCancel: true,
     onConfirm: () => { showScreen("lobbyScreen"); renderLobby(); },
   });
-  showGameCutin("end", title, showResult, won ? "win" : "lose");
+  queueGameCutin("end", title, showResult, won ? "win" : "lose");
 }
 
 function applyOnlineSnapshot(snapshot) {
@@ -2126,6 +2130,7 @@ function applyOnlineSnapshot(snapshot) {
   const nextGame = snapshot.game;
   const nextRoom = { ...snapshot.room, online: true };
   const isNewGame = Boolean(nextGame && nextGame.startedAt !== state.onlineLastStartedAt);
+  const gameStarting = Boolean(nextGame && !nextGame.ended && (isNewGame || state.onlineStartCutinPending));
   const wasEnded = Boolean(previousGame?.ended);
   const previousDeathIds = new Set((previousGame?.deaths || []).map((death) => death.id));
   state.userId = snapshot.currentUser.id;
@@ -2151,11 +2156,14 @@ function applyOnlineSnapshot(snapshot) {
       if (notice.text === "정체가 유출되었습니다.") speechToast(notice.text, "identityLeaked");
       else toast(notice.text);
     }
-    if (isNewGame) {
+    if (isNewGame) state.onlineLastStartedAt = nextGame.startedAt;
+    if (gameStarting) {
       state.currentApp = "home";
       state.onlineLastStartedAt = nextGame.startedAt;
       state.onlineShownEndAt = 0;
       state.onlineShownLiveAt = 0;
+      state.onlinePrepStartedAt = nextGame.startedAt;
+      state.onlineStartCutinPending = false;
       state.onlineGameAbandoned = false;
       state.openPostId = null;
       state.snsProfileId = null;
@@ -2165,9 +2173,11 @@ function applyOnlineSnapshot(snapshot) {
       showScreen("gameScreen");
       setPhoneView("home");
       renderGame();
-      showGameCutin("start", "게시글 준비 페이즈가 시작됩니다.", () => {
-        document.body.classList.remove("game-starting");
-        startOnlineTicker();
+      queueGameCutin("prep", "SNS 준비 페이즈가 시작됩니다.", () => {
+        if (state.game?.startedAt === nextGame.startedAt && state.game.phase === "live" && state.onlineShownLiveAt !== nextGame.startedAt) {
+          state.onlineShownLiveAt = nextGame.startedAt;
+          queueGameCutin("live", "SNS 준비가 끝났습니다. 본 게임을 시작합니다.", () => startOnlineTicker());
+        } else startOnlineTicker();
       });
     } else {
       if (previousGame?.startedAt === nextGame.startedAt) {
@@ -2189,22 +2199,22 @@ function applyOnlineSnapshot(snapshot) {
       }
       if (!nextGame.ended && !state.onlineGameAbandoned && (state.screen === "roomsScreen" || state.screen === "lobbyScreen")) showScreen("gameScreen");
       if (!state.onlineGameAbandoned || nextGame.ended) renderGame();
-      const prepEnded = previousGame?.startedAt === nextGame.startedAt && previousGame.phase === "prep" && nextGame.phase === "live";
+      const hadPrepPhase = state.onlinePrepStartedAt === nextGame.startedAt || (previousGame?.startedAt === nextGame.startedAt && previousGame.phase === "prep");
+      if (nextGame.phase === "prep") state.onlinePrepStartedAt = nextGame.startedAt;
+      const prepEnded = nextGame.phase === "live" && hadPrepPhase;
       if (prepEnded && state.onlineShownLiveAt !== nextGame.startedAt && !state.onlineGameAbandoned) {
         state.onlineShownLiveAt = nextGame.startedAt;
-        showGameCutin("live", "SNS 준비가 끝났습니다. 본 게임을 시작합니다.", () => startOnlineTicker());
+        queueGameCutin("live", "SNS 준비가 끝났습니다. 본 게임을 시작합니다.", () => startOnlineTicker());
       } else if (!nextGame.ended && !state.onlineGameAbandoned) startOnlineTicker();
       if (nextGame.ended && state.screen === "lobbyScreen") renderLobby();
       if (nextGame.ended && !wasEnded && !state.onlineGameAbandoned) showOnlineGameEnd(nextGame);
     }
   } else {
     state.game = null;
-    const roomCreated = state.roomCreationCutinPending && previousRoomId !== nextRoom.id;
-    state.roomCreationCutinPending = false;
+    state.onlineStartCutinPending = false;
     if (previousRoomId !== nextRoom.id || state.screen === "roomsScreen") {
       showScreen("lobbyScreen");
       renderLobby();
-      if (roomCreated) showGameCutin("room", "사설방이 생성되었습니다.");
     } else if (state.screen === "lobbyScreen") renderLobby();
   }
 }
@@ -2249,12 +2259,14 @@ function initializeOnlinePlay() {
     state.onlineLastStartedAt = 0;
     state.onlineShownEndAt = 0;
     state.onlineShownLiveAt = 0;
+    state.onlinePrepStartedAt = 0;
+    state.onlineStartCutinPending = false;
     clearInterval(state.onlineTickerId);
     showScreen("roomsScreen");
     renderRoomList();
   });
   window.addEventListener("online:error", (event) => {
-    state.roomCreationCutinPending = false;
+    state.onlineStartCutinPending = false;
     toast(event.detail?.message || "온라인 요청을 처리하지 못했습니다.");
   });
   window.OnlineGame.connect({ nickname: state.nickname, avatarUrl: state.googleProfile?.picture || null }).then((player) => {
