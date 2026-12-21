@@ -2280,6 +2280,39 @@ body.game-immersive #gameScreen {
 }
 .game-immersive .phone-app-icon b { color: #fff !important; font-size: 13px; }
 .game-immersive .phone-app-icon small { color: #fff !important; font-size: 10px; }
+
+/* Private room topics and the player app actions. */
+.room-topics-setting { display: grid; gap: 7px; margin-top: 12px; padding: 10px; border: 1px solid #8a8a8a; background: #dfdfdf; }
+.room-topics-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.room-topics-heading label { color: #111; font-size: 11px; font-weight: 700; }
+.room-topics-heading span, .room-topics-setting > small { color: #4c5547; font-size: 9px; line-height: 1.45; }
+.room-topics-setting input[type="search"] { width: 100%; min-height: 32px; padding: 6px 8px; border: 2px inset #eee; border-radius: 0; background: #fff; color: #111; font-size: 11px; }
+.room-topic-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; max-height: 160px; overflow: auto; padding: 4px; border: 2px inset #eee; background: #fff; }
+.room-topic-option { min-width: 0; display: grid; grid-template-columns: 15px minmax(0, 1fr) auto; align-items: center; gap: 5px; min-height: 27px; padding: 3px 5px; border: 1px solid transparent; color: #111; cursor: pointer; }
+.room-topic-option.selected { border-color: #819477; background: #e4ecdc; }
+.room-topic-option input { margin: 0; accent-color: #26785d; }
+.room-topic-option span { overflow: hidden; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+.room-topic-option small { color: #60705a; font: 8px var(--mono); }
+.room-topic-option input:disabled { opacity: .65; }
+.room-topic-selection { overflow-wrap: anywhere; }
+.room-topic-load-error, .room-topic-empty { grid-column: 1 / -1; padding: 8px; color: #7a2525; font-size: 10px; }
+.game-immersive .mafia-assassination-note { display: flex; flex-direction: column; gap: 4px; padding: 8px 10px; border: 2px inset #eee; background: #fff5d8; color: #111; }
+.game-immersive .mafia-assassination-note b { color: #8b1e17; font-size: 14px; }
+.game-immersive .mafia-assassination-note span { font-size: 11px; line-height: 1.4; }
+.game-immersive .game-player-app-row { grid-template-columns: 34px minmax(0, 1fr) auto; }
+.game-immersive .player-app-actions { display: flex; gap: 4px; }
+.game-immersive .player-app-actions button { min-height: 30px; padding: 4px 7px; white-space: nowrap; }
+.game-immersive .player-app-actions .mafia-assassinate-button { border: 2px outset #eee; background: #c62828; color: #fff; font-weight: 700; }
+.game-immersive .player-app-actions .mafia-assassinate-button:disabled { opacity: .55; }
+.game-immersive .vote-app-clock { min-width: 52px; padding: 5px 7px; border: 2px inset #eee; border-radius: 0; background: #fff4be; color: #111; font: 700 13px var(--mono); font-variant-numeric: tabular-nums; text-align: center; }
+.game-immersive .vote-chat-countdown { min-width: 40px; display: inline-block; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 760px) {
+  .room-topic-options { grid-template-columns: 1fr; max-height: 130px; }
+  .game-immersive .game-player-app-row { grid-template-columns: 28px minmax(0, 1fr) auto; gap: 5px; padding-inline: 5px; }
+  .game-immersive .player-app-actions { flex-direction: column; }
+  .game-immersive .player-app-actions button { min-height: 26px; font-size: 10px; }
+}
 .game-immersive .phone-home-feed { display: none; }
 .game-immersive .phone-app {
   position: absolute;
@@ -2589,10 +2622,10 @@ body.game-immersive #gameScreen {
     bottom: 48px !important;
     left: 8px !important;
     display: grid !important;
-    width: min(164px, 40vw) !important;
+    width: min(224px, 55vw) !important;
     height: auto !important;
-    grid-template-columns: minmax(0, 1fr) !important;
-    grid-template-rows: repeat(6, minmax(0, 1fr)) !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    grid-template-rows: repeat(3, minmax(0, 1fr)) !important;
     align-content: stretch !important;
     gap: 2px !important;
     margin: 0;

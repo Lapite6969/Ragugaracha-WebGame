@@ -72,6 +72,9 @@ const state = {
   onlineGameAbandoned: false,
   onlineTickerId: null,
   onlineSettingsTimer: null,
+  topicCatalog: [],
+  topicCatalogLoading: false,
+  topicSearch: "",
   pendingVoteFile: null,
   pendingChatFile: null,
   openPostId: null,
@@ -127,7 +130,44 @@ function syncOnlineRoomSettings() {
   state.onlineSettingsTimer = setTimeout(() => onlineSend("room.settings", {
     durationMinutes: state.room.durationMinutes,
     mafiaCount: state.room.mafiaCount,
+    topicIds: state.room.topicIds,
   }), 180);
+}
+
+function loadRoomTopicCatalog() {
+  if (state.topicCatalog.length || state.topicCatalogLoading) return;
+  state.topicCatalogLoading = true;
+  fetch("./assets/topic-words/index.json", { cache: "force-cache" }).then((response) => {
+    if (!response.ok) throw new Error("주제 목록을 불러오지 못했습니다.");
+    return response.json();
+  }).then((catalog) => {
+    state.topicCatalog = (Array.isArray(catalog.topics) ? catalog.topics : []).filter((topic) => topic?.id && Number(topic.count) > 0);
+    if (state.room && state.screen === "lobbyScreen") renderLobby();
+  }).catch(() => {
+    $("roomTopicOptions").innerHTML = '<small class="room-topic-load-error">주제 목록을 불러오지 못했습니다. 새로고침해 주세요.</small>';
+    $("roomTopicCount").textContent = "불러오기 실패";
+  }).finally(() => { state.topicCatalogLoading = false; });
+}
+
+function renderRoomTopicPicker(isHost) {
+  const room = state.room;
+  if (!room) return;
+  room.topicIds = Array.isArray(room.topicIds) && room.topicIds.length ? [...new Set(room.topicIds)] : ["topic-015"];
+  $("roomTopicSearch").disabled = !isHost;
+  if ($("roomTopicSearch").value !== state.topicSearch) $("roomTopicSearch").value = state.topicSearch;
+  if (!state.topicCatalog.length) {
+    $("roomTopicCount").textContent = state.topicCatalogLoading ? "주제 불러오는 중" : "주제를 불러오지 못했습니다";
+    $("roomTopicOptions").innerHTML = state.topicCatalogLoading ? '<small>주제 목록을 불러오는 중입니다.</small>' : '<small class="room-topic-load-error">주제 목록을 불러오지 못했습니다.</small>';
+    $("roomTopicSelection").textContent = "";
+    loadRoomTopicCatalog();
+    return;
+  }
+  const query = state.topicSearch.trim().toLocaleLowerCase("ko-KR");
+  const matches = state.topicCatalog.filter((topic) => !query || `${topic.name} ${topic.pageTitle || ""}`.toLocaleLowerCase("ko-KR").includes(query));
+  $("roomTopicCount").textContent = `${room.topicIds.length}개 선택 · ${matches.length}개 주제`;
+  $("roomTopicOptions").innerHTML = matches.length ? matches.map((topic) => `<label class="room-topic-option ${room.topicIds.includes(topic.id) ? "selected" : ""}"><input type="checkbox" data-room-topic="${esc(topic.id)}" ${room.topicIds.includes(topic.id) ? "checked" : ""} ${isHost ? "" : "disabled"} /><span>${esc(topic.name)}</span><small>${Number(topic.count).toLocaleString()}개</small></label>`).join("") : '<small class="room-topic-empty">검색 결과가 없습니다.</small>';
+  const selectedNames = room.topicIds.map((id) => state.topicCatalog.find((topic) => topic.id === id)?.name).filter(Boolean);
+  $("roomTopicSelection").textContent = selectedNames.length ? `선택됨: ${selectedNames.slice(0, 5).join(" · ")}${selectedNames.length > 5 ? ` 외 ${selectedNames.length - 5}개` : ""}` : "주제를 하나 이상 선택해 주세요.";
 }
 function setMafiaCount(value) {
   if (!state.room || state.room.hostId !== state.userId) return;
@@ -552,9 +592,6 @@ function renderLobby() {
   if (!state.room) return;
   const room = state.room;
   const isHost = room.hostId === state.userId;
-  room.topicIds = [];
-  room.topicNames = [];
-  room.topicName = "SNS 수사";
   $("roomCodeLabel").textContent = room.id;
   $("lobbyRoomName").textContent = room.name;
   $("lobbyHostName").textContent = room.members.find((member) => member.id === room.hostId)?.nickname || "참가자";
@@ -579,6 +616,7 @@ function renderLobby() {
   $("mafiaCountHelp").textContent = `현재 인원 기준 최대 ${mafiaMaximum}명 · 추가 마피아마다 투표 기회 +2`;
   $("mafiaCountDown").disabled = !isHost || room.mafiaCount <= 1;
   $("mafiaCountUp").disabled = !isHost || room.mafiaCount >= mafiaMaximum;
+  renderRoomTopicPicker(isHost);
   $("lobbyPlayerList").innerHTML = room.members.map((member) => `<div class="lobby-player-row">${avatarMarkup(member.nickname, member.avatarUrl, "avatar-block")}<span class="lobby-person"><b>${esc(member.nickname)}${member.id === state.userId ? " · 나" : ""}</b><small>${member.isBot ? `준비된 봇 · ${esc(member.style)}` : "온라인 플레이어"}</small></span>${member.id === room.hostId ? "<i class=\"host-chip\">HOST</i>" : ""}${member.isBot ? "<i class=\"bot-chip\">BOT</i>" : ""}</div>`).join("");
   const hostSelect = $("hostSelect");
   const previousHostSelection = hostSelect.value;
@@ -785,11 +823,18 @@ function renderPlayersApp() {
   if (!game) return;
   const alive = game.players.filter((player) => player.alive).length;
   const me = currentPlayer();
+  const pendingAssassination = game.pendingAssassination?.length > 0;
+  const readers = new Map((me?.role === "mafia" ? game.assassinationTargets || [] : []).map((reader) => [reader.id, reader]));
+  const canAssassinate = me?.role === "mafia" && me.alive && game.phase === "live" && !game.ended;
+  const availableTargets = [...readers.keys()].filter((id) => game.players.some((player) => player.id === id && player.alive));
   $("playersAppSummary").innerHTML = `<b>${alive} / ${game.players.length}명 생존</b><span>내 역할: ${me?.role === "mafia" ? "마피아" : "시민"}</span>`;
+  const assassinationNote = me?.role === "mafia" ? `<div class="mafia-assassination-note"><b>암살</b><span>${pendingAssassination ? `암살 진행 중 · ${esc(game.pendingAssassination[0].nickname)} · ${formatTimer(game.pendingAssassination[0].seconds)}` : canAssassinate && availableTargets.length ? "내 게시글을 최근에 본 생존 시민을 선택하세요." : game.phase !== "live" ? "본 게임이 시작되면 이곳에서 대상을 고를 수 있습니다." : "최근에 내 게시글을 연 생존 시민이 없습니다."}</span></div>` : "";
   $("gamePlayersAppList").innerHTML = game.players.map((player) => {
     const self = player.id === state.userId;
-    return `<article class="game-player-app-row ${player.alive ? "alive" : "dead"}"><span class="player-app-avatar">${esc(avatarLetter(player.nickname))}</span><div><button type="button" class="game-player-name" data-sns-profile="${esc(player.id)}">${esc(player.nickname)}${self ? " · 나" : ""}</button><small>${player.alive ? "생존" : "암살됨"}${player.isBot ? " · 봇" : ""}</small></div>${self ? "" : `<button data-block-user="${esc(player.id)}">차단</button>`}</article>`;
+    const eligible = !self && player.alive && availableTargets.includes(player.id) && canAssassinate;
+    return `<article class="game-player-app-row ${player.alive ? "alive" : "dead"}"><span class="player-app-avatar">${esc(avatarLetter(player.nickname))}</span><div><button type="button" class="game-player-name" data-sns-profile="${esc(player.id)}">${esc(player.nickname)}${self ? " · 나" : ""}</button><small>${player.alive ? "생존" : "암살됨"}${player.isBot ? " · 봇" : ""}</small></div>${self ? "" : `<div class="player-app-actions">${eligible ? `<button class="mafia-assassinate-button" data-assassinate-target="${esc(player.id)}" ${pendingAssassination ? "disabled" : ""}>암살</button>` : ""}<button data-block-user="${esc(player.id)}">차단</button></div>`}</article>`;
   }).join("");
+  if (assassinationNote) $("gamePlayersAppList").insertAdjacentHTML("afterbegin", assassinationNote);
 }
 
 function notesStorageKey() {
@@ -1201,7 +1246,7 @@ function renderGame() {
   $("gameRoomCode").textContent = state.room?.id || "B-0000";
   $("gamePhase").textContent = game.ended ? "CLOSED" : game.phase === "prep" ? "PREPARATION" : "INVESTIGATION";
   $("gameTimer").textContent = formatTimer(game.phase === "prep" ? game.prepSeconds : game.seconds);
-  $("gameFooterMessage").textContent = game.ended ? "게임 종료" : phaseText;
+  $("gameFooterMessage").textContent = game.ended ? "게임 종료" : `${game.phase === "prep" ? "게시글 준비" : "수사 종료"} · ${formatTimer(game.phase === "prep" ? game.prepSeconds : game.seconds)}`;
   renderPostBoard();
   renderBlockList();
   renderInvestigationApp();
@@ -1226,7 +1271,7 @@ function renderPostBoard() {
   if (me.role === "mafia") {
     mafiaPanel.classList.remove("hidden");
     const pending = game.pendingAssassination?.[0];
-    mafiaPanel.innerHTML = `<b>마피아 비공개</b><span>준비 게시글 단어: <strong>${esc(game.mafiaKeyword || "—")}</strong></span>${pending ? `<small>암살 대기 · ${esc(pending.nickname)} · ${formatTimer(pending.seconds)}</small>` : "<small>내 게시글을 연 생존 시민에게서 대상을 고를 수 있습니다.</small>"}`;
+    mafiaPanel.innerHTML = `<b>마피아 비공개</b><span>준비 게시글 단어: <strong>${esc(game.mafiaKeyword || "—")}</strong></span>${pending ? `<small>암살 진행 중 · ${esc(pending.nickname)} · ${formatTimer(pending.seconds)}</small>` : "<small>암살 대상은 참가자 앱에서 선택할 수 있습니다.</small>"}`;
   } else mafiaPanel.classList.add("hidden");
   const feed = $("postFeed");
   if (!feed) return;
@@ -1245,8 +1290,8 @@ function renderPostBoard() {
   }).join("");
   const profileBanner = profile ? `<div class="sns-profile-banner"><b>${esc(profile.nickname)}님의 개인 SNS</b><button type="button" data-profile-back>전체 게시글</button></div>` : "";
   feed.innerHTML = profileBanner + (!profile ? deathClues : "") + (posts.length ? posts.map((post) => {
-    const privateReaders = me.role === "mafia" && post.authorId === me.id && post.viewers?.length
-      ? `<div class="mafia-reader-list"><b>내 글을 연 플레이어</b>${post.viewers.map((reader) => `<div><span>${esc(reader.nickname)} · ${reader.secondsAgo < 60 ? `${reader.secondsAgo}초 전` : `${Math.floor(reader.secondsAgo / 60)}분 전`}</span><button type="button" data-assassinate-target="${esc(reader.id)}" ${reader.id === me.id || !game.players.find((player) => player.id === reader.id)?.alive || game.phase !== "live" || game.pendingAssassination?.length ? "disabled" : ""}>${game.phase === "live" ? "암살" : "라이브 후"}</button></div>`).join("")}</div>` : "";
+     const privateReaders = me.role === "mafia" && post.authorId === me.id
+       ? `<div class="mafia-reader-list"><b>내 글을 연 플레이어</b>${post.viewers?.length ? post.viewers.map((reader) => `<div><span>${esc(reader.nickname)} · ${reader.secondsAgo < 60 ? `${reader.secondsAgo}초 전` : `${Math.floor(reader.secondsAgo / 60)}분 전`}</span><button type="button" data-assassinate-target="${esc(reader.id)}" ${!game.players.find((player) => player.id === reader.id)?.alive || game.phase !== "live" || game.pendingAssassination?.length ? "disabled" : ""}>암살</button></div>`).join("") : '<small>아직 최근 열람 기록이 없습니다.</small>'}</div>` : "";
     const blocked = me.blocks.has(post.authorId);
     if (post.opened) state.observedPostIds.add(post.id);
     return `<article class="sns-post-card" data-sns-post="${esc(post.id)}"><header><span class="sns-avatar">${esc((post.nickname || "게스트").slice(0, 1))}</span><div><button type="button" class="sns-author-button" data-sns-profile="${esc(post.authorId)}">${esc(post.nickname)}</button><small>${new Date(post.at).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" })}</small></div>${post.authorId !== me.id ? `<button type="button" class="sns-block-button" data-block-user="${esc(post.authorId)}">${blocked ? "차단 해제" : "차단"}</button>` : ""}</header><p class="sns-post-text">${esc(post.text)}</p>${privateReaders}<footer><span>조회 ${post.viewCount || 0}</span>${post.autoGenerated ? `<small class="sns-generated-label">자동 보충 글</small>` : ""}${post.authorId === me.id ? "· 내 게시글" : ""}</footer></article>`;
@@ -1389,7 +1434,7 @@ function startGameTimer() {
       if (vote.seconds <= 0) resolveActiveVote();
     }
     $("gameTimer").textContent = formatTimer(state.game.seconds);
-    $("gameFooterMessage").textContent = `토론 종료까지 ${Math.ceil(state.game.seconds / 60)}분`;
+    $("gameFooterMessage").textContent = `수사 종료 · ${formatTimer(state.game.seconds)}`;
     if (now - state.game.lastTopicWordAt >= 30_000) { endGame("draw", "게임 흐름이 종료되었습니다."); return; }
     if (state.game.seconds <= 0) endGame("citizen", "제한 시간이 끝날 때까지 마피아가 모든 비공개 미션을 완료하지 못했습니다.");
   }, 1000);
@@ -2072,18 +2117,30 @@ function onlineOwnMissions(game) {
 }
 
 function startOnlineTicker() {
-  clearInterval(state.onlineTickerId);
+  if (state.onlineTickerId !== null) return;
   state.onlineTickerId = setInterval(() => {
-    if (!isOnlineRoom() || !state.game || state.game.ended) return;
+    if (!isOnlineRoom() || !state.game || state.game.ended) {
+      clearInterval(state.onlineTickerId);
+      state.onlineTickerId = null;
+      return;
+    }
     if (state.game.phase === "prep") state.game.prepSeconds = Math.max(0, state.game.prepSeconds - 1);
     else state.game.seconds = Math.max(0, Math.ceil((state.game.clientEndsAt - Date.now()) / 1000));
     const vote = state.game.voteState;
-    if (vote.status === "active") vote.seconds = Math.max(0, Math.ceil((vote.clientEndsAt - Date.now()) / 1000));
+    if (vote.status === "active") {
+      vote.seconds = Math.max(0, Math.ceil((vote.clientEndsAt - Date.now()) / 1000));
+      document.querySelectorAll(".vote-chat-countdown").forEach((clock) => {
+        if (clock.dataset.voteAnnouncement === vote.id) clock.textContent = formatTimer(vote.seconds);
+      });
+      document.querySelectorAll(".vote-active-intro p").forEach((line) => {
+        line.textContent = `남은 시간 ${formatTimer(vote.seconds)} · ${vote.ballots.size} / ${state.game.players.filter((player) => player.alive).length}명 투표`;
+      });
+    }
     for (const pending of state.game.pendingAssassination || []) pending.seconds = Math.max(0, pending.seconds - 1);
     const remaining = state.game.phase === "prep" ? state.game.prepSeconds : state.game.seconds;
     $("gameTimer").textContent = formatTimer(remaining);
     $("gamePhase").textContent = state.game.phase === "prep" ? "PREPARATION" : "INVESTIGATION";
-    $("gameFooterMessage").textContent = state.game.phase === "prep" ? `게시글 준비 ${formatTimer(remaining)}` : `수사 종료까지 ${Math.ceil(remaining / 60)}분`;
+    $("gameFooterMessage").textContent = `${state.game.phase === "prep" ? "게시글 준비" : "수사 종료"} · ${formatTimer(remaining)}`;
     $("postPhaseLabel").textContent = state.game.phase === "prep" ? `준비 페이즈 · ${formatTimer(remaining)}` : "수사 진행 중";
     $("voteAppClock").textContent = vote.status === "active" ? formatTimer(vote.seconds) : "";
     const pending = state.game.pendingAssassination?.[0];
@@ -2363,6 +2420,25 @@ function setupEvents() {
   });
   $("mafiaCountDown").addEventListener("click", () => setMafiaCount(Number($("mafiaCountRange").value) - 1));
   $("mafiaCountUp").addEventListener("click", () => setMafiaCount(Number($("mafiaCountRange").value) + 1));
+  $("roomTopicSearch").addEventListener("input", (event) => {
+    state.topicSearch = event.target.value;
+    renderRoomTopicPicker(Boolean(state.room && state.room.hostId === state.userId));
+  });
+  $("roomTopicOptions").addEventListener("change", (event) => {
+    const input = event.target.closest("[data-room-topic]");
+    if (!input || !state.room || state.room.hostId !== state.userId) return;
+    const selected = new Set(state.room.topicIds || []);
+    if (input.checked) selected.add(input.dataset.roomTopic);
+    else selected.delete(input.dataset.roomTopic);
+    if (!selected.size) {
+      input.checked = true;
+      toast("게시글 주제는 하나 이상 선택해야 합니다.");
+      return;
+    }
+    state.room.topicIds = [...selected];
+    syncOnlineRoomSettings();
+    renderRoomTopicPicker(true);
+  });
   $("copyInvite").addEventListener("click", copyInvite);
   $("lobbyChatForm").addEventListener("submit", (event) => { event.preventDefault(); addLobbyChat($("lobbyChatInput").value); $("lobbyChatInput").value = ""; });
   $("profileButton").addEventListener("click", () => { const open = $("profileMenu").classList.toggle("hidden") === false; $("profileButton").setAttribute("aria-expanded", String(open)); });
@@ -2423,6 +2499,12 @@ function setupEvents() {
       if (confirm(`정말 ${target?.nickname || "이 플레이어"}님을 암살 대상으로 선택할까요?`)) onlineGameAction("mafia.assassinate", { targetId: assassination.dataset.assassinateTarget });
       return;
     }
+  });
+  $("gamePlayersAppList").addEventListener("click", (event) => {
+    const assassination = event.target.closest("[data-assassinate-target]");
+    if (!assassination || assassination.disabled) return;
+    const target = findPlayer(assassination.dataset.assassinateTarget);
+    if (confirm(`정말 ${target?.nickname || "이 플레이어"}님을 암살 대상으로 선택할까요?`)) onlineGameAction("mafia.assassinate", { targetId: assassination.dataset.assassinateTarget });
   });
   $("investigationForm").addEventListener("submit", (event) => {
     event.preventDefault();

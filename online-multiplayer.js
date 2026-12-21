@@ -1,6 +1,8 @@
 "use strict";
 
 const crypto = require("node:crypto");
+const fs = require("node:fs");
+const path = require("node:path");
 const { WebSocketServer, WebSocket } = require("ws");
 const BotEngine = require("./bot-engine.js");
 
@@ -8,11 +10,40 @@ const SESSION_COOKIE = "raku_play";
 const SESSION_LIFETIME = 30 * 24 * 60 * 60 * 1000;
 const MAX_FRAME_BYTES = 3 * 1024 * 1024;
 const MAX_PLAYERS = 30;
+const TOPIC_WORDS_DIR = path.join(__dirname, "assets", "topic-words");
+const DEFAULT_TOPIC_IDS = ["topic-015"];
+const TOPIC_CATALOG = (() => {
+  try {
+    const catalog = JSON.parse(fs.readFileSync(path.join(TOPIC_WORDS_DIR, "index.json"), "utf8"));
+    return (Array.isArray(catalog.topics) ? catalog.topics : []).filter((topic) => topic && /^topic-\d{3}$/.test(topic.id) && Number(topic.count) > 0);
+  } catch { return []; }
+})();
+const TOPIC_BY_ID = new Map(TOPIC_CATALOG.map((topic) => [topic.id, topic]));
 
 function makeId(prefix) { return `${prefix}_${crypto.randomBytes(9).toString("base64url")}`; }
 function cleanText(value, max) { return typeof value === "string" ? value.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "").trim().slice(0, max) : ""; }
 function maxMafiaCount(playerCount) { return Math.max(1, Math.min(5, Math.floor(playerCount / 5))); }
 function randomOf(values) { return values[Math.floor(Math.random() * values.length)]; }
+function normalizeTopicIds(values) {
+  const selected = Array.isArray(values) ? [...new Set(values.filter((id) => typeof id === "string" && TOPIC_BY_ID.has(id)))] : [];
+  return selected.length ? selected : [...DEFAULT_TOPIC_IDS];
+}
+function topicNamesFor(ids) { return normalizeTopicIds(ids).map((id) => TOPIC_BY_ID.get(id)?.name).filter(Boolean); }
+function topicSummaryFor(ids) {
+  const names = topicNamesFor(ids);
+  return `${names.slice(0, 2).join(" · ")}${names.length > 2 ? ` 외 ${names.length - 2}개` : ""}`;
+}
+function topicWordsFor(ids) {
+  const words = new Set();
+  for (const id of normalizeTopicIds(ids)) {
+    try {
+      const topic = JSON.parse(fs.readFileSync(path.join(TOPIC_WORDS_DIR, `${id}.json`), "utf8"));
+      if (topic.id !== id || !Array.isArray(topic.words)) continue;
+      for (const word of topic.words) if (typeof word === "string" && word.trim()) words.add(word.trim());
+    } catch { /* an unavailable selected topic does not interrupt game startup */ }
+  }
+  return words.size ? [...words] : ["영수증", "막차", "유리병", "분실물", "라디오"];
+}
 function shuffle(values) {
   const result = [...values];
   for (let index = result.length - 1; index > 0; index -= 1) {
@@ -119,7 +150,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
   function publicRooms() {
     return [...rooms.values()].filter((room) => !room.game || room.game.ended).map((room) => ({
       id: room.id, name: room.name, hostId: room.hostId,
-      topicName: "SNS 수사", mafiaCount: room.mafiaCount,
+      topicName: topicSummaryFor(room.topicIds), topicNames: topicNamesFor(room.topicIds), mafiaCount: room.mafiaCount,
       host: room.members.get(room.hostId)?.nickname || "참가자",
       memberCount: room.members.size,
       botCount: roomPlayers(room).filter((member) => member.isBot).length,
@@ -185,7 +216,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       type: "snapshot",
       room: {
         id: room.id, name: room.name, hostId: room.hostId, durationMinutes: room.durationMinutes,
-        topicName: "SNS 수사", mafiaCount: room.mafiaCount,
+        topicIds: [...room.topicIds], topicNames: topicNamesFor(room.topicIds), topicName: topicSummaryFor(room.topicIds), mafiaCount: room.mafiaCount,
         members, chat: room.chat.slice(-80), gameActive: Boolean(room.game && !room.game.ended),
       },
       game: null,
@@ -222,16 +253,25 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
         opened: post.views.has(viewerId) };
     });
     const ownCounts = new Map(game.inquiryCounts.get(viewerId) || []);
+    const assassinationTargets = own?.role === "mafia" ? [...new Map(game.posts.flatMap((post) => {
+      if (post.authorId !== viewerId) return [];
+      return [...post.views.entries()].flatMap(([id, viewedAt]) => {
+        const reader = gamePlayer(game, id);
+        return now - viewedAt <= 180_000 && reader?.alive && reader.role === "citizen" ? [[id, { id, nickname: reader.nickname, secondsAgo: Math.max(0, Math.floor((now - viewedAt) / 1000)) }]] : [];
+      });
+    })).values()] : [];
     snapshot.game = {
       players: safePlayers,
       mafiaId: own?.role === "mafia" || ended ? game.mafiaId : null,
       mafiaIds: own?.role === "mafia" || ended ? game.mafiaIds : [],
       mafiaCount: game.mafiaIds.length,
       phase: game.phase, prepSeconds: game.phase === "prep" ? Math.max(0, Math.ceil((game.prepEndsAt - now) / 1000)) : 0,
+      topicIds: [...game.topicIds], topicNames: [...game.topicNames],
       mafiaKeyword: own?.role === "mafia" ? own.mafiaKeyword : null,
       posts, postCount: visiblePosts.length, postPageIndex: pageIndex, postHasOlder: pageStart > 0,
       deaths: game.deaths.map(({ id, nickname, at, clue }) => ({ id, nickname, at, clue: clue ? structuredClone(clue) : null })),
       pendingAssassination: own?.role === "mafia" ? game.pendingAssassinations.filter((kill) => kill.mafiaId === viewerId).map((kill) => ({ targetId: kill.targetId, nickname: gamePlayer(game, kill.targetId)?.nickname || "참가자", seconds: Math.max(0, Math.ceil((kill.dueAt - now) / 1000)) })) : [],
+      assassinationTargets,
       inquiryCounts: ownCounts,
       inquiries: structuredClone(game.inquiries.get(viewerId) || []),
       identityCheck: structuredClone(game.identityChecks.get(viewerId) || null),
@@ -400,12 +440,13 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     const prepDuration = Math.round(totalDuration * .15);
     const duration = totalDuration - prepDuration;
     room.mafiaCount = mafiaCount;
-    const keywords = shuffle(["영수증", "파란 우산", "막차", "유리병", "분실물", "초록 불빛", "낡은 열쇠", "라디오"]);
-    mafias.forEach((mafia, index) => { mafia.mafiaKeyword = keywords[index % keywords.length]; });
+    const keywords = shuffle(topicWordsFor(room.topicIds));
+    mafias.forEach((mafia, index) => { mafia.mafiaKeyword = keywords[index] || randomOf(keywords); });
     const prepEndsAt = now + prepDuration * 1000;
     const game = {
       players, mafiaId: mafiaIds[0], mafiaIds, mafiaCount,
       phase: "prep", startedAt: now, prepEndsAt, prepDuration, liveStartedAt: 0, endsAt: now + totalDuration * 1000, duration,
+      topicIds: [...room.topicIds], topicNames: topicNamesFor(room.topicIds),
       posts: [], postPageByViewer: new Map(), viewEvents: new Map(), deaths: [], pendingAssassinations: [], victimViewedPosts: new Map(),
       inquiryCounts: new Map(), inquiries: new Map(), identityChecks: new Map(), privateSystemMessages: new Map(), voteChat: [],
       voteQuorum: Math.ceil(players.length * .4),
@@ -781,7 +822,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     const host = { ...makeMember(session), lastIp: session.ip };
     const durationMinutes = 20;
     const room = {
-      id, name, durationMinutes, mafiaCount: 1,
+      id, name, durationMinutes, mafiaCount: 1, topicIds: [...DEFAULT_TOPIC_IDS],
       hostId: host.id, members: new Map([[host.id, host]]), chat: [], game: null, createdAt: Date.now(),
     };
     addSystemChat(room, "사설방이 열렸습니다. 친구를 초대하거나 봇을 추가하세요.");
@@ -1003,6 +1044,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
         if (room.game) actionError("게임이 시작된 뒤에는 설정을 바꿀 수 없습니다.");
         room.durationMinutes = Math.min(60, Math.max(10, Number(input.durationMinutes) || 20));
         room.mafiaCount = Math.min(maxMafiaCount(room.members.size), Math.max(1, Number(input.mafiaCount) || 1));
+        if (Array.isArray(input.topicIds)) room.topicIds = normalizeTopicIds(input.topicIds);
         broadcastRoom(room);
       } else if (input.type === "room.bot.add") {
         requireHost(socket, room);
