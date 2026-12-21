@@ -2123,6 +2123,12 @@ function initializeOnlinePlay() {
   state.rooms = [];
   setOnlineConnectionStatus("온라인 서버 연결 확인 중");
   renderRoomList();
+  if (location.protocol === "http:" && !["localhost", "127.0.0.1", "[::1]"].includes(location.hostname)) {
+    const secure = new URL(location.href);
+    secure.protocol = "https:";
+    location.replace(secure.href);
+    return;
+  }
   window.addEventListener("online:status", (event) => {
     state.onlineConnected = Boolean(event.detail?.connected);
     setOnlineConnectionStatus(state.onlineConnected ? "온라인 서버 연결됨" : "온라인 서버 재연결 중");
@@ -2163,18 +2169,41 @@ function initializeOnlinePlay() {
     if (player?.id) { state.userId = player.id; storeWrite("blockout_user_id", player.id); }
     window.OnlineGame.updateProfile({ nickname: state.nickname, avatarUrl: state.googleProfile?.picture || null });
     window.OnlineGame.send("rooms.list");
-  }).catch(() => {
+  }).catch((error) => {
     state.onlineReady = false;
     state.onlineConnected = false;
-    setOnlineConnectionStatus("온라인 서버 연결 실패 · 재시도 중");
+    setOnlineConnectionStatus(`연결 실패: ${error?.message || "서버 응답이 없습니다."}`, true);
   });
 }
 
-function setOnlineConnectionStatus(message) {
+function setOnlineConnectionStatus(message, failed = false) {
   const element = $("onlineConnectionStatus");
   if (element) element.textContent = message;
+  const retry = $("retryOnlineConnection");
+  if (retry) retry.classList.toggle("hidden", !failed);
   const notice = $("taskbarNotice");
   if (notice) notice.textContent = message;
+}
+
+async function retryOnlineConnection() {
+  const button = $("retryOnlineConnection");
+  if (button) button.disabled = true;
+  setOnlineConnectionStatus("온라인 서버 연결 다시 시도 중");
+  try {
+    const player = await window.OnlineGame.connect({ nickname: state.nickname, avatarUrl: state.googleProfile?.picture || null });
+    state.onlineReady = true;
+    state.onlineConnected = true;
+    if (player?.id) { state.userId = player.id; storeWrite("blockout_user_id", player.id); }
+    window.OnlineGame.updateProfile({ nickname: state.nickname, avatarUrl: state.googleProfile?.picture || null });
+    window.OnlineGame.send("rooms.list");
+    setOnlineConnectionStatus("온라인 서버 연결됨");
+  } catch (error) {
+    state.onlineReady = false;
+    state.onlineConnected = false;
+    setOnlineConnectionStatus(`연결 실패: ${error?.message || "서버 응답이 없습니다."}`, true);
+  } finally {
+    if (button) button.disabled = false;
+  }
 }
 
 function setupEvents() {
@@ -2202,6 +2231,7 @@ function setupEvents() {
   $("createRoomButton").addEventListener("click", startNewRoomModal);
   $("refreshRooms").addEventListener("click", () => { if (window.OnlineGame?.connected) window.OnlineGame.send("rooms.list"); });
   $("refreshRooms").addEventListener("click", () => { renderRoomList(); toast("사설방 목록을 새로고침했습니다."); });
+  $("retryOnlineConnection").addEventListener("click", retryOnlineConnection);
   $("roomsWindowClose").addEventListener("click", () => showScreen("homeScreen"));
   $("lobbyWindowClose").addEventListener("click", leaveLobby);
   $("showRankingButton").addEventListener("click", showRankingWindow);

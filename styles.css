@@ -2117,6 +2117,9 @@ main {
 #roomsScreen .room-list-empty b { font-size: clamp(16px, 1.8cqi, 20px); }
 #roomsScreen .room-list-empty span { font-size: clamp(13px, 1.2cqi, 15px); }
 #roomsScreen .page-footer { min-height: 30px; margin-top: 8px; border: 0; background: transparent; font-size: 11px; }
+#roomsScreen .online-status-area { min-width: 0; display: flex; align-items: center; justify-content: flex-end; gap: 7px; }
+#roomsScreen #onlineConnectionStatus { max-width: 54vw; overflow-wrap: anywhere; text-align: right; }
+#roomsScreen #retryOnlineConnection { flex: 0 0 auto; min-height: 30px; padding: 4px 9px; }
 .ranking-window-list { display: grid; gap: 4px; }
 .ranking-window-list .rank-row { min-height: 48px; grid-template-columns: 30px 38px minmax(0, 1fr) auto; border-color: #999; }
 .ranking-window-list .rank-avatar { width: 32px; height: 32px; border: 1px solid #666; background: #ffe05b; color: #000080; font-size: 13px; }
@@ -2529,6 +2532,9 @@ body.game-immersive #gameScreen {
   .screen#lobbyScreen { top: 64px; width: calc(100vw - 18px); max-height: calc(100dvh - 111px); padding: 0 9px 10px; }
   .screen#roomsScreen .window-titlebar,
   .screen#lobbyScreen .window-titlebar { margin-right: -9px; margin-left: -9px; }
+  #roomsScreen .page-footer { align-items: flex-start; flex-direction: column; gap: 5px; }
+  #roomsScreen .online-status-area { width: 100%; justify-content: flex-start; flex-wrap: wrap; }
+  #roomsScreen #onlineConnectionStatus { max-width: 100%; text-align: left; }
   #lobbyScreen .lobby-grid { grid-template-columns: 1fr; }
   .game-immersive .phone-home { padding: 48px 8px 8px 92px; }
   .game-immersive .phone-home-heading { margin: 0 0 10px; padding: 7px; }

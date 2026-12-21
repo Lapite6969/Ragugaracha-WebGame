@@ -36,6 +36,7 @@
         credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ nickname: profile.nickname || "게스트", avatarUrl: profile.avatarUrl || null }),
+        signal: AbortSignal.timeout(20_000),
       }).then(async (response) => {
         const payload = await response.json();
         if (!response.ok || !payload.player?.id) throw new Error(payload.error || "온라인 세션을 만들 수 없습니다.");
@@ -98,15 +99,20 @@
       readyTimer = setTimeout(() => {
         finish(new Error("온라인 서버 응답이 늦습니다. 잠시 후 다시 시도해 주세요."));
         next.close();
-      }, 60_000);
+      }, 25_000);
     });
     connectionPromise = pending;
     return pending;
   }
 
   async function connect(profile = {}) {
-    await ensureSession(profile);
-    return openSocket();
+    try {
+      await ensureSession(profile);
+      return await openSocket();
+    } catch (error) {
+      if (!closedByUser) scheduleReconnect();
+      throw error;
+    }
   }
 
   function send(type, payload = {}) {
