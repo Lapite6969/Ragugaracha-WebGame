@@ -2574,3 +2574,23 @@ body.game-immersive #gameScreen {
 .mafia-count-controls button { min-width: 34px; min-height: 32px; padding: 3px; border: 2px outset #eee; background: #dfdfdf; color: #111; font: 700 18px var(--mono); cursor: pointer; }
 .mafia-count-controls button:disabled { opacity: .45; cursor: not-allowed; }
 .lobby-players-panel #addBotButton { white-space: nowrap; font-size: 11px; }
+
+
+/* Keep every phone app visible on narrow game screens. */
+@media (max-width: 760px) {
+  body.game-immersive #phoneHome .phone-app-grid {
+    position: absolute;
+    top: 142px;
+    right: 8px;
+    bottom: 48px;
+    left: 8px;
+    display: grid;
+    width: auto;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-auto-rows: minmax(62px, auto);
+    align-content: start;
+    gap: 5px;
+    margin: 0;
+  }
+  body.game-immersive #phoneHome .phone-app-icon { min-height: 62px; }
+}

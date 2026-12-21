@@ -1868,15 +1868,15 @@ async function enterMatchmaking() {
 
 function showRules() {
   const body = `
-    <div class="rules-lead"><b>게시글과 암살 단서로 마피아를 찾아내세요.</b></div>
+    <div class="rules-lead"><b>SNS 게시글을 읽고 단서를 찾아 마피아를 추리하세요.</b></div>
     <ol class="rules-simple">
-      <li><b>준비</b><span>설정 시간의 15% 동안 글을 씁니다. 마피아는 비밀 단어를 넣습니다. 한 명이라도 3개 미만이면 종료 때 전원 5개까지 보충됩니다.</span></li>
-      <li><b>암살</b><span>글이 화면에 보이면 조회로 기록됩니다. 마피아는 최근 3분 안에 자기 글을 읽은 시민을 암살하고, 피해자의 6~9분 전 기록 하나가 공개됩니다.</span></li>
-      <li><b>수사</b><span>대상 닉네임과 키워드를 넣어 AI에게 대상당 두 번 질문할 수 있습니다. 게시글 판별은 한 번입니다.</span></li>
-      <li><b>승리</b><span>시민은 투표로 마피아를 찾으면 승리하고, 마피아는 투표 기준 인원 아래로 줄이면 승리합니다. 시간 종료 시 시민 승리입니다.</span></li>
+      <li><b>준비</b><span>SNS 글을 씁니다. 마피아는 비밀 단어를 글에 숨깁니다.</span></li>
+      <li><b>수사</b><span>게시글을 읽고 AI에게 질문해 단서를 찾습니다.</span></li>
+      <li><b>암살</b><span>마피아는 자신의 글을 읽은 시민을 암살합니다.</span></li>
+      <li><b>승리</b><span>시민은 투표로 마피아를 찾아야 합니다. 시간이 끝나면 시민이 승리합니다.</span></li>
     </ol>
-    <p class="rules-points">승리 점수 · 마피아 +100점 / 시민 +20점</p>`;
-  openModal({ title: "게임 규칙", kicker: "한 판 진행 방법", body, confirmText: "확인", hideCancel: true });
+    <p class="rules-points">마피아 승리 +100점 · 시민 승리 +20점</p>`;
+  openModal({ title: "게임 규칙", kicker: "간단 진행 안내", body, confirmText: "확인", hideCancel: true });
 }
 
 function showCredits() {

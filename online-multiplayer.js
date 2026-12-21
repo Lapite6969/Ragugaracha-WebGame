@@ -173,6 +173,9 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     if (ownValue !== undefined) result.set(viewerId, ownValue);
     return result;
   }
+  function postsVisibleTo(game, viewerId) {
+    return game.phase === "prep" ? game.posts.filter((post) => post.authorId === viewerId) : game.posts;
+  }
   function snapshotFor(room, viewerId) {
     const members = roomPlayers(room).map((member) => ({
       id: member.id, nickname: member.nickname, avatarUrl: member.avatarUrl || null,
@@ -206,9 +209,10 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     }));
     const now = Date.now();
     const pageIndex = game.postPageByViewer.get(viewerId) || 0;
-    const pageEnd = Math.max(0, game.posts.length - pageIndex * 100);
+    const visiblePosts = postsVisibleTo(game, viewerId);
+    const pageEnd = Math.max(0, visiblePosts.length - pageIndex * 100);
     const pageStart = Math.max(0, pageEnd - 100);
-    const posts = game.posts.slice(pageStart, pageEnd).map((post) => {
+    const posts = visiblePosts.slice(pageStart, pageEnd).map((post) => {
       const viewers = [...post.views.entries()].filter(([id, at]) => {
         const viewer = gamePlayer(game, id);
         return now - at <= 180_000 && viewer?.alive && viewer.role === "citizen";
@@ -225,7 +229,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       mafiaCount: game.mafiaIds.length,
       phase: game.phase, prepSeconds: game.phase === "prep" ? Math.max(0, Math.ceil((game.prepEndsAt - now) / 1000)) : 0,
       mafiaKeyword: own?.role === "mafia" ? own.mafiaKeyword : null,
-      posts, postCount: game.posts.length, postPageIndex: pageIndex, postHasOlder: pageStart > 0,
+      posts, postCount: visiblePosts.length, postPageIndex: pageIndex, postHasOlder: pageStart > 0,
       deaths: game.deaths.map(({ id, nickname, at, clue }) => ({ id, nickname, at, clue: clue ? structuredClone(clue) : null })),
       pendingAssassination: own?.role === "mafia" ? game.pendingAssassinations.filter((kill) => kill.mafiaId === viewerId).map((kill) => ({ targetId: kill.targetId, nickname: gamePlayer(game, kill.targetId)?.nickname || "참가자", seconds: Math.max(0, Math.ceil((kill.dueAt - now) / 1000)) })) : [],
       inquiryCounts: ownCounts,
@@ -637,16 +641,18 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       createPost(game, actor, text);
     } else if (action === "posts.older") {
       const current = game.postPageByViewer.get(actor.id) || 0;
-      if ((current + 1) * 100 >= game.posts.length) actionError("더 오래된 게시글이 없습니다.");
+      if ((current + 1) * 100 >= postsVisibleTo(game, actor.id).length) actionError("더 오래된 게시글이 없습니다.");
       game.postPageByViewer.set(actor.id, current + 1);
       sendSnapshot(room, actor.id);
       return;
     } else if (action === "post.open") {
       const post = game.posts.find((item) => item.id === String(data.postId || ""));
       if (!post) actionError("게시글을 찾을 수 없습니다.");
+      if (game.phase === "prep" && post.authorId !== actor.id) actionError("준비 중에는 다른 참가자의 게시글을 볼 수 없습니다.");
       openPost(game, actor, post);
     } else if (action === "post.like") {
       const post = game.posts.find((item) => item.id === String(data.postId || ""));
+      if (game.phase === "prep") actionError("게시글 반응은 본 게임부터 사용할 수 있습니다.");
       if (!post || post.authorId === actor.id || !actor.alive) actionError("좋아요를 누를 수 없습니다.");
       if (post.likes.has(actor.id)) post.likes.delete(actor.id); else post.likes.add(actor.id);
     } else if (action === "mafia.assassinate") {
@@ -876,12 +882,14 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       createPost(game, bot, BotEngine.polishText(text));
       if (leakNotice) bot.leakResponsePosted = true;
       if (identityLead) bot.sharedIdentityLeadPostId = identityLead.id;
-      const unread = game.posts.filter((post) => post.authorId !== bot.id && !post.views.has(bot.id));
-      const rereadable = game.posts.filter((post) => post.authorId !== bot.id && post.views.has(bot.id) && now - post.at < 600_000);
-      const viewed = unread.length && rereadable.length && Math.random() < .3
-        ? randomOf(rereadable)
-        : unread.length ? randomOf(unread) : randomOf(rereadable);
-      if (viewed) openPost(game, bot, viewed);
+      if (game.phase !== "prep") {
+        const unread = game.posts.filter((post) => post.authorId !== bot.id && !post.views.has(bot.id));
+        const rereadable = game.posts.filter((post) => post.authorId !== bot.id && post.views.has(bot.id) && now - post.at < 600_000);
+        const viewed = unread.length && rereadable.length && Math.random() < .3
+          ? randomOf(rereadable)
+          : unread.length ? randomOf(unread) : randomOf(rereadable);
+        if (viewed) openPost(game, bot, viewed);
+      }
       changed = true;
       if (game.phase === "live" && bot.role === "mafia" && !game.pendingAssassinations.some((kill) => kill.mafiaId === bot.id)) {
         const targets = game.players.filter((target) => target.alive && target.role === "citizen" && game.posts.some((post) => post.authorId === bot.id && post.views.has(target.id) && now - post.views.get(target.id) <= 180_000));

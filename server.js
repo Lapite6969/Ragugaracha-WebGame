@@ -55,7 +55,7 @@ const MIME = {
   ".json": "application/json; charset=utf-8",
   ".md": "text/markdown; charset=utf-8",
 };
-const PUBLIC_FILES = new Set(["/index.html", "/styles.css", "/game.js", "/bot-engine.js", "/online-client.js"]);
+const PUBLIC_FILES = new Set(["/index.html", "/styles.css", "/game.js", "/bot-engine.js", "/online-client.js", "/google5cda92011db7db62.html"]);
 
 function securityHeaders(res) {
   res.setHeader("X-Content-Type-Options", "nosniff");
