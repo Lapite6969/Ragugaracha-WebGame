@@ -126,6 +126,18 @@ function syncOnlineRoomSettings() {
     mafiaCount: state.room.mafiaCount,
   }), 180);
 }
+function setMafiaCount(value) {
+  if (!state.room || state.room.hostId !== state.userId) return;
+  const maximum = maxMafiaCountFor(state.room.members.length);
+  state.room.mafiaCount = Math.min(maximum, Math.max(1, Number(value) || 1));
+  $("mafiaCountRange").max = String(maximum);
+  $("mafiaCountRange").value = String(state.room.mafiaCount);
+  $("mafiaCountOutput").textContent = `${state.room.mafiaCount}명`;
+  $("mafiaCountHelp").textContent = `현재 인원 기준 최대 ${maximum}명 · 추가 마피아마다 투표 기회 +2`;
+  $("mafiaCountDown").disabled = state.room.mafiaCount <= 1;
+  $("mafiaCountUp").disabled = state.room.mafiaCount >= maximum;
+  syncOnlineRoomSettings();
+}
 
 function avatarLetter(name) { return Array.from(String(name || "게스트"))[0] || "?"; }
 function avatarMarkup(name, picture = null, className = "post-avatar") {
@@ -545,30 +557,35 @@ function renderLobby() {
   $("lobbyHostName").textContent = room.members.find((member) => member.id === room.hostId)?.nickname || "참가자";
   $("lobbyPlayerCount").textContent = `${room.members.length} / 30`;
   $("phoneParticipantCount").textContent = `방 참가자 ${room.members.length}명`;
-  const durationMinutes = Math.min(60, Math.max(10, Number(room.durationMinutes) || 20));
+  const durationControl = $("gameDurationRange");
+  const editingDuration = isHost && document.activeElement === durationControl;
+  const durationMinutes = Math.min(60, Math.max(10, Number(editingDuration ? durationControl.value : room.durationMinutes) || 20));
   room.durationMinutes = durationMinutes;
   $("lobbyDurationDisplay").textContent = durationLabel(durationMinutes);
-  $("gameDurationRange").value = String(durationMinutes);
-  $("gameDurationRange").disabled = !isHost;
+  if (!editingDuration) durationControl.value = String(durationMinutes);
+  durationControl.disabled = !isHost;
   $("gameDurationOutput").textContent = durationLabel(durationMinutes);
-  room.mafiaCount = Math.min(maxMafiaCountFor(room.members.length), Math.max(1, Number(room.mafiaCount) || 1));
-  $("mafiaCountRange").max = String(maxMafiaCountFor(room.members.length));
-  $("mafiaCountRange").value = String(room.mafiaCount);
-  $("mafiaCountRange").disabled = !isHost;
+  const mafiaRange = $("mafiaCountRange");
+  const editingMafiaCount = isHost && document.activeElement === mafiaRange;
+  const mafiaMaximum = maxMafiaCountFor(room.members.length);
+  room.mafiaCount = Math.min(mafiaMaximum, Math.max(1, Number(editingMafiaCount ? mafiaRange.value : room.mafiaCount) || 1));
+  mafiaRange.max = String(mafiaMaximum);
+  if (!editingMafiaCount) mafiaRange.value = String(room.mafiaCount);
+  mafiaRange.disabled = !isHost;
   $("mafiaCountOutput").textContent = `${room.mafiaCount}명`;
+  $("mafiaCountHelp").textContent = `현재 인원 기준 최대 ${mafiaMaximum}명 · 추가 마피아마다 투표 기회 +2`;
+  $("mafiaCountDown").disabled = !isHost || room.mafiaCount <= 1;
+  $("mafiaCountUp").disabled = !isHost || room.mafiaCount >= mafiaMaximum;
   $("lobbyPlayerList").innerHTML = room.members.map((member) => `<div class="lobby-player-row">${avatarMarkup(member.nickname, member.avatarUrl, "avatar-block")}<span class="lobby-person"><b>${esc(member.nickname)}${member.id === state.userId ? " · 나" : ""}</b><small>${member.isBot ? `준비된 봇 · ${esc(member.style)}` : "온라인 플레이어"}</small></span>${member.id === room.hostId ? "<i class=\"host-chip\">HOST</i>" : ""}${member.isBot ? "<i class=\"bot-chip\">BOT</i>" : ""}</div>`).join("");
-  const options = room.members.filter((member) => member.id !== state.userId).map((member) => `<option value="${esc(member.id)}">${esc(member.nickname)}</option>`).join("");
-  $("hostSelect").innerHTML = options || "<option value=\"\">위임할 참가자 없음</option>";
-  $("hostSelect").disabled = !isHost || !options;
-  $("transferHost").disabled = !isHost || !options;
-  if (room.online) {
-    for (const option of [...$("hostSelect").options]) {
-      const member = room.members.find((item) => item.id === option.value);
-      if (!member || member.isBot || !member.connected) option.remove();
-    }
-    $("hostSelect").disabled = !isHost || !$("hostSelect").options.length;
-    $("transferHost").disabled = !isHost || !$("hostSelect").options.length;
-  }
+  const hostSelect = $("hostSelect");
+  const previousHostSelection = hostSelect.value;
+  const hostCandidates = room.members.filter((member) => member.id !== state.userId && !member.isBot && (!room.online || member.connected));
+  hostSelect.innerHTML = hostCandidates.length
+    ? hostCandidates.map((member) => `<option value="${esc(member.id)}">${esc(member.nickname)}</option>`).join("")
+    : "<option value=\"\">다른 접속 중인 플레이어 없음</option>";
+  if (hostCandidates.some((member) => member.id === previousHostSelection)) hostSelect.value = previousHostSelection;
+  hostSelect.disabled = !isHost || !hostCandidates.length;
+  $("transferHost").disabled = !isHost || !hostCandidates.length;
   $("disbandRoom").classList.toggle("hidden", !isHost);
   $("addBotButton").disabled = !isHost || room.members.length >= 30 || BOT_CATALOG.every((bot) => room.members.some((member) => member.id === bot.id));
   $("startMatchButton").disabled = room.online && room.gameActive ? false : !isHost || room.members.length < (room.online ? 3 : 2);
@@ -708,6 +725,7 @@ function animatePixelCurtain(reveal) {
 async function showGameCutin(kind, detail, after, resultSound = "win") {
   const ending = kind === "end";
   const overlay = $("gameCutin");
+  document.body.classList.toggle("game-starting", !ending);
   preparePixelCurtain();
   $("cutinEyebrow").textContent = "라꾸까라차";
   $("cutinTitle").textContent = ending ? "게임 종료" : "게임 시작";
@@ -727,6 +745,7 @@ async function showGameCutin(kind, detail, after, resultSound = "win") {
   await animatePixelCurtain(true);
   overlay.classList.add("hidden");
   overlay.classList.remove("cutin-start", "cutin-end");
+  document.body.classList.remove("game-starting");
   after?.();
 }
 
@@ -2295,11 +2314,10 @@ function setupEvents() {
     syncOnlineRoomSettings();
   });
   $("mafiaCountRange").addEventListener("input", (event) => {
-    if (!state.room || state.room.hostId !== state.userId) return;
-    state.room.mafiaCount = Math.min(maxMafiaCountFor(state.room.members.length), Math.max(1, Number(event.target.value) || 1));
-    $("mafiaCountOutput").textContent = `${state.room.mafiaCount}명`;
-    syncOnlineRoomSettings();
+    setMafiaCount(event.target.value);
   });
+  $("mafiaCountDown").addEventListener("click", () => setMafiaCount(Number($("mafiaCountRange").value) - 1));
+  $("mafiaCountUp").addEventListener("click", () => setMafiaCount(Number($("mafiaCountRange").value) + 1));
   $("copyInvite").addEventListener("click", copyInvite);
   $("lobbyChatForm").addEventListener("submit", (event) => { event.preventDefault(); addLobbyChat($("lobbyChatInput").value); $("lobbyChatInput").value = ""; });
   $("profileButton").addEventListener("click", () => { const open = $("profileMenu").classList.toggle("hidden") === false; $("profileButton").setAttribute("aria-expanded", String(open)); });
