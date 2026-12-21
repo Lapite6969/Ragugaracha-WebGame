@@ -404,7 +404,8 @@ function updateProfileUI() {
   $("googlePhoneConnectState").textContent = state.googleProfile ? "연결 상태와 해제 관리" : state.googleClientId ? "프로필 사진과 이름 연결" : "서버 Google 설정 필요";
   $("googleProfileConnect").querySelector("b").textContent = state.googleProfile ? "Google 연결 관리" : "Google 계정 연결";
   $("profileNicknameInput").value = userNickname();
-  if (!$("postNickname").value) $("postNickname").value = userNickname();
+  const postNickname = $("postNickname");
+  if (postNickname && !postNickname.value) postNickname.value = userNickname();
 }
 
 function setNickname(nextName, fromPost = false) {
