@@ -40,8 +40,7 @@ const VOICE = Object.freeze({
   citizenVictory: "./assets/sfx/tts/citizen-victory.wav",
 });
 const sfxPlayers = new Map();
-const voiceQueue = [];
-let voiceQueuePlaying = false;
+let voiceQueueTail = Promise.resolve();
 let lastTypingSfxAt = 0;
 
 const state = {
@@ -264,30 +263,34 @@ function playSfx(name) {
   } else playback?.catch(() => {});
 }
 
-function playVoice(name) {
-  const url = VOICE[name];
-  if (!url) return;
-  voiceQueue.push(url);
-  if (voiceQueuePlaying) return;
-  const playNext = () => {
-    const nextUrl = voiceQueue.shift();
-    if (!nextUrl) { voiceQueuePlaying = false; return; }
-    voiceQueuePlaying = true;
-    const audio = new Audio(nextUrl);
+function playAudioToEnd(url, volume = .86) {
+  if (!url) return Promise.resolve();
+  return new Promise((resolve) => {
+    const audio = new Audio(url);
     audio.preload = "auto";
-    audio.volume = .86;
+    audio.volume = volume;
     let finished = false;
     const finish = () => {
       if (finished) return;
       finished = true;
-      voiceQueuePlaying = false;
-      playNext();
+      resolve();
     };
     audio.addEventListener("ended", finish, { once: true });
     audio.addEventListener("error", finish, { once: true });
     audio.play().catch(finish);
-  };
-  playNext();
+  });
+}
+
+function playSfxToEnd(name) {
+  return playAudioToEnd(SFX[name], name === "start" ? .5 : .42);
+}
+
+function playVoice(name) {
+  const url = VOICE[name];
+  if (!url) return Promise.resolve();
+  const playback = voiceQueueTail.then(() => playAudioToEnd(url));
+  voiceQueueTail = playback.catch(() => {});
+  return playback;
 }
 
 function voiceForInvestigationAnswer(answer) {
@@ -302,23 +305,48 @@ function toast(message) {
   const element = $("toast");
   element.textContent = message;
   element.classList.add("visible");
+  const notice = $("taskbarNotice");
+  if (notice) notice.textContent = message;
+  const gameNotice = $("gameTaskbarNotice");
+  if (gameNotice) gameNotice.textContent = message;
   clearTimeout(state.toastTimer);
   state.toastTimer = setTimeout(() => element.classList.remove("visible"), 2400);
 }
 
+function speechToast(message, voiceName) {
+  const element = $("toast");
+  element.textContent = message;
+  element.classList.add("visible");
+  const notice = $("taskbarNotice");
+  if (notice) notice.textContent = message;
+  const gameNotice = $("gameTaskbarNotice");
+  if (gameNotice) gameNotice.textContent = message;
+  clearTimeout(state.toastTimer);
+  playVoice(voiceName).then(() => {
+    state.toastTimer = setTimeout(() => element.classList.remove("visible"), 250);
+  });
+}
+
 function showScreen(id) {
-  document.querySelectorAll(".screen").forEach((screen) => screen.classList.toggle("hidden", screen.id !== id));
+  const keepDesktop = id === "roomsScreen" || id === "lobbyScreen";
+  document.querySelectorAll(".screen").forEach((screen) => {
+    const keepHome = keepDesktop && screen.id === "homeScreen";
+    screen.classList.toggle("hidden", screen.id !== id && !keepHome);
+  });
   state.screen = id;
   document.body.classList.toggle("game-immersive", id === "gameScreen");
-  document.body.classList.toggle("home-active", id === "homeScreen");
+  document.body.classList.toggle("home-active", id === "homeScreen" || keepDesktop);
   if (id !== "gameScreen") document.body.classList.remove("game-starting");
   $("profileMenu").classList.add("hidden");
   $("profileButton").setAttribute("aria-expanded", "false");
+  const activeWindow = $("taskbarActiveWindow");
+  if (activeWindow) activeWindow.textContent = id === "roomsScreen" ? "온라인 대전" : id === "lobbyScreen" ? (state.room?.name || "대기실") : id === "gameScreen" ? "게임" : "라꾸까라차";
   window.scrollTo({ top: 0, behavior: id === "gameScreen" ? "auto" : "smooth" });
 }
 
 function openModal({ title, body, kicker = "라꾸까라차 / 안내", confirmText = "확인", cancelText = "취소", hideCancel = false, onConfirm = null, onCancel = null }) {
   $("modalTitle").textContent = title;
+  $("modalWindowTitle").textContent = title;
   $("modalKicker").textContent = kicker;
   $("modalBody").innerHTML = body;
   $("modalBackdrop").classList.toggle("rules-modal-open", body.includes("rules-grid"));
@@ -428,6 +456,17 @@ function renderRanking() {
     return;
   }
   $("rankingList").innerHTML = base.slice(0, 5).map((item, index) => `<div class="rank-row"><span class="rank-no">${String(index + 1).padStart(2, "0")}</span><span class="rank-avatar">${esc(avatarLetter(item.nickname))}</span><span class="rank-name">${esc(item.nickname)}${item.id === state.userId ? " · 나" : ""}</span><span class="rank-score">${item.score.toLocaleString()} P</span></div>`).join("");
+}
+
+function showRankingWindow() {
+  const rows = $("rankingList").innerHTML || '<div class="ranking-empty">아직 기록된 순위 점수가 없습니다.</div>';
+  openModal({
+    title: "이번 시즌 랭킹",
+    kicker: "TOP 5",
+    body: `<div class="ranking-window-list">${rows}</div><div class="rank-note">마피아 팀 승리 <b>+100</b><br />시민 팀 승리 <b>+20</b></div>`,
+    confirmText: "닫기",
+    hideCancel: true,
+  });
 }
 
 function renderRoomList() {
@@ -608,34 +647,169 @@ function startMatch() {
   onlineSend("game.start");
 }
 
-function showGameCutin(kind, detail, after, resultSound = "win") {
+function preparePixelCurtain() {
+  const curtain = $("pixelCurtain");
+  if (!curtain || curtain.childElementCount) return;
+  const columns = 18;
+  const rows = 10;
+  const centerX = (columns - 1) / 2;
+  const centerY = (rows - 1) / 2;
+  const waves = [];
+  for (let y = 0; y < rows; y += 1) {
+    for (let x = 0; x < columns; x += 1) {
+      const wave = Math.round(Math.abs(x - centerX) + Math.abs(y - centerY));
+      waves.push(wave);
+      const pixel = document.createElement("i");
+      pixel.className = "pixel-curtain-cell";
+      pixel.style.setProperty("--pixel-wave", String(wave));
+      curtain.append(pixel);
+    }
+  }
+  curtain.style.setProperty("--pixel-columns", String(columns));
+  curtain.style.setProperty("--pixel-waves", String(Math.max(...waves)));
+}
+
+function animatePixelCurtain(reveal) {
+  const curtain = $("pixelCurtain");
+  const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  const maxWave = Number(curtain.style.getPropertyValue("--pixel-waves")) || 12;
+  curtain.classList.remove("is-covering", "is-revealing");
+  for (const pixel of curtain.children) {
+    const wave = Number(pixel.style.getPropertyValue("--pixel-wave")) || 0;
+    const sequence = reveal ? maxWave - wave : wave;
+    pixel.style.setProperty("--pixel-delay", `${reduceMotion ? 0 : sequence * 28}ms`);
+  }
+  void curtain.offsetWidth;
+  curtain.classList.add(reveal ? "is-revealing" : "is-covering");
+  const duration = reduceMotion ? 60 : maxWave * 28 + 380;
+  return new Promise((resolve) => setTimeout(resolve, duration));
+}
+
+async function showGameCutin(kind, detail, after, resultSound = "win") {
   const ending = kind === "end";
   const overlay = $("gameCutin");
-  $("cutinEyebrow").textContent = ending ? "LOCAL NET / SESSION CLOSED" : "LOCAL NET / ALERT";
-  $("cutinTitle").textContent = ending ? "한 판이 끝났다!" : "새로운 인물이 나타났다!";
-  $("cutinSubtitle").textContent = detail;
-  overlay.classList.remove("hidden", "cutin-start", "cutin-end");
-  void overlay.offsetWidth;
-  overlay.classList.add(ending ? "cutin-end" : "cutin-start");
-  playSfx(ending ? resultSound : "start");
-  const delay = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? 450 : 1700;
-  setTimeout(() => {
-    overlay.classList.add("hidden");
-    overlay.classList.remove("cutin-start", "cutin-end");
-    after?.();
-  }, delay);
+  preparePixelCurtain();
+  $("cutinEyebrow").textContent = "라꾸까라차";
+  $("cutinTitle").textContent = ending ? "게임 종료" : "게임 시작";
+  $("cutinSubtitle").textContent = ending ? detail : "게임이 시작되었습니다";
+  overlay.classList.remove("hidden", "message-visible");
+  await animatePixelCurtain(false);
+  overlay.classList.add("message-visible");
+  const voiceName = ending
+    ? detail.includes("마피아") ? "mafiaVictory" : detail.includes("시민") ? "citizenVictory" : null
+    : "gameStarted";
+  await Promise.all([playVoice(voiceName), playSfxToEnd(ending ? resultSound : "start")]);
+  overlay.classList.remove("message-visible");
+  await animatePixelCurtain(true);
+  overlay.classList.add("hidden");
+  overlay.classList.remove("cutin-start", "cutin-end");
+  after?.();
 }
 
 function setPhoneView(view) {
-  const views = { home: "phoneHome", sns: "chatApp", blocked: "blockedApp", profile: "phoneProfileApp", investigation: "investigationApp", vote: "voteApp" };
+  const views = { players: "playersApp", sns: "chatApp", paint: "paintApp", notepad: "notepadApp", blocked: "blockedApp", profile: "phoneProfileApp", investigation: "investigationApp", vote: "voteApp" };
+  $("phoneHome").classList.remove("hidden");
   Object.entries(views).forEach(([key, id]) => $(id).classList.toggle("hidden", key !== view));
+  document.body.classList.toggle("game-app-open", view !== "home");
   if (state.game) state.game.currentApp = view;
-  $("phoneAppName").textContent = view === "home" ? "홈" : view === "sns" ? "SNS" : view === "blocked" ? "차단" : view === "investigation" ? "수사" : view === "vote" ? "투표" : "프로필";
+  const labels = { home: "바탕 화면", players: "참가자", sns: "인터넷 · SNS", paint: "그림판", notepad: "메모장", blocked: "차단 관리", investigation: "피해자 조사", vote: "투표 채팅", profile: "내 프로필" };
+  $("phoneAppName").textContent = labels[view] || "바탕 화면";
   if (view === "sns") renderPostBoard();
+  if (view === "players") renderPlayersApp();
+  if (view === "paint") loadPaintCanvas();
+  if (view === "notepad") loadGameNotes();
   if (view === "blocked") renderBlockList();
   if (view === "profile") updateProfileUI();
   if (view === "investigation") renderInvestigationApp();
   if (view === "vote") renderVoteApp();
+}
+
+function renderPlayersApp() {
+  const game = state.game;
+  if (!game) return;
+  const alive = game.players.filter((player) => player.alive).length;
+  const me = currentPlayer();
+  $("playersAppSummary").innerHTML = `<b>${alive} / ${game.players.length}명 생존</b><span>내 역할: ${me?.role === "mafia" ? "마피아" : "시민"}</span>`;
+  $("gamePlayersAppList").innerHTML = game.players.map((player) => {
+    const self = player.id === state.userId;
+    return `<article class="game-player-app-row ${player.alive ? "alive" : "dead"}"><span class="player-app-avatar">${esc(avatarLetter(player.nickname))}</span><div><b>${esc(player.nickname)}${self ? " · 나" : ""}</b><small>${player.alive ? "생존" : "암살됨"}${player.isBot ? " · 봇" : ""}</small></div>${self ? "" : `<button data-block-user="${esc(player.id)}">차단</button>`}</article>`;
+  }).join("");
+}
+
+function notesStorageKey() {
+  return `ragugaracha_notes_${state.userId}`;
+}
+
+function paintStorageKey() {
+  return `ragugaracha_paint_${state.userId}`;
+}
+
+function loadGameNotes() {
+  const notes = $("gameNotes");
+  if (!notes) return;
+  const ownerKey = notesStorageKey();
+  if (notes.dataset.owner !== ownerKey) {
+    notes.value = storeRead(ownerKey, "");
+    notes.dataset.owner = ownerKey;
+  }
+  $("notesSaveState").textContent = "자동 저장 · 내 기기에만 보관";
+}
+
+function loadPaintCanvas() {
+  const canvas = $("gamePaintCanvas");
+  if (!canvas) return;
+  const ownerKey = paintStorageKey();
+  if (canvas.dataset.owner === ownerKey) return;
+  canvas.dataset.owner = ownerKey;
+  const context = canvas.getContext("2d");
+  context.fillStyle = "#fff";
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  const saved = storeRead(ownerKey, "");
+  if (!saved.startsWith("data:image/")) return;
+  const image = new Image();
+  image.onload = () => context.drawImage(image, 0, 0, canvas.width, canvas.height);
+  image.src = saved;
+}
+
+function savePaintCanvas() {
+  const canvas = $("gamePaintCanvas");
+  if (!canvas) return;
+  try { storeWrite(paintStorageKey(), canvas.toDataURL("image/png")); } catch { /* keep the drawing for this page session */ }
+}
+
+function setupPaintBoard() {
+  const canvas = $("gamePaintCanvas");
+  if (!canvas) return;
+  const context = canvas.getContext("2d");
+  let drawing = false;
+  let previous = null;
+  const pointFor = (event) => {
+    const box = canvas.getBoundingClientRect();
+    return { x: (event.clientX - box.left) * canvas.width / box.width, y: (event.clientY - box.top) * canvas.height / box.height };
+  };
+  canvas.addEventListener("pointerdown", (event) => {
+    drawing = true;
+    previous = pointFor(event);
+    canvas.setPointerCapture(event.pointerId);
+    context.beginPath();
+    context.moveTo(previous.x, previous.y);
+  });
+  canvas.addEventListener("pointermove", (event) => {
+    if (!drawing) return;
+    const point = pointFor(event);
+    context.strokeStyle = $("paintColor").value;
+    context.lineWidth = Math.max(3, canvas.width / canvas.getBoundingClientRect().width * 2.4);
+    context.lineCap = "square";
+    context.lineJoin = "miter";
+    context.beginPath();
+    context.moveTo(previous.x, previous.y);
+    context.lineTo(point.x, point.y);
+    context.stroke();
+    previous = point;
+  });
+  const stopDrawing = () => { if (!drawing) return; drawing = false; previous = null; savePaintCanvas(); };
+  canvas.addEventListener("pointerup", stopDrawing);
+  canvas.addEventListener("pointercancel", stopDrawing);
 }
 
 function missionTypeDescription(mission) {
@@ -976,6 +1150,7 @@ function renderGame() {
   renderBlockList();
   renderInvestigationApp();
   renderVoteApp();
+  renderPlayersApp();
   $("phoneBlockedCount").textContent = `${me.blocks.size}명 차단`;
 }
 
@@ -1861,11 +2036,7 @@ function showOnlineGameEnd(game) {
   const roleRows = game.players.map((item) => `<div class="modal-choice"><span>${esc(item.nickname)}</span><strong>${item.role === "mafia" ? "마피아" : "시민"}</strong></div>`).join("");
   const title = game.outcome === "mafia" ? "마피아 팀 승리" : game.outcome === "citizen" ? "시민 팀 승리" : "무승부 · 게임 종료";
   const showResult = () => openModal({ title, kicker: "MATCH RESULT / ROLE REVEAL", body: `<p>${esc(game.endReason || "게임이 종료되었습니다.")}</p><p>${points ? `내 점수 <strong>+${points}</strong>` : "이번 판 점수는 오르지 않았습니다."}</p><div class="modal-list">${roleRows}</div>`, confirmText: "대기실로", hideCancel: true, onConfirm: () => { showScreen("lobbyScreen"); renderLobby(); } });
-  showGameCutin("end", title, () => {
-    if (game.outcome === "mafia") playVoice("mafiaVictory");
-    else if (game.outcome === "citizen") playVoice("citizenVictory");
-    showResult();
-  }, won ? "win" : "lose");
+  showGameCutin("end", title, showResult, won ? "win" : "lose");
 }
 
 function applyOnlineSnapshot(snapshot) {
@@ -1897,8 +2068,8 @@ function applyOnlineSnapshot(snapshot) {
     for (const notice of nextGame.systemMessages || []) {
       if (state.seenPrivateNoticeIds.has(notice.id)) continue;
       state.seenPrivateNoticeIds.add(notice.id);
-      toast(notice.text);
-      if (notice.text === "정체가 유출되었습니다.") playVoice("identityLeaked");
+      if (notice.text === "정체가 유출되었습니다.") speechToast(notice.text, "identityLeaked");
+      else toast(notice.text);
     }
     if (isNewGame) {
       state.currentApp = "home";
@@ -1913,7 +2084,6 @@ function applyOnlineSnapshot(snapshot) {
       renderGame();
       showGameCutin("start", "게시글 준비 페이즈가 시작됩니다.", () => {
         document.body.classList.remove("game-starting");
-        playVoice("gameStarted");
         startOnlineTicker();
       });
     } else {
@@ -1932,8 +2102,7 @@ function applyOnlineSnapshot(snapshot) {
       }
       const newDeath = (nextGame.deaths || []).find((death) => !previousDeathIds.has(death.id));
       if (newDeath) {
-        toast(`${newDeath.nickname}님이 암살당했습니다.`);
-        playVoice("assassinated");
+        speechToast(`${newDeath.nickname}님이 암살당했습니다.`, "assassinated");
       }
       if (!nextGame.ended && !state.onlineGameAbandoned && (state.screen === "roomsScreen" || state.screen === "lobbyScreen")) showScreen("gameScreen");
       if (!state.onlineGameAbandoned || nextGame.ended) renderGame();
@@ -2004,6 +2173,8 @@ function initializeOnlinePlay() {
 function setOnlineConnectionStatus(message) {
   const element = $("onlineConnectionStatus");
   if (element) element.textContent = message;
+  const notice = $("taskbarNotice");
+  if (notice) notice.textContent = message;
 }
 
 function setupEvents() {
@@ -2013,12 +2184,27 @@ function setupEvents() {
     else if (state.screen === "lobbyScreen" && state.room) leaveLobby();
     else showScreen("homeScreen");
   });
+  $("closeMainMenu").addEventListener("click", () => $("startMenuWindow").classList.add("hidden"));
+  $("taskbarStartButton").addEventListener("click", () => {
+    if (state.screen !== "homeScreen") showScreen("homeScreen");
+    $("startMenuWindow").classList.remove("hidden");
+  });
+  $("taskbarActiveWindow").addEventListener("click", () => {
+    if (state.screen === "roomsScreen" || state.screen === "lobbyScreen") showScreen(state.screen);
+    else { showScreen("homeScreen"); $("startMenuWindow").classList.remove("hidden"); }
+  });
+  $("shortcutComputer").addEventListener("click", () => $("profileButton").click());
+  $("shortcutInternet").addEventListener("click", enterMatchmaking);
+  $("shortcutRules").addEventListener("click", showRules);
   $("onlineMatchButton").addEventListener("click", enterMatchmaking);
   $("rulesButton").addEventListener("click", showRules);
   $("creditsButton").addEventListener("click", showCredits);
   $("createRoomButton").addEventListener("click", startNewRoomModal);
   $("refreshRooms").addEventListener("click", () => { if (window.OnlineGame?.connected) window.OnlineGame.send("rooms.list"); });
   $("refreshRooms").addEventListener("click", () => { renderRoomList(); toast("사설방 목록을 새로고침했습니다."); });
+  $("roomsWindowClose").addEventListener("click", () => showScreen("homeScreen"));
+  $("lobbyWindowClose").addEventListener("click", leaveLobby);
+  $("showRankingButton").addEventListener("click", showRankingWindow);
   $("roomList").addEventListener("click", (event) => { const button = event.target.closest("[data-join-room]"); if (!button) return; const seed = state.rooms.find((room) => room.id === button.dataset.joinRoom); if (seed) joinRoom(seed); });
   document.querySelectorAll("[data-go=home]").forEach((button) => button.addEventListener("click", () => showScreen("homeScreen")));
   $("leaveLobbyTop").addEventListener("click", leaveLobby);
@@ -2048,17 +2234,35 @@ function setupEvents() {
   $("phoneSkinShop").addEventListener("click", showSkinShop);
   $("saveNickname").addEventListener("click", () => setNickname($("profileNicknameInput").value));
   $("googleProfileConnect").addEventListener("click", connectGoogleProfile);
-  $("openPhoneProfile").addEventListener("click", () => setPhoneView("profile"));
+  $("openPhoneProfile")?.addEventListener("click", () => setPhoneView("profile"));
   $("openInvestigation").addEventListener("click", () => setPhoneView("investigation"));
   $("openVote").addEventListener("click", () => setPhoneView("vote"));
+  $("openPlayers").addEventListener("click", () => setPhoneView("players"));
+  $("openPaint").addEventListener("click", () => setPhoneView("paint"));
+  $("openNotepad").addEventListener("click", () => setPhoneView("notepad"));
+  $("openInvestigationFromInternet").addEventListener("click", () => setPhoneView("investigation"));
+  $("openBlockedFromPlayers").addEventListener("click", () => setPhoneView("blocked"));
+  $("gamePlayersAppList").addEventListener("click", (event) => {
+    const button = event.target.closest("[data-block-user]");
+    if (button) blockPlayer(button.dataset.blockUser);
+  });
   $("onlineMatchButton").addEventListener("focus", () => $("profileMenu").classList.add("hidden"));
   $("exitGameButton").addEventListener("click", exitGameToLobby);
   $("gameRoomLink").addEventListener("click", exitGameToLobby);
   $("openMessenger").addEventListener("click", () => setPhoneView("sns"));
-  $("openBlocked").addEventListener("click", () => setPhoneView("blocked"));
   document.querySelectorAll("[data-phone-home]").forEach((button) => button.addEventListener("click", () => setPhoneView("home")));
-  $("phoneBottomHome").addEventListener("click", () => setPhoneView("home"));
-  $("phoneBottomBack").addEventListener("click", () => setPhoneView("home"));
+  $("gameNotes").addEventListener("input", () => {
+    storeWrite(notesStorageKey(), $("gameNotes").value);
+    $("notesSaveState").textContent = "저장됨 · 내 기기에만 보관";
+  });
+  $("clearPaint").addEventListener("click", () => {
+    const canvas = $("gamePaintCanvas");
+    const context = canvas.getContext("2d");
+    context.fillStyle = "#fff";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    savePaintCanvas();
+  });
+  setupPaintBoard();
   $("postForm").addEventListener("submit", (event) => {
     event.preventDefault();
     const text = $("postInput").value.trim();
@@ -2157,7 +2361,10 @@ function setupEvents() {
 }
 
 function updateClock() {
-  $("phoneClock").textContent = new Date().toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit", hour12: false });
+  const now = new Date().toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit", hour12: false });
+  $("phoneClock").textContent = now;
+  $("desktopClock").textContent = now;
+  $("gameClock").textContent = now;
 }
 
 setupEvents();

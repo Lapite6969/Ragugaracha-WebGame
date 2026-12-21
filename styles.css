@@ -1812,3 +1812,740 @@ body.game-immersive { background-color: #008080; background-image: linear-gradie
     gap: 4px;
   }
 }
+
+/* Windows 97 desktop shell */
+:root {
+  --desktop-teal: #008080;
+  --window-gray: #c0c0c0;
+  --window-light: #f1f1f1;
+  --window-dark: #555;
+  --title-blue: #000080;
+  --title-blue-light: #287fc1;
+  --desktop-ink: #111;
+}
+html,
+body {
+  min-height: 100%;
+  background: var(--desktop-teal);
+  color: var(--desktop-ink);
+}
+body {
+  min-height: 100dvh;
+  overflow-x: hidden;
+}
+.app-shell {
+  position: relative;
+  width: 100%;
+  max-width: none;
+  min-height: 100dvh;
+  margin: 0;
+  padding: 0 10px 46px;
+  background: var(--desktop-teal);
+}
+.site-header {
+  position: relative;
+  z-index: 20;
+  height: 54px;
+  margin: 6px 6px 0;
+  padding: 0 10px;
+  border: 2px outset #eee;
+  background: linear-gradient(90deg, var(--title-blue), #1748b0 68%, var(--title-blue-light));
+  box-shadow: 2px 2px 0 #004d4d;
+}
+.site-header::after { content: none !important; display: none !important; }
+.brand { color: #fff; font-size: 20px; }
+.brand-glyph { border: 1px solid #333; background: #ffcf32; }
+.profile-button {
+  min-height: 40px;
+  border: 2px outset #eee;
+  background: #c0c0c0;
+  color: #111;
+  font-size: 14px;
+}
+.profile-menu {
+  z-index: 40;
+  border: 2px outset #eee;
+  background: #c0c0c0;
+  color: #111;
+  box-shadow: 3px 3px 0 #333;
+}
+.desktop-shortcuts {
+  position: fixed;
+  z-index: 2;
+  top: 78px;
+  left: 12px;
+  display: grid;
+  gap: 12px;
+  width: 92px;
+}
+.desktop-shortcut {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  min-height: 76px;
+  padding: 4px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #fff;
+  font: 700 12px/1.25 var(--sans);
+  text-align: center;
+  text-shadow: 1px 1px #004c4c;
+  cursor: pointer;
+}
+.desktop-shortcut:hover,
+.desktop-shortcut:focus-visible {
+  border: 1px dotted #fff;
+  background: rgba(0, 0, 128, .35);
+}
+.desktop-shortcut-icon {
+  width: 44px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border: 2px outset #eee;
+  background: #c0c0c0;
+  color: #000080;
+  font: 700 25px var(--mono);
+  text-shadow: none;
+}
+.desktop-shortcut-icon.internet { background: #d8e8ff; color: #0752ad; }
+.desktop-shortcut-icon.help { background: #fff1a8; color: #000080; }
+main {
+  position: relative;
+  min-height: calc(100dvh - 112px);
+}
+.home-screen {
+  min-height: calc(100dvh - 110px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 10px 100px 16px;
+}
+.home-title-row {
+  width: 100%;
+  margin: 0 auto 14px;
+  gap: 14px;
+}
+.home-title-row h1 {
+  color: #fff;
+  font-size: clamp(44px, 6vw, 84px);
+  letter-spacing: -.04em;
+  text-shadow: 3px 3px #111, 5px 5px #555;
+}
+.home-title-row img { width: clamp(38px, 5vw, 60px); }
+.start-menu-frame {
+  width: min(490px, calc(100vw - 190px));
+  min-width: 320px;
+  min-height: 0;
+  display: grid;
+  gap: 5px;
+  padding: 0 10px 10px;
+  border: 3px outset #eee;
+  background: #c0c0c0;
+  box-shadow: 4px 4px 0 #333;
+  overflow: auto;
+  resize: both;
+  container-type: inline-size;
+}
+.window-titlebar {
+  min-height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 -10px 5px;
+  padding: 3px 5px 3px 9px;
+  background: linear-gradient(90deg, var(--title-blue), #226fc0);
+  color: #fff;
+  font: 700 16px/1.2 var(--font-display);
+  user-select: none;
+}
+.window-titlebar > span {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.window-app-glyph {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 1px solid #222;
+  background: #ffd33e;
+  color: #111;
+  font: 700 14px var(--mono);
+}
+.window-titlebar button {
+  flex: 0 0 auto;
+  width: 28px;
+  min-height: 27px;
+  padding: 0;
+  border: 2px outset #eee;
+  background: #c0c0c0;
+  color: #111;
+  font: 700 20px/1 var(--sans);
+}
+.start-menu-frame .window-titlebar { min-height: 32px; margin-bottom: 5px; }
+.start-menu-button {
+  min-height: 48px;
+  grid-template-columns: 42px minmax(0, 1fr) 25px;
+  gap: 12px;
+  padding: 7px 11px;
+  border: 2px outset #eee;
+  background: linear-gradient(#f4f4f4, #c4c4c4);
+  color: #111;
+  font-size: clamp(14px, 2.8cqi, 22px);
+}
+.start-menu-button b { font-size: inherit; }
+.start-menu-index { color: #222; font-size: .8em; }
+.start-menu-arrow { color: #111; }
+.start-menu-primary { background: linear-gradient(#b4d8ff, #78b0ed); }
+.start-menu-button:hover { border-color: #000080; background: #d6e9ff; }
+.home-tagline {
+  margin: 12px 0;
+  color: #fff;
+  font-size: 15px;
+  text-align: center;
+  text-shadow: 1px 1px #004d4d;
+}
+.home-screen .privacy-note {
+  width: min(900px, 100%);
+  margin: auto 0 0;
+  padding: 8px 12px;
+  border: 2px outset #eee;
+  background: #c0c0c0;
+  color: #111;
+  font-size: 12px;
+}
+.home-screen .privacy-note b,
+.home-screen .privacy-note span { color: #111; font-size: 12px; }
+.desktop-taskbar {
+  position: fixed;
+  z-index: 80;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 42px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 5px;
+  border-top: 2px outset #eee;
+  background: #c0c0c0;
+  color: #111;
+}
+.taskbar-start,
+.taskbar-active-window,
+.taskbar-tray {
+  min-height: 34px;
+  border: 2px outset #eee;
+  background: #d8d8d8;
+  color: #111;
+  font-size: 13px;
+  font-weight: 700;
+}
+.taskbar-start { min-width: 92px; display: flex; align-items: center; justify-content: center; gap: 6px; }
+.taskbar-logo { color: #000080; font-size: 20px; }
+.taskbar-active-window { min-width: 165px; padding: 4px 10px; text-align: left; }
+.taskbar-notice {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  padding: 7px 10px;
+  border: 2px inset #eee;
+  background: #f0f0f0;
+  color: #222;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.taskbar-tray { min-width: 72px; display: grid; place-items: center; padding: 0 8px; font: 12px var(--mono); }
+.screen#roomsScreen,
+.screen#lobbyScreen {
+  position: fixed;
+  z-index: 30;
+  top: 78px;
+  left: 50%;
+  width: min(1180px, calc(100vw - 150px));
+  max-width: none;
+  max-height: calc(100dvh - 132px);
+  margin: 0;
+  padding: 0 17px 14px;
+  overflow: auto;
+  transform: translateX(-50%);
+  border: 3px outset #eee;
+  background: #c0c0c0;
+  box-shadow: 5px 5px 0 #333;
+  resize: both;
+  container-type: inline-size;
+}
+.screen#roomsScreen .window-titlebar,
+.screen#lobbyScreen .window-titlebar {
+  position: sticky;
+  z-index: 5;
+  top: 0;
+  margin: 0 -17px 13px;
+}
+#roomsScreen .screen-heading,
+#lobbyScreen .screen-heading { margin-bottom: 12px; }
+#roomsScreen .screen-heading h1,
+#lobbyScreen .screen-heading h1 { margin: 4px 0; color: #111; font-size: clamp(22px, 2.6cqi, 32px); }
+#roomsScreen .screen-heading p,
+#lobbyScreen .screen-heading p { color: #222; font-size: clamp(13px, 1.4cqi, 16px); }
+#roomsScreen .room-window-actions { display: flex; align-items: center; gap: 7px; }
+#roomsScreen .room-browser { display: block; }
+#roomsScreen .ranking-card { display: none; }
+#roomsScreen .room-list-card,
+#lobbyScreen .panel { padding: 12px; border: 2px inset #eee; background: #dfdfdf; }
+#roomsScreen .panel-head h2,
+#lobbyScreen .panel-head h2 { color: #111; font-size: clamp(17px, 2cqi, 23px); }
+#roomsScreen .room-list-tools { margin-top: 9px; padding: 7px 2px; border-color: #888; color: #222; font-size: clamp(12px, 1.2cqi, 15px); }
+#roomsScreen .room-list { gap: 8px; }
+#roomsScreen .room-row { min-height: 68px; padding: 11px; border: 2px outset #eee; background: #f0f0f0; }
+#roomsScreen .room-row-info b { color: #111; font-size: clamp(15px, 1.7cqi, 20px); }
+#roomsScreen .room-row-info span { color: #333; font-size: clamp(12px, 1.2cqi, 15px); }
+#roomsScreen .room-row-tags i { border: 1px solid #777; background: #e4e4e4; color: #000080; font-size: clamp(11px, 1.1cqi, 13px); }
+#roomsScreen .room-row button,
+#roomsScreen #createRoomButton,
+#roomsScreen #showRankingButton,
+#roomsScreen #refreshRooms { min-height: 38px; font-size: clamp(13px, 1.4cqi, 16px); }
+#roomsScreen .room-list-empty { min-height: 120px; padding: 24px; border: 1px solid #999; background: #f5f5f5; }
+#roomsScreen .room-list-empty b { font-size: clamp(16px, 1.8cqi, 20px); }
+#roomsScreen .room-list-empty span { font-size: clamp(13px, 1.2cqi, 15px); }
+#roomsScreen .page-footer { min-height: 30px; margin-top: 8px; border: 0; background: transparent; font-size: 11px; }
+.ranking-window-list { display: grid; gap: 4px; }
+.ranking-window-list .rank-row { min-height: 48px; grid-template-columns: 30px 38px minmax(0, 1fr) auto; border-color: #999; }
+.ranking-window-list .rank-avatar { width: 32px; height: 32px; border: 1px solid #666; background: #ffe05b; color: #000080; font-size: 13px; }
+.ranking-window-list .rank-name,
+.ranking-window-list .rank-score { color: #111; font-size: 14px; }
+.screen#lobbyScreen .lobby-grid { grid-template-columns: minmax(0, 1.15fr) minmax(260px, .85fr); gap: 12px; }
+.modal-card {
+  min-width: min(340px, calc(100vw - 40px));
+  min-height: 220px;
+  border: 3px outset #eee;
+  background: #c0c0c0;
+  resize: both;
+  overflow: auto;
+  container-type: inline-size;
+}
+.modal-card::before,
+.modal-card::after { display: none; }
+.modal-card > .modal-titlebar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  min-height: 34px;
+  margin: 0;
+}
+.modal-card > .modal-titlebar > span { flex: 1 1 auto; }
+.modal-card .modal-close { position: static; flex: 0 0 28px; }
+.modal-card .modal-kicker { display: none; }
+.modal-card h2 { margin-top: 0; color: #111; font-size: clamp(18px, 2.5cqi, 26px); }
+.modal-card .modal-body { color: #222; font-size: clamp(13px, 1.7cqi, 17px); line-height: 1.5; }
+.modal-card .modal-close {
+  z-index: 4;
+  top: 3px;
+  right: 4px;
+  width: 28px;
+  height: 27px;
+  border: 2px outset #eee;
+  background: #c0c0c0;
+  color: #111;
+  font-size: 20px;
+}
+.modal-card { padding-top: 43px; }
+.modal-actions button { min-height: 38px; font-size: 14px; }
+.modal-backdrop { z-index: 60; background: rgba(0, 0, 0, .38); }
+.desktop-taskbar ~ .modal-backdrop { z-index: 90; }
+body.game-immersive {
+  width: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--desktop-teal);
+}
+body.game-immersive .site-header,
+body.game-immersive .desktop-shortcuts,
+body.game-immersive .desktop-taskbar { display: none; }
+body.game-immersive .app-shell { width: 100%; height: 100dvh; min-height: 0; margin: 0; padding: 0; }
+body.game-immersive main { width: 100%; height: 100dvh; min-height: 0; }
+body.game-immersive #gameScreen {
+  position: relative;
+  width: 100vw;
+  height: 100dvh;
+  min-height: 0;
+  display: block;
+  padding: 0;
+  overflow: hidden;
+}
+.game-immersive .match-bar,
+.game-immersive .game-footer,
+.game-immersive .phone-intro { display: none !important; }
+.game-immersive .game-layout,
+.game-immersive .phone-area,
+.game-immersive .phone-device-row,
+.game-immersive .phone,
+.game-immersive .phone-frame,
+.game-immersive .phone-screen {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  aspect-ratio: auto;
+  display: block;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  background: var(--desktop-teal);
+  box-shadow: none;
+}
+.game-immersive .phone-island { display: none; }
+.game-immersive .phone-status {
+  z-index: 20;
+  top: 0;
+  height: 34px;
+  padding: 0 16px;
+  border: 2px outset #eee;
+  background: linear-gradient(90deg, var(--title-blue), #226fc0);
+  color: #fff;
+  font: 13px var(--mono);
+}
+.game-immersive .phone-home {
+  position: absolute;
+  z-index: 1;
+  inset: 34px 0 42px;
+  display: block;
+  overflow: hidden;
+  padding: 16px 24px 12px 136px;
+  background: var(--desktop-teal);
+  color: #fff;
+}
+.game-immersive .phone-home::before,
+.game-immersive .phone-home::after { display: none; }
+.game-immersive .phone-home-heading {
+  width: fit-content;
+  max-width: min(720px, 100%);
+  margin: 0 auto 18px;
+  padding: 10px 16px;
+  border: 2px outset #eee;
+  background: #c0c0c0;
+  color: #111;
+  box-shadow: 3px 3px 0 #333;
+}
+.game-immersive .phone-home-heading span { color: #222; font-size: 11px; }
+.game-immersive .phone-home-heading b { color: #111; font-size: clamp(20px, 2.3vw, 30px); }
+.game-immersive .phone-home-heading small { color: #333; font-size: 13px; }
+.game-immersive .phone-role-badge { padding: 4px 8px; border: 1px solid #333; font-size: 13px; }
+.game-immersive .phone-app-grid {
+  position: fixed;
+  top: 56px;
+  left: 10px;
+  width: 110px;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 7px;
+  margin: 0;
+}
+.game-immersive .phone-app-icon {
+  min-height: 76px;
+  gap: 3px;
+  padding: 4px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #fff;
+  text-shadow: 1px 1px #004c4c;
+}
+.game-immersive .phone-app-icon:hover,
+.game-immersive .phone-app-icon:focus-visible { border: 1px dotted #fff; background: rgba(0,0,128,.35); }
+.game-immersive .phone-app-icon img,
+.game-immersive .system-app-icon {
+  width: 38px;
+  height: 34px;
+  border: 2px outset #eee;
+  background: #c0c0c0;
+  color: #000080;
+  box-shadow: 2px 2px 0 #333;
+  font-size: 21px;
+}
+.game-immersive .phone-app-icon b { color: #fff !important; font-size: 13px; }
+.game-immersive .phone-app-icon small { color: #fff !important; font-size: 10px; }
+.game-immersive .phone-home-feed { display: none; }
+.game-immersive .phone-app {
+  position: absolute;
+  z-index: 12;
+  inset: auto;
+  top: 50%;
+  left: 52%;
+  width: min(76vw, 1050px);
+  height: min(78vh, 760px);
+  min-width: min(360px, calc(100vw - 24px));
+  min-height: 280px;
+  max-width: calc(100vw - 145px);
+  margin: 0;
+  padding: 0;
+  transform: translate(-50%, -50%);
+  border: 3px outset #eee;
+  background: #c0c0c0;
+  color: #111;
+  box-shadow: 5px 5px 0 #333;
+  resize: both;
+  overflow: auto;
+  container-type: inline-size;
+}
+.game-immersive .phone-app-header {
+  position: sticky;
+  z-index: 4;
+  top: 0;
+  min-height: 42px;
+  flex: 0 0 42px;
+  padding: 4px 7px;
+  border: 0;
+  background: linear-gradient(90deg, var(--title-blue), #226fc0);
+  color: #fff;
+}
+.game-immersive .phone-app-header b { color: #fff; font-size: clamp(16px, 2.1cqi, 24px); }
+.game-immersive .phone-app-header small { color: #e5e5ff; font-size: clamp(10px, 1.1cqi, 13px); }
+.game-immersive .phone-app-header .phone-back {
+  order: 5;
+  width: 28px;
+  min-height: 27px;
+  margin-left: auto;
+  border: 2px outset #eee;
+  background: #c0c0c0;
+  color: #111;
+  font-size: 20px;
+  font-weight: 700;
+}
+.game-immersive .phone-app-header > div { min-width: 0; }
+.game-immersive .phone-app-header > span { font-size: clamp(11px, 1.3cqi, 15px); }
+.game-immersive .phone-app :is(p, label, input, select, textarea, button, small) { font-size: max(12px, 1.35cqi); }
+.game-immersive .phone-app :is(p, small) { line-height: 1.45; }
+.game-immersive .desktop-app-content {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  background: #dfdfdf;
+  color: #111;
+  overflow: auto;
+}
+.game-immersive .players-app-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 11px;
+  border: 1px solid #888;
+  background: #f5f5f5;
+  color: #111;
+}
+.game-immersive .players-app-summary b { font-size: clamp(15px, 1.8cqi, 21px); }
+.game-immersive .players-app-summary span { font-size: clamp(12px, 1.3cqi, 15px); }
+.game-immersive .game-players-app-list { display: grid; gap: 5px; overflow: auto; }
+.game-immersive .game-player-app-row {
+  min-height: 50px;
+  display: grid;
+  grid-template-columns: 34px minmax(0,1fr) auto;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 9px;
+  border: 1px solid #888;
+  background: #f6f6f6;
+}
+.game-immersive .game-player-app-row.dead { opacity: .68; }
+.game-immersive .player-app-avatar { width: 30px; height: 30px; display: grid; place-items: center; border: 1px solid #555; background: #ffdc55; color: #111; }
+.game-immersive .game-player-app-row b { color: #111; font-size: clamp(14px, 1.6cqi, 19px); }
+.game-immersive .game-player-app-row small { display: block; color: #444; font-size: clamp(11px, 1.15cqi, 13px); }
+.game-immersive .game-player-app-row button { min-height: 32px; padding: 5px 9px; border: 2px outset #eee; background: #c0c0c0; color: #111; }
+.game-immersive .paint-toolbar { display: flex; align-items: center; gap: 5px; margin-left: auto; }
+.game-immersive .paint-toolbar input[type="color"] { width: 35px; height: 30px; padding: 1px; }
+.game-immersive .paint-content > p { margin: 0; color: #333; }
+.game-immersive #gamePaintCanvas {
+  width: 100%;
+  min-height: 180px;
+  flex: 1 1 auto;
+  border: 2px inset #eee;
+  background: #fff;
+  touch-action: none;
+  image-rendering: pixelated;
+}
+.game-immersive .notepad-content { min-height: 0; }
+.game-immersive #gameNotes {
+  width: 100%;
+  min-height: 180px;
+  flex: 1 1 auto;
+  resize: none;
+  padding: 10px;
+  border: 2px inset #eee !important;
+  background: #fffef0 !important;
+  color: #111 !important;
+  font: 15px/1.55 var(--sans) !important;
+}
+.game-immersive #notesSaveState { color: #333; }
+.game-immersive .phone-bottom {
+  position: fixed;
+  z-index: 30;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 42px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 5px;
+  border-top: 2px outset #eee;
+  background: #c0c0c0;
+}
+.game-immersive .phone-exit-button {
+  order: -1;
+  min-width: 100px;
+  min-height: 34px;
+  border: 2px outset #eee;
+  background: #dedede;
+  color: #111;
+  font-size: 14px;
+  font-weight: 700;
+}
+.game-immersive #phoneAppName {
+  min-width: 120px;
+  padding: 8px 10px;
+  border: 2px outset #eee;
+  background: #dedede;
+  color: #111;
+  font-size: 13px;
+}
+.game-immersive #gameTaskbarNotice {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  padding: 7px 10px;
+  border: 2px inset #eee;
+  background: #f0f0f0;
+  color: #222;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.game-immersive .game-taskbar-clock {
+  flex: 0 0 auto;
+  min-width: 65px;
+  padding: 8px 7px;
+  border: 2px inset #eee;
+  background: #eee;
+  color: #111;
+  font: 12px var(--mono);
+  text-align: center;
+}
+.game-cutin {
+  position: fixed !important;
+  z-index: 120 !important;
+  inset: 0 !important;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  background: #000;
+}
+.game-cutin.hidden { display: none !important; }
+.pixel-curtain {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(var(--pixel-columns, 18), 1fr);
+  grid-template-rows: repeat(10, 1fr);
+  pointer-events: none;
+}
+.pixel-curtain-cell {
+  display: block;
+  transform: scale(0);
+  background: #000;
+}
+.pixel-curtain.is-covering .pixel-curtain-cell {
+  animation: encounter-pixel-cover 340ms steps(1, end) both;
+  animation-delay: var(--pixel-delay, 0ms);
+}
+.pixel-curtain.is-revealing .pixel-curtain-cell {
+  transform: scale(1);
+  animation: encounter-pixel-reveal 340ms steps(1, end) both;
+  animation-delay: var(--pixel-delay, 0ms);
+}
+@keyframes encounter-pixel-cover { to { transform: scale(1); } }
+@keyframes encounter-pixel-reveal { to { transform: scale(0); } }
+.cutin-stage {
+  position: relative;
+  z-index: 2;
+  min-width: 0;
+  min-height: 0;
+  display: none;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  box-shadow: none;
+  text-align: center;
+}
+.game-cutin.message-visible .cutin-stage { display: block; animation: start-title-on .18s steps(2,end) both; }
+.cutin-stage .cutin-eyebrow { display: none; }
+.cutin-stage h2 { margin: 0; color: #fff; font: 700 clamp(32px, 6vw, 64px)/1.2 var(--font-display); text-shadow: 3px 3px #333; }
+.cutin-stage p { margin: 12px 0 0; color: #ddd; font-size: clamp(15px, 2vw, 22px); }
+@keyframes start-title-on { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: scale(1); } }
+.game-immersive .modal-backdrop {
+  z-index: 70;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  padding: 18px;
+  transform: none;
+  border-radius: 0;
+  background: rgba(0, 0, 0, .38);
+}
+.game-immersive .modal-card { width: min(720px, 88vw); max-height: 85vh; }
+@media (max-width: 760px) {
+  .app-shell { padding: 0 5px 44px; }
+  .desktop-shortcuts { top: 67px; left: 4px; width: 70px; gap: 6px; }
+  .desktop-shortcut { min-height: 62px; font-size: 10px; }
+  .desktop-shortcut-icon { width: 34px; height: 30px; font-size: 20px; }
+  .home-screen { min-height: calc(100dvh - 100px); padding: 13px 72px 12px; }
+  .home-title-row { gap: 6px; margin-bottom: 10px; }
+  .home-title-row h1 { font-size: clamp(33px, 8vw, 54px); }
+  .start-menu-frame { width: min(480px, calc(100vw - 92px)); min-width: 0; }
+  .start-menu-button { min-height: 42px; grid-template-columns: 30px minmax(0,1fr) 18px; gap: 5px; }
+  .desktop-taskbar { height: 40px; gap: 4px; padding: 2px; }
+  .taskbar-start { min-width: 70px; font-size: 11px; }
+  .taskbar-active-window { min-width: 92px; max-width: 118px; padding: 4px; font-size: 11px; }
+  .taskbar-notice { padding: 6px; font-size: 10px; }
+  .taskbar-tray { min-width: 56px; padding: 0 3px; font-size: 10px; }
+  .screen#roomsScreen,
+  .screen#lobbyScreen { top: 64px; width: calc(100vw - 18px); max-height: calc(100dvh - 111px); padding: 0 9px 10px; }
+  .screen#roomsScreen .window-titlebar,
+  .screen#lobbyScreen .window-titlebar { margin-right: -9px; margin-left: -9px; }
+  #lobbyScreen .lobby-grid { grid-template-columns: 1fr; }
+  .game-immersive .phone-home { padding: 48px 8px 8px 92px; }
+  .game-immersive .phone-home-heading { margin: 0 0 10px; padding: 7px; }
+  .game-immersive .phone-app-grid { top: 44px; left: 4px; width: 80px; gap: 3px; }
+  .game-immersive .phone-app-icon { min-height: 68px; padding: 2px; }
+  .game-immersive .phone-app-icon img,
+  .game-immersive .system-app-icon { width: 31px; height: 28px; }
+  .game-immersive .phone-app-icon b { font-size: 11px; }
+  .game-immersive .phone-app-icon small { display: none; }
+  .game-immersive .phone-app { left: 54%; width: calc(100vw - 104px); height: 76vh; min-width: 0; max-width: none; }
+  .game-immersive .phone-bottom { height: 40px; padding: 2px; gap: 3px; }
+  .game-immersive .phone-exit-button { min-width: 74px; min-height: 32px; padding: 3px 5px; font-size: 12px; }
+  .game-immersive #phoneAppName { min-width: 80px; padding: 6px; font-size: 11px; }
+  .game-immersive #gameTaskbarNotice { padding: 5px; font-size: 10px; }
+  .game-immersive .game-taskbar-clock { min-width: 49px; padding: 6px 3px; font-size: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pixel-curtain.is-covering .pixel-curtain-cell,
+  .pixel-curtain.is-revealing .pixel-curtain-cell { animation-duration: 1ms; }
+}
