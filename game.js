@@ -69,6 +69,8 @@ const state = {
   onlineShownEndAt: 0,
   onlineShownLiveAt: 0,
   onlineShownVoteKey: "",
+  identityPostSelectionId: "",
+  identityPostSelectionLabel: "",
   onlinePrepStartedAt: 0,
   onlineStartCutinPending: false,
   onlineGameAbandoned: false,
@@ -1003,14 +1005,14 @@ function renderVoteApp() {
     return;
   }
   if (vote.status === "draft") {
-    const candidates = game.players.filter((player) => player.alive).map((player) => '<label class="vote-nominee-option"><input type="checkbox" name="voteNominee" value="' + esc(player.id) + '"' + (vote.draft.nominees.includes(player.id) ? " checked" : "") + ' /><span>' + esc(player.nickname) + (player.id === me.id ? " · 나" : "") + '</span></label>').join("");
-    body.innerHTML = '<div class="vote-intro"><b>투표 개시 제안</b><p>지목할 사람을 원하는 만큼 고르고, 알리바이 자료를 첨부해 주세요. 제안자도 참가 인원 40% 승인 기준에 포함됩니다.</p></div><div class="vote-nominee-list">' + candidates + '</div><label class="vote-evidence-label" for="voteEvidenceText">알리바이 설명</label><textarea id="voteEvidenceText" maxlength="300" placeholder="시간과 장소 등 확인할 내용을 적어 주세요.">' + esc(vote.draft.evidenceText || "") + '</textarea><div class="vote-evidence-actions"><button type="button" class="vote-secondary-button" id="votePhotoButton">사진 첨부</button><span id="votePhotoName">' + (state.pendingVotePhoto ? "사진 첨부됨" : "선택 안 함") + '</span></div>' + (state.pendingVotePhoto ? '<img class="vote-evidence-image" src="' + esc(state.pendingVotePhoto) + '" alt="투표 알리바이 첨부 사진" />' : "") + '<button type="button" class="vote-primary-button" data-vote-submit>투표 개시 제안</button><button type="button" class="vote-secondary-button vote-cancel-button" data-vote-cancel>취소</button>';
+    const candidates = game.players.filter((player) => player.alive).map((player) => '<label class="vote-nominee-option"><input type="radio" name="voteNominee" value="' + esc(player.id) + '"' + (vote.draft.nominees.includes(player.id) ? " checked" : "") + ' /><span>' + esc(player.nickname) + (player.id === me.id ? " · 나" : "") + '</span></label>').join("");
+    body.innerHTML = '<div class="vote-intro"><b>투표 개시 제안</b><p>지목할 사람 한 명을 고르고, 알리바이 자료를 첨부해 주세요. 제안자도 참가 인원 40% 승인 기준에 포함됩니다.</p></div><div class="vote-nominee-list">' + candidates + '</div><label class="vote-evidence-label" for="voteEvidenceText">알리바이 설명</label><textarea id="voteEvidenceText" maxlength="300" placeholder="시간과 장소 등 확인할 내용을 적어 주세요.">' + esc(vote.draft.evidenceText || "") + '</textarea><div class="vote-evidence-actions"><button type="button" class="vote-secondary-button" id="votePhotoButton">사진 첨부</button><span id="votePhotoName">' + (state.pendingVotePhoto ? "사진 첨부됨" : "선택 안 함") + '</span></div>' + (state.pendingVotePhoto ? '<img class="vote-evidence-image" src="' + esc(state.pendingVotePhoto) + '" alt="투표 알리바이 첨부 사진" />' : "") + '<button type="button" class="vote-primary-button" data-vote-submit>투표 개시 제안</button><button type="button" class="vote-secondary-button vote-cancel-button" data-vote-cancel>취소</button>';
     return;
   }
   if (vote.status === "proposal") {
     const nominees = vote.draft.nominees.map((id) => findPlayer(id)?.nickname || "참가자").join(" · ");
     const photo = vote.draft.imageUrl ? '<img class="vote-evidence-image" src="' + esc(vote.draft.imageUrl) + '" alt="투표 알리바이 첨부 사진" />' : "";
-    body.innerHTML = '<div class="vote-intro"><b>투표 제안 승인 대기</b><p>승인 ' + vote.approvals.size + ' / ' + voteThreshold() + '명 · 참가 인원의 40%가 승인하면 시작합니다.</p></div><div class="vote-evidence-card"><b>지목 대상</b><p>' + esc(nominees) + '</p><b>알리바이</b><p>' + esc(vote.draft.evidenceText || "첨부된 설명이 없습니다.") + '</p>' + photo + '</div>' + (vote.approvals.has(me.id) ? '<div class="vote-approved-note">내 승인이 반영되었습니다.</div>' : me.alive ? '<button type="button" class="vote-primary-button" data-vote-approve>제안에 동의</button>' : '<div class="vote-empty-card">관전 중에는 투표 제안을 승인할 수 없습니다.</div>') + (vote.draft.proposerId === me.id ? '<button type="button" class="vote-secondary-button vote-cancel-button" data-vote-cancel>제안 취소</button>' : "");
+    body.innerHTML = '<div class="vote-intro"><b>투표 제안 승인 대기</b><p>승인 ' + vote.approvals.size + ' / ' + voteThreshold() + '명 · 참가 인원의 40%가 승인하면 시작합니다.</p></div><div class="vote-evidence-card"><b>지목 대상</b><p>' + esc(nominees) + '</p><b>알리바이</b><p>' + esc(vote.draft.evidenceText || "첨부된 설명이 없습니다.") + '</p>' + photo + '</div>' + (vote.approvals.has(me.id) ? '<div class="vote-approved-note">내 승인이 반영되었습니다.</div>' : me.alive ? '<button type="button" class="vote-primary-button" data-vote-approve>제안에 동의</button>' : '<div class="vote-empty-card">관전 중에는 투표 제안을 승인할 수 없습니다.</div>');
     return;
   }
   if (vote.status === "active") {
@@ -1046,13 +1048,13 @@ function submitVoteProposal() {
   const vote = state.game?.voteState;
   if (!vote || vote.status !== "draft" || state.game.ended) return;
   if (isOnlineRoom()) {
-    const nominees = [...document.querySelectorAll('input[name="voteNominee"]:checked')].map((input) => input.value);
-    if (!nominees.length) { toast("지목 대상을 한 명 이상 선택해 주세요."); return; }
+    const nominees = [...document.querySelectorAll('input[name="voteNominee"]:checked')].map((input) => input.value).slice(0, 1);
+    if (nominees.length !== 1) { toast("지목 대상을 한 명 선택해 주세요."); return; }
     onlineGameAction("vote.propose", { nominees, evidenceText: $("voteEvidenceText").value.trim().slice(0, 300) });
     return;
   }
-  const nominees = [...document.querySelectorAll('input[name="voteNominee"]:checked')].map((input) => input.value);
-  if (!nominees.length) { toast("지목할 사람을 한 명 이상 선택해 주세요."); return; }
+  const nominees = [...document.querySelectorAll('input[name="voteNominee"]:checked')].map((input) => input.value).slice(0, 1);
+  if (nominees.length !== 1) { toast("지목할 사람을 한 명 선택해 주세요."); return; }
   vote.draft.nominees = nominees;
   vote.draft.evidenceText = $("voteEvidenceText").value.trim().slice(0, 300);
   vote.approvals = new Set([state.userId]);
@@ -1091,8 +1093,7 @@ function approveVoteProposal() {
 
 function cancelVoteProposal() {
   const vote = state.game?.voteState;
-  if (!vote || !["draft", "proposal"].includes(vote.status)) return;
-  if (isOnlineRoom() && vote.status === "proposal") { onlineGameAction("vote.cancel"); return; }
+  if (!vote || vote.status !== "draft") return;
   if (isOnlineRoom() && vote.status === "draft") { state.localVoteDraft = null; vote.status = "idle"; vote.draft = null; renderVoteApp(); return; }
   vote.status = "idle";
   vote.draft = null;
@@ -1354,14 +1355,27 @@ function renderInvestigationApp() {
     } else {
       checkPanel.classList.remove("hidden");
       if (game.identityCheckUsed) {
+        state.identityPostSelectionId = "";
+        state.identityPostSelectionLabel = "";
         const checkedPost = game.posts.find((post) => post.id === game.identityCheck?.postId);
         checkPanel.innerHTML = `<div class="post-identity-result"><small>AI 게시글 판별 · 1회 사용 완료</small><b>${esc(checkedPost?.nickname || "게시글")}의 작성자 확인</b><strong>${esc(game.identityCheck?.answer || "판별 결과를 받는 중입니다.")}</strong></div>`;
       } else {
-        const previousSelection = $("identityPostSelect")?.value || "";
-        const choices = [...(game.posts || [])].filter((post) => post.authorId !== me.id).sort((a, b) => b.at - a.at);
-        const canCheckPost = choices.length > 0 && game.phase === "live";
-        checkPanel.innerHTML = `<form id="identityCheckForm" class="identity-check-form"><label for="identityPostSelect">게시글 작성자 확인 · 한 판에 1회</label><select id="identityPostSelect" required ${canCheckPost ? "" : "disabled"}><option value="">확인할 게시글을 고르세요</option>${choices.map((post) => `<option value="${esc(post.id)}">${esc(post.nickname)} · ${new Date(post.at).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" })} · ${esc(post.text.slice(0, 48))}</option>`).join("")}</select><button type="submit" ${canCheckPost ? "" : "disabled"}>AI에게 확인</button><small>${game.phase !== "live" ? "수사 페이즈가 시작되면 사용할 수 있습니다." : choices.length ? "AI 답이 긍정적이면 글쓴이에게 정체 유출 알림이 갑니다." : "확인할 게시글이 없습니다."}</small></form>`;
-        if (choices.some((post) => post.id === previousSelection)) $("identityPostSelect").value = previousSelection;
+        const activeElement = document.activeElement;
+        const existingSelect = $("identityPostSelect");
+        const panelHasFocus = Boolean(existingSelect && checkPanel.contains(activeElement));
+        const previousSelection = existingSelect?.value || state.identityPostSelectionId || "";
+        if (panelHasFocus) {
+          // A new snapshot must not replace the focused selector while the player is choosing a post.
+        } else {
+          const choices = [...(game.posts || [])].filter((post) => post.authorId !== me.id).sort((a, b) => b.at - a.at);
+          const selectedPostStillAvailable = previousSelection && !choices.some((post) => post.id === previousSelection);
+          const retainedOption = selectedPostStillAvailable && state.identityPostSelectionLabel
+            ? `<option value="${esc(previousSelection)}">${esc(state.identityPostSelectionLabel)}</option>` : "";
+          const canCheckPost = (choices.length > 0 || Boolean(selectedPostStillAvailable)) && game.phase === "live";
+          checkPanel.innerHTML = `<form id="identityCheckForm" class="identity-check-form"><label for="identityPostSelect">게시글 작성자 확인 · 한 판에 1회</label><select id="identityPostSelect" required ${canCheckPost ? "" : "disabled"}><option value="">확인할 게시글을 고르세요</option>${retainedOption}${choices.map((post) => `<option value="${esc(post.id)}">${esc(post.nickname)} · ${new Date(post.at).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" })} · ${esc(post.text.slice(0, 48))}</option>`).join("")}</select><button type="submit" ${canCheckPost ? "" : "disabled"}>AI에게 확인</button><small>${game.phase !== "live" ? "수사 페이즈가 시작되면 사용할 수 있습니다." : choices.length ? "AI 답이 긍정적이면 글쓴이에게 정체 유출 알림이 갑니다." : "확인할 게시글이 없습니다."}</small></form>`;
+          const refreshedSelect = $("identityPostSelect");
+          if (refreshedSelect && (choices.some((post) => post.id === previousSelection) || selectedPostStillAvailable)) refreshedSelect.value = previousSelection;
+        }
       }
     }
   }
@@ -1390,13 +1404,13 @@ function renderVoteApp() {
   if (game.ended) { body.innerHTML = '<div class="vote-empty-card"><b>투표가 종료되었습니다</b><p>이번 게임은 끝났습니다.</p></div>'; return; }
   if (game.phase !== "live") { body.innerHTML = '<div class="vote-empty-card"><b>투표는 수사 페이즈에 열립니다</b><p>준비 글을 작성하고 다른 사람의 게시글을 살펴보세요.</p></div>'; return; }
   if (vote.status === "draft") {
-    const candidates = game.players.filter((player) => player.alive).map((player) => `<label class="vote-nominee-option"><input type="checkbox" name="voteNominee" value="${esc(player.id)}" ${vote.draft.nominees.includes(player.id) ? "checked" : ""} /><span>${esc(player.nickname)}${player.id === me.id ? " · 나" : ""}</span></label>`).join("");
-    body.innerHTML = `<div class="vote-intro"><b>투표 개시 제안</b><p>확인할 사람을 선택하고 근거를 적어 주세요. 생존 인원의 40%가 승인하면 2분간 투표합니다.</p></div><div class="vote-nominee-list">${candidates}</div><label class="vote-evidence-label" for="voteEvidenceText">확인할 내용</label><textarea id="voteEvidenceText" maxlength="300" placeholder="게시글에서 찾은 정황"></textarea><button type="button" class="vote-primary-button" data-vote-submit>투표 제안</button><button type="button" class="vote-secondary-button vote-cancel-button" data-vote-cancel>취소</button>`;
+    const candidates = game.players.filter((player) => player.alive).map((player) => `<label class="vote-nominee-option"><input type="radio" name="voteNominee" value="${esc(player.id)}" ${vote.draft.nominees.includes(player.id) ? "checked" : ""} /><span>${esc(player.nickname)}${player.id === me.id ? " · 나" : ""}</span></label>`).join("");
+    body.innerHTML = `<div class="vote-intro"><b>투표 개시 제안</b><p>확인할 사람 한 명을 선택하고 근거를 적어 주세요. 생존 인원의 40%가 승인하면 2분간 투표합니다.</p></div><div class="vote-nominee-list">${candidates}</div><label class="vote-evidence-label" for="voteEvidenceText">확인할 내용</label><textarea id="voteEvidenceText" maxlength="300" placeholder="게시글에서 찾은 정황">${esc(vote.draft.evidenceText || "")}</textarea><button type="button" class="vote-primary-button" data-vote-submit>투표 제안</button><button type="button" class="vote-secondary-button vote-cancel-button" data-vote-cancel>취소</button>`;
     return;
   }
   if (vote.status === "proposal") {
     const nominees = vote.draft.nominees.map((id) => findPlayer(id)?.nickname || "참가자").join(" · ");
-    body.innerHTML = `<div class="vote-intro"><b>투표 제안 승인 대기</b><p>승인 ${vote.approvals.size} / ${game.voteQuorum || voteThreshold()}명</p></div><div class="vote-evidence-card"><b>지목 대상</b><p>${esc(nominees)}</p>${vote.draft.evidenceText ? `<p>${esc(vote.draft.evidenceText)}</p>` : ""}</div>${vote.approvals.has(me.id) ? '<div class="vote-approved-note">내 승인이 반영되었습니다.</div>' : me.alive ? '<button type="button" class="vote-primary-button" data-vote-approve>제안 승인</button>' : '<div class="vote-empty-card">관전 중에는 투표 제안을 승인할 수 없습니다.</div>'}${vote.draft.proposerId === me.id ? '<button type="button" class="vote-secondary-button vote-cancel-button" data-vote-cancel>제안 취소</button>' : ""}`;
+    body.innerHTML = `<div class="vote-intro"><b>투표 제안 승인 대기</b><p>승인 ${vote.approvals.size} / ${game.voteQuorum || voteThreshold()}명</p></div><div class="vote-evidence-card"><b>지목 대상</b><p>${esc(nominees)}</p>${vote.draft.evidenceText ? `<p>${esc(vote.draft.evidenceText)}</p>` : ""}</div>${vote.approvals.has(me.id) ? '<div class="vote-approved-note">내 승인이 반영되었습니다.</div>' : me.alive ? '<button type="button" class="vote-primary-button" data-vote-approve>제안 승인</button>' : '<div class="vote-empty-card">관전 중에는 투표 제안을 승인할 수 없습니다.</div>'}`;
     return;
   }
   if (vote.status === "active") {
@@ -2268,6 +2282,8 @@ function applyOnlineSnapshot(snapshot) {
       state.onlineGameAbandoned = false;
       state.openPostId = null;
       state.snsProfileId = null;
+      state.identityPostSelectionId = "";
+      state.identityPostSelectionLabel = "";
       state.observedPostIds.clear();
       state.localVoteDraft = null;
       state.lastDeathCount = 0;
@@ -2577,6 +2593,11 @@ function setupEvents() {
     if (button) button.disabled = true;
     onlineGameAction("investigate.check-post", { postId });
   });
+  $("postIdentityCheck").addEventListener("change", (event) => {
+    if (!event.target.matches("#identityPostSelect")) return;
+    state.identityPostSelectionId = event.target.value;
+    state.identityPostSelectionLabel = event.target.selectedOptions[0]?.textContent || "";
+  });
   $("voteAppBody").addEventListener("click", (event) => {
     const button = event.target.closest("button");
     if (!button || button.disabled) return;
@@ -2588,7 +2609,7 @@ function setupEvents() {
   });
   $("voteAppBody").addEventListener("change", (event) => {
     if (event.target.matches('input[name="voteNominee"]') && state.game?.voteState.status === "draft") {
-      const nominees = [...document.querySelectorAll('input[name="voteNominee"]:checked')].map((input) => input.value);
+      const nominees = [...document.querySelectorAll('input[name="voteNominee"]:checked')].map((input) => input.value).slice(0, 1);
       state.game.voteState.draft.nominees = nominees;
       if (state.localVoteDraft) state.localVoteDraft.nominees = nominees;
     }
