@@ -2306,6 +2306,8 @@ body.game-immersive #gameScreen {
 .game-immersive .player-app-actions .mafia-assassinate-button:disabled { opacity: .55; }
 .game-immersive .vote-app-clock { min-width: 52px; padding: 5px 7px; border: 2px inset #eee; border-radius: 0; background: #fff4be; color: #111; font: 700 13px var(--mono); font-variant-numeric: tabular-nums; text-align: center; }
 .game-immersive .vote-chat-countdown { min-width: 40px; display: inline-block; font-variant-numeric: tabular-nums; }
+.game-immersive .vote-skip-button { border-style: dashed; border-color: #7a806f; background: #ece8d8; color: #3f4639; }
+.game-immersive .vote-skip-button.selected { border-color: #7c6b3f; background: #fff1bd; }
 
 @media (max-width: 760px) {
   .room-topic-options { grid-template-columns: 1fr; max-height: 130px; }
