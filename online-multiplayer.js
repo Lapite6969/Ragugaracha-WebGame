@@ -473,6 +473,19 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       if (player.role === "mafia" && !hasKeyword) createPrepFillerPost(game, player, true);
     }
   }
+  function prepPostsReady(game) {
+    if (!game.players.length) return false;
+    const counts = new Map(game.players.map((player) => [player.id, 0]));
+    for (const post of game.posts) if (counts.has(post.authorId)) counts.set(post.authorId, counts.get(post.authorId) + 1);
+    return game.players.every((player) => counts.get(player.id) >= 3);
+  }
+  function advancePrepIfReady(room) {
+    const game = room.game;
+    if (!game || game.ended || game.phase !== "prep" || !prepPostsReady(game)) return false;
+    completePrepPosts(game);
+    beginLive(room);
+    return true;
+  }
   function openPost(game, viewer, post) {
     if (post.authorId === viewer.id || post.views.has(viewer.id)) return;
     const at = Date.now();
@@ -639,6 +652,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       if (game.phase === "prep" && actor.role === "mafia" && !game.posts.some((post) => post.authorId === actor.id && post.text.includes(actor.mafiaKeyword)) && !text.includes(actor.mafiaKeyword)) actionError("첫 준비 게시글에는 비공개 단어를 자연스럽게 포함해야 합니다.");
       game.postPageByViewer.set(actor.id, 0);
       createPost(game, actor, text);
+      advancePrepIfReady(room);
     } else if (action === "posts.older") {
       const current = game.postPageByViewer.get(actor.id) || 0;
       if ((current + 1) * 100 >= postsVisibleTo(game, actor.id).length) actionError("더 오래된 게시글이 없습니다.");
@@ -880,6 +894,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
           ? `${voice} ${identityLead.nickname}님의 글은 조금 더 확인해 볼 필요가 있어 보여요. 다른 분들도 읽어봐 주세요.`
           : keyword && !usedKeyword ? `${voice} 요즘 ${keyword} 이야기가 자꾸 생각나네요.` : voice;
       createPost(game, bot, BotEngine.polishText(text));
+      advancePrepIfReady(room);
       if (leakNotice) bot.leakResponsePosted = true;
       if (identityLead) bot.sharedIdentityLeadPostId = identityLead.id;
       if (game.phase !== "prep") {
@@ -912,7 +927,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       const game = room.game;
       if (!game || game.ended) continue;
       let changed = false;
-      if (game.phase === "prep" && now >= game.prepEndsAt) {
+      if (game.phase === "prep" && (now >= game.prepEndsAt || prepPostsReady(game))) {
         completePrepPosts(game);
         beginLive(room);
         changed = true;
