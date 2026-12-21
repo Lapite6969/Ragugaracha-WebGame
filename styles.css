@@ -1775,3 +1775,40 @@ body.game-immersive { background-color: #008080; background-image: linear-gradie
   content: none !important;
   display: none !important;
 }
+#roomsScreen .back-link {
+  min-height: 40px;
+  margin-bottom: 12px;
+  padding: 8px 12px;
+  border: 1px solid #555;
+  background: #e5e5e5;
+  color: #111;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+#roomsScreen .back-link:hover {
+  border-color: #000080;
+  background: #fff4bf;
+}
+.home-screen .privacy-note {
+  width: min(900px, 100%);
+  margin: auto 0 0;
+  padding: 11px 13px;
+  border: 1px solid #999;
+  background: #dedede;
+  color: #333;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.home-screen .privacy-note b,
+.home-screen .privacy-note span {
+  color: #222;
+  font-size: 13px;
+  line-height: 1.5;
+}
+@media (max-width: 700px) {
+  .home-screen .privacy-note {
+    flex-direction: column;
+    gap: 4px;
+  }
+}
