@@ -1927,10 +1927,10 @@ main {
   gap: 14px;
 }
 .home-title-row h1 {
-  color: #fff;
+  color: #1f231f;
   font-size: clamp(44px, 6vw, 84px);
   letter-spacing: -.04em;
-  text-shadow: 3px 3px #111, 5px 5px #555;
+  text-shadow: 2px 2px 0 #d4d5d0;
 }
 .home-title-row img { width: clamp(38px, 5vw, 60px); }
 .start-menu-frame {
