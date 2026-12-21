@@ -1,74 +1,17 @@
 "use strict";
 
 const crypto = require("node:crypto");
-const fs = require("node:fs");
-const path = require("node:path");
 const { WebSocketServer, WebSocket } = require("ws");
 const BotEngine = require("./bot-engine.js");
-const TOPIC_INDEX = require("./assets/topic-words/index.json");
-const TOPICS = new Map(TOPIC_INDEX.topics.map((topic) => [topic.id, topic]));
-const TOPIC_WORD_CACHE = new Map();
-const TOPIC_WORD_SET_CACHE = new Map();
-const MIN_TOPIC_WORDS = 50;
-const TOPIC_WORD_DEADLINE_MS = 30_000;
 
 const SESSION_COOKIE = "raku_play";
 const SESSION_LIFETIME = 30 * 24 * 60 * 60 * 1000;
 const MAX_FRAME_BYTES = 3 * 1024 * 1024;
 const MAX_PLAYERS = 30;
-const MAX_IMAGE_BYTES = 500_000;
-const MAX_GAME_IMAGE_BYTES = 8 * 1024 * 1024;
-const LOCATIONS = [
-  { id: "general", type: "chat", value: "general", label: "공용 채팅" },
-  { id: "station", type: "chat", value: "station", label: "역-앞 채팅" },
-  { id: "photos", type: "chat", value: "photos", label: "사진-공유 채팅" },
-];
 
 function makeId(prefix) { return `${prefix}_${crypto.randomBytes(9).toString("base64url")}`; }
 function cleanText(value, max) { return typeof value === "string" ? value.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "").trim().slice(0, max) : ""; }
-function safeImage(value) {
-  return typeof value === "string" && value.length <= 680_000 && /^data:image\/(?:jpeg|png|webp);base64,[a-z\d+/]+=*$/i.test(value) && imageByteSize(value) <= MAX_IMAGE_BYTES ? value : null;
-}
-function imageByteSize(value) {
-  if (typeof value !== "string") return 0;
-  const separator = value.indexOf(",");
-  if (separator < 0) return 0;
-  const payload = value.slice(separator + 1);
-  return Math.max(0, Math.floor(payload.length * 3 / 4) - (payload.endsWith("==") ? 2 : payload.endsWith("=") ? 1 : 0));
-}
-function loadTopicWords(topicId) {
-  const topic = TOPICS.get(topicId);
-  if (!topic || topic.count < MIN_TOPIC_WORDS) throw new Error("단어가 50개 이상인 대화 주제를 선택해 주세요.");
-  if (TOPIC_WORD_CACHE.has(topicId)) return { topic, words: TOPIC_WORD_CACHE.get(topicId) };
-  const filename = path.join(__dirname, "assets", "topic-words", `${topic.id}.json`);
-  const data = JSON.parse(fs.readFileSync(filename, "utf8"));
-  if (!Array.isArray(data.words) || data.words.length < 3 || data.name !== topic.name) throw new Error("주제 단어 목록을 불러오지 못했습니다.");
-  TOPIC_WORD_CACHE.set(topicId, data.words);
-  return { topic, words: data.words };
-}
-function loadTopicWordSet(topicId) {
-  if (TOPIC_WORD_SET_CACHE.has(topicId)) return TOPIC_WORD_SET_CACHE.get(topicId);
-  const words = loadTopicWords(topicId).words;
-  const set = new Set(words.map((word) => String(word).normalize("NFKC").toLocaleLowerCase("ko-KR").replace(/[^\p{L}\p{N}]/gu, "")).filter((word) => word.length >= 2));
-  TOPIC_WORD_SET_CACHE.set(topicId, set);
-  return set;
-}
-function topicMissionCount(durationMinutes) { return Math.min(10, Math.max(1, Math.ceil(durationMinutes / 10))); }
-function topicRerollLimit(durationMinutes) { return Math.min(5, Math.max(1, Math.ceil(durationMinutes / 10))); }
 function maxMafiaCount(playerCount) { return Math.max(1, Math.min(5, Math.floor(playerCount / 6))); }
-function containsTopicWord(words, text) {
-  const tokens = String(text || "").normalize("NFKC").toLocaleLowerCase("ko-KR").match(/[\p{L}\p{N}]+/gu) || [];
-  const particles = ["에게서", "으로", "에서", "에게", "부터", "까지", "처럼", "보다", "은", "는", "이", "가", "을", "를", "의", "에", "와", "과", "로", "도", "만"];
-  for (let start = 0; start < tokens.length; start += 1) {
-    let phrase = "";
-    for (let end = start; end < Math.min(tokens.length, start + 6); end += 1) {
-      phrase += tokens[end];
-      if (words.has(phrase)) return true;
-      for (const particle of particles) if (phrase.endsWith(particle) && phrase.length - particle.length >= 2 && words.has(phrase.slice(0, -particle.length))) return true;
-    }
-  }
-  return false;
-}
 function randomOf(values) { return values[Math.floor(Math.random() * values.length)]; }
 function shuffle(values) {
   const result = [...values];
@@ -176,7 +119,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
   function publicRooms() {
     return [...rooms.values()].filter((room) => !room.game || room.game.ended).map((room) => ({
       id: room.id, name: room.name, hostId: room.hostId,
-      topicIds: room.topicIds, topicNames: room.topicNames, topicName: room.topicNames.join(" → "), mafiaCount: room.mafiaCount,
+      topicName: "SNS 수사", mafiaCount: room.mafiaCount,
       host: room.members.get(room.hostId)?.nickname || "참가자",
       memberCount: room.members.size,
       botCount: roomPlayers(room).filter((member) => member.isBot).length,
@@ -239,9 +182,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       type: "snapshot",
       room: {
         id: room.id, name: room.name, hostId: room.hostId, durationMinutes: room.durationMinutes,
-        topicIds: room.topicIds, topicNames: room.topicNames, topicName: room.topicNames.join(" → "),
-        mafiaCount: room.mafiaCount,
-        mafiaMissionCount: room.mafiaMissionCount, mafiaRerollLimit: room.mafiaRerollLimit,
+        topicName: "SNS 수사", mafiaCount: room.mafiaCount,
         members, chat: room.chat.slice(-80), gameActive: Boolean(room.game && !room.game.ended),
       },
       game: null,
@@ -251,13 +192,6 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     if (!game) return snapshot;
     const own = game.players.find((player) => player.id === viewerId);
     const ended = game.ended;
-    const ownRevealed = game.revealedMafiaMissions.get(viewerId) || new Set();
-    const visibleMafiaMissions = game.mafiaMissions.filter((mission) => (own?.role === "mafia" && mission.ownerId === viewerId) || ended || ownRevealed.has(mission.id)).map((mission) => {
-      if (own?.role === "mafia" || ended) return structuredClone(mission);
-      return { ...structuredClone(mission), words: [], word: null, selectedAt: 0 };
-    });
-    const citizenMissions = new Map();
-    if (own && own.role === "citizen") citizenMissions.set(viewerId, structuredClone(game.citizenMissions.get(viewerId) || []));
     const vote = game.voteState;
     const safeVote = {
       ...structuredClone({ ...vote, ballots: undefined, approvals: undefined }),
@@ -268,37 +202,44 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     const safePlayers = game.players.map((player) => ({
       id: player.id, nickname: player.nickname, avatarUrl: player.avatarUrl || null, isBot: player.isBot,
       style: player.style || "플레이어", role: ended || player.id === viewerId ? player.role : "unknown",
-      blocks: new Set(player.id === viewerId ? player.blocks : []), score: player.score || 0, disconnected: Boolean(player.disconnected),
+      alive: Boolean(player.alive), blocks: new Set(player.id === viewerId ? player.blocks : []), score: player.score || 0, disconnected: Boolean(player.disconnected),
     }));
+    const now = Date.now();
+    const pageIndex = game.postPageByViewer.get(viewerId) || 0;
+    const pageEnd = Math.max(0, game.posts.length - pageIndex * 100);
+    const pageStart = Math.max(0, pageEnd - 100);
+    const posts = game.posts.slice(pageStart, pageEnd).map((post) => {
+      const viewers = [...post.views.entries()].filter(([id, at]) => {
+        const viewer = gamePlayer(game, id);
+        return now - at <= 180_000 && viewer?.alive && viewer.role === "citizen";
+      }).map(([id, at]) => ({ id, nickname: gamePlayer(game, id)?.nickname || "참가자", secondsAgo: Math.max(0, Math.floor((now - at) / 1000)) }));
+      return { id: post.id, authorId: post.authorId, nickname: post.nickname, avatarUrl: post.avatarUrl || null, text: post.text,
+        at: post.at, viewCount: viewers.length, viewers: own?.role === "mafia" && post.authorId === viewerId ? viewers : undefined,
+        opened: post.views.has(viewerId) };
+    });
+    const ownCounts = new Map(game.inquiryCounts.get(viewerId) || []);
     snapshot.game = {
       players: safePlayers,
       mafiaId: own?.role === "mafia" || ended ? game.mafiaId : null,
       mafiaIds: own?.role === "mafia" || ended ? game.mafiaIds : [],
       mafiaCount: game.mafiaIds.length,
-      mafiaMissions: visibleMafiaMissions,
-      mafiaMissionTarget: game.mafiaMissionTarget,
-      mafiaMissionCountPerMafia: game.mafiaMissionCountPerMafia,
-      mafiaCompletedById: own?.role === "mafia" || ended ? game.mafiaCompletedById : new Map(),
-      mafiaCompletedCount: game.mafiaCompletedCount,
-      mafiaRerollLimit: game.mafiaRerollLimit,
-      mafiaRerollsUsed: game.mafiaRerollsUsed,
-      missionSignatures: new Set(), citizenMissions,
-      revealedMafiaMissions: new Map([[viewerId, new Set(ownRevealed)]]),
-      chatRooms: structuredClone(game.chatRooms), missionCycle: game.missionCycle,
-      topicIds: game.topicIds, topicNames: game.topicNames, topicIndex: game.topicIndex,
-      topicId: game.topicId, topicName: game.topicName,
-      nextMissionAt: game.nextMissionAt,
-      voteState: safeVote,
-      startedAt: game.startedAt, duration: game.duration,
-      seconds: Math.max(0, Math.ceil((game.endsAt - Date.now()) / 1000)),
+      phase: game.phase, prepSeconds: game.phase === "prep" ? Math.max(0, Math.ceil((game.prepEndsAt - now) / 1000)) : 0,
+      mafiaKeyword: own?.role === "mafia" ? own.mafiaKeyword : null,
+      posts, postCount: game.posts.length, postPageIndex: pageIndex, postHasOlder: pageStart > 0,
+      deaths: game.deaths.map(({ id, nickname, at, clue }) => ({ id, nickname, at, clue: clue ? structuredClone(clue) : null })),
+      pendingAssassination: own?.role === "mafia" ? game.pendingAssassinations.filter((kill) => kill.mafiaId === viewerId).map((kill) => ({ targetId: kill.targetId, nickname: gamePlayer(game, kill.targetId)?.nickname || "참가자", seconds: Math.max(0, Math.ceil((kill.dueAt - now) / 1000)) })) : [],
+      inquiryCounts: ownCounts,
+      inquiries: structuredClone(game.inquiries.get(viewerId) || []),
+      identityCheck: structuredClone(game.identityChecks.get(viewerId) || null),
+      identityCheckUsed: game.identityChecks.has(viewerId),
+      systemMessages: structuredClone((game.privateSystemMessages.get(viewerId) || []).slice(-12)),
+      voteChat: vote.status === "active" ? structuredClone(game.voteChat.slice(-80)) : [],
+      voteQuorum: game.voteQuorum, voteState: safeVote,
+      startedAt: game.startedAt, liveStartedAt: game.liveStartedAt, duration: game.duration,
+      seconds: game.phase === "live" ? Math.max(0, Math.ceil((game.endsAt - now) / 1000)) : Math.ceil(game.duration / 60) * 60,
       ended: game.ended, outcome: game.outcome, endReason: game.endReason || "",
       blocksByPlayer: new Map([[viewerId, new Set(own?.blocks || [])]]),
-      suspicion: new Map(game.players.map((player) => [player.id, game.suspicion.get(player.id) || 0])),
-      messages: game.messages.filter((message) => {
-        if (message.voteAnnouncement || message.voteResult || ["general", "station", "photos"].includes(message.channel)) return true;
-        return game.chatRooms.some((channel) => channel.id === message.channel && channel.memberIds.includes(viewerId));
-      }).map((message) => ({ ...structuredClone({ ...message, likes: undefined }), likes: maskedSet(message.likes, viewerId) })),
-      lastTextSignals: game.lastTextSignals || [],
+      suspicion: new Map(), messages: [], lastTextSignals: [],
     };
     return snapshot;
   }
@@ -373,26 +314,12 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     const wasMafia = actor.role === "mafia";
     const member = room.members.get(actor.id);
     game.players = game.players.filter((player) => player.id !== actor.id);
-    game.citizenMissions.delete(actor.id);
-    game.revealedMafiaMissions.delete(actor.id);
-    game.seenTopicSpeakers.delete(actor.id);
-    if (game.lastTopicSpeakerId === actor.id) game.lastTopicSpeakerId = null;
     for (const player of game.players) player.blocks.delete(actor.id);
-    for (const channel of game.chatRooms) channel.memberIds = channel.memberIds.filter((id) => id !== actor.id);
-    for (const mission of [...game.mafiaMissions, ...[...game.citizenMissions.values()].flat()]) {
-      if (mission.status === "active" && mission.targetId === actor.id) {
-        game.missionSignatures.delete([mission.missionType, mission.location?.id || "", mission.targetId || "", [...mission.words].sort().join("|")].join("::"));
-        const targets = game.players.filter((player) => player.id !== mission.ownerId);
-        mission.targetId = targets.length ? randomOf(targets).id : null;
-        if (mission.targetId) game.missionSignatures.add([mission.missionType, mission.location?.id || "", mission.targetId, [...mission.words].sort().join("|")].join("::"));
-      }
-    }
 
     const vote = game.voteState;
     vote.approvals.delete(actor.id);
     vote.ballots.delete(actor.id);
     if (vote.draft?.proposerId === actor.id) {
-      if (vote.draft.imageUrl) game.imageBytes = Math.max(0, game.imageBytes - imageByteSize(vote.draft.imageUrl));
       vote.status = "idle";
       vote.draft = null;
       vote.approvals.clear();
@@ -401,7 +328,6 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       vote.draft.nominees = vote.draft.nominees.filter((id) => id !== actor.id);
       for (const [voterId, nomineeId] of vote.ballots) if (nomineeId === actor.id) vote.ballots.delete(voterId);
       if (!vote.draft.nominees.length) {
-        if (vote.draft.imageUrl) game.imageBytes = Math.max(0, game.imageBytes - imageByteSize(vote.draft.imageUrl));
         vote.status = "idle";
         vote.draft = null;
         vote.approvals.clear();
@@ -410,10 +336,6 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     }
 
     room.members.delete(actor.id);
-    if (game.seenTopicSpeakers.size >= game.players.length) {
-      game.seenTopicSpeakers.clear();
-      game.lastTopicSpeakerId = null;
-    }
     appendAudit({ playerId: actor.id, nickname: actor.nickname, ip: member?.lastIp || socket.session.ip }, "room.leave", room.id);
     if (room.hostId === actor.id) {
       const nextHost = roomPlayers(room).find((player) => !player.isBot && player.connected) || roomPlayers(room).find((player) => !player.isBot);
@@ -422,13 +344,9 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     send(socket, { type: "left", gameExit: true });
 
     if (wasMafia) {
-      game.mafiaCompletedCount = Math.max(0, game.mafiaCompletedCount - (game.mafiaCompletedById.get(actor.id) || 0));
       game.mafiaIds = game.mafiaIds.filter((id) => id !== actor.id);
       game.mafiaId = game.mafiaIds[0] || null;
       game.mafiaCount = game.mafiaIds.length;
-      game.mafiaMissionTarget = game.mafiaMissionCountPerMafia * game.mafiaCount;
-      game.mafiaMissions = game.mafiaMissions.filter((mission) => mission.ownerId !== actor.id);
-      game.mafiaCompletedById.delete(actor.id);
       game.voteState.maxAttempts = 2 + 2 * Math.max(0, game.mafiaCount - 1);
       room.mafiaCount = game.mafiaCount;
     }
@@ -437,47 +355,12 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       return;
     }
     if (wasMafia && !game.mafiaIds.length) { endGame(room, "citizen", "마피아가 모두 게임에서 나가 시민 팀이 승리했습니다."); return; }
-    if (wasMafia && game.mafiaCompletedCount >= game.mafiaMissionTarget) { endGame(room, "mafia", "남은 마피아 팀이 미션 목표를 모두 완료했습니다."); return; }
-    if (wasMafia) addMafiaMission(game);
+    if (game.phase === "live" && livingPlayers(game).length < game.voteQuorum) { endGame(room, "mafia", "생존 인원이 투표 개시 기준보다 적어졌습니다."); return; }
     addSystemChat(room, `${actor.nickname}님이 게임에서 나갔습니다.`);
-    if (vote.status === "active" && vote.ballots.size >= game.players.length) resolveVote(room);
+    if (vote.status === "active" && vote.ballots.size >= livingPlayers(game).length) resolveVote(room);
     broadcastRoom(room);
   }
 
-  function makeMission(game, owner, kind, cycle) {
-    const isBot = Boolean(owner.isBot);
-    const missionType = isBot && Math.random() < .72 ? "sayWord" : (Math.random() < .5 ? "sayWord" : "induceWord");
-    const targets = game.players.filter((player) => player.id !== owner.id);
-    for (let attempt = 0; attempt < 240; attempt += 1) {
-      const targetId = missionType === "induceWord" && targets.length ? randomOf(targets).id : null;
-      const location = missionType === "sayWord" ? randomOf(LOCATIONS) : null;
-      const words = shuffle(game.topicWords).slice(0, 3);
-      const signature = [missionType, location?.id || "", targetId || "", [...words].sort().join("|")].join("::");
-      if (game.missionSignatures.has(signature)) continue;
-      game.missionSignatures.add(signature);
-      return {
-        id: makeId("mission"), ownerId: owner.id, topicId: game.topicId, targetId, location, words, word: null, selectedAt: 0,
-        completed: false, status: "active", cycle, kind, missionType, promptCount: 0,
-      };
-    }
-    throw new Error("선택한 주제에서 새 미션을 만들 단어 조합이 부족합니다.");
-  }
-  function activeMafiaMissions(game) { return game.mafiaMissions.filter((mission) => mission.status === "active"); }
-  function addMafiaMission(game) {
-    for (const mafia of game.players.filter((player) => player.role === "mafia")) {
-      if ((game.mafiaCompletedById.get(mafia.id) || 0) >= game.mafiaMissionCountPerMafia) continue;
-      if (game.mafiaMissions.some((mission) => mission.ownerId === mafia.id && mission.status === "active")) continue;
-      game.mafiaMissions.push(makeMission(game, mafia, "mafia", game.missionCycle));
-    }
-  }
-  function issueCitizenMissions(game) {
-    game.missionCycle += 1;
-    for (const player of game.players.filter((item) => item.role === "citizen")) {
-      const list = game.citizenMissions.get(player.id) || [];
-      list.push(makeMission(game, player, "citizen", game.missionCycle));
-      game.citizenMissions.set(player.id, list);
-    }
-  }
   function endGame(room, winner, reason) {
     const game = room.game;
     if (!game || game.ended) return;
@@ -498,14 +381,11 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     broadcastRoom(room);
   }
   function newGame(room) {
-    const topicIds = room.topicIds.slice(0, 3);
-    const topicNames = topicIds.map((topicId) => TOPICS.get(topicId).name);
-    const topicData = loadTopicWords(topicIds[0]);
     const members = roomPlayers(room);
     const players = members.map((member) => ({
-      ...member, role: "citizen", blocks: new Set(), score: scores.get(member.id) || 0,
-      nextActionAt: Date.now() + (BotEngine.catalog.find((bot) => bot.id === member.id)?.pace || 18) * 1000,
-      nextPostAt: 0, voteApprovalAt: 0, suspicion: 0.2 + Math.random() * 0.3,
+      ...member, role: "citizen", alive: true, blocks: new Set(), score: scores.get(member.id) || 0,
+      nextActionAt: member.isBot ? Date.now() + crypto.randomInt(2_000, 18_000) : Number.MAX_SAFE_INTEGER,
+      nextPostAt: 0,
     }));
     const mafiaCount = Math.min(maxMafiaCount(players.length), Math.max(1, room.mafiaCount || 1));
     const mafias = shuffle(players).slice(0, mafiaCount);
@@ -514,113 +394,288 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     const now = Date.now();
     const duration = room.durationMinutes * 60;
     room.mafiaCount = mafiaCount;
-    room.mafiaMissionCount = topicMissionCount(room.durationMinutes);
-    room.mafiaRerollLimit = topicRerollLimit(room.durationMinutes);
+    const keywords = shuffle(["영수증", "파란 우산", "막차", "유리병", "분실물", "초록 불빛", "낡은 열쇠", "라디오"]);
+    mafias.forEach((mafia, index) => { mafia.mafiaKeyword = keywords[index % keywords.length]; });
+    const prepEndsAt = now + 5 * 60_000;
     const game = {
-      players, mafiaId: mafiaIds[0], mafiaIds, mafiaCount, mafiaMissions: [], mafiaMissionCountPerMafia: room.mafiaMissionCount,
-      mafiaMissionTarget: room.mafiaMissionCount * mafiaCount, mafiaCompletedById: new Map(mafiaIds.map((id) => [id, 0])),
-      mafiaCompletedCount: 0, mafiaRerollLimit: room.mafiaRerollLimit, mafiaRerollsUsed: 0,
-      topicIds, topicNames, topicIndex: 0, topicId: topicIds[0], topicName: topicNames[0], topicWords: topicData.words,
-      topicWordSet: loadTopicWordSet(topicIds[0]), lastTopicWordAt: now, lastTopicSpeakerId: null, seenTopicSpeakers: new Set(),
-      missionSignatures: new Set(), botPeerReplies: new Map(players.filter((player) => player.isBot).map((player) => [player.id, new Set()])),
-      citizenMissions: new Map(), revealedMafiaMissions: new Map(), chatRooms: [], missionCycle: 0,
-      imageBytes: 0, suspicion: new Map(players.map((player) => [player.id, player.suspicion])),
-      nextMissionAt: now + 7 * 60_000,
+      players, mafiaId: mafiaIds[0], mafiaIds, mafiaCount,
+      phase: "prep", startedAt: now, prepEndsAt, liveStartedAt: 0, endsAt: prepEndsAt + duration * 1000, duration,
+      posts: [], postPageByViewer: new Map(), viewEvents: new Map(), deaths: [], pendingAssassinations: [], victimViewedPosts: new Map(),
+      inquiryCounts: new Map(), inquiries: new Map(), identityChecks: new Map(), privateSystemMessages: new Map(), voteChat: [],
+      voteQuorum: Math.ceil(players.length * .4),
       voteState: { attemptsUsed: 0, maxAttempts: 2 + 2 * (mafiaCount - 1), status: "idle", draft: null, ballots: new Map(), approvals: new Set(), startedAt: 0, endsAt: 0, lastResult: null },
-      startedAt: now, endsAt: now + duration * 1000, duration, ended: false, outcome: null,
-      messages: [], lastTextSignals: [],
+      ended: false, outcome: null,
     };
-    addMafiaMission(game);
-    for (const player of players.filter((item) => item.role === "citizen")) game.citizenMissions.set(player.id, [makeMission(game, player, "citizen", 0)]);
     room.game = game;
     appendAudit({ ...room.members.get(room.hostId), ip: room.members.get(room.hostId)?.lastIp }, "game.start", room.id);
     broadcastRoom(room);
   }
-  function missionLocationMatches(mission, location) { return mission.location?.type === location.type && mission.location?.value === location.value; }
-  function recordActivity(room, authorId, text, location) {
+
+  function livingPlayers(game) { return game.players.filter((player) => player.alive); }
+  function beginLive(room) {
     const game = room.game;
-    if (!text || game.ended) return;
-    if (location?.type === "chat" && location.value === "general" && authorId && !game.seenTopicSpeakers.has(authorId) && containsTopicWord(game.topicWordSet, text)) {
-      game.seenTopicSpeakers.add(authorId);
-      game.lastTopicSpeakerId = authorId;
-      game.lastTopicWordAt = Date.now();
-      if (game.seenTopicSpeakers.size >= game.players.length) {
-        game.seenTopicSpeakers.clear();
-        game.lastTopicSpeakerId = null;
+    if (!game || game.ended || game.phase !== "prep") return;
+    game.phase = "live";
+    game.liveStartedAt = Date.now();
+    game.endsAt = game.liveStartedAt + game.duration * 1000;
+  }
+  function createPost(game, player, text) {
+    for (const id of game.postPageByViewer.keys()) game.postPageByViewer.set(id, 0);
+    const post = { id: makeId("post"), authorId: player.id, nickname: player.nickname, avatarUrl: player.avatarUrl || null, text, at: Date.now(), views: new Map(), likes: new Set() };
+    game.posts.push(post);
+    return post;
+  }
+  function openPost(game, viewer, post) {
+    if (post.authorId === viewer.id) return;
+    const at = Date.now();
+    post.views.set(viewer.id, at);
+    const history = game.viewEvents.get(viewer.id) || [];
+    history.push({ postId: post.id, at });
+    game.viewEvents.set(viewer.id, history.slice(-120));
+  }
+  function createDeathClue(game, victim, deathAt) {
+    const windowStart = deathAt - 9 * 60_000;
+    const windowEnd = deathAt - 6 * 60_000;
+    const candidates = [];
+    const inWindow = (at) => Number.isFinite(at) && at >= windowStart && at <= windowEnd;
+
+    for (const inquiry of game.inquiries.get(victim.id) || []) {
+      if (!inWindow(inquiry.at)) continue;
+      candidates.push({
+        type: "ai-question", at: inquiry.at,
+        text: `질문: ${inquiry.question}\nAI 답변: ${inquiry.answer}`,
+        sourcePath: "AI 수사 앱 > 질문 기록",
+      });
+    }
+
+    const identityCheck = game.identityChecks.get(victim.id);
+    if (identityCheck && inWindow(identityCheck.at)) {
+      const checkedPost = game.posts.find((post) => post.id === identityCheck.postId);
+      candidates.push({
+        type: "ai-question", at: identityCheck.at,
+        text: `게시글 작성자 확인\n대상: ${checkedPost?.nickname || "게시글"}\nAI 답변: ${identityCheck.answer}`,
+        sourcePath: "AI 수사 앱 > 게시글 판별 기록",
+      });
+    }
+
+    const seenPosts = new Set();
+    for (const event of game.viewEvents.get(victim.id) || []) {
+      if (!inWindow(event.at) || seenPosts.has(event.postId)) continue;
+      const post = game.posts.find((item) => item.id === event.postId);
+      if (!post) continue;
+      seenPosts.add(event.postId);
+      candidates.push({
+        type: "viewed-post", at: event.at, postId: post.id, authorNickname: post.nickname,
+        text: post.text, sourcePath: `SNS > 게시판 > ${post.nickname} > ${post.id}`,
+      });
+    }
+
+    if (!candidates.length) {
+      return {
+        type: "empty", at: deathAt,
+        text: "암살 6~9분 전 구간에 남은 AI 질문이나 게시글 열람 기록이 없습니다.",
+        sourcePath: "SNS > 최근 활동 기록",
+      };
+    }
+    return candidates[Math.floor(Math.random() * candidates.length)];
+  }
+  function answerInvestigation(game, asker, victimId, question) {
+    const counts = game.inquiryCounts.get(asker.id) || new Map();
+    const count = counts.get(victimId) || 0;
+    const victim = gamePlayer(game, victimId);
+    if (count >= 2) {
+      const item = { victimId, victimNickname: victim?.nickname || "피해자", question, answer: "해당 피해자에 대한 질문 횟수를 초과해 알려드릴 수 없습니다.", at: Date.now(), exhausted: true };
+      const history = game.inquiries.get(asker.id) || [];
+      history.push(item);
+      game.inquiries.set(asker.id, history.slice(-100));
+      return item;
+    }
+    counts.set(victimId, count + 1);
+    game.inquiryCounts.set(asker.id, counts);
+    const viewedPostIds = game.victimViewedPosts.get(victimId) || [];
+    const viewedPosts = viewedPostIds.map((id) => game.posts.find((post) => post.id === id)).filter(Boolean);
+    const metadataOnly = /(?:조회|열람).{0,10}(?:사람|자|시간|시각|기록|누구|누가)|(?:누구|누가).{0,12}(?:조회|열람|읽|봤)|(?:언제|몇\s*시|시간|시각).{0,12}(?:봤|읽|조회|열람)|(?:어느|어디).{0,10}채널|(?:접속|방문).{0,10}(?:기록|시간|누가|누구)|(?:봤는지|읽었는지)\s*(?:알려|말해|궁금)/u.test(question);
+    const fixedAnswers = { yes: "네 그렇습니다.", maybe: "그럴 수도 있습니다.", no: "전혀 아닙니다." };
+    let answer = fixedAnswers.maybe;
+    let evidencePost = null;
+    if (!metadataOnly && viewedPosts.length) {
+      const stop = new Set([
+        "피해자", "게시글", "내용", "무엇", "무슨", "어떤", "알려줘", "질문", "관련", "그는", "그녀", "이야기", "대해", "혹시", "정말", "그사람", "사람",
+        "말했", "말했나요", "썼", "썼나요", "올렸", "올렸나요", "언급", "언급했", "했나요", "있나요", "인가요", "맞나요", "그랬나요",
+      ]);
+      const stem = (word) => word.replace(/(?:이야기(?:를|가)?|이에요|예요|입니다|습니다|했나요|했습니까|했을까요|있나요|있었나요|언급했나요|인가요|인가|했어요|했어|였어요|어요|아요|나요|습니까|을까요|까요|에게서|한테서|에서|에게|께서|으로|부터|까지|하고|라고|이라|은|는|이|가|을|를|도|만|에|의|와|과|랑|로|야|요)$/u, "");
+      const terms = question.normalize("NFKC").toLocaleLowerCase("ko-KR").match(/[가-힣a-z0-9]{2,}/gu) || [];
+      const useful = [...new Set(terms.map(stem).filter((term) => term.length >= 2 && !stop.has(term)))];
+      const synonymGroups = [
+        ["여행", "출장", "휴가", "관광", "여행지"], ["커피", "카페", "아메리카노", "라떼", "커피숍"],
+        ["바다", "해변", "바닷가", "해수욕장"], ["지하철", "전철", "열차"], ["버스", "시내버스", "대중교통"],
+        ["학교", "대학", "수업", "강의", "학생"], ["회사", "직장", "출근", "퇴근", "업무", "사무실"],
+        ["영화", "극장", "영화관", "시네마"], ["음식", "식사", "밥", "메뉴", "먹다"], ["게임", "플레이", "게임하다"],
+        ["비", "빗", "우산", "장마"], ["가족", "부모님", "형제", "자매"], ["친구", "지인", "동료"],
+      ];
+      const variantsFor = (term) => synonymGroups.find((group) => group.includes(term)) || [term];
+      const normalized = viewedPosts.map((post) => post.text.normalize("NFKC").toLocaleLowerCase("ko-KR").replace(/\s+/gu, " "));
+      const ranked = normalized.map((text, index) => {
+        const matched = useful.filter((term) => variantsFor(term).some((variant) => text.includes(variant)));
+        const coverage = useful.length ? matched.length / useful.length : 0;
+        return { text, index, matched, coverage };
+      }).sort((a, b) => b.coverage - a.coverage || b.matched.length - a.matched.length || b.index - a.index);
+      const best = ranked[0];
+      const asksWhetherMentioned = /(언급|이야기|말했|말한|게시글에.*(?:있|썼|올렸)|썼나요|적었나요)/u.test(question);
+      const hasEnoughSupport = useful.length > 1 ? best?.coverage >= (useful.length === 2 ? 1 : .67) : useful.length === 1 && asksWhetherMentioned && best?.coverage === 1;
+      if (best?.matched.length) evidencePost = viewedPosts[best.index];
+      if (best?.matched.length && hasEnoughSupport) {
+        const positions = best.matched.flatMap((term) => variantsFor(term).map((variant) => best.text.indexOf(variant)).filter((position) => position >= 0).slice(0, 1));
+        const context = positions.map((position) => best.text.slice(Math.max(0, position - 12), Math.min(best.text.length, position + 24))).join(" ");
+        const explicitNegation = /(?:안\s+[가-힣a-z0-9]{1,8}|안(?:하|먹|마시|마셔|가|왔|갔|좋아|싫어|있|봤|썼)[가-힣a-z0-9]{0,6}|못\s*[가-힣a-z0-9]{1,8}|아니(?:고|다|라|었)|않(?:아|고|은|았|음)|없(?:다|어|었|음)|싫(?:다|어|어함)|말하지\s*않)/u.test(context);
+        answer = explicitNegation ? fixedAnswers.no : fixedAnswers.yes;
       }
+      // No lexical evidence is not proof that a statement is false. Use the
+      // uncertain response unless a relevant post clearly supports or denies it.
     }
-    const normalized = text.normalize("NFKC").toLocaleLowerCase("ko-KR");
-    const all = [...activeMafiaMissions(game), ...[...game.citizenMissions.values()].flat().filter((mission) => mission.status === "active")];
-    const completed = [];
-    for (const mission of all) {
-      if (!mission.word || !normalized.includes(mission.word.normalize("NFKC").toLocaleLowerCase("ko-KR"))) continue;
-      const success = mission.missionType === "sayWord"
-        ? authorId === mission.ownerId && missionLocationMatches(mission, location)
-        : authorId === mission.targetId;
-      if (!success) continue;
-      mission.status = "completed";
-      mission.completed = true;
-      mission.completedAt = Date.now();
-      completed.push(mission);
-      if (mission.kind === "mafia") {
-        game.mafiaCompletedCount += 1;
-        game.mafiaCompletedById.set(mission.ownerId, (game.mafiaCompletedById.get(mission.ownerId) || 0) + 1);
-      }
-    }
-    if (!completed.length) return;
-    addMafiaMission(game);
-    for (const mission of completed.filter((item) => item.kind === "citizen")) {
-      const available = activeMafiaMissions(game);
-      if (!available.length) continue;
-      const revealed = game.revealedMafiaMissions.get(mission.ownerId) || new Set();
-      const candidates = available.filter((item) => !revealed.has(item.id));
-      const pick = randomOf(candidates.length ? candidates : available);
-      revealed.add(pick.id);
-      game.revealedMafiaMissions.set(mission.ownerId, revealed);
-    }
-    if (game.mafiaCompletedCount >= game.mafiaMissionTarget) endGame(room, "mafia", "마피아 팀이 시간에 비례한 비공개 미션 목표를 모두 완료했습니다.");
+    const item = {
+      victimId, victimNickname: victim?.nickname || "피해자", question, answer, at: Date.now(), count: count + 1,
+      sourcePost: evidencePost ? { id: evidencePost.id, nickname: evidencePost.nickname, text: evidencePost.text.slice(0, 180) } : null,
+    };
+    const history = game.inquiries.get(asker.id) || [];
+    history.push(item);
+    game.inquiries.set(asker.id, history.slice(-100));
+    return item;
+  }
+
+  function addPrivateSystemMessage(game, playerId, text) {
+    const messages = game.privateSystemMessages.get(playerId) || [];
+    messages.push({ id: makeId("notice"), text, at: Date.now() });
+    game.privateSystemMessages.set(playerId, messages.slice(-12));
+  }
+
+  function identifyPostAuthor(game, asker, post) {
+    const author = gamePlayer(game, post.authorId);
+    const mafiaAuthored = author?.role === "mafia";
+    const keyword = String(author?.mafiaKeyword || "").normalize("NFKC").toLocaleLowerCase("ko-KR");
+    const text = post.text.normalize("NFKC").toLocaleLowerCase("ko-KR");
+    const answer = !mafiaAuthored ? "전혀 아닙니다." : keyword && text.includes(keyword) ? "네 그렇습니다." : "그럴 수도 있습니다.";
+    const result = { postId: post.id, answer, at: Date.now() };
+    game.identityChecks.set(asker.id, result);
+    if (mafiaAuthored) addPrivateSystemMessage(game, author.id, "정체가 유출되었습니다.");
+    return result;
+  }
+
+  function handleGameAction(socket, room, payload) {
+    const game = room.game;
+    if (!game) actionError("게임이 아직 시작되지 않았습니다.");
+    if (game.ended) actionError("게임이 종료되었습니다.");
+    const actor = gamePlayer(game, socket.session.playerId);
+    if (!actor || actor.isBot) actionError("참가자 확인에 실패했습니다.");
+    const action = payload.action;
+    if (actor.disconnected && action !== "rejoin") actionError("게임에서 나간 상태입니다. 대기실에서 다시 들어와 주세요.");
+    const data = payload.data && typeof payload.data === "object" ? payload.data : {};
+    if (action === "profile") {
+      const nickname = cleanText(data.nickname, 18).replace(/[\r\n\t]/g, " ");
+      if (!nickname) actionError("닉네임을 입력해 주세요.");
+      actor.nickname = nickname;
+      actor.avatarUrl = safeAvatar(data.avatarUrl);
+      const member = room.members.get(actor.id);
+      if (member) { member.nickname = actor.nickname; member.avatarUrl = actor.avatarUrl; }
+      appendAudit(socket.session, "profile.nickname_change", room.id);
+    } else if (action === "post.create") {
+      if (!actor.alive) actionError("탈락한 플레이어는 게시글을 작성할 수 없습니다.");
+      const text = cleanText(data.text, 500);
+      if (!text) actionError("게시글 내용을 입력해 주세요.");
+      if (game.phase === "prep" && actor.role === "mafia" && !game.posts.some((post) => post.authorId === actor.id && post.text.includes(actor.mafiaKeyword)) && !text.includes(actor.mafiaKeyword)) actionError("첫 준비 게시글에는 비공개 단어를 자연스럽게 포함해야 합니다.");
+      game.postPageByViewer.set(actor.id, 0);
+      createPost(game, actor, text);
+    } else if (action === "posts.older") {
+      const current = game.postPageByViewer.get(actor.id) || 0;
+      if ((current + 1) * 100 >= game.posts.length) actionError("더 오래된 게시글이 없습니다.");
+      game.postPageByViewer.set(actor.id, current + 1);
+      sendSnapshot(room, actor.id);
+      return;
+    } else if (action === "post.open") {
+      const post = game.posts.find((item) => item.id === String(data.postId || ""));
+      if (!post) actionError("게시글을 찾을 수 없습니다.");
+      openPost(game, actor, post);
+    } else if (action === "post.like") {
+      const post = game.posts.find((item) => item.id === String(data.postId || ""));
+      if (!post || post.authorId === actor.id || !actor.alive) actionError("좋아요를 누를 수 없습니다.");
+      if (post.likes.has(actor.id)) post.likes.delete(actor.id); else post.likes.add(actor.id);
+    } else if (action === "mafia.assassinate") {
+      if (game.phase !== "live" || actor.role !== "mafia" || !actor.alive) actionError("지금 암살할 수 없습니다.");
+      if (game.pendingAssassinations.some((kill) => kill.mafiaId === actor.id)) actionError("암살이 이미 진행 중입니다.");
+      const target = gamePlayer(game, String(data.targetId || ""));
+      if (!target || !target.alive || target.role !== "citizen") actionError("암살 대상을 찾을 수 없습니다.");
+      const now = Date.now();
+      const viewedPostIds = game.posts.filter((post) => post.authorId === actor.id && post.views.has(target.id) && now - post.views.get(target.id) <= 180_000).map((post) => post.id);
+      if (!viewedPostIds.length) actionError("최근 3분 안에 내 게시글을 열어 본 생존 시민만 선택할 수 있습니다.");
+      game.pendingAssassinations.push({ mafiaId: actor.id, targetId: target.id, viewedPostIds, dueAt: now + 60_000 });
+    } else if (action === "investigate.ask") {
+      if (!actor.alive) actionError("탈락한 플레이어는 피해자 조사를 할 수 없습니다.");
+      const victim = gamePlayer(game, String(data.victimId || ""));
+      const question = cleanText(data.question, 240);
+      if (!victim || victim.alive || !game.deaths.some((death) => death.id === victim.id)) actionError("조사할 피해자를 선택해 주세요.");
+      if (!question) actionError("질문을 입력해 주세요.");
+      answerInvestigation(game, actor, victim.id, question);
+    } else if (action === "investigate.check-post") {
+      if (!actor.alive || actor.role !== "citizen") actionError("생존 시민만 게시글 판별을 요청할 수 있습니다.");
+      if (game.identityChecks.has(actor.id)) actionError("게시글 판별은 한 게임에 한 번만 사용할 수 있습니다.");
+      const post = game.posts.find((item) => item.id === String(data.postId || ""));
+      if (!post) actionError("확인할 게시글을 찾을 수 없습니다.");
+      if (post.authorId === actor.id) actionError("다른 참가자의 게시글을 선택해 주세요.");
+      if (!gamePlayer(game, post.authorId)) actionError("게시글 작성자를 확인할 수 없습니다.");
+      identifyPostAuthor(game, actor, post);
+    } else if (action === "block") {
+      const target = gamePlayer(game, String(data.targetId || ""));
+      if (!target || target.id === actor.id) actionError("차단할 참가자를 찾을 수 없습니다.");
+      if (actor.blocks.has(target.id)) actor.blocks.delete(target.id); else actor.blocks.add(target.id);
+    } else if (action === "leave") {
+      leaveActiveGame(room, actor, socket);
+      return;
+    } else if (action === "rejoin") {
+      actor.disconnected = false;
+    } else if (action === "vote.propose") {
+      if (!actor.alive || game.phase !== "live") actionError("생존 플레이어만 투표를 제안할 수 있습니다.");
+      const vote = game.voteState;
+      if (vote.status !== "idle" || vote.attemptsUsed >= vote.maxAttempts) actionError("지금은 투표를 제안할 수 없습니다.");
+      const nominees = [...new Set(Array.isArray(data.nominees) ? data.nominees.filter((id) => gamePlayer(game, id)?.alive) : [])];
+      if (!nominees.length) actionError("지목 대상을 선택해 주세요.");
+      vote.draft = { proposerId: actor.id, nominees, evidenceText: cleanText(data.evidenceText, 300) };
+      vote.status = "proposal";
+      vote.approvals = new Set([actor.id]);
+      vote.ballots = new Map();
+      vote.botApprovalAt = Date.now() + 3_000;
+    } else if (action === "vote.approve") {
+      const vote = game.voteState;
+      if (!actor.alive || vote.status !== "proposal" || vote.approvals.has(actor.id)) actionError("투표 제안을 승인할 수 없습니다.");
+      vote.approvals.add(actor.id);
+      if (vote.approvals.size >= game.voteQuorum) beginVote(room);
+    } else if (action === "vote.cancel") {
+      const vote = game.voteState;
+      if (!vote.draft || vote.status !== "proposal" || vote.draft.proposerId !== actor.id) actionError("투표 제안을 취소할 수 없습니다.");
+      vote.status = "idle"; vote.draft = null; vote.approvals.clear();
+    } else if (action === "vote.ballot") {
+      const vote = game.voteState;
+      if (!actor.alive || vote.status !== "active" || vote.ballots.has(actor.id) || !vote.draft.nominees.includes(data.playerId) || !gamePlayer(game, data.playerId)?.alive) actionError("투표를 접수할 수 없습니다.");
+      vote.ballots.set(actor.id, data.playerId);
+      if (vote.ballots.size >= livingPlayers(game).length) resolveVote(room);
+    } else if (action === "vote.chat") {
+      if (!actor.alive || game.voteState.status !== "active") actionError("채팅은 투표 진행 중에만 사용할 수 있습니다.");
+      const text = cleanText(data.text, 240);
+      if (!text) actionError("메시지 내용을 입력해 주세요.");
+      game.voteChat.push({ id: makeId("vchat"), authorId: actor.id, nickname: actor.nickname, avatarUrl: actor.avatarUrl || null, text, at: Date.now() });
+      if (game.voteChat.length > 80) game.voteChat.splice(0, game.voteChat.length - 80);
+    } else actionError("지원하지 않는 게임 동작입니다.");
+    broadcastRoom(room);
   }
   function gamePlayer(game, playerId) { return game.players.find((player) => player.id === playerId); }
-  function retainImage(game, value, replacing = null) {
-    if (value === null || value === undefined || value === "") {
-      if (replacing) game.imageBytes = Math.max(0, game.imageBytes - imageByteSize(replacing));
-      return null;
-    }
-    const imageUrl = safeImage(value);
-    if (!imageUrl) actionError("사진 형식이 올바르지 않거나 파일 크기가 제한을 넘었습니다.");
-    const previousBytes = replacing ? imageByteSize(replacing) : 0;
-    const nextBytes = game.imageBytes - previousBytes + imageByteSize(imageUrl);
-    if (nextBytes > MAX_GAME_IMAGE_BYTES) actionError("게임에서 공유할 수 있는 사진 용량을 모두 사용했습니다.");
-    game.imageBytes = nextBytes;
-    return imageUrl;
-  }
-  function pushMessage(room, player, text, channel, imageUrl = null, systemNotice = false) {
-    const game = room.game;
-    if (player?.isBot) text = channel === "general" ? BotEngine.topicualize(text, game.topicWords) : BotEngine.polishText(text);
-    imageUrl = retainImage(game, imageUrl);
-    const analysis = player && text ? BotEngine.analyzeText(text, game.players.map((item) => item.nickname)) : null;
-    if (analysis?.accusation) {
-      for (const nickname of analysis.directTargets) {
-        const target = game.players.find((item) => item.nickname.toLocaleLowerCase("ko-KR") === nickname.toLocaleLowerCase("ko-KR"));
-        if (target && target.id !== player.id) game.suspicion.set(target.id, (game.suspicion.get(target.id) || 0) + (analysis.evidence ? 1.4 : .8));
-      }
-    }
-    const message = { id: makeId("msg"), authorId: player?.id || "system", nickname: player?.nickname || "진행 기록", avatarUrl: player?.avatarUrl || null, text, channel, imageUrl, at: Date.now(), likes: new Set(), systemNotice, analysis };
-    game.messages.push(message);
-    if (game.messages.length > 500) {
-      const removed = game.messages.splice(0, game.messages.length - 500);
-      for (const item of removed) if (item.imageUrl) game.imageBytes = Math.max(0, game.imageBytes - imageByteSize(item.imageUrl));
-    }
-    if (!systemNotice) recordActivity(room, player.id, text, { type: "chat", value: channel });
-    return message;
-  }
   function resolveVote(room) {
     const game = room.game;
     const vote = game?.voteState;
     if (!vote || vote.status !== "active") return;
-    const counts = new Map(vote.draft.nominees.map((id) => [id, 0]));
-    for (const nominee of vote.ballots.values()) if (counts.has(nominee)) counts.set(nominee, counts.get(nominee) + 1);
-    const total = vote.ballots.size;
+    const counts = new Map(vote.draft.nominees.filter((id) => gamePlayer(game, id)?.alive).map((id) => [id, 0]));
+    let total = 0;
+    for (const [voterId, nominee] of vote.ballots) {
+      if (gamePlayer(game, voterId)?.alive && counts.has(nominee)) { counts.set(nominee, counts.get(nominee) + 1); total += 1; }
+    }
     const ranked = [...counts.entries()].sort((a, b) => b[1] - a[1]);
     const top = ranked[0];
     const majority = top && top[1] > total / 2;
@@ -628,14 +683,14 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     if (!top || !top[1] || !majority || tied) {
       vote.status = "idle";
       vote.lastResult = "다수결로 선출된 사람이 없어 투표가 무효 처리되었습니다." + (vote.attemptsUsed < vote.maxAttempts ? " 다시 투표할 수 있습니다." : " 투표 기회를 모두 사용했습니다.");
-      pushMessage(room, null, vote.lastResult, "general", null, true).voteResult = true;
+      game.voteChat = [{ id: makeId("vchat"), authorId: "system", nickname: "안내", text: vote.lastResult, at: Date.now() }];
       broadcastRoom(room);
       return;
     }
     const elected = gamePlayer(game, top[0]);
     vote.status = "resolved";
     vote.lastResult = `${elected?.nickname || "참가자"}님이 ${top[1]}표로 선출되었습니다.`;
-    pushMessage(room, null, vote.lastResult, "general", null, true).voteResult = true;
+    game.voteChat.push({ id: makeId("vchat"), authorId: "system", nickname: "안내", text: vote.lastResult, at: Date.now() });
     endGame(room, elected?.role === "mafia" ? "citizen" : "mafia", elected?.role === "mafia" ? "투표에서 마피아를 지목했습니다." : "투표에서 마피아를 찾지 못했습니다.");
   }
   function actionError(message) { throw new Error(message); }
@@ -648,13 +703,9 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     let id;
     do { id = `B-${crypto.randomInt(1000, 10_000)}`; } while (rooms.has(id));
     const host = { ...makeMember(session), lastIp: session.ip };
-    const topicIds = Array.isArray(payload.topicIds) ? payload.topicIds.slice(0, 3) : [];
-    if (topicIds.length !== 3 || topicIds.some((topicId) => !TOPICS.has(topicId) || TOPICS.get(topicId).count < MIN_TOPIC_WORDS)) actionError("단어가 충분한 주제 3개를 선택해 주세요.");
-    const topicNames = topicIds.map((topicId) => TOPICS.get(topicId).name);
     const durationMinutes = 20;
     const room = {
-      id, name, topicIds, topicNames, durationMinutes, mafiaCount: 1,
-      mafiaMissionCount: topicMissionCount(durationMinutes), mafiaRerollLimit: topicRerollLimit(durationMinutes),
+      id, name, durationMinutes, mafiaCount: 1,
       hostId: host.id, members: new Map([[host.id, host]]), chat: [], game: null, createdAt: Date.now(),
     };
     addSystemChat(room, "사설방이 열렸습니다. 친구를 초대하거나 봇을 추가하세요.");
@@ -677,276 +728,152 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     appendAudit(session, "room.join", room.id);
     broadcastRoom(room);
   }
-  function handleGameAction(socket, room, payload) {
-    const game = room.game;
-    if (!game) actionError("게임이 아직 시작되지 않았습니다.");
-    if (game.ended) actionError("게임이 종료되었습니다.");
-    const actor = gamePlayer(game, socket.session.playerId);
-    if (!actor || actor.isBot) actionError("참가자 확인에 실패했습니다.");
-    const action = payload.action;
-    if (actor.disconnected && action !== "rejoin") actionError("게임에서 나간 상태입니다. 대기실에서 다시 들어와 주세요.");
-    const data = payload.data && typeof payload.data === "object" ? payload.data : {};
-    if (action === "profile") {
-      const nickname = cleanText(data.nickname, 18).replace(/[\r\n\t]/g, " ");
-      if (!nickname) actionError("닉네임을 입력해 주세요.");
-      actor.nickname = nickname;
-      actor.avatarUrl = safeAvatar(data.avatarUrl);
-      const member = room.members.get(actor.id);
-      if (member) { member.nickname = actor.nickname; member.avatarUrl = actor.avatarUrl; }
-      appendAudit(socket.session, "profile.nickname_change", room.id);
-    } else if (action === "chat") {
-      const text = cleanText(data.text, 240);
-      const imageUrl = data.imageUrl || null;
-      if (!text && !imageUrl) actionError("메시지 내용을 입력해 주세요.");
-      const channel = String(data.channel || "general");
-      if (!["general", "station", "photos"].includes(channel) && !game.chatRooms.some((item) => item.id === channel && item.memberIds.includes(actor.id))) actionError("이 채팅방에 참가하지 않았습니다.");
-      pushMessage(room, actor, text, channel, imageUrl);
-    } else if (action === "like") {
-      const list = game.messages;
-      const item = list.find((candidate) => candidate.id === data.itemId);
-      if (!item || item.authorId === actor.id) actionError("좋아요를 누를 수 없습니다.");
-      if (item.likes.has(actor.id)) item.likes.delete(actor.id); else item.likes.add(actor.id);
-    } else if (action === "block") {
-      const target = gamePlayer(game, String(data.targetId || ""));
-      if (!target || target.id === actor.id) actionError("차단할 참가자를 찾을 수 없습니다.");
-      if (actor.blocks.has(target.id)) actor.blocks.delete(target.id); else actor.blocks.add(target.id);
-    } else if (action === "leave") {
-      leaveActiveGame(room, actor, socket);
-      return;
-    } else if (action === "rejoin") {
-      actor.disconnected = false;
-    } else if (action === "chatroom.create") {
-      const name = cleanText(data.name, 18).replace(/[\r\n\t]/g, " ") || "새 대화";
-      const inviteIds = Array.isArray(data.memberIds) ? data.memberIds.filter((id) => gamePlayer(game, id) && id !== actor.id).slice(0, 6) : [];
-      const memberIds = [...new Set([actor.id, ...inviteIds])];
-      if (game.chatRooms.length >= 16) actionError("채팅방을 더 만들 수 없습니다.");
-      const channel = { id: makeId("chat"), name, createdBy: actor.id, memberIds, createdAt: Date.now() };
-      game.chatRooms.push(channel);
-      pushMessage(room, null, `${actor.nickname}님이 ${name} 채팅방을 만들고 초대했습니다.`, channel.id, null, true);
-    } else if (action === "mission.choose") {
-      const mission = findOwnedMission(game, actor.id, data.missionId);
-      if (!mission || mission.status !== "active" || mission.word || !mission.words.includes(data.word)) actionError("미션 단어를 선택할 수 없습니다.");
-      mission.word = data.word;
-      mission.selectedAt = Date.now();
-    } else if (action === "mission.reroll") {
-      const mission = game.mafiaMissions.find((item) => item.id === data.missionId && item.ownerId === actor.id && item.status === "active");
-      if (actor.role !== "mafia" || !mission || game.mafiaRerollsUsed >= game.mafiaRerollLimit) actionError("미션을 다시 뽑을 수 없습니다.");
-      mission.status = "rerolled";
-      game.mafiaRerollsUsed += 1;
-      game.mafiaMissions.push(makeMission(game, actor, "mafia", game.missionCycle));
-    } else if (action === "vote.propose") {
-      const vote = game.voteState;
-      if (vote.status !== "idle" || vote.attemptsUsed >= vote.maxAttempts) actionError("지금은 투표를 제안할 수 없습니다.");
-      const nominees = [...new Set(Array.isArray(data.nominees) ? data.nominees.filter((id) => gamePlayer(game, id)) : [])];
-      if (!nominees.length) actionError("지목 대상을 선택해 주세요.");
-      const imageUrl = retainImage(game, data.imageUrl || null, vote.draft?.imageUrl || null);
-      vote.draft = { proposerId: actor.id, nominees, evidenceText: cleanText(data.evidenceText, 300), imageUrl };
-      vote.status = "proposal";
-      vote.approvals = new Set([actor.id]);
-      vote.ballots = new Map();
-      vote.botApprovalAt = Date.now() + 3_000;
-    } else if (action === "vote.approve") {
-      const vote = game.voteState;
-      if (vote.status !== "proposal" || vote.approvals.has(actor.id)) actionError("투표 제안을 승인할 수 없습니다.");
-      vote.approvals.add(actor.id);
-      if (vote.approvals.size >= Math.ceil(game.players.length * .4)) beginVote(room);
-    } else if (action === "vote.cancel") {
-      const vote = game.voteState;
-      if (!["draft", "proposal"].includes(vote.status) || vote.draft?.proposerId !== actor.id) actionError("투표 제안을 취소할 수 없습니다.");
-      if (vote.draft?.imageUrl) game.imageBytes = Math.max(0, game.imageBytes - imageByteSize(vote.draft.imageUrl));
-      vote.status = "idle"; vote.draft = null; vote.approvals.clear();
-    } else if (action === "vote.ballot") {
-      const vote = game.voteState;
-      if (vote.status !== "active" || vote.ballots.has(actor.id) || !vote.draft.nominees.includes(data.playerId)) actionError("투표를 접수할 수 없습니다.");
-      vote.ballots.set(actor.id, data.playerId);
-      if (vote.ballots.size >= game.players.length) resolveVote(room);
-    } else actionError("지원하지 않는 게임 동작입니다.");
-    broadcastRoom(room);
-  }
-
   function safeAvatar(value) {
     return typeof value === "string" && /^https:\/\/[a-z\d.-]+\.googleusercontent\.com\//i.test(value) ? value.slice(0, 800) : null;
-  }
-  function findOwnedMission(game, ownerId, missionId) {
-    return [...game.mafiaMissions, ...(game.citizenMissions.get(ownerId) || [])].find((item) => item.id === missionId && item.ownerId === ownerId);
   }
   function beginVote(room) {
     const game = room.game;
     const vote = game.voteState;
-    if (vote.status !== "proposal" || vote.approvals.size < Math.ceil(game.players.length * .4)) return;
+    if (vote.status !== "proposal" || vote.approvals.size < game.voteQuorum) return;
     vote.status = "active";
     vote.attemptsUsed += 1;
     vote.startedAt = Date.now();
     vote.endsAt = Date.now() + 120_000;
     vote.ballots = new Map();
-    pushMessage(room, null, "", "general", null, true).voteAnnouncement = true;
+    game.voteChat = [{ id: makeId("vchat"), authorId: "system", nickname: "안내", text: "투표가 시작되었습니다. 제한 시간은 2분입니다.", at: Date.now() }];
     broadcastRoom(room);
   }
 
-  function botChat(room, bot, text, channel = "general") {
-    if (!room.game || room.game.ended) return;
-    return pushMessage(room, bot, text, channel);
-  }
-  function findBotPeerMessage(game, bot) {
-    const botIds = new Set(game.players.filter((player) => player.isBot).map((player) => player.id));
-    const repliedTo = game.botPeerReplies.get(bot.id) || new Set();
-    const now = Date.now();
-    return game.messages.slice(-60).reverse().find((message) =>
-      message.channel === "general" && message.text && message.authorId !== bot.id && botIds.has(message.authorId)
-      && now - message.at < 120_000 && !repliedTo.has(message.id)
-    ) || null;
-  }
-  function rememberBotPeerReply(game, botId, messageId) {
-    const repliedTo = game.botPeerReplies.get(botId) || new Set();
-    repliedTo.add(messageId);
-    while (repliedTo.size > 60) repliedTo.delete(repliedTo.values().next().value);
-    game.botPeerReplies.set(botId, repliedTo);
-  }
   function botVoteChoice(game, bot, vote) {
-    const mafiaTargets = new Set(game.players.filter((player) => player.role === "mafia").map((player) => player.id));
-    let candidates = vote.draft.nominees.filter((id) => bot.role !== "mafia" || !mafiaTargets.has(id));
-    if (!candidates.length) candidates = vote.draft.nominees;
-    const best = [...candidates].sort((a, b) => (game.suspicion.get(b) || 0) - (game.suspicion.get(a) || 0))[0];
-    return Math.random() < .78 ? best : randomOf(candidates);
+    const mafias = new Set(game.players.filter((player) => player.role === "mafia").map((player) => player.id));
+    const candidates = vote.draft.nominees.filter((id) => bot.role !== "mafia" || !mafias.has(id));
+    if (bot.role === "citizen") {
+      const checked = game.identityChecks.get(bot.id);
+      const checkedAuthorId = checked && checked.answer !== "전혀 아닙니다."
+        ? game.posts.find((post) => post.id === checked.postId)?.authorId
+        : null;
+      if (checkedAuthorId && candidates.includes(checkedAuthorId)) return checkedAuthorId;
+    }
+    return randomOf(candidates.length ? candidates : vote.draft.nominees);
   }
   function botTick(room, now) {
     const game = room.game;
     if (!game || game.ended) return false;
     let changed = false;
-    if (now - game.lastTopicWordAt >= 20_000) {
-      const topicBot = game.players.find((player) => player.isBot && !game.seenTopicSpeakers.has(player.id));
-      if (topicBot) {
-        const word = randomOf(game.topicWords.filter((item) => String(item).replace(/[^\p{L}\p{N}]/gu, "").length >= 2));
-        if (word) {
-          botChat(room, topicBot, `“${word}”에 대해 얘기해 볼까요? 지금 떠오르는 생각이 궁금해요.`);
-          topicBot.nextActionAt = now + Math.max(8_000, (BotEngine.catalog.find((item) => item.id === topicBot.id)?.pace || 18) * 1000);
-          changed = true;
-        }
-      }
-    }
     const vote = game.voteState;
     if (vote.status === "proposal") {
-      const botApprover = game.players.find((player) => player.isBot && !vote.approvals.has(player.id) && (!vote.botApprovalAt || now >= vote.botApprovalAt));
-      if (botApprover) {
-        vote.approvals.add(botApprover.id);
+      const bot = game.players.find((player) => player.isBot && player.alive && !vote.approvals.has(player.id) && (!vote.botApprovalAt || now >= vote.botApprovalAt));
+      if (bot) {
+        vote.approvals.add(bot.id);
         vote.botApprovalAt = now + 2_500;
-        if (vote.approvals.size >= Math.ceil(game.players.length * .4)) beginVote(room);
+        if (vote.approvals.size >= game.voteQuorum) beginVote(room);
         changed = true;
       }
     }
     if (vote.status === "active") {
-      const botVoter = game.players.find((player) => player.isBot && !vote.ballots.has(player.id) && player.nextActionAt <= now);
-      if (botVoter) {
-        vote.ballots.set(botVoter.id, botVoteChoice(game, botVoter, vote));
-        botVoter.nextActionAt = now + 4_000;
-        if (vote.ballots.size >= game.players.length) resolveVote(room);
+      const bot = game.players.find((player) => player.isBot && player.alive && !vote.ballots.has(player.id) && player.nextActionAt <= now);
+      if (bot) {
+        vote.ballots.set(bot.id, botVoteChoice(game, bot, vote));
+        bot.nextActionAt = now + 4_000;
+        if (vote.ballots.size >= livingPlayers(game).length) resolveVote(room);
+        changed = true;
+      }
+      const talker = game.players.find((player) => player.isBot && player.alive && now - (player.lastVoteChatAt || 0) > 18_000 + Math.random() * 30_000);
+      if (talker) {
+        const profile = BotEngine.catalog.find((item) => item.id === talker.id);
+        game.voteChat.push({ id: makeId("vchat"), authorId: talker.id, nickname: talker.nickname, avatarUrl: null, text: BotEngine.polishText(randomOf(profile?.voice || ["조금 더 생각해 볼게요."])), at: now });
+        talker.lastVoteChatAt = now;
+        if (game.voteChat.length > 80) game.voteChat.splice(0, game.voteChat.length - 80);
         changed = true;
       }
     }
-    for (const bot of game.players.filter((player) => player.isBot && player.nextActionAt <= now)) {
-      bot.nextActionAt = now + Math.max(8_000, (BotEngine.catalog.find((item) => item.id === bot.id)?.pace || 18) * (0.8 + Math.random()) * 1000);
-      const catalog = BotEngine.catalog.find((item) => item.id === bot.id);
-      const peerMessage = Math.random() < .62 ? findBotPeerMessage(game, bot) : null;
-      if (peerMessage && catalog) {
-        const peerMention = peerMessage.analysis?.accusation ? (peerMessage.analysis.directTargets || [])
-          .map((nickname) => game.players.find((player) => player.nickname === nickname))
-          .find((player) => player && player.id !== bot.id && player.id !== peerMessage.authorId) : null;
-        const suspect = peerMention || [...game.players]
-          .filter((player) => player.id !== bot.id)
-          .sort((a, b) => (game.suspicion.get(b.id) || 0) - (game.suspicion.get(a.id) || 0))[0];
-        const opinion = BotEngine.decide({
-          bot: catalog,
-          role: bot.role,
-          messages: game.messages,
-          blockedAuthorIds: [],
-          stress: 0,
-          suspectId: suspect?.id || null,
-          suspectNickname: suspect?.nickname || "그분",
-          suspectScore: game.suspicion.get(suspect?.id) || 0,
-          peerSuspectNickname: peerMention?.nickname || "",
-          botPeerMessage: { id: peerMessage.id, authorId: peerMessage.authorId, nickname: peerMessage.nickname, at: peerMessage.at },
-          elapsedSeconds: Math.floor((now - game.startedAt) / 1000),
-          isLastTurn: now >= game.endsAt - 15_000,
-        });
-        if (opinion.botConversation) {
-          botChat(room, bot, opinion.text, "general");
-          rememberBotPeerReply(game, bot.id, opinion.replyToMessageId);
+    if (game.phase === "live" && now - game.liveStartedAt >= 8_000) {
+      const bot = game.players.find((player) => player.isBot && player.alive && player.role === "citizen" && !game.identityChecks.has(player.id) && player.nextActionAt <= now);
+      const candidatePosts = game.posts.filter((post) => post.authorId !== bot?.id);
+      if (bot && candidatePosts.length && Math.random() < .32) {
+        const signalWords = ["영수증", "파란 우산", "막차", "유리병", "분실물", "초록 불빛", "낡은 열쇠", "라디오"];
+        const ranked = candidatePosts.map((post) => ({ post, score: signalWords.reduce((score, word) => score + (post.text.includes(word) ? 1 : 0), 0) })).sort((a, b) => b.score - a.score);
+        const topScore = ranked[0]?.score || 0;
+        const shortlist = topScore ? ranked.filter((item) => item.score === topScore).map((item) => item.post) : candidatePosts;
+        const post = randomOf(shortlist);
+        const result = identifyPostAuthor(game, bot, post);
+        bot.nextActionAt = now + (bot.profile?.pace || 25) * 1000;
+        if (result.answer !== "전혀 아닙니다.") bot.identityLeadPostId = post.id;
+        changed = true;
+      }
+    }
+    for (const bot of game.players.filter((player) => player.isBot && player.alive && player.nextActionAt <= now)) {
+      const profile = BotEngine.catalog.find((item) => item.id === bot.id);
+      bot.nextActionAt = now + Math.max(15_000, (profile?.pace || 35) * (1.5 + Math.random()) * 1000);
+      const voice = BotEngine.polishText(randomOf(profile?.postVoice || profile?.voice || ["오늘 있었던 일을 짧게 적어 둡니다."]));
+      const keyword = bot.role === "mafia" ? bot.mafiaKeyword : null;
+      const usedKeyword = keyword && game.posts.some((post) => post.authorId === bot.id && post.text.includes(keyword));
+      const leakNotice = game.privateSystemMessages.get(bot.id)?.length && !bot.leakResponsePosted;
+      const identityLead = bot.identityLeadPostId && bot.identityLeadPostId !== bot.sharedIdentityLeadPostId
+        ? game.posts.find((post) => post.id === bot.identityLeadPostId)
+        : null;
+      const text = leakNotice
+        ? `${voice} 게시글 하나만으로 너무 빨리 결론을 내리면 안 될 것 같아요. 다른 글도 같이 확인해 주세요.`
+        : identityLead
+          ? `${voice} ${identityLead.nickname}님의 글은 조금 더 확인해 볼 필요가 있어 보여요. 다른 분들도 읽어봐 주세요.`
+          : keyword && !usedKeyword ? `${voice} 요즘 ${keyword} 이야기가 자꾸 생각나네요.` : voice;
+      createPost(game, bot, BotEngine.polishText(text));
+      if (leakNotice) bot.leakResponsePosted = true;
+      if (identityLead) bot.sharedIdentityLeadPostId = identityLead.id;
+      const unread = game.posts.filter((post) => post.authorId !== bot.id && !post.views.has(bot.id));
+      const rereadable = game.posts.filter((post) => post.authorId !== bot.id && post.views.has(bot.id) && now - post.at < 600_000);
+      const viewed = unread.length && rereadable.length && Math.random() < .3
+        ? randomOf(rereadable)
+        : unread.length ? randomOf(unread) : randomOf(rereadable);
+      if (viewed) openPost(game, bot, viewed);
+      changed = true;
+      if (game.phase === "live" && bot.role === "mafia" && !game.pendingAssassinations.some((kill) => kill.mafiaId === bot.id)) {
+        const targets = game.players.filter((target) => target.alive && target.role === "citizen" && game.posts.some((post) => post.authorId === bot.id && post.views.has(target.id) && now - post.views.get(target.id) <= 180_000));
+        const target = randomOf(targets);
+        if (target) {
+          const viewedPostIds = game.posts.filter((post) => post.authorId === bot.id && post.views.has(target.id) && now - post.views.get(target.id) <= 180_000).map((post) => post.id);
+          game.pendingAssassinations.push({ mafiaId: bot.id, targetId: target.id, viewedPostIds, dueAt: now + 60_000 });
           changed = true;
-          continue;
         }
       }
-      const targetedMission = [...activeMafiaMissions(game), ...[...game.citizenMissions.values()].flat().filter((item) => item.status === "active")]
-        .find((item) => item.targetId === bot.id && item.word);
-      if (targetedMission && Math.random() < .5) {
-        botChat(room, bot, `“${targetedMission.word}”에 관한 얘기군요. ${randomOf(catalog?.voice || ["조금 더 들어보고 싶어요."])}`);
-        changed = true;
-        continue;
-      }
-      const owned = bot.role === "mafia" ? activeMafiaMissions(game).filter((item) => item.ownerId === bot.id) : (game.citizenMissions.get(bot.id) || []).filter((item) => item.status === "active");
-      const mission = owned.find((item) => !item.word) || owned[0];
-      if (mission && !mission.word) mission.word = randomOf(mission.words);
-      if (mission?.missionType === "sayWord" && mission.word && Math.random() < .55) {
-        const text = BotEngine.topicualize(randomOf(catalog?.voice || [""]), [mission.word]);
-        botChat(room, bot, text, mission.location?.value || "general");
-      } else if (mission?.missionType === "induceWord" && mission.word) {
-        const targetName = game.players.find((item) => item.id === mission.targetId)?.nickname || "";
-        const text = targetName + " " + BotEngine.topicualize(randomOf(catalog?.voice || [""]), [mission.word]);
-        botChat(room, bot, text);
-      } else {
-        botChat(room, bot, BotEngine.polishText(randomOf(catalog?.voice || [""])));
-      }
-      changed = true;
     }
     return changed;
   }
 
-  function changeTopicChapter(room, nextIndex) {
-    const game = room.game;
-    if (!game || nextIndex === game.topicIndex) return;
-    for (const mission of [...game.mafiaMissions, ...[...game.citizenMissions.values()].flat()]) {
-      if (mission.status === "active") mission.status = "expired";
-    }
-    game.topicIndex = nextIndex;
-    game.topicId = game.topicIds[nextIndex];
-    game.topicName = game.topicNames[nextIndex];
-    game.topicWords = loadTopicWords(game.topicId).words;
-    game.topicWordSet = loadTopicWordSet(game.topicId);
-    game.lastTopicWordAt = Date.now();
-    game.lastTopicSpeakerId = null;
-    game.seenTopicSpeakers.clear();
-    game.missionCycle += 1;
-    addMafiaMission(game);
-    for (const player of game.players.filter((item) => item.role === "citizen")) {
-      const missions = game.citizenMissions.get(player.id) || [];
-      missions.push(makeMission(game, player, "citizen", game.missionCycle));
-      game.citizenMissions.set(player.id, missions);
-    }
-    pushMessage(room, null, `대화 주제가 ${game.topicName}(으)로 바뀌었습니다.`, "general", null, true);
-  }
-
   function tick() {
     const now = Date.now();
-    if (rateWindows.size > 10_000) {
-      for (const [id, stamps] of rateWindows) if (!stamps.some((stamp) => now - stamp < 10_000)) rateWindows.delete(id);
-    }
-    if (sessionRateWindows.size > 5_000) {
-      for (const [id, stamps] of sessionRateWindows) if (!stamps.some((stamp) => now - stamp < 60_000)) sessionRateWindows.delete(id);
-    }
+    if (rateWindows.size > 10_000) for (const [id, stamps] of rateWindows) if (!stamps.some((stamp) => now - stamp < 10_000)) rateWindows.delete(id);
+    if (sessionRateWindows.size > 5_000) for (const [id, stamps] of sessionRateWindows) if (!stamps.some((stamp) => now - stamp < 60_000)) sessionRateWindows.delete(id);
     for (const room of rooms.values()) {
       const game = room.game;
       if (!game || game.ended) continue;
       let changed = false;
-      if (now >= game.endsAt) { endGame(room, "citizen", "제한 시간이 끝나 시민 팀이 승리했습니다."); continue; }
-      const chapterLength = Math.max(1, (game.endsAt - game.startedAt) / game.topicIds.length);
-      const topicIndex = Math.min(game.topicIds.length - 1, Math.floor((now - game.startedAt) / chapterLength));
-      if (topicIndex !== game.topicIndex) { changeTopicChapter(room, topicIndex); changed = true; }
-      if (now - game.lastTopicWordAt >= TOPIC_WORD_DEADLINE_MS) { endGame(room, "draw", "게임 흐름이 종료되었습니다."); continue; }
-      if (now >= game.nextMissionAt) {
-        issueCitizenMissions(game);
-        game.nextMissionAt += 7 * 60_000;
+      if (game.phase === "prep" && now >= game.prepEndsAt) {
+        if (game.players.some((player) => player.role === "mafia" && !game.posts.some((post) => post.authorId === player.id && post.text.includes(player.mafiaKeyword)))) {
+          endGame(room, "citizen", "마피아가 준비 게시글에 비공개 단어를 남기지 못했습니다.");
+          continue;
+        }
+        if (game.players.some((player) => !game.posts.some((post) => post.authorId === player.id))) {
+          endGame(room, "draw", "모든 참가자가 준비 페이즈에 게시글을 작성하지 않아 게임이 무효 처리되었습니다.");
+          continue;
+        }
+        beginLive(room);
         changed = true;
       }
-      if (game.voteState.status === "active" && now >= game.voteState.endsAt) { resolveVote(room); changed = true; }
+      if (game.phase === "live") {
+        for (const kill of game.pendingAssassinations.filter((item) => item.dueAt <= now)) {
+          const target = gamePlayer(game, kill.targetId);
+          if (!target?.alive) continue;
+          target.alive = false;
+          game.deaths.push({ id: target.id, nickname: target.nickname, at: now, clue: createDeathClue(game, target, now) });
+          game.victimViewedPosts.set(target.id, kill.viewedPostIds || []);
+          changed = true;
+        }
+        game.pendingAssassinations = game.pendingAssassinations.filter((item) => item.dueAt > now);
+        if (livingPlayers(game).length < game.voteQuorum) { endGame(room, "mafia", "생존 인원이 투표 개시 기준보다 적어졌습니다."); continue; }
+        if (now >= game.endsAt) { endGame(room, "citizen", "제한 시간이 끝나 시민 팀이 승리했습니다."); continue; }
+      }
+      if (game.voteState.status === "active" && now >= game.voteState.endsAt) resolveVote(room);
       if (botTick(room, now)) changed = true;
       if (changed) broadcastRoom(room);
     }
@@ -993,6 +920,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       }
       const room = requireRoom(socket);
       if (input.type === "room.chat") {
+        if (room.game && !room.game.ended) actionError("대기실 채팅은 게임 시작 후 사용할 수 없습니다.");
         const text = cleanText(input.text, 160);
         if (!text) return;
         room.chat.push({ nickname: room.members.get(session.playerId).nickname, text, at: Date.now() });
@@ -1002,8 +930,6 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
         requireHost(socket, room);
         if (room.game) actionError("게임이 시작된 뒤에는 설정을 바꿀 수 없습니다.");
         room.durationMinutes = Math.min(60, Math.max(10, Number(input.durationMinutes) || 20));
-        room.mafiaMissionCount = topicMissionCount(room.durationMinutes);
-        room.mafiaRerollLimit = topicRerollLimit(room.durationMinutes);
         room.mafiaCount = Math.min(maxMafiaCount(room.members.size), Math.max(1, Number(input.mafiaCount) || 1));
         broadcastRoom(room);
       } else if (input.type === "room.bot.add") {
