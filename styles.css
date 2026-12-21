@@ -2456,7 +2456,7 @@ body.game-immersive #gameScreen {
   display: grid;
   place-items: center;
   padding: 0;
-  background: #000;
+  background: transparent;
 }
 .game-cutin.hidden { display: none !important; }
 .pixel-curtain {
@@ -2565,3 +2565,12 @@ body.game-immersive #gameScreen {
 .investigation-status { flex: 0 0 auto; margin: 0; padding: 7px 12px; border-bottom: 1px solid #d5d9d0; background: #fff5d8; color: #504322; font-size: 11px; line-height: 1.4; }
 .investigation-status.is-ready { background: #e5f3e6; color: #205b38; }
 .investigation-compose :is(select, textarea, button):disabled, .identity-check-form :is(select, button):disabled { opacity: .55; cursor: not-allowed; }
+.sns-post-card { min-height: 170px; display: flex; flex-direction: column; gap: 8px; padding: 15px; }
+.sns-post-card header { min-height: 34px; }
+.sns-post-text { flex: 1 0 auto; min-height: 76px; margin: 10px 0; font-size: 13px; line-height: 1.7; }
+.sns-generated-label { padding: 2px 5px; border: 1px solid #a6a58e; background: #fff9dc; color: #625a2d; font-size: 9px; }
+.mafia-count-controls { display: grid; grid-template-columns: 34px minmax(0, 1fr) 34px; align-items: center; gap: 7px; }
+.mafia-count-controls input[type="range"] { width: 100%; min-width: 0; margin: 9px 0 5px; }
+.mafia-count-controls button { min-width: 34px; min-height: 32px; padding: 3px; border: 2px outset #eee; background: #dfdfdf; color: #111; font: 700 18px var(--mono); cursor: pointer; }
+.mafia-count-controls button:disabled { opacity: .45; cursor: not-allowed; }
+.lobby-players-panel #addBotButton { white-space: nowrap; font-size: 11px; }
