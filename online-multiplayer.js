@@ -426,7 +426,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     return post;
   }
   function openPost(game, viewer, post) {
-    if (post.authorId === viewer.id) return;
+    if (post.authorId === viewer.id || post.views.has(viewer.id)) return;
     const at = Date.now();
     post.views.set(viewer.id, at);
     const history = game.viewEvents.get(viewer.id) || [];
@@ -480,6 +480,8 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     return candidates[Math.floor(Math.random() * candidates.length)];
   }
   function answerInvestigation(game, asker, victimId, question) {
+    const mentionedTargets = game.deaths.filter((death) => question.normalize("NFKC").toLocaleLowerCase("ko-KR").includes(death.nickname.normalize("NFKC").toLocaleLowerCase("ko-KR")));
+    if (mentionedTargets.length === 1) victimId = mentionedTargets[0].id;
     const counts = game.inquiryCounts.get(asker.id) || new Map();
     const count = counts.get(victimId) || 0;
     const victim = gamePlayer(game, victimId);
@@ -492,8 +494,8 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     }
     counts.set(victimId, count + 1);
     game.inquiryCounts.set(asker.id, counts);
-    const viewedPostIds = game.victimViewedPosts.get(victimId) || [];
-    const viewedPosts = viewedPostIds.map((id) => game.posts.find((post) => post.id === id)).filter(Boolean);
+    const viewedPostIds = (game.viewEvents.get(victimId) || []).map((event) => event.postId);
+    const viewedPosts = [...new Set(viewedPostIds)].map((id) => game.posts.find((post) => post.id === id)).filter(Boolean);
     const metadataOnly = /(?:조회|열람).{0,10}(?:사람|자|시간|시각|기록|누구|누가)|(?:누구|누가).{0,12}(?:조회|열람|읽|봤)|(?:언제|몇\s*시|시간|시각).{0,12}(?:봤|읽|조회|열람)|(?:어느|어디).{0,10}채널|(?:접속|방문).{0,10}(?:기록|시간|누가|누구)|(?:봤는지|읽었는지)\s*(?:알려|말해|궁금)/u.test(question);
     const fixedAnswers = { yes: "네 그렇습니다.", maybe: "그럴 수도 있습니다.", no: "전혀 아닙니다." };
     let answer = fixedAnswers.maybe;
@@ -501,10 +503,11 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     if (!metadataOnly && viewedPosts.length) {
       const stop = new Set([
         "피해자", "게시글", "내용", "무엇", "무슨", "어떤", "알려줘", "질문", "관련", "그는", "그녀", "이야기", "대해", "혹시", "정말", "그사람", "사람",
-        "말했", "말했나요", "썼", "썼나요", "올렸", "올렸나요", "언급", "언급했", "했나요", "있나요", "인가요", "맞나요", "그랬나요",
+        "말했", "말했나요", "말", "썼", "썼나요", "쓴", "올렸", "올렸나요", "언급", "언급했", "했", "했나요", "갔", "갔나요", "먹", "먹었", "읽", "읽었", "봤", "적", "적었", "있", "있나요", "인가요", "맞나요", "그랬나요", "글", "대해", "관련",
       ]);
       const stem = (word) => word.replace(/(?:이야기(?:를|가)?|이에요|예요|입니다|습니다|했나요|했습니까|했을까요|있나요|있었나요|언급했나요|인가요|인가|했어요|했어|였어요|어요|아요|나요|습니까|을까요|까요|에게서|한테서|에서|에게|께서|으로|부터|까지|하고|라고|이라|은|는|이|가|을|를|도|만|에|의|와|과|랑|로|야|요)$/u, "");
-      const terms = question.normalize("NFKC").toLocaleLowerCase("ko-KR").match(/[가-힣a-z0-9]{2,}/gu) || [];
+      const questionWithoutNames = game.players.reduce((text, player) => player.nickname ? text.replaceAll(player.nickname.normalize("NFKC").toLocaleLowerCase("ko-KR"), " ") : text, question.normalize("NFKC").toLocaleLowerCase("ko-KR"));
+      const terms = questionWithoutNames.match(/[가-힣a-z0-9]{2,}/gu) || [];
       const useful = [...new Set(terms.map(stem).filter((term) => term.length >= 2 && !stop.has(term)))];
       const synonymGroups = [
         ["여행", "출장", "휴가", "관광", "여행지"], ["커피", "카페", "아메리카노", "라떼", "커피숍"],
@@ -521,14 +524,17 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
         return { text, index, matched, coverage };
       }).sort((a, b) => b.coverage - a.coverage || b.matched.length - a.matched.length || b.index - a.index);
       const best = ranked[0];
-      const asksWhetherMentioned = /(언급|이야기|말했|말한|게시글에.*(?:있|썼|올렸)|썼나요|적었나요)/u.test(question);
-      const hasEnoughSupport = useful.length > 1 ? best?.coverage >= (useful.length === 2 ? 1 : .67) : useful.length === 1 && asksWhetherMentioned && best?.coverage === 1;
+      const asksWhetherMentioned = /(언급|이야기|말했|말한|게시글에.*(?:있|썼|올렸)|썼|적었|읽었|봤|있나요|인가요)/u.test(question);
+      const uniquePostMatch = ranked.filter((item) => item.matched.length).length === 1;
+      const hasEnoughSupport = useful.length > 1 ? best?.coverage === 1 : useful.length === 1 && (asksWhetherMentioned || uniquePostMatch) && best?.coverage === 1;
       if (best?.matched.length) evidencePost = viewedPosts[best.index];
       if (best?.matched.length && hasEnoughSupport) {
         const positions = best.matched.flatMap((term) => variantsFor(term).map((variant) => best.text.indexOf(variant)).filter((position) => position >= 0).slice(0, 1));
         const context = positions.map((position) => best.text.slice(Math.max(0, position - 12), Math.min(best.text.length, position + 24))).join(" ");
         const explicitNegation = /(?:안\s+[가-힣a-z0-9]{1,8}|안(?:하|먹|마시|마셔|가|왔|갔|좋아|싫어|있|봤|썼)[가-힣a-z0-9]{0,6}|못\s*[가-힣a-z0-9]{1,8}|아니(?:고|다|라|었)|않(?:아|고|은|았|음)|없(?:다|어|었|음)|싫(?:다|어|어함)|말하지\s*않)/u.test(context);
         answer = explicitNegation ? fixedAnswers.no : fixedAnswers.yes;
+      } else if (useful.length === 1 && asksWhetherMentioned && !best?.matched.length) {
+        answer = fixedAnswers.no;
       }
       // No lexical evidence is not proof that a statement is false. Use the
       // uncertain response unless a relevant post clearly supports or denies it.
@@ -609,13 +615,19 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       if (!viewedPostIds.length) actionError("최근 3분 안에 내 게시글을 열어 본 생존 시민만 선택할 수 있습니다.");
       game.pendingAssassinations.push({ mafiaId: actor.id, targetId: target.id, viewedPostIds, dueAt: now + 60_000 });
     } else if (action === "investigate.ask") {
+      if (game.phase !== "live") actionError("AI 조사는 수사 페이즈에서 사용할 수 있습니다.");
       if (!actor.alive) actionError("탈락한 플레이어는 피해자 조사를 할 수 없습니다.");
-      const victim = gamePlayer(game, String(data.victimId || ""));
       const question = cleanText(data.question, 240);
-      if (!victim || victim.alive || !game.deaths.some((death) => death.id === victim.id)) actionError("조사할 피해자를 선택해 주세요.");
       if (!question) actionError("질문을 입력해 주세요.");
+      const normalizedQuestion = question.normalize("NFKC").toLocaleLowerCase("ko-KR");
+      const mentioned = game.deaths.filter((death) => normalizedQuestion.includes(death.nickname.normalize("NFKC").toLocaleLowerCase("ko-KR"))).sort((a, b) => b.nickname.length - a.nickname.length);
+      const longestNameLength = mentioned[0]?.nickname.length || 0;
+      const targets = mentioned.filter((death) => death.nickname.length === longestNameLength);
+      if (targets.length !== 1) actionError("질문에 조사 대상 한 명의 닉네임을 포함해 주세요.");
+      const victim = gamePlayer(game, targets[0].id);
       answerInvestigation(game, actor, victim.id, question);
     } else if (action === "investigate.check-post") {
+      if (game.phase !== "live") actionError("AI 게시글 판별은 수사 페이즈에서 사용할 수 있습니다.");
       if (!actor.alive || actor.role !== "citizen") actionError("생존 시민만 게시글 판별을 요청할 수 있습니다.");
       if (game.identityChecks.has(actor.id)) actionError("게시글 판별은 한 게임에 한 번만 사용할 수 있습니다.");
       const post = game.posts.find((item) => item.id === String(data.postId || ""));

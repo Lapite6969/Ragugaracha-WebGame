@@ -2556,3 +2556,12 @@ body.game-immersive #gameScreen {
   .pixel-curtain.is-covering .pixel-curtain-cell,
   .pixel-curtain.is-revealing .pixel-curtain-cell { animation-duration: 1ms; }
 }
+
+.sns-author-button { width: fit-content; padding: 0; border: 0; background: transparent; color: #203c2b; font: inherit; font-size: 11px; font-weight: 700; text-align: left; cursor: pointer; text-decoration: underline; text-decoration-color: #a6b8a7; text-underline-offset: 2px; }
+.game-player-name { width: fit-content; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; font-weight: 700; text-align: left; cursor: pointer; text-decoration: underline; text-decoration-color: #98a58f; text-underline-offset: 2px; }
+.sns-author-button:hover, .sns-author-button:focus-visible { color: #075c34; text-decoration-color: currentColor; }
+.sns-profile-banner { position: sticky; z-index: 1; top: 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px; border: 2px inset #eee; background: #fff5d8; color: #222; }
+.sns-profile-banner button { min-height: 28px; padding: 4px 8px; border: 2px outset #eee; background: #dfdfdf; color: #111; font: inherit; cursor: pointer; }
+.investigation-status { flex: 0 0 auto; margin: 0; padding: 7px 12px; border-bottom: 1px solid #d5d9d0; background: #fff5d8; color: #504322; font-size: 11px; line-height: 1.4; }
+.investigation-status.is-ready { background: #e5f3e6; color: #205b38; }
+.investigation-compose :is(select, textarea, button):disabled, .identity-check-form :is(select, button):disabled { opacity: .55; cursor: not-allowed; }
