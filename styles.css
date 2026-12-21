@@ -2536,18 +2536,19 @@ body.game-immersive #gameScreen {
   #roomsScreen .online-status-area { width: 100%; justify-content: flex-start; flex-wrap: wrap; }
   #roomsScreen #onlineConnectionStatus { max-width: 100%; text-align: left; }
   #lobbyScreen .lobby-grid { grid-template-columns: 1fr; }
-  .game-immersive .phone-home { padding: 48px 8px 8px 92px; }
-  .game-immersive .phone-home-heading { margin: 0 0 10px; padding: 7px; }
-  .game-immersive .phone-app-grid { top: 44px; left: 4px; width: 80px; gap: 3px; }
-  .game-immersive .phone-app-icon { min-height: 68px; padding: 2px; }
+  .game-immersive .phone-home { padding: 48px 8px 8px; }
+  .game-immersive .phone-home-heading { width: 100%; max-width: none; margin: 0 auto 9px; padding: 7px; text-align: center; }
+  .game-immersive .phone-home-heading b { font-size: clamp(18px, 5vw, 24px); }
+  .game-immersive .phone-app-grid { position: fixed; top: 142px; left: 8px; right: 8px; width: auto; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+  .game-immersive .phone-app-icon { min-height: 58px; padding: 2px; }
   .game-immersive .phone-app-icon img,
-  .game-immersive .system-app-icon { width: 31px; height: 28px; }
+  .game-immersive .system-app-icon { width: 31px; height: 28px; font-size: 18px; }
   .game-immersive .phone-app-icon b { font-size: 11px; }
   .game-immersive .phone-app-icon small { display: none; }
-  .game-immersive .phone-app { left: 54%; width: calc(100vw - 104px); height: 76vh; min-width: 0; max-width: none; }
+  .game-immersive .phone-app { top: 50%; left: 50%; width: calc(100vw - 16px); height: min(76vh, calc(100dvh - 96px)); min-width: 0; min-height: 220px; max-width: none; transform: translate(-50%, -50%); }
   .game-immersive .phone-bottom { height: 40px; padding: 2px; gap: 3px; }
   .game-immersive .phone-exit-button { min-width: 74px; min-height: 32px; padding: 3px 5px; font-size: 12px; }
-  .game-immersive #phoneAppName { min-width: 80px; padding: 6px; font-size: 11px; }
+  .game-immersive #phoneAppName { display: none; }
   .game-immersive #gameTaskbarNotice { padding: 5px; font-size: 10px; }
   .game-immersive .game-taskbar-clock { min-width: 49px; padding: 6px 3px; font-size: 10px; }
 }

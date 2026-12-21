@@ -699,7 +699,11 @@ async function showGameCutin(kind, detail, after, resultSound = "win") {
   const voiceName = ending
     ? detail.includes("마피아") ? "mafiaVictory" : detail.includes("시민") ? "citizenVictory" : null
     : "gameStarted";
+  const messageVisibleAt = performance.now();
   await Promise.all([playVoice(voiceName), playSfxToEnd(ending ? resultSound : "start")]);
+  const minimumMessageTime = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? 900 : 1_600;
+  const remainingMessageTime = minimumMessageTime - (performance.now() - messageVisibleAt);
+  if (remainingMessageTime > 0) await new Promise((resolve) => setTimeout(resolve, remainingMessageTime));
   overlay.classList.remove("message-visible");
   await animatePixelCurtain(true);
   overlay.classList.add("hidden");
