@@ -411,6 +411,7 @@ function showScreen(id) {
   $("profileButton").setAttribute("aria-expanded", "false");
   const activeWindow = $("taskbarActiveWindow");
   if (activeWindow) activeWindow.textContent = id === "roomsScreen" ? "온라인 대전" : id === "lobbyScreen" ? (state.room?.name || "대기실") : id === "gameScreen" ? "게임" : id === "tutorialChapterPicker" ? "튜토리얼 챕터" : "라꾸까라차";
+  updateClock();
   window.scrollTo({ top: 0, behavior: id === "gameScreen" ? "auto" : "smooth" });
 }
 
@@ -2645,6 +2646,7 @@ function startOnlineTicker() {
     }
     const remainingSeconds = Math.max(0, Math.ceil((state.game.clientEndsAt - Date.now()) / 1000));
     state.game.seconds = remainingSeconds;
+    updateClock();
     const vote = state.game.voteState;
     if (vote.status === "active") {
       vote.seconds = Math.max(0, Math.ceil((vote.clientEndsAt - Date.now()) / 1000));
@@ -2838,6 +2840,7 @@ function applyOnlineSnapshot(snapshot) {
     } else if (nextGame.voteState?.status !== "idle") state.localVoteDraft = null;
     nextGame.currentApp = previousGame?.currentApp || "home";
     state.game = nextGame;
+    updateClock();
     if (isNewGame) state.onlineLastStartedAt = nextGame.startedAt;
     if (gameStarting) {
       stopOnlineTicker();
@@ -3412,7 +3415,11 @@ function setupEvents() {
 function updateClock() {
   const now = new Date().toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit", hour12: false });
   $("phoneClock").textContent = now;
-  $("desktopClock").textContent = now;
+  const activeGame = state.screen === "gameScreen" && state.game && !state.tutorialMode;
+  const gameSeconds = state.game?.ended ? 0 : Number.isFinite(state.game?.clientEndsAt)
+    ? Math.max(0, Math.ceil((state.game.clientEndsAt - Date.now()) / 1000))
+    : Math.max(0, Number(state.game?.seconds || 0));
+  $("desktopClock").textContent = activeGame ? formatTimer(gameSeconds) : now;
   $("gameClock").textContent = now;
 }
 
