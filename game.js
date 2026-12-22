@@ -1322,17 +1322,25 @@ async function enterMatchmaking() {
 
 function showRules() {
   const body = `
-    <div class="rules-lead"><b>마피아와 시민들의 끈질긴 추격전</b></div>
-    <ol class="rules-simple">
-      <li><b>직업</b><span>대기실에서 고른 직업은 본인에게만 보입니다. 일반인은 여러 명이 고를 수 있고, 시민 사칭은 사망한 시민의 몸을 빌려 활동합니다. 전력직원은 해킹을 복구하고 선동가는 선택 지역 행인의 시야를 넓힙니다.</span></li>
-      <li><b>능력</b><span>SNS관리자는 목격 게시물 검색과 4분마다 글 1개 삭제, 정치인은 한 번에 1~3표, 버스노조는 7분마다 2분 30초 운행 중단, 레이서는 대중교통을 10초마다 1,000m 이동시킵니다.</span></li>
-      <li><b>이동</b><span>대중교통은 좌표를 입력하거나 지도에서 핀·건물을 눌러 목적지를 고르고 20초마다 1,000m 이동합니다. 마피아 지도에는 생존 플레이어 닉네임 핀이 보이고, 시민 지도에는 다른 플레이어 위치가 표시되지 않습니다.</span></li>
-      <li><b>암살</b><span>마피아는 시민이나 행인 3m 안에서 암살할 수 있습니다. 시민 참가자가 암살되면 닉네임과 함께 전체 알림이 뜨고, 행인 암살은 알림을 띄우지 않습니다. 암살할 때마다 혈흔 노출 확률이 5~50%로 정해집니다. 대중교통에서 목격되면 교통편 번호가 적힌 SNS 글이 올라올 수 있고, 화장실에서 혈흔을 지울 수 있습니다.</span></li>
-      <li><b>추리</b><span>플레이어는 SNS에 글을 쓸 수 없습니다. 행인 목격 기록과 시스템 알림, 전체 채팅을 확인하세요. 참가자 화면에는 2분 30초마다 가상 위치 기록이 남습니다.</span></li>
-      <li><b>승리</b><span>마피아는 생존 시민 수 이상이면 승리합니다. 시민은 과반 투표로 마피아를 지목하거나 제한 시간을 버티면 승리합니다.</span></li>
-    </ol>
-    <p class="rules-points">마피아 승리 +100점 · 시민 승리 +20점 · 강남구 이름과 시설은 가상 격자에 배치됩니다.</p>`;
-  openModal({ title: "게임 규칙", kicker: "간단 진행 안내", body, confirmText: "확인", hideCancel: true });
+    <div class="rules-lead"><b>마피아와 시민들의 끈질긴 추격전</b><span>이동하며 단서를 찾고, 정체를 밝혀내세요.</span></div>
+    <div class="rules-grid rules-outcome-grid">
+      <article class="rule-card rule-mafia"><small class="rule-number">MAFIA</small><h3>마피아</h3><p>35초마다 좌표로 순간이동해 시민이나 행인 3m 안에서 암살합니다. 생존 마피아 수가 시민 수 이상이면 승리합니다.</p></article>
+      <article class="rule-card rule-citizen"><small class="rule-number">CITIZEN</small><h3>시민</h3><p>단서를 모아 마피아를 찾아내세요. 마피아 전원 탈락, 과반 투표로 마피아 지목, 제한 시간 종료 중 하나면 승리합니다.</p></article>
+    </div>
+    <section class="rules-section"><h3><span>01</span> 한 판 진행</h3><ol class="rules-flow">
+      <li><b>이동</b><span>좌표나 지도를 골라 이동합니다. 대중교통은 1,000m당 20초, 레이서는 10초입니다.</span></li>
+      <li><b>추적</b><span>SNS 목격 글과 전체 채팅을 확인합니다. 플레이어는 SNS에 글을 쓸 수 없습니다.</span></li>
+      <li><b>투표</b><span>동의가 모이면 시작됩니다. 한 명에게 과반이 모이면 관전 처리되고, 마피아 지목이면 시민 승리입니다.</span></li>
+    </ol></section>
+    <section class="rules-section"><h3><span>02</span> 직업 능력</h3><p class="rules-section-note">직업은 비공개입니다. 일반인은 여러 명 선택할 수 있고, 나머지 직업은 한 명만 선택할 수 있습니다.</p><div class="rules-job-list">
+      <div><b>일반인</b><span>고유 능력 없음</span></div><div><b>사칭</b><span>사망한 시민의 몸을 빌려 활동</span></div>
+      <div><b>전력직원</b><span>전력 장애를 즉시 복구</span></div><div><b>선동가</b><span>5분마다 한 구역·5분간 행인 최소 시야 +10m</span></div>
+      <div><b>SNS관리자</b><span>게시물 검색 · 4분마다 1개 삭제</span></div><div><b>정치인</b><span>투표 때 1~3표 선택</span></div>
+      <div><b>버스노조</b><span>7분마다 대중교통 2분 30초 중단</span></div><div><b>레이서</b><span>대중교통 1,000m 이동에 10초</span></div>
+    </div></section>
+    <section class="rules-section rules-evidence"><h3><span>03</span> 암살과 단서</h3><p>시민 참가자가 암살되면 닉네임이 전체 알림으로 공개됩니다. 행인 암살은 시스템 알림이 없습니다. 암살할 때마다 마피아의 혈흔 노출 확률이 5~50%로 정해지며, 대중교통에서 목격되면 교통편 번호가 포함된 SNS 글이 올라올 수 있습니다. 화장실에서 혈흔을 지울 수 있습니다.</p><small>지도는 가상 좌표를 사용합니다. 마피아는 생존 플레이어 위치를, 시민은 대중교통 위치를 확인합니다.</small></section>
+    <div class="rules-score-strip"><b>마피아 승리 <strong>+100점</strong></b><b>시민 승리 <strong>+20점</strong></b></div>`;
+  openModal({ title: "게임 규칙", kicker: "한눈에 보기", body, confirmText: "닫기", hideCancel: true });
 }
 
 function showCredits() {

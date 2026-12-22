@@ -1689,6 +1689,42 @@ input:focus, textarea:focus, select:focus { outline: 1px dotted #000080; outline
 .rules-simple li b { align-self: start; padding: 3px 5px; border: 1px solid #000080; background: #000080; color: #fff; text-align: center; }
 .rules-simple li span { color: #222; }
 .rules-points { padding: 8px 10px; border: 2px inset #eee; background: #fff5c2; color: #222; font-weight: 700; }
+.rules-modal-open .modal-card { width: min(780px, 100%); padding: 23px; }
+.rules-modal-open .modal-body { color: #222; font-size: 15px; line-height: 1.5; }
+.rules-modal-open .rules-lead { margin-bottom: 10px; padding: 10px 12px; border: 2px inset #eee; border-left: 5px solid #000080; border-radius: 0; background: #dfdfdf; }
+.rules-modal-open .rules-lead b { color: #000080; font-size: 18px; }
+.rules-modal-open .rules-lead span { color: #333; font-size: 13px; }
+.rules-modal-open .rules-outcome-grid { gap: 8px; }
+.rules-modal-open .rules-outcome-grid .rule-card { padding: 10px 12px; border: 2px outset #eee; border-radius: 0; }
+.rules-modal-open .rules-outcome-grid .rule-mafia { background: #f3e5e2; }
+.rules-modal-open .rules-outcome-grid .rule-citizen { background: #e6f0e7; }
+.rules-modal-open .rule-card h3 { margin: 3px 0; color: #111; font-size: 16px; }
+.rules-modal-open .rule-card p { color: #292929; font-size: 13px; line-height: 1.45; }
+.rules-section { margin-top: 11px; padding: 10px; border: 2px outset #eee; background: #c0c0c0; }
+.rules-section > h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; color: #111; font-size: 15px; }
+.rules-section > h3 > span { display: inline-grid; width: 25px; height: 25px; place-items: center; border: 2px outset #eee; background: #000080; color: #fff; font: 700 10px var(--mono); }
+.rules-flow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; margin: 0; padding: 0; list-style: none; }
+.rules-flow li { display: grid; align-content: start; gap: 4px; padding: 8px; border: 2px inset #eee; background: #f5f5f5; }
+.rules-flow li b { color: #000080; font-size: 13px; }
+.rules-flow li span, .rules-section-note, .rules-evidence p { margin: 0; color: #222; font-size: 12px; line-height: 1.5; }
+.rules-section-note { margin: -2px 0 8px; color: #444; }
+.rules-job-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+.rules-job-list > div { display: grid; grid-template-columns: 82px minmax(0, 1fr); align-items: center; gap: 7px; min-height: 34px; padding: 5px 7px; border: 2px inset #eee; background: #f5f5f5; }
+.rules-job-list b { color: #000080; font-size: 12px; }
+.rules-job-list span { color: #222; font-size: 11px; line-height: 1.35; }
+.rules-evidence { background: #fff1c4; }
+.rules-evidence > h3 > span { background: #8b2920; }
+.rules-evidence small { display: block; margin-top: 7px; padding-top: 6px; border-top: 1px solid #c4aa6c; color: #48412f; font-size: 11px; line-height: 1.4; }
+.rules-score-strip { display: flex; justify-content: flex-end; gap: 8px; margin-top: 9px; }
+.rules-score-strip b { padding: 7px 9px; border: 2px outset #eee; background: #dfdfdf; color: #222; font-size: 12px; }
+.rules-score-strip strong { color: #008000; }
+@media (max-width: 620px) {
+  .rules-modal-open .modal-card { padding: 15px; }
+  .rules-modal-open .rules-grid, .rules-flow, .rules-job-list { grid-template-columns: 1fr; }
+  .rules-job-list > div { grid-template-columns: 78px minmax(0, 1fr); }
+  .rules-score-strip { justify-content: stretch; }
+  .rules-score-strip b { flex: 1; text-align: center; }
+}
 @media (max-width: 700px) {
   .site-header { padding: 0 7px; }
   .hero-art { box-shadow: 2px 2px 0 #333; }
