@@ -4588,6 +4588,7 @@ body.game-immersive #mapApp .gangnam-map-svg { width: 100%; height: 100%; }
 .tutorial-guidance-actions{display:flex;align-items:center;gap:7px}
 .tutorial-guidance-actions button{min-height:38px;padding-inline:12px}
 .tutorial-step-target{position:relative!important;z-index:10001!important;outline:4px solid #00ee49!important;outline-offset:3px!important;box-shadow:0 0 0 3px #102d17,0 0 18px rgba(0,255,66,.95)!important}
+.tutorial-step-target.tofu-piece{position:absolute!important}
 .map-facility-marker.tutorial-step-target,.map-bus-marker.tutorial-step-target,.map-player-pin.tutorial-step-target{filter:drop-shadow(0 0 8px #00ff46)!important}
 @media(max-width:640px){.tutorial-instruction-bar{bottom:72px;width:calc(100vw - 16px);min-height:86px;gap:8px;padding:9px}.tutorial-guidance-copy{gap:4px 8px}.tutorial-guidance-copy b{font-size:13px}.tutorial-guidance-copy p{font-size:12px}.tutorial-guidance-actions{flex-direction:column}.tutorial-guidance-actions button{min-height:32px;font-size:11px}}
 body.game-immersive #mapApp .transit-map-picker {
