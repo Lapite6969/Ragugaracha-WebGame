@@ -1387,7 +1387,7 @@ function initializeRestaurantPuzzle(force = false) {
   const existing = state.facilityPuzzles.restaurant;
   if (state.facilityPuzzlePending?.action === "restaurant.soup") return;
   if (existing?.complete && Number(existing.refreshAt || 0) > Date.now()) return;
-  if (!force && existing && !existing.complete && existing.layoutVersion === 14
+  if (!force && existing && !existing.complete && existing.layoutVersion === 15
     && container.querySelectorAll("[data-tofu-piece]").length === existing.pieceCount) return;
   const pieceCount = 2 + Math.floor(Math.random() * 3);
   const sizes = shuffle([20, 22, 24, 26]).slice(0, pieceCount);
@@ -1398,9 +1398,9 @@ function initializeRestaurantPuzzle(force = false) {
     const left = column + (Math.random() - 0.5) * 1.2;
     return { left, top, width: sizes[index], index };
   });
-  state.facilityPuzzles.restaurant = { remaining: placed.length, pieceCount, complete: false, layoutVersion: 14 };
+  state.facilityPuzzles.restaurant = { remaining: placed.length, pieceCount, complete: false, layoutVersion: 15 };
   container.innerHTML = placed.map((piece) =>
-    `<button type="button" class="tofu-piece" data-tofu-piece="${piece.index}" aria-label="순두부 조각 ${piece.index + 1}" style="left:${piece.left}%;top:${piece.top}%;--tofu-size:${piece.width}px"><i></i></button>`
+    `<button type="button" class="tofu-piece" data-tofu-piece="${piece.index}" aria-label="순두부 조각 ${piece.index + 1}" style="position:absolute;left:${piece.left}%;top:${piece.top}%;width:${piece.width}px;height:${piece.width * 0.76}px;transform:translate(-50%,-50%);--tofu-size:${piece.width}px"><i></i></button>`
   ).join("");
   $("restaurantFacilityStatus").textContent = `순두부 조각 ${pieceCount}개를 하나씩 모두 눌러 주세요.`;
   $("restaurantPlayAgain")?.classList.add("hidden");
