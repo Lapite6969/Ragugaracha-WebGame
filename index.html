@@ -101,15 +101,10 @@
                     </section>
 
                     <section id="mapApp" class="phone-app hidden">
-                      <div class="phone-app-header"><button class="phone-back" data-phone-home aria-label="바탕 화면">×</button><div><small>GANGNAM DONG / VIRTUAL GRID</small><b>강남구 가상 지도</b></div><span class="map-coordinate-readout" id="mapCoordinateReadout">0, 0m</span><button type="button" class="map-fit-button" id="resetMapView">전체 보기</button></div>
+                      <div class="phone-app-header"><button class="phone-back" data-phone-home aria-label="바탕 화면">×</button><div><small>GANGNAM DONG / MAP</small><b>강남구 지도</b></div><span class="map-coordinate-readout" id="mapCoordinateReadout">0, 0m</span><button type="button" class="map-fit-button" id="resetMapView">전체 보기</button></div>
                       <div id="transitMapPicker" class="transit-map-picker hidden"><b>목적지 핑 선택</b><span>지도에 표시된 플레이어·시설·차량 핑을 누르세요.</span><button id="cancelTransitMapPick" type="button">취소</button></div>
                       <div class="map-app-content">
-                        <div class="gangnam-map-wrap"><div id="gangnamMap" class="gangnam-map" role="img" aria-label="강남구 법정동과 역할별 참가자 위치를 표시하는 가상 격자 지도"></div><div class="map-legend"><span><i class="map-person-dot"></i>플레이어</span><span><i class="map-bus-dot"></i>버스</span><span><i class="map-destination-dot"></i>목적지</span><span class="hidden" id="mapNearbyPlayersLegend"><i class="map-target-dot"></i>참가자 위치</span><span class="hidden" id="mapSocialPinLegend"><i class="map-social-dot"></i>SNS 게시글 핀</span><span class="hidden" id="mapRestroomLegend"><i class="map-restroom-dot"></i>화장실</span></div></div>
-                        <aside class="map-tools">
-                          <div class="map-status-card"><b id="mapTransitStatus">대중교통 미탑승</b><small id="mapWorldStatus">가상 좌표 · 실제 GPS 미사용</small></div>
-                          <div id="agitatorPanel" class="agitator-panel hidden"><h3>선동가 · 지역 시야</h3><small id="agitatorRegionStatus">지도에서 500m 구역을 선택하세요.</small><button id="activateAgitatorBoost" type="button">선택 지역 최소 시야 +10m</button><small id="agitatorCooldownStatus"></small></div>
-                          <div class="world-facility-list" id="worldFacilityList"></div>
-                        </aside>
+                        <div class="gangnam-map-wrap"><div id="gangnamMap" class="gangnam-map" role="img" aria-label="강남구 지도와 참가자·시설·대중교통 위치"></div><div class="map-legend"><span><i class="map-person-dot"></i>플레이어</span><span><i class="map-bus-dot"></i>버스</span><span><i class="map-destination-dot"></i>목적지</span><span class="hidden" id="mapNearbyPlayersLegend"><i class="map-target-dot"></i>참가자 위치</span><span class="hidden" id="mapSocialPinLegend"><i class="map-social-dot"></i>SNS 게시글 핀</span><span class="hidden" id="mapRestroomLegend"><i class="map-restroom-dot"></i>화장실</span></div><div class="map-status-card"><b id="mapTransitStatus">대중교통 미탑승</b><small id="mapWorldStatus">참가자 위치 안내</small></div><div id="agitatorPanel" class="agitator-panel hidden"><h3>선동가 · 지역 시야</h3><small id="agitatorRegionStatus">지도에서 500m 구역을 선택하세요.</small><button id="activateAgitatorBoost" type="button">선택 지역 최소 시야 +10m</button><small id="agitatorCooldownStatus"></small></div></div>
                       </div>
                     </section>
 
@@ -144,13 +139,7 @@
 
                     <section id="rulesApp" class="phone-app hidden">
                       <div class="phone-app-header"><button class="phone-back" data-phone-home aria-label="창 닫기">×</button><div><small>HOW TO PLAY</small><b>게임 규칙</b></div></div>
-                      <div class="rules-app-body">
-                        <section><h3>승리 조건</h3><p>마피아 수가 시민 수 이상이면 마피아 승리입니다. 투표 과반으로 마피아를 지목하면 시민 승리입니다.</p></section>
-                        <section><h3>지도 크기</h3><p>지도는 6km × 6km입니다. 나뉜 사각형 한 칸은 500m × 500m입니다.</p></section>
-                        <section><h3>이동과 추리</h3><p>지도에서 핑을 선택해 대중교통을 이용합니다. 시민은 위치 기록과 500m 안의 실시간 위치를, 마피아는 전원의 실시간 위치를 봅니다. 마피아는 플레이어 위치로 순간이동하고 3m 안의 시민이나 목격 행인을 암살할 수 있습니다.</p></section>
-                        <section><h3>투표</h3><p>투표 제안에 생존 인원의 40%가 동의하면 2분 투표가 열립니다. 한 사람 지목 또는 건너뛰기가 과반이면 즉시 결과를 처리합니다.</p></section>
-                        <section><h3>직업</h3><p>전력직원은 전력 장애를 즉시 복구하고, 선동가는 한 구역의 행인 시야를 키웁니다. SNS관리자는 글을 검색·삭제하고, 정치인은 한 번에 최대 3표를 씁니다. 버스노조는 운행을 잠시 멈추며, 레이서는 더 빨리 이동합니다. 사칭은 사망한 시민의 게임 내 정체성을 이어받습니다.</p></section>
-                      </div>
+                      <div class="rules-app-body" id="rulesAppBody"></div>
                     </section>
 
                     <section id="blockedApp" class="phone-app hidden">

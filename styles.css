@@ -4349,6 +4349,10 @@ body.game-immersive #voteResultApp .phone-app-header > div::before { content: "!
 .quick-action-icon-bus { background: #e0e9d7; color: #315a35; }
 .quick-action-icon-teleport { background: #dedcff; color: #38358b; }
 .quick-action-icon-players { background: #e7e8e8; color: #34454a; }
+.quick-action-icon-eye { background: #e4e0ff; color: #51449b; }
+.quick-action-icon-search { background: #d9eddf; color: #286141; }
+.quick-action-icon-vote { background: #ffe4bd; color: #875008; }
+.quick-action-icon-impersonate { background: #e3d9ff; color: #60418d; }
 .game-quick-action-copy { display: grid; min-width: 0; gap: 3px; }
 .game-quick-action-copy b { line-height: 1.25; overflow-wrap: anywhere; }
 .game-quick-action-copy small { line-height: 1.35; overflow-wrap: anywhere; }

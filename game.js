@@ -1340,6 +1340,10 @@ function renderGameActionPanel() {
     bus: '<svg viewBox="0 0 24 24"><path d="M5 3h14a2 2 0 0 1 2 2v13h-2v3h-3v-3H8v3H5v-3H3V5a2 2 0 0 1 2-2zm0 3v6h14V6zm1 9v2h3v-2zm9 0v2h3v-2z"/></svg>',
     teleport: '<svg viewBox="0 0 24 24"><path d="M3 4h7v2H5v12h5v2H3zm11 0h7v16h-7v-2h5V6h-5zm-3 4 5 4-5 4v-3H8v-2h3z"/></svg>',
     players: '<svg viewBox="0 0 24 24"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm7-1a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM2 20v-2c0-3 3-5 7-5s7 2 7 5v2zm14-6c3 0 6 1.5 6 4v2h-4v-2c0-1.7-.7-3-2-4z"/></svg>',
+    eye: '<svg viewBox="0 0 24 24"><path d="M12 5C6 5 2 12 2 12s4 7 10 7 10-7 10-7-4-7-10-7zm0 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm0-2a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></svg>',
+    search: '<svg viewBox="0 0 24 24"><path d="M10 3a7 7 0 1 0 4.5 12.4L20 21l1-1-5.5-5.5A7 7 0 0 0 10 3zm0 2a5 5 0 1 1 0 10 5 5 0 0 1 0-10z"/></svg>',
+    vote: '<svg viewBox="0 0 24 24"><path d="M4 3h16v18H4zm3 3v2h10V6zm0 5v2h2v-2zm4 0v2h2v-2zm4 0v2h2v-2zm-8 4v2h2v-2zm4 0v2h2v-2zm4 0v2h2v-2z"/></svg>',
+    impersonate: '<svg viewBox="0 0 24 24"><path d="M12 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM3 21v-2c0-4 4-6 9-6s9 2 9 6v2zm9-6c-3.8 0-7 1.3-7 4h14c0-2.7-3.2-4-7-4z"/></svg>',
   };
   const addButton = (key, title, detail, disabled = false, icon = "", target = "") => {
     const iconMarkup = icon ? `<span class="quick-action-icon quick-action-icon-${icon}" aria-hidden="true">${quickActionIcons[icon] || ""}</span>` : "";
@@ -1349,30 +1353,45 @@ function renderGameActionPanel() {
   if (me.role === "mafia") {
     const teleportSeconds = remaining(game.teleportClientReadyAt);
     const assassinationSeconds = remaining(game.assassinationClientReadyAt);
-    addButton("mafia-teleport", "플레이어 위치 순간이동", teleportSeconds ? `재사용 대기 ${formatTimer(teleportSeconds)}` : "참가자 프로필에서 위치로 이동", !me.alive || teleportSeconds > 0, "teleport");
+    addButton("mafia-teleport", "플레이어 위치 순간이동", teleportSeconds ? `재사용 대기 ${formatTimer(teleportSeconds)}` : "참가자 프로필에서 위치로 이동", !me.alive, "teleport");
     addButton("players", "암살 대상 찾기", assassinationSeconds ? `암살 재사용 대기 ${formatTimer(assassinationSeconds)}` : "참가자 프로필에서 암살 실행", !me.alive, "players");
-  } else if (me.jobId === "agitator") {
+  } else {
+    const impersonator = me.jobId === "impersonator" && me.role === "citizen";
+    const bodyStatus = game.possessedBodyId
+      ? `쿨타임 없음 · ${game.possessedBodyNickname || "피해자"} 사칭 중`
+      : impersonator ? `쿨타임 없음 · 사망자 ${game.impersonationTargets?.length || 0}명 중 선택` : "생존자와 최근 위치 기록 확인";
+    addButton("players", impersonator ? "피해자 사칭" : "참가자 확인", impersonator ? bodyStatus : "생존자와 최근 위치 기록 확인", !me.alive, impersonator ? "impersonate" : "players");
+    const transitDetail = transit?.destinationLocation
+      ? `${transit.destinationLocation} · 도착까지 ${formatTimer(remaining(game.world.clientTransitArrivalAt))}${me.jobId === "racer" ? " · 레이서 1km/10초" : ""}`
+      : me.jobId === "racer" ? "쿨타임 없음 · 대중교통 1km당 10초" : "지도에서 목적지 핑 선택";
+    addButton("transport", transit ? "대중교통 이동 현황" : me.jobId === "racer" ? "레이서 대중교통" : "대중교통 이동", transitDetail, !me.alive, "bus");
+  }
+  if (me.role === "mafia" && me.jobId === "racer") {
+    const detail = transit?.destinationLocation
+      ? `${transit.destinationLocation} · 도착까지 ${formatTimer(remaining(game.world.clientTransitArrivalAt))} · 1km/10초`
+      : "쿨타임 없음 · 대중교통 1km당 10초";
+    addButton("transport", transit ? "레이서 이동 현황" : "레이서 대중교통", detail, !me.alive, "bus");
+  }
+  if (me.jobId === "agitator") {
     const seconds = remaining(game.agitatorClientReadyAt);
     clocks.push(["지역 선동", seconds ? formatTimer(seconds) : "사용 가능"]);
-    addButton("agitator", "지역 시야 강화", seconds ? `대기 ${formatTimer(seconds)}` : "지도에서 구역 선택", !me.alive || seconds > 0);
-  } else if (me.jobId === "social_admin") {
+    addButton("agitator", "지역 시야 강화", seconds ? `재사용 대기 ${formatTimer(seconds)}` : "지도에서 구역을 골라 시야 강화", !me.alive || seconds > 0, "eye");
+  }
+  if (me.jobId === "social_admin") {
     const seconds = remaining(game.socialDeleteClientReadyAt);
     clocks.push(["게시물 삭제", seconds ? formatTimer(seconds) : "사용 가능"]);
-    addButton("social", "SNS 검색 · 삭제", seconds ? `삭제 대기 ${formatTimer(seconds)}` : "게시물 검색 또는 삭제", !me.alive);
-  } else if (me.jobId === "politician") {
-    addButton("vote", "투표 제안 · 채팅", "투표 앱 열기", !me.alive);
-  } else if (me.jobId === "bus_union") {
+    addButton("social", "SNS 검색 · 삭제", seconds ? `게시글 삭제 대기 ${formatTimer(seconds)} · 검색 가능` : "게시글 검색 후 1개 삭제 가능", !me.alive, "search");
+  }
+  if (me.jobId === "politician") {
+    const hasVoted = game.voteState?.status === "active" && game.voteState.ballots?.has?.(me.id);
+    const detail = hasVoted ? "이번 투표 완료 · 결과 대기 중" : "쿨타임 없음 · 투표 중 최대 3표";
+    addButton("vote", "정치인 투표", detail, !me.alive, "vote");
+  }
+  if (me.jobId === "bus_union") {
     const seconds = remaining(game.transitStopClientReadyAt);
     const paused = remaining(game.world?.transitPausedClientUntil);
     clocks.push(["운행 중단", paused ? `진행 중 ${formatTimer(paused)}` : seconds ? formatTimer(seconds) : "사용 가능"]);
-    addButton("bus-stop", "대중교통 운행 중단", paused ? `진행 중 ${formatTimer(paused)}` : seconds ? `대기 ${formatTimer(seconds)}` : "2분 30초 중단", !me.alive || seconds > 0 || paused > 0);
-  } else if (me.jobId === "racer") {
-    addButton("transport", transit ? "대중교통 이동 현황" : "레이서 대중교통", transit?.destinationLocation ? `${transit.destinationLocation} · 도착까지 ${formatTimer(remaining(game.world.clientTransitArrivalAt))}` : "지도 핑 선택 · 1km/10초", !me.alive);
-  } else if (me.jobId === "impersonator") {
-    addButton("players", "사칭 대상", "사망한 시민의 몸을 선택", !me.alive);
-  } else {
-    addButton("players", "참가자 확인", "생존 · 위치 기록", !me.alive);
-    addButton("transport", transit ? "대중교통 이동 현황" : "대중교통 이동", transit?.destinationLocation ? `${transit.destinationLocation} · 도착까지 ${formatTimer(remaining(game.world.clientTransitArrivalAt))}` : "지도 핑 선택", !me.alive);
+    addButton("bus-stop", "대중교통 운행 중단", paused ? `중단 종료까지 ${formatTimer(paused)}` : seconds ? `재사용 대기 ${formatTimer(seconds)}` : "운행을 2분 30초 멈춥니다", !me.alive || seconds > 0 || paused > 0, "bus");
   }
   const position = game.world?.position || { x: 0, y: 0 };
   const distanceToFacility = (facility) => facility ? Math.hypot(position.x - Number(facility.x), position.y - Number(facility.y)) : Infinity;
@@ -1390,7 +1409,7 @@ function renderGameActionPanel() {
   const powerRepairNeeded = Boolean(powerFacility?.active || facilityTask?.action === "power.hack");
   if (me.alive && isPowerWorker && powerRepairNeeded) {
     const repairInProgress = facilityTask?.action === "power.repair";
-    addButton("power-repair", repairInProgress ? "전력 복구 중" : "전력 원거리 복구", repairInProgress ? "전력 복구 작업 진행 중" : "전력 해킹을 즉시 중단하고 복구", repairInProgress, "power");
+    addButton("power-repair", repairInProgress ? "전력 복구 중" : "전력 원거리 복구", repairInProgress ? "전력 복구 작업 진행 중" : "쿨타임 없이 전력 해킹 즉시 복구", repairInProgress, "power");
   }
   if (me.alive && me.role === "mafia" && nearPower && !powerFacility?.active) {
     const powerBusy = facilityTask || powerCooldown > 0;
@@ -1415,7 +1434,7 @@ function renderGameActionPanel() {
     }
   }
   if (transit && !quickButtons.some((html) => html.includes('data-game-quick-action="transport"'))) {
-    addButton("transport", "대중교통 이동 현황", transit.destinationLocation ? `${transit.destinationLocation} · 도착까지 ${formatTimer(remaining(game.world.clientTransitArrivalAt))}` : "탑승 중 · 목적지를 지도에서 선택", !me.alive);
+    addButton("transport", "대중교통 이동 현황", transit.destinationLocation ? `${transit.destinationLocation} · 도착까지 ${formatTimer(remaining(game.world.clientTransitArrivalAt))}` : "탑승 중 · 목적지를 지도에서 선택", !me.alive, "bus");
   }
   $("gameActionClocks").innerHTML = clocks.map(([label, value]) => `<div class="game-action-clock"><span>${label}</span><b>${value}</b></div>`).join("");
   $("gameQuickActionButtons").innerHTML = quickButtons.join("");
