@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 56" shape-rendering="crispEdges">
+  <rect width="80" height="56" fill="#008080"/>
+  <g fill="#171b17">
+    <path d="M29 21 19 14 17 10 15 12 17 17 26 24ZM27 25 15 23 11 20 9 22 14 27 26 29Z"/>
+    <path d="M30 25 24 31 18 32 17 35 25 36 34 30ZM36 31 30 38 27 43 30 45 35 41 41 32ZM43 31 43 38 40 43 43 45 49 39 48 31Z"/>
+    <path d="M50 28 54 34 58 38 61 36 59 31 56 25ZM47 23 55 19 60 17 59 14 52 16 45 20Z"/>
+    <rect x="60" y="23" width="5" height="7"/>
+    <rect x="62" y="20" width="3" height="3"/>
+  </g>
+  <g fill="#76502b">
+    <path d="M29 23h8v9h-8zM37 20h17v15H37zM52 22h9v11h-9z"/>
+    <path d="M32 20h5v3h-5zM40 17h9v3h-9zM53 20h6v3h-6z"/>
+  </g>
+  <g fill="#a77a3d">
+    <path d="M40 22h7v3h-7zM49 23h5v3h-5zM39 28h8v3h-8zM54 27h4v3h-4z"/>
+  </g>
+  <g fill="#33291d">
+    <rect x="27" y="23" width="3" height="7"/>
+    <rect x="61" y="25" width="2" height="3"/>
+    <rect x="31" y="35" width="3" height="5"/>
+    <rect x="39" y="36" width="3" height="6"/>
+    <rect x="48" y="35" width="3" height="5"/>
+  </g>
+</svg>

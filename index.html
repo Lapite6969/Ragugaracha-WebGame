@@ -6,8 +6,9 @@
     <meta name="theme-color" content="#008080" />
     <meta name="description" content="마피아와 시민들의 끈질긴 추격전. 실시간 위치와 목격 기록을 따라 범인을 찾아내는 온라인 추리 게임 라꾸까라차." />
     <title>라꾸까라차 — 마피아와 시민들의 끈질긴 추격전</title>
+    <link rel="icon" href="./assets/site-icon.svg?v=roach-20261222" type="image/svg+xml" />
     <link rel="preload" href="./assets/fonts/neodgm.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="./styles.css?v=ingame-tutorial-20261222c" />
+    <link rel="stylesheet" href="./styles.css?v=chapter-tutorial-20261222e" />
     <script src="https://accounts.google.com/gsi/client" async defer></script>
   </head>
   <body class="home-active">
@@ -34,15 +35,15 @@
           <div class="home-title-row">
             <span aria-hidden="true"></span>
             <h1>라꾸까라차</h1>
-            <img src="./assets/pixel-roach.svg" alt="" aria-hidden="true" />
+            <img src="./assets/site-icon.svg" alt="" aria-hidden="true" />
           </div>
           <section class="start-menu-frame" id="startMenuWindow" aria-label="메인 메뉴">
             <div class="window-titlebar"><span><i class="window-app-glyph" aria-hidden="true">▣</i> 라꾸까라차</span><button id="closeMainMenu" aria-label="창 닫기">×</button></div>
             <button class="start-menu-button start-menu-primary" id="onlineMatchButton"><span class="start-menu-index">01</span><b>온라인 대전</b><span class="start-menu-arrow">→</span></button>
             <button class="start-menu-button" id="rulesButton"><span class="start-menu-index">02</span><b>규칙 설명</b><span class="start-menu-arrow">→</span></button>
             <button class="start-menu-button" id="creditsButton"><span class="start-menu-index">03</span><b>에셋 출처</b><span class="start-menu-arrow">→</span></button>
-                      <button class="start-menu-button" id="tutorialButton"><span class="start-menu-index">04</span><b>튜토리얼</b><span class="start-menu-arrow">▶</span></button>
-</section>
+            <button class="start-menu-button" id="tutorialButton"><span class="start-menu-index">04</span><b>튜토리얼</b><span class="start-menu-arrow">▶</span></button>
+          </section>
           <p class="home-tagline">마피아와 시민들의 끈질긴 추격전</p>
           <div class="privacy-note"><b>접속 기록 안내</b><span>참여 시각·닉네임·방·IP는 분쟁 확인을 위해 비공개 기록으로 30일 보관됩니다. 채팅 내용은 기록하지 않습니다.</span></div>
         </section>
@@ -177,13 +178,27 @@
     </div>
 
     <div class="game-cutin hidden" id="gameCutin" role="status" aria-live="assertive" aria-atomic="true"><div class="pixel-curtain" id="pixelCurtain" aria-hidden="true"></div><div class="cutin-stage"><span class="cutin-eyebrow" id="cutinEyebrow">LOCAL NET / ALERT</span><h2 id="cutinTitle">게임 시작</h2><p id="cutinSubtitle">게임이 시작되었습니다</p></div></div>
+    <div class="tutorial-chapter-picker hidden" id="tutorialChapterPicker" role="dialog" aria-modal="true" aria-labelledby="tutorialPickerTitle">
+      <section class="tutorial-chapter-window">
+        <div class="window-titlebar"><span><i class="window-app-glyph" aria-hidden="true">?</i><span id="tutorialPickerTitle">튜토리얼 챕터 선택</span></span><button id="tutorialPickerClose" type="button" aria-label="닫기">×</button></div>
+        <p class="tutorial-picker-intro">연습할 챕터 하나를 고르세요.</p>
+        <div class="tutorial-chapter-list">
+          <button type="button" data-tutorial-chapter="0"><span>01</span><b>대중교통 이용</b><i>→</i></button>
+          <button type="button" data-tutorial-chapter="1"><span>02</span><b>순간이동과 암살</b><i>→</i></button>
+          <button type="button" data-tutorial-chapter="2"><span>03</span><b>증거 인멸</b><i>→</i></button>
+          <button type="button" data-tutorial-chapter="3"><span>04</span><b>전력시설 복구와 상수도 차단</b><i>→</i></button>
+          <button type="button" data-tutorial-chapter="4"><span>05</span><b>SNS와 위치 특정</b><i>→</i></button>
+          <button type="button" data-tutorial-chapter="5"><span>06</span><b>투표와 승리</b><i>→</i></button>
+        </div>
+      </section>
+    </div>
     <div class="tutorial-overlay hidden" id="tutorialOverlay" role="region" aria-label="게임 조작 튜토리얼">
       <section class="tutorial-instruction-bar" aria-live="polite">
         <div class="tutorial-guidance-copy">
-          <small id="tutorialProgressLabel">주제 1 / 6</small><b id="tutorialProgressTopic">대중교통 이용</b>
+          <small id="tutorialProgressLabel">챕터 1 / 6</small><b id="tutorialProgressTopic">대중교통 이용</b>
           <span id="tutorialScenario">시민 · 목적지로 이동</span><p id="tutorialExplanation">초록 테두리 버튼을 누르세요.</p>
         </div>
-        <div class="tutorial-guidance-actions"><button class="secondary-button" id="tutorialSkipButton" type="button">건너뛰기</button><button class="secondary-button tutorial-close-button" id="tutorialCloseButton" type="button" aria-label="튜토리얼 닫기">×</button></div>
+        <div class="tutorial-guidance-actions"><button class="secondary-button" id="tutorialChapterButton" type="button">챕터 선택</button><button class="secondary-button" id="tutorialSkipButton" type="button">나가기</button><button class="secondary-button tutorial-close-button" id="tutorialCloseButton" type="button" aria-label="튜토리얼 닫기">×</button></div>
       </section>
     </div>
     <div class="desktop-taskbar" id="desktopTaskbar">
@@ -201,6 +216,6 @@
     </div>
     <div id="toast" class="toast" role="status"></div>
     <script src="./online-client.js?v=google-ranking-identity-20261222" defer></script>
-    <script src="./game.js?v=ingame-tutorial-20261222c" defer></script>
+    <script src="./game.js?v=chapter-tutorial-20261222e" defer></script>
   </body>
 </html>

@@ -87,6 +87,8 @@ const state = {
   tutorialScene: "",
   tutorialTargetSelector: "",
   tutorialPrevious: null,
+  tutorialChapterIndex: -1,
+  tutorialEndIndex: 0,
 };
 const TUTORIAL_STEPS = Object.freeze([
  {topic:"대중교통 이용",scene:"transit",situation:"시민 · 목적지로 이동",target:"#openTransport",text:"대중교통 앱을 여세요."},
@@ -109,6 +111,7 @@ const TUTORIAL_STEPS = Object.freeze([
  {topic:"투표와 승리",scene:"vote",situation:"시민 · 단서를 모아 마피아 지목",target:"#voteAppBody [data-vote-approve]",app:"vote",text:"투표 개시에 동의하세요."},
  {topic:"투표와 승리",scene:"vote",situation:"시민 · 단서를 모아 마피아 지목",target:"#voteAppBody [data-vote-ballot='tutorial_mafia']",app:"vote",text:"마피아에게 투표해 시민 승리를 확인하세요."},
 ]);
+const TUTORIAL_CHAPTERS = Object.freeze([...new Set(TUTORIAL_STEPS.map((step) => step.topic))]);
 storeWrite("blockout_user_id", state.userId);
 
 function isOnlineRoom() { return Boolean(state.room?.online); }
@@ -559,40 +562,104 @@ function prepareTutorialScene(scene) {
   game.teleportClientReadyAt=0;game.assassinationClientReadyAt=0;renderGame();
 }
 function renderTutorialStep() {
-  const topics=[...new Set(TUTORIAL_STEPS.map(step=>step.topic))], step=TUTORIAL_STEPS[state.tutorialStepIndex];
-  document.querySelectorAll(".tutorial-step-target").forEach(el=>el.classList.remove("tutorial-step-target"));
-  state.tutorialTargetSelector=step?.target||"";
-  if(!step){$("tutorialProgressLabel").textContent="완료";$("tutorialProgressTopic").textContent="조작 연습을 마쳤습니다."; $("tutorialScenario").textContent="";$("tutorialExplanation").textContent="건너뛰기 또는 닫기를 눌러 나가세요.";return;}
-  if(step.scene!==state.tutorialScene){state.tutorialScene=step.scene;closeTutorialApps();prepareTutorialScene(step.scene);}
-  else if(step.home){closeTutorialApps();renderGameActionPanel();}
-  if(step.app)setPhoneView(step.app);
-  $("tutorialProgressLabel").textContent="주제 "+(topics.indexOf(step.topic)+1)+" / "+topics.length;
-  $("tutorialProgressTopic").textContent=step.topic;$("tutorialScenario").textContent=step.situation;$("tutorialExplanation").textContent=step.text;
-  const target=document.querySelector(step.target);if(target){target.classList.add("tutorial-step-target");target.focus?.({preventScroll:true});}
+  const step = state.tutorialStepIndex >= state.tutorialEndIndex ? null : TUTORIAL_STEPS[state.tutorialStepIndex];
+  document.querySelectorAll(".tutorial-step-target").forEach((element) => element.classList.remove("tutorial-step-target"));
+  state.tutorialTargetSelector = step?.target || "";
+  if (!step) {
+    $("tutorialProgressLabel").textContent = "챕터 완료";
+    $("tutorialProgressTopic").textContent = TUTORIAL_CHAPTERS[state.tutorialChapterIndex] || "";
+    $("tutorialScenario").textContent = "";
+    $("tutorialExplanation").textContent = "챕터 선택을 눌러 다른 내용을 연습하세요.";
+    return;
+  }
+  if (step.scene !== state.tutorialScene) {
+    state.tutorialScene = step.scene;
+    closeTutorialApps();
+    prepareTutorialScene(step.scene);
+  } else if (step.home) {
+    closeTutorialApps();
+    renderGameActionPanel();
+  }
+  if (step.app) setPhoneView(step.app);
+  $("tutorialProgressLabel").textContent = "챕터 " + (state.tutorialChapterIndex + 1) + " / " + TUTORIAL_CHAPTERS.length;
+  $("tutorialProgressTopic").textContent = step.topic;
+  $("tutorialScenario").textContent = step.situation;
+  $("tutorialExplanation").textContent = step.text;
+  const target = document.querySelector(step.target);
+  if (target) {
+    target.classList.add("tutorial-step-target");
+    target.focus?.({ preventScroll: true });
+  }
 }
-function startTutorial() {
-  state.tutorialPrevious={room:state.room,game:state.game,screen:state.screen,quickActionsOpen:state.quickActionsOpen,socialMapPins:state.socialMapPins,selectedPlayerId:state.selectedPlayerId};
-  state.tutorialMode=true;state.tutorialScene="";state.tutorialStepIndex=0;
-  state.room={id:"PRACTICE",name:"튜토리얼",hostId:state.userId,online:true,gameActive:true};state.game=createTutorialGame();state.quickActionsOpen=true;state.socialMapPins=new Set();
-  closeTutorialApps();$("tutorialOverlay").classList.remove("hidden");document.body.classList.add("tutorial-active");showScreen("gameScreen");renderTutorialStep();
+
+function openTutorialChapterPicker() {
+  $("tutorialChapterPicker").classList.remove("hidden");
+  $("tutorialPickerClose").focus();
 }
+function closeTutorialChapterPicker() {
+  $("tutorialChapterPicker").classList.add("hidden");
+  $("tutorialButton").focus();
+}
+function startTutorial(chapterIndex) {
+  const topic = TUTORIAL_CHAPTERS[chapterIndex];
+  if (!topic) return;
+  const first = TUTORIAL_STEPS.findIndex((step) => step.topic === topic);
+  const nextChapter = TUTORIAL_STEPS.findIndex((step, index) => index > first && step.topic !== topic);
+  state.tutorialPrevious = { room: state.room, game: state.game, screen: state.screen, quickActionsOpen: state.quickActionsOpen, socialMapPins: state.socialMapPins, selectedPlayerId: state.selectedPlayerId };
+  state.tutorialMode = true;
+  state.tutorialScene = "";
+  state.tutorialChapterIndex = chapterIndex;
+  state.tutorialStepIndex = first;
+  state.tutorialEndIndex = nextChapter < 0 ? TUTORIAL_STEPS.length : nextChapter;
+  state.room = { id: "PRACTICE", name: "튜토리얼", hostId: state.userId, online: true, gameActive: true };
+  state.game = createTutorialGame();
+  state.quickActionsOpen = true;
+  state.socialMapPins = new Set();
+  closeTutorialApps();
+  $("tutorialChapterPicker").classList.add("hidden");
+  $("tutorialOverlay").classList.remove("hidden");
+  document.body.classList.add("tutorial-active");
+  showScreen("gameScreen");
+  renderTutorialStep();
+}
+function returnToTutorialChapters() {
+  restoreTutorialSession();
+  openTutorialChapterPicker();
+}
+
 function tutorialTargetMatches(target,step=TUTORIAL_STEPS[state.tutorialStepIndex]) {
   if(!target||!step?.target||typeof target.closest!=="function")return false;try{return Boolean(target.closest(step.target));}catch{return false;}
 }
 function captureTutorialClick(event) {
-  if(!state.tutorialMode||event.target.closest?.("#tutorialSkipButton, #tutorialCloseButton"))return;
-  if(tutorialTargetMatches(event.target))return;event.preventDefault();event.stopImmediatePropagation();
+  const picker = $("tutorialChapterPicker");
+  if (picker && !picker.classList.contains("hidden")) {
+    if (event.target.closest?.("#tutorialPickerClose, [data-tutorial-chapter]")) return;
+    event.preventDefault(); event.stopImmediatePropagation(); return;
+  }
+  if (!state.tutorialMode || event.target.closest?.("#tutorialSkipButton, #tutorialCloseButton, #tutorialChapterButton")) return;
+  if (tutorialTargetMatches(event.target)) return;
+  event.preventDefault(); event.stopImmediatePropagation();
 }
 function advanceTutorialFromTarget(event) {
   if(!state.tutorialMode||!tutorialTargetMatches(event.target))return;const index=state.tutorialStepIndex;
   queueMicrotask(()=>{if(state.tutorialMode&&state.tutorialStepIndex===index){state.tutorialStepIndex+=1;renderTutorialStep();}});
 }
 function captureTutorialKey(event) {
-  if(!state.tutorialMode)return;if(event.key==="Escape"){event.preventDefault();closeTutorial();return;}
-  if(event.target.closest?.("#tutorialSkipButton, #tutorialCloseButton"))return;
-  const target=document.querySelector(state.tutorialTargetSelector);if(target&&(event.target===target||target.contains(event.target)))return;
-  if(["Tab","Enter"," "].includes(event.key)){event.preventDefault();event.stopImmediatePropagation();target?.focus?.({preventScroll:true});}
+  const picker = $("tutorialChapterPicker");
+  if (picker && !picker.classList.contains("hidden")) {
+    if (event.key === "Escape") { event.preventDefault(); closeTutorialChapterPicker(); return; }
+    if (event.target.closest?.("#tutorialPickerClose, [data-tutorial-chapter]")) return;
+    if (["Tab", "Enter", " "].includes(event.key)) { event.preventDefault(); event.stopImmediatePropagation(); picker.querySelector("[data-tutorial-chapter]")?.focus(); }
+    return;
+  }
+  if (!state.tutorialMode) return;
+  if (event.key === "Escape") { event.preventDefault(); closeTutorial(); return; }
+  if (event.target.closest?.("#tutorialSkipButton, #tutorialCloseButton, #tutorialChapterButton")) return;
+  const target = document.querySelector(state.tutorialTargetSelector);
+  if (target && (event.target === target || target.contains(event.target))) return;
+  if (["Tab", "Enter", " "].includes(event.key)) { event.preventDefault(); event.stopImmediatePropagation(); target?.focus?.({ preventScroll: true }); }
 }
+
 function runTutorialGameAction(action,data={}) {
   const game=state.game, me=currentPlayer();if(!game||!me)return false;const now=Date.now();
   if(action==="transport.destination"){game.world.transit={id:"BUS-01",direction:"route",destination:{x:Number(data.x),y:Number(data.y)},destinationLocation:"전력 관리소",nextMoveAt:now+20000};game.world.clientTransitArrivalAt=now+20000;}
@@ -606,13 +673,24 @@ function runTutorialGameAction(action,data={}) {
   else if(action==="vote.ballot"){const suspect=game.players.find(p=>p.id===data.playerId);if(suspect)suspect.alive=false;game.voteState.status="idle";game.voteState.lastResult="마피아가 지목되어 시민 팀이 승리했습니다.";game.ended=true;}
   else return false;renderGame();return true;
 }
+function restoreTutorialSession() {
+  document.querySelectorAll(".tutorial-step-target").forEach((element) => element.classList.remove("tutorial-step-target"));
+  $("tutorialOverlay").classList.add("hidden");
+  document.body.classList.remove("tutorial-active");
+  state.tutorialMode = false; state.tutorialTargetSelector = ""; state.tutorialScene = "";
+  state.tutorialStepIndex = -1; state.tutorialChapterIndex = -1; state.tutorialEndIndex = 0;
+  const previous = state.tutorialPrevious; state.tutorialPrevious = null; closeTutorialApps();
+  state.room = previous?.room || null; state.game = previous?.game || null;
+  state.quickActionsOpen = previous?.quickActionsOpen ?? true;
+  state.socialMapPins = previous?.socialMapPins || new Set();
+  state.selectedPlayerId = previous?.selectedPlayerId || null;
+  showScreen(previous?.screen || "homeScreen");
+  if (state.game) renderGame();
+}
 function closeTutorial() {
-  document.querySelectorAll(".tutorial-step-target").forEach(el=>el.classList.remove("tutorial-step-target"));
-  $("tutorialOverlay").classList.add("hidden");document.body.classList.remove("tutorial-active");
-  state.tutorialMode=false;state.tutorialTargetSelector="";state.tutorialScene="";state.tutorialStepIndex=-1;
-  const previous=state.tutorialPrevious;state.tutorialPrevious=null;closeTutorialApps();
-  state.room=previous?.room||null;state.game=previous?.game||null;state.quickActionsOpen=previous?.quickActionsOpen??true;state.socialMapPins=previous?.socialMapPins||new Set();state.selectedPlayerId=previous?.selectedPlayerId||null;
-  showScreen(previous?.screen||"homeScreen");if(state.game)renderGame();$("tutorialButton")?.focus();
+  restoreTutorialSession();
+  $("tutorialChapterPicker").classList.add("hidden");
+  $("tutorialButton")?.focus();
 }
 
 function renderRoomList() {
@@ -2729,7 +2807,13 @@ function setupEvents() {
   $("onlineMatchButton").addEventListener("click", enterMatchmaking);
   $("rulesButton").addEventListener("click", showRules);
   $("creditsButton").addEventListener("click", showCredits);
-  $("tutorialButton").addEventListener("click", startTutorial);
+  $("tutorialButton").addEventListener("click", openTutorialChapterPicker);
+  $("tutorialPickerClose").addEventListener("click", closeTutorialChapterPicker);
+  $("tutorialChapterPicker").addEventListener("click", (event) => {
+    const button = event.target.closest("[data-tutorial-chapter]");
+    if (button) startTutorial(Number(button.dataset.tutorialChapter));
+  });
+  $("tutorialChapterButton").addEventListener("click", returnToTutorialChapters);
   $("tutorialSkipButton").addEventListener("click", closeTutorial);
   $("tutorialCloseButton").addEventListener("click", closeTutorial);
   document.addEventListener("click", captureTutorialClick, true);
