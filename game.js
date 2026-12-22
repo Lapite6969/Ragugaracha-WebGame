@@ -1387,14 +1387,28 @@ function initializeRestaurantPuzzle(force = false) {
   const existing = state.facilityPuzzles.restaurant;
   if (state.facilityPuzzlePending?.action === "restaurant.soup") return;
   if (existing?.complete && Number(existing.refreshAt || 0) > Date.now()) return;
-  if (!force && existing && !existing.complete && existing.layoutVersion === 3
+  if (!force && existing && !existing.complete && existing.layoutVersion === 5
     && container.querySelectorAll("[data-tofu-piece]").length === existing.pieceCount) return;
   const bounds = container.getBoundingClientRect();
   const width = bounds.width || 280;
   const height = bounds.height || 150;
   const pieceCount = 2 + Math.floor(Math.random() * 3);
   const sizes = shuffle([21, 25, 29, 33]).slice(0, pieceCount);
-  const slots = shuffle(Array.from({ length: 8 }, (_, index) => ({ column: index % 4, row: Math.floor(index / 4) }))).slice(0, pieceCount);
+  const availableSlots = shuffle(Array.from({ length: 8 }, (_, index) => ({ column: index % 4, row: Math.floor(index / 4) })));
+  const slots = [availableSlots.shift()];
+  while (slots.length < pieceCount) {
+    const rankedSlots = availableSlots.map((candidate) => ({
+      candidate,
+      distance: Math.min(...slots.map((placedSlot) =>
+        ((candidate.column - placedSlot.column) * width / 4) ** 2
+        + ((candidate.row - placedSlot.row) * height * 0.40) ** 2)),
+    }));
+    const farthest = Math.max(...rankedSlots.map((item) => item.distance));
+    const equallyFar = rankedSlots.filter((item) => item.distance >= farthest - 0.001);
+    const selected = equallyFar[Math.floor(Math.random() * equallyFar.length)].candidate;
+    slots.push(selected);
+    availableSlots.splice(availableSlots.findIndex((slot) => slot === selected), 1);
+  }
   const maxJitterX = Math.max(0, Math.min(width * 0.055, (width / 4 - 33 - 4) / 2));
   const maxJitterY = Math.max(0, Math.min(height * 0.10, (height * 0.40 - 26 - 4) / 2));
   const placed = slots.map((slot, index) => {
@@ -1404,12 +1418,11 @@ function initializeRestaurantPuzzle(force = false) {
     const centerY = height * (slot.row === 0 ? 0.30 : 0.70) + (Math.random() - 0.5) * 2 * maxJitterY;
     const x = Math.max(2, Math.min(width - pieceWidth - 2, centerX - pieceWidth / 2));
     const y = Math.max(2, Math.min(height - pieceHeight - 2, centerY - pieceHeight / 2));
-    const rotation = Math.round((Math.random() - 0.5) * 24);
-    return { x, y, width: pieceWidth, rotation };
+    return { x, y, width: pieceWidth };
   });
-  state.facilityPuzzles.restaurant = { remaining: placed.length, pieceCount, complete: false, layoutVersion: 3 };
+  state.facilityPuzzles.restaurant = { remaining: placed.length, pieceCount, complete: false, layoutVersion: 5 };
   container.innerHTML = placed.map((piece, index) =>
-    `<button type="button" class="tofu-piece" data-tofu-piece="${index}" aria-label="순두부 조각 ${index + 1}" style="left:${piece.x / width * 100}%;top:${piece.y / height * 100}%;--tofu-size:${piece.width}px;transform:rotate(${piece.rotation}deg)"><i></i></button>`
+    `<button type="button" class="tofu-piece" data-tofu-piece="${index}" aria-label="순두부 조각 ${index + 1}" style="left:${piece.x / width * 100}%;top:${piece.y / height * 100}%;--tofu-size:${piece.width}px"><i></i></button>`
   ).join("");
   $("restaurantFacilityStatus").textContent = `순두부 조각 ${pieceCount}개를 하나씩 모두 눌러 주세요.`;
   $("restaurantPlayAgain")?.classList.add("hidden");
