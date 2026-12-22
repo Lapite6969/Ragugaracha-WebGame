@@ -63,6 +63,7 @@ const state = {
   voteChatDraft: "",
   localVoteDraft: null,
   transitDestinationPickMode: false,
+  socialMapPins: new Set(),
   rooms: [],
 };
 storeWrite("blockout_user_id", state.userId);
@@ -1012,6 +1013,12 @@ function renderMapApp() {
     const [x, y] = point(target.x, target.y).split(",");
     return `<g class="map-bystander-pin" data-map-point-x="${target.x}" data-map-point-y="${target.y}"><path d="M${x} ${Number(y) - 8} C${Number(x) - 7} ${Number(y) - 8}, ${Number(x) - 8} ${Number(y)}, ${x} ${Number(y) + 9} C${Number(x) + 8} ${Number(y)}, ${Number(x) + 7} ${Number(y) - 8}, ${x} ${Number(y) - 8} Z" /><circle cx="${x}" cy="${Number(y) - 2}" r="2.5" /><title>행인 · ${target.distance}m</title></g>`;
   }).join("") : "";
+  const socialPinMarkers = (game.socialFeed || []).filter((post) => state.socialMapPins.has(post.id) && post.x !== null && post.x !== undefined && post.y !== null && post.y !== undefined && Number.isFinite(Number(post.x)) && Number.isFinite(Number(post.y))).map((post, index) => {
+    const [x, y] = point(post.x, post.y).split(",");
+    const offset = (index % 3) * 5;
+    return `<g class="map-social-pin" data-map-point-x="${Number(post.x)}" data-map-point-y="${Number(post.y)}"><path d="M${x} ${Number(y) - 13 - offset} C${Number(x) - 9} ${Number(y) - 13 - offset}, ${Number(x) - 10} ${Number(y) - 2 - offset}, ${x} ${Number(y) + 7 - offset} C${Number(x) + 10} ${Number(y) - 2 - offset}, ${Number(x) + 9} ${Number(y) - 13 - offset}, ${x} ${Number(y) - 13 - offset} Z" /><circle cx="${x}" cy="${Number(y) - 6 - offset}" r="3" /><text x="${Number(x) + 9}" y="${Number(y) - 10 - offset}">SNS · ${esc(post.author || "행인")}</text><title>${esc(post.location || "목격 위치")} · ${esc(post.text || "SNS 게시글 핀")}</title></g>`;
+  }).join("");
+  $("mapSocialPinLegend").classList.toggle("hidden", !socialPinMarkers);
   const restroomMarkers = (world.restroomMapPoints || world.restrooms || []).map((restroom) => {
     const [x, y] = point(restroom.x, restroom.y).split(",");
     return `<rect class="map-restroom-marker" data-map-point-x="${restroom.x}" data-map-point-y="${restroom.y}" x="${Number(x) - 1}" y="${Number(y) - 1}" width="2" height="2"><title>${esc(restroom.id || "가상 화장실")}</title></rect>`;
@@ -1026,7 +1033,7 @@ function renderMapApp() {
   const ownMarker = me?.role === "mafia"
     ? `<g class="map-own-pin" data-map-point-x="${coordinate.x}" data-map-point-y="${coordinate.y}"><path d="M${ownX} ${Number(ownY) - 10} C${Number(ownX) - 9} ${Number(ownY) - 10}, ${Number(ownX) - 10} ${Number(ownY) + 1}, ${ownX} ${Number(ownY) + 11} C${Number(ownX) + 10} ${Number(ownY) + 1}, ${Number(ownX) + 9} ${Number(ownY) - 10}, ${ownX} ${Number(ownY) - 10} Z" /><circle cx="${ownX}" cy="${Number(ownY) - 2}" r="3" /><text x="${Number(ownX) + 9}" y="${Number(ownY) - 6}">${esc(me.nickname)}</text><title>내 위치 · ${esc(me.nickname)}</title></g>`
     : `<circle class="map-own-marker" data-map-point-x="${coordinate.x}" data-map-point-y="${coordinate.y}" cx="${ownX}" cy="${ownY}" r="7"><title>내 위치</title></circle>`;
-  $("gangnamMap").innerHTML = `<svg class="gangnam-map-svg" viewBox="0 0 600 600" role="presentation"><rect width="600" height="600" class="map-land"/>${dongTiles}<path d="M0 110H600 M0 310H600 M0 500H600 M110 0V600 M310 0V600 M500 0V600" class="map-main-roads"/>${roads.join("")}<path d="M40 40L560 560 M570 30L30 570" class="map-cross-streets"/>${dongLabels}${activeRegionMarker}${restroomMarkers}${facilities}${vehicleMarkers}${bystanderMarkers}${playerMarkers}${ownMarker}${regionHitTargets}</svg><span class="map-axis-label map-axis-x">X 0—${size}</span><span class="map-axis-label map-axis-y">Y 0—${size}</span>`;
+  $("gangnamMap").innerHTML = `<svg class="gangnam-map-svg" viewBox="0 0 600 600" role="presentation"><rect width="600" height="600" class="map-land"/>${dongTiles}<path d="M0 110H600 M0 310H600 M0 500H600 M110 0V600 M310 0V600 M500 0V600" class="map-main-roads"/>${roads.join("")}<path d="M40 40L560 560 M570 30L30 570" class="map-cross-streets"/>${dongLabels}${activeRegionMarker}${restroomMarkers}${facilities}${vehicleMarkers}${bystanderMarkers}${playerMarkers}${socialPinMarkers}${ownMarker}${regionHitTargets}</svg><span class="map-axis-label map-axis-x">X 0—${size}</span><span class="map-axis-label map-axis-y">Y 0—${size}</span>`;
   $("transitMapPicker").classList.toggle("hidden", !destinationPicking);
   $("mapCoordinateReadout").textContent = `${Math.round(coordinate.x)}, ${Math.round(coordinate.y)}m`;
   const transitPauseSeconds = Math.max(0, Math.ceil(((world.transitPausedClientUntil || 0) - Date.now()) / 1000));
@@ -1098,7 +1105,7 @@ function renderTransportApp() {
     : "대중교통은 20초마다 1,000m 이동합니다.";
   $("openTransport").querySelector("small").textContent = isRacer ? "1,000m · 10초" : "1,000m · 20초";
   const pausedSeconds = Math.max(0, Math.ceil(((game.world.transitPausedClientUntil || 0) - Date.now()) / 1000));
-  $("transitStepClock").textContent = transit ? `${Math.max(0, Math.ceil(((game.world.clientTransitNextMoveAt || Date.now()) - Date.now()) / 1000))}초` : "대기";
+  $("transitStepClock").textContent = transit ? `다음 이동 ${Math.max(0, Math.ceil(((game.world.clientTransitNextMoveAt || Date.now()) - Date.now()) / 1000))}초` : "대기";
   $("stopTransit").disabled = !transit || !me?.alive || game.ended;
   $("chooseTransitDestination").disabled = !me?.alive || game.ended;
   $("transitDestinationX").disabled = !me?.alive || game.ended;
@@ -1137,7 +1144,12 @@ function renderSocialApp() {
   const wasAtBottom = feed.scrollHeight - feed.scrollTop - feed.clientHeight < 50;
   const posts = game.socialFeed || [];
   const visiblePosts = [...posts].reverse().filter((post) => !query || `${post.author || "행인"} ${post.text || ""} ${post.location || ""}`.toLocaleLowerCase("ko").includes(query));
-  feed.innerHTML = visiblePosts.map((post) => `<article class="social-post-card ${esc(post.kind || "post")}"><header>${avatarMarkup(post.author, post.avatarUrl, "social-avatar")}<div><b>${esc(post.author || "행인")}</b><small>${new Date(post.at).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit", second: "2-digit" })} · ${esc(post.location || "가상 강남")}</small></div>${isSocialAdmin ? `<button type="button" class="social-post-delete" data-delete-social-post="${esc(post.id)}" ${game.ended || !me.alive || deleteCooldown > 0 ? "disabled" : ""}>삭제</button>` : ""}</header><p>${esc(post.text)}</p></article>`).join("") || `<div class="social-empty">${query ? "검색 결과가 없습니다." : "아직 게시물이 없습니다."}</div>`;
+  feed.innerHTML = visiblePosts.map((post) => {
+    const hasMapPoint = post.x !== null && post.x !== undefined && post.y !== null && post.y !== undefined && Number.isFinite(Number(post.x)) && Number.isFinite(Number(post.y));
+    const pinned = state.socialMapPins.has(post.id);
+    const pinButton = hasMapPoint ? `<button type="button" class="social-post-pin ${pinned ? "is-pinned" : ""}" data-social-pin="${esc(post.id)}" aria-pressed="${pinned}">${pinned ? "지도 핀 켜짐" : "지도에 핀 표시"}</button>` : "";
+    return `<article class="social-post-card ${esc(post.kind || "post")}"><header>${avatarMarkup(post.author, post.avatarUrl, "social-avatar")}<div><b>${esc(post.author || "행인")}</b><small>${new Date(post.at).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit", second: "2-digit" })} · ${esc(post.location || "강남구")}</small></div><div class="social-post-actions">${pinButton}${isSocialAdmin ? `<button type="button" class="social-post-delete" data-delete-social-post="${esc(post.id)}" ${game.ended || !me.alive || deleteCooldown > 0 ? "disabled" : ""}>삭제</button>` : ""}</div></header><p>${esc(post.text)}</p></article>`;
+  }).join("") || `<div class="social-empty">${query ? "검색 결과가 없습니다." : "아직 게시물이 없습니다."}</div>`;
   if (wasAtBottom) feed.scrollTop = feed.scrollHeight;
 }
 
@@ -1310,12 +1322,12 @@ async function enterMatchmaking() {
 
 function showRules() {
   const body = `
-    <div class="rules-lead"><b>가상 강남 지도와 실시간 행동으로 범인을 추리하세요.</b></div>
+    <div class="rules-lead"><b>마피아와 시민들의 끈질긴 추격전</b></div>
     <ol class="rules-simple">
       <li><b>직업</b><span>대기실에서 고른 직업은 본인에게만 보입니다. 일반인은 여러 명이 고를 수 있고, 시민 사칭은 사망한 시민의 몸을 빌려 활동합니다. 전력직원은 해킹을 복구하고 선동가는 선택 지역 행인의 시야를 넓힙니다.</span></li>
       <li><b>능력</b><span>SNS관리자는 목격 게시물 검색과 4분마다 글 1개 삭제, 정치인은 한 번에 1~3표, 버스노조는 7분마다 2분 30초 운행 중단, 레이서는 대중교통을 10초마다 1,000m 이동시킵니다.</span></li>
       <li><b>이동</b><span>대중교통은 좌표를 입력하거나 지도에서 핀·건물을 눌러 목적지를 고르고 20초마다 1,000m 이동합니다. 마피아 지도에는 생존 플레이어 닉네임 핀이 보이고, 시민 지도에는 다른 플레이어 위치가 표시되지 않습니다.</span></li>
-      <li><b>암살</b><span>마피아는 시민이나 행인 3m 안에서 암살할 수 있습니다. 참가자 목록에서 대상 위치로 순간이동한 뒤 바로 암살할 수 있습니다. 행인 암살은 팀 인원수에 영향을 주지 않습니다.</span></li>
+      <li><b>암살</b><span>마피아는 시민이나 행인 3m 안에서 암살할 수 있습니다. 시민 참가자가 암살되면 닉네임과 함께 전체 알림이 뜨고, 행인 암살은 알림을 띄우지 않습니다. 암살할 때마다 혈흔 노출 확률이 5~50%로 정해집니다. 대중교통에서 목격되면 교통편 번호가 적힌 SNS 글이 올라올 수 있고, 화장실에서 혈흔을 지울 수 있습니다.</span></li>
       <li><b>추리</b><span>플레이어는 SNS에 글을 쓸 수 없습니다. 행인 목격 기록과 시스템 알림, 전체 채팅을 확인하세요. 참가자 화면에는 2분 30초마다 가상 위치 기록이 남습니다.</span></li>
       <li><b>승리</b><span>마피아는 생존 시민 수 이상이면 승리합니다. 시민은 과반 투표로 마피아를 지목하거나 제한 시간을 버티면 승리합니다.</span></li>
     </ol>
@@ -1620,6 +1632,7 @@ function applyOnlineSnapshot(snapshot) {
       nextGame.voteState.status = "draft";
       nextGame.voteState.draft = state.localVoteDraft;
     } else if (nextGame.voteState?.status !== "idle") state.localVoteDraft = null;
+    nextGame.currentApp = previousGame?.currentApp || "home";
     state.game = nextGame;
     if (isNewGame) state.onlineLastStartedAt = nextGame.startedAt;
     if (gameStarting) {
@@ -1639,7 +1652,7 @@ function applyOnlineSnapshot(snapshot) {
       queueGameCutin("start", "게임이 시작되었습니다.", null, "start");
     } else {
       const priorSystemMessages = new Set((previousGame?.messages || []).filter((message) => message.system).map((message) => message.id));
-      const newAssassinationNotice = (nextGame.messages || []).find((message) => message.system && !priorSystemMessages.has(message.id) && ["참가자 한 명이 암살당했습니다.", "행인 한 명이 암살당했습니다."].includes(message.text));
+      const newAssassinationNotice = (nextGame.messages || []).find((message) => message.system && !priorSystemMessages.has(message.id) && String(message.text || "").endsWith("님이 암살당했습니다."));
       if (newAssassinationNotice) speechToast(newAssassinationNotice.text, "assassinated");
       if (!nextGame.ended && !state.onlineGameAbandoned && (state.screen === "roomsScreen" || state.screen === "lobbyScreen")) showScreen("gameScreen");
       if (!state.onlineGameAbandoned || nextGame.ended) renderGame();
@@ -1830,6 +1843,10 @@ function setupEvents() {
     const button = event.target.closest("[data-block-user]");
     if (button) blockPlayer(button.dataset.blockUser);
   });
+  $("impersonatorBodyList").addEventListener("click", (event) => {
+    const bodyButton = event.target.closest("[data-possess-body]");
+    if (bodyButton && !bodyButton.disabled) onlineGameAction("impersonator.possess", { targetId: bodyButton.dataset.possessBody });
+  });
   $("mafiaBystanderList").addEventListener("click", (event) => {
     const assassination = event.target.closest("[data-assassinate-target]");
     if (assassination && !assassination.disabled) {
@@ -1927,6 +1944,15 @@ function setupEvents() {
   });
   $("socialSearchInput").addEventListener("input", renderSocialApp);
   $("socialApp").addEventListener("click", (event) => {
+    const pinButton = event.target.closest("[data-social-pin]");
+    if (pinButton) {
+      const postId = pinButton.dataset.socialPin;
+      if (state.socialMapPins.has(postId)) state.socialMapPins.delete(postId);
+      else state.socialMapPins.add(postId);
+      if (state.game?.currentApp === "map") renderMapApp();
+      renderSocialApp();
+      return;
+    }
     const deleteButton = event.target.closest("[data-delete-social-post]");
     if (deleteButton && !deleteButton.disabled) onlineGameAction("social.delete", { postId: deleteButton.dataset.deleteSocialPost });
   });

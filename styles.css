@@ -1775,6 +1775,7 @@ body.game-immersive { background-color: #008080; background-image: linear-gradie
 .map-main-roads { fill: none; stroke: #f6f4e8; stroke-width: 17; }
 .map-cross-streets { fill: none; stroke: #9a9a8c; stroke-width: 5; stroke-dasharray: 15 8; }
 .map-own-marker { fill: #000080; stroke: #fff; stroke-width: 3; }
+.map-social-dot { display: inline-block; width: 9px; height: 9px; border: 1px solid #664500; border-radius: 50%; background: #f0b52a; }
 .map-target-marker { fill: #d62c20; stroke: #fff; stroke-width: 2; }
 .map-restroom-marker { fill: #5076a9; stroke: #fff; stroke-width: 1; }
 .map-facility-marker rect { fill: #ffdc42; stroke: #111; stroke-width: 2; }
@@ -1850,6 +1851,9 @@ body.game-immersive { background-color: #008080; background-image: linear-gradie
 .social-post-card header > div { display: grid; min-width: 0; gap: 2px; }
 .social-post-card header b { font-size: 11px; }
 .social-post-card header small { color: #555; font: 9px var(--mono); overflow-wrap: anywhere; }
+.social-post-actions { display: flex; flex: 0 0 auto; align-items: center; gap: 4px; margin-left: auto; }
+.social-post-pin { flex: 0 0 auto; min-height: 25px; padding: 2px 5px; border: 2px outset #eee; background: #e3e8f3; color: #172a5e; font: 700 9px var(--sans); cursor: pointer; }
+.social-post-pin.is-pinned { border-style: inset; background: #fff0aa; color: #654600; }
 .social-post-delete { flex: 0 0 auto; min-height: 25px; padding: 2px 5px; border: 2px outset #eee; background: #e9d5d5; color: #711; font: 700 9px var(--sans); cursor: pointer; }
 .social-post-delete:disabled { opacity: .55; cursor: not-allowed; }
 .social-post-card p { margin: 9px 0 0; color: #191919; font-size: 12px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -2709,6 +2713,10 @@ body.game-immersive #gameScreen {
 .map-player-pin, .map-vehicle-marker, .map-facility-marker { overflow: visible; }
 .map-player-pin path { fill: #c83d32; stroke: #641d18; stroke-width: 2; }
 .map-player-pin circle { fill: #fff7e7; stroke: #641d18; stroke-width: 1.5; }
+.map-social-pin { overflow: visible; pointer-events: none; }
+.map-social-pin path { fill: #f0b52a; stroke: #664500; stroke-width: 2; }
+.map-social-pin circle { fill: #fff; stroke: #664500; stroke-width: 1.5; }
+.map-social-pin text { fill: #111; font: 700 9px var(--sans); paint-order: stroke; stroke: #fff; stroke-width: 3.5px; stroke-linejoin: round; }
 .map-own-pin path { fill: #000080; stroke: #fff; stroke-width: 2; }
 .map-own-pin circle { fill: #fff; stroke: #000; stroke-width: 1; }
 .map-own-pin text { fill: #111; font: 700 10px var(--sans); paint-order: stroke; stroke: #fff; stroke-width: 3.5px; stroke-linejoin: round; }

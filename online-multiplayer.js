@@ -387,6 +387,8 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
           : (authorPlayer?.nickname || post.author || "행인")),
         avatarUrl: post.displayAvatarUrl || (privateAuthor ? null : (authorPlayer?.avatarUrl || null)),
         text: post.text, location: post.location, kind: post.kind, at: post.at,
+        x: Number.isFinite(Number(post.x)) ? Number(post.x) : null,
+        y: Number.isFinite(Number(post.y)) ? Number(post.y) : null,
       };
     });
     const viewerPosition = own?.position || { x: 3000, y: 3000 };
@@ -867,7 +869,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     mafia.lastCrimePosition = { ...target.position };
     if (mafia.isBot && mafia.jobId === "impersonator") mafia.activePersonaId = target.id;
     queueAssassinationWitnesses(game, mafia, target, now);
-    game.messages.push({ id: makeId("msg"), system: true, text: "참가자 한 명이 암살당했습니다.", at: now });
+    game.messages.push({ id: makeId("msg"), system: true, text: `${target.nickname}님이 암살당했습니다.`, at: now });
     if (game.voteState.status === "active") {
       game.voteState.ballots.delete(target.id);
       game.voteState.eligibleVoterIds = game.voteState.eligibleVoterIds.filter((id) => id !== target.id);
@@ -893,8 +895,6 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     mafia.bloodRisk = randomInt(5, 50);
     mafia.lastCrimePosition = { ...target.position };
     queueAssassinationWitnesses(game, mafia, target, now);
-    game.messages.push({ id: makeId("msg"), system: true, text: "행인 한 명이 암살당했습니다.", at: now });
-    if (game.messages.length > 500) game.messages.splice(0, game.messages.length - 500);
     return true;
   }
   function handleGameAction(socket, room, payload) {
