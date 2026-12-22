@@ -106,6 +106,7 @@ const state = {
   tutorialTickerId: null,
   facilityPuzzles: { garage: null, restaurant: null },
   facilityPuzzlePending: null,
+  facilityPuzzleRefreshTimers: { garage: null, restaurant: null },
   tutorialMiniGameActions: new Set(),
 };
 const TUTORIAL_STEPS = Object.freeze([
@@ -120,7 +121,7 @@ const TUTORIAL_STEPS = Object.freeze([
  {topic:"암살과 은폐",scene:"evidence",situation:"지도에서 화장실 핑을 목적지로 선택합니다.",target:"#chooseTransitDestination",app:"transport",text:"화장실까지의 경로를 정하세요. 혈흔이 오래 노출될수록 행인에게 발견될 위험이 커집니다."},
  {topic:"암살과 은폐",scene:"evidence",situation:"지도에 가까운 화장실 핑이 표시됩니다.",target:"#gangnamMap .map-restroom-marker[data-transit-destination='true']",app:"map",text:"화장실 핀을 누르면 버스 목적지가 됩니다. 목적지를 지정해야 이동이 시작됩니다."},
  {topic:"암살과 은폐",scene:"evidence",situation:"버스 위치와 도착 카운트다운이 갱신됩니다.",target:"#transitArrivalEta",app:"transport",waitForArrival:true,text:"이동 중에는 혈흔이 계속 노출됩니다. 도착 시간을 확인하고 도착하면 바로 세척하세요."},
- {topic:"암살과 은폐",scene:"evidence",situation:"화장실에 도착했습니다. 혈흔 제거에는 5초가 걸립니다.",target:"#gameQuickActionButtons [data-game-quick-action='restroom-clean']",home:true,text:"‘혈흔 씻기’를 시작하세요. 5초 작업을 마쳐야 옷의 흔적이 지워집니다."},
+ {topic:"암살과 은폐",scene:"evidence",situation:"화장실에 도착했습니다. 세척 시간은 혈흔 수치에 비례합니다.",target:"#gameQuickActionButtons [data-game-quick-action='restroom-clean']",home:true,text:"‘혈흔 씻기’를 시작하세요. 혈흔 1%당 1.2초가 걸립니다. 75%라면 1분 30초 동안 세척해야 흔적이 지워집니다."},
  {topic:"암살과 은폐",scene:"evidence",situation:"혈흔 제거 작업의 남은 시간이 표시됩니다.",target:"#gameActionClocks [data-action-clock='restroom.clean']",home:true,waitForTask:"restroom.clean",text:"이 카운트다운 동안 혈흔은 아직 남아 있습니다. 작업이 끝나야 흔적이 지워집니다."},
  {topic:"전력시설 복구와 상수도 차단",scene:"power",situation:"마피아는 전력 관리소를 해킹해 시민의 위치 추리를 방해할 수 있습니다.",target:"#gameQuickActionButtons [data-game-quick-action='power-hack']",home:true,text:"마피아는 전력 관리소를 해킹해 시민 지도에서 위치 좌표를 숨깁니다. 시민의 추리를 방해하는 행동입니다."},
  {topic:"전력시설 복구와 상수도 차단",scene:"power",situation:"전력 해킹 작업이 진행 중입니다.",target:"#gameActionClocks [data-action-clock='power.hack']",home:true,waitForTask:"power.hack",text:"해킹은 9초 후 완료됩니다. 정전되면 전력 관리소와 500m 안 플레이어 위치는 보이고, 더 먼 좌표는 숨겨집니다."},
@@ -589,6 +590,7 @@ function closeTutorialApps() {
 }
 function prepareTutorialScene(scene) {
   const game=state.game;if(!game)return;
+  clearFacilityPuzzleRefreshTimers();
   state.facilityPuzzlePending = null;
   if (scene === "garage") state.facilityPuzzles.garage = null;
   if (scene === "restaurant") state.facilityPuzzles.restaurant = null;
@@ -732,6 +734,7 @@ function startTutorial(chapterIndex) {
     state.tutorialPrevious = { room: state.room, game: state.game, screen: state.screen === "tutorialChapterPicker" ? "homeScreen" : state.screen, quickActionsOpen: state.quickActionsOpen, socialMapPins: state.socialMapPins, selectedPlayerId: state.selectedPlayerId };
   }
   state.tutorialMode = true;
+  clearFacilityPuzzleRefreshTimers();
   state.tutorialScene = "";
   state.tutorialMiniGameActions.clear();
   state.facilityPuzzlePending = null;
@@ -840,9 +843,9 @@ function runTutorialGameAction(action,data={}) {
       ];
     }
   }
-  else if(action==="restroom.clean"){game.facilityTask={action:"restroom.clean",facilityId:data.restroomId||"tutorial-restroom",clientCompletesAt:now+5000};}
+  else if(action==="restroom.clean"){const duration=Math.round(Math.max(0,Math.min(100,Number(game.myBloodRisk)||0))*1200);game.facilityTask={action:"restroom.clean",facilityId:data.restroomId||"tutorial-restroom",clientCompletesAt:now+duration};}
   else if(action==="facility.action"&&data.action==="garage.tire"){game.facilityTask={action:"garage.tire",facilityId:"garage",clientCompletesAt:now+4000};}
-  else if(action==="facility.action"&&data.action==="restaurant.soup"){game.facilityTask={action:"restaurant.soup",facilityId:"restaurant",clientCompletesAt:now+2500};}
+  else if(action==="facility.action"&&data.action==="restaurant.soup"){me.soupBloodBonus=(me.soupBloodBonus||0)+1;game.facilityCompletion={action:"restaurant.soup",at:now};}
   else if(action==="church.prayer.hold"){state.tutorialPrayerHeld=Boolean(data.holding);}
   else if(action==="facility.action"&&data.action==="power.hack"){game.facilityTask={action:"power.hack",facilityId:"power",clientCompletesAt:now+9000};}
   else if(action==="facility.action"&&data.action==="power.repair"){game.facilityTask={action:"power.repair",facilityId:"power",clientCompletesAt:now+6000};}
@@ -869,7 +872,7 @@ function startTutorialTicker() {
       const progress=Math.min(1,Math.max(0,(now-Number(transit.startedAt||now))/duration));
       if(progress>=1){
         world.position={...transit.destination};
-        world.lastTransitArrival={location:transit.destinationLocation||"목적지",at:now};
+        world.lastTransitArrival={at:now};
         world.transit=null;world.vehicles=[];world.clientTransitArrivalAt=0;
         arrived=true;
       }else{
@@ -1330,11 +1333,23 @@ function syncFacilityAppShortcuts() {
     const config = FACILITY_APP_CONFIG[view];
     const button = $(config.icon);
     const available = facilityAppAvailable(view);
-    button?.classList.toggle("hidden", !available);
+    button?.classList.toggle("facility-shortcut-unavailable", !available);
+    if (button) {
+      button.disabled = !available;
+      button.setAttribute("aria-hidden", String(!available));
+    }
     if (available) visible += 1;
     else if (appWindowIsOpen(view)) closePhoneAppWindow($(GAME_APP_WINDOWS[view].id));
   }
   wrapper.classList.toggle("hidden", visible === 0);
+  $("phoneHome")?.classList.toggle("has-facility-apps", visible > 0);
+}
+function clearFacilityPuzzleRefreshTimers() {
+  for (const view of ["garage", "restaurant"]) {
+    const timer = state.facilityPuzzleRefreshTimers?.[view];
+    if (timer) clearInterval(timer);
+    if (state.facilityPuzzleRefreshTimers) state.facilityPuzzleRefreshTimers[view] = null;
+  }
 }
 function initializeGaragePuzzle() {
   const scene = $("garageScene");
@@ -1342,6 +1357,7 @@ function initializeGaragePuzzle() {
   const tire = $("garageTirePiece");
   if (!scene || !slot || !tire) return;
   const existing = state.facilityPuzzles.garage;
+  if (existing?.complete && Number(existing.refreshAt || 0) > Date.now()) return;
   if (existing && !existing.complete) return;
   const wheelSlots = [
     { x: 24.4, y: 24.8 }, { x: 75.6, y: 24.8 },
@@ -1364,17 +1380,79 @@ function initializeRestaurantPuzzle() {
   const container = $("restaurantSoupTargets");
   if (!container) return;
   const existing = state.facilityPuzzles.restaurant;
+  if (state.facilityPuzzlePending?.action === "restaurant.soup") return;
+  if (existing?.complete && Number(existing.refreshAt || 0) > Date.now()) return;
   if (existing && !existing.complete) return;
-  const cells = [
-    [18, 18], [50, 15], [80, 19], [24, 47], [57, 45], [82, 50], [17, 77], [50, 78], [78, 78],
-  ].sort(() => Math.random() - 0.5).slice(0, 7);
-  const sizes = [17, 22, 27, 31, 36, 41, 25].sort(() => Math.random() - 0.5);
-  state.facilityPuzzles.restaurant = { remaining: cells.length, complete: false };
-  container.innerHTML = cells.map(([left, top], index) =>
-    `<button type="button" class="tofu-piece" data-tofu-piece="${index}" aria-label="순두부 조각 ${index + 1}" style="left:${left + (Math.random() * 8 - 4)}%;top:${top + (Math.random() * 8 - 4)}%;--tofu-size:${sizes[index]}px"><i></i></button>`
+  const bounds = container.getBoundingClientRect();
+  const width = bounds.width || 280;
+  const height = bounds.height || 150;
+  const sizes = [18, 22, 25, 29, 33, 37, 41].sort(() => Math.random() - 0.5);
+  const placed = [];
+  for (const size of sizes) {
+    const pieceWidth = size;
+    const pieceHeight = Math.round(size * 0.76);
+    let candidate = null;
+    for (let attempt = 0; attempt < 240 && !candidate; attempt += 1) {
+      const x = 6 + Math.random() * Math.max(1, width - pieceWidth - 12);
+      const y = 6 + Math.random() * Math.max(1, height - pieceHeight - 12);
+      const radiusX = Math.max(1, width / 2 - pieceWidth / 2 - 7);
+      const radiusY = Math.max(1, height / 2 - pieceHeight / 2 - 7);
+      const ellipseDistance = ((x + pieceWidth / 2 - width / 2) / radiusX) ** 2
+        + ((y + pieceHeight / 2 - height / 2) / radiusY) ** 2;
+      const overlaps = placed.some((item) =>
+        x < item.x + item.width + 7 && x + pieceWidth + 7 > item.x
+        && y < item.y + item.height + 7 && y + pieceHeight + 7 > item.y);
+      if (!overlaps && ellipseDistance < 0.82) candidate = { x, y, width: pieceWidth, height: pieceHeight };
+    }
+    if (!candidate) {
+      for (let row = 0; row < 5 && !candidate; row += 1) {
+        for (let column = 0; column < 7 && !candidate; column += 1) {
+          const x = 8 + column * Math.max(24, (width - pieceWidth - 16) / 6);
+          const y = 8 + row * Math.max(24, (height - pieceHeight - 16) / 4);
+          const radiusX = Math.max(1, width / 2 - pieceWidth / 2 - 7);
+          const radiusY = Math.max(1, height / 2 - pieceHeight / 2 - 7);
+          const ellipseDistance = ((x + pieceWidth / 2 - width / 2) / radiusX) ** 2
+            + ((y + pieceHeight / 2 - height / 2) / radiusY) ** 2;
+          const overlaps = placed.some((item) =>
+            x < item.x + item.width + 7 && x + pieceWidth + 7 > item.x
+            && y < item.y + item.height + 7 && y + pieceHeight + 7 > item.y);
+          if (!overlaps && ellipseDistance < 0.82 && x + pieceWidth <= width - 4 && y + pieceHeight <= height - 4) {
+            candidate = { x, y, width: pieceWidth, height: pieceHeight };
+          }
+        }
+      }
+    }
+    placed.push(candidate || { x: Math.max(8, width / 2 - pieceWidth / 2), y: Math.max(8, height / 2 - pieceHeight / 2), width: pieceWidth, height: pieceHeight });
+  }
+  state.facilityPuzzles.restaurant = { remaining: placed.length, complete: false };
+  container.innerHTML = placed.map((piece, index) =>
+    `<button type="button" class="tofu-piece" data-tofu-piece="${index}" aria-label="순두부 조각 ${index + 1}" style="left:${piece.x / width * 100}%;top:${piece.y / height * 100}%;--tofu-size:${piece.width}px"><i></i></button>`
   ).join("");
   $("restaurantFacilityStatus").textContent = "그릇 안의 순두부 조각을 모두 눌러 주세요.";
   $("restaurantPlayAgain")?.classList.add("hidden");
+}
+function scheduleFacilityPuzzleRefresh(view) {
+  const timers = state.facilityPuzzleRefreshTimers;
+  if (timers?.[view]) clearInterval(timers[view]);
+  let seconds = 5;
+  const status = $(view === "garage" ? "garageFacilityStatus" : "restaurantFacilityStatus");
+  const puzzle = state.facilityPuzzles[view];
+  if (puzzle) puzzle.refreshAt = Date.now() + 5_000;
+  if (status) status.textContent = `강화 완료 · 새 퀘스트가 ${seconds}초 뒤 준비됩니다.`;
+  timers[view] = setInterval(() => {
+    seconds -= 1;
+    if (seconds > 0) {
+      if (status) status.textContent = `강화 완료 · 새 퀘스트가 ${seconds}초 뒤 준비됩니다.`;
+      return;
+    }
+    clearInterval(timers[view]);
+    timers[view] = null;
+    state.facilityPuzzles[view] = null;
+    if (appWindowIsOpen(view) && facilityAppAvailable(view)) {
+      if (view === "garage") initializeGaragePuzzle();
+      else initializeRestaurantPuzzle();
+    }
+  }, 1_000);
 }
 function facilityPuzzleActionComplete(action) {
   const view = action === "garage.tire" ? "garage" : action === "restaurant.soup" ? "restaurant" : null;
@@ -1385,8 +1463,9 @@ function facilityPuzzleActionComplete(action) {
   const status = $(view === "garage" ? "garageFacilityStatus" : "restaurantFacilityStatus");
   const retry = $(view === "garage" ? "garagePlayAgain" : "restaurantPlayAgain");
   if (status) status.textContent = view === "garage" ? "타이어 교체 완료! 강화가 적용되었습니다." : "한 그릇 완료! 강화가 적용되었습니다.";
-  if (retry) retry.classList.remove("hidden");
+  if (retry) retry.classList.add("hidden");
   if (view === "garage") $("garageTirePiece").disabled = true;
+  scheduleFacilityPuzzleRefresh(view);
 }
 function submitFacilityPuzzle(action) {
   if (state.facilityPuzzlePending) return;
@@ -1475,8 +1554,9 @@ function setupFacilityPuzzleInteractions() {
   $("restaurantSoupTargets")?.addEventListener("click", (event) => {
     const piece = event.target.closest("[data-tofu-piece]");
     const puzzle = state.facilityPuzzles.restaurant;
-    if (!piece || !puzzle || puzzle.complete || state.facilityPuzzlePending || !facilityAppAvailable("restaurant")) return;
-    piece.disabled = true;
+    if (!piece || piece.dataset.eaten === "true" || !puzzle || puzzle.complete || state.facilityPuzzlePending || !facilityAppAvailable("restaurant")) return;
+    piece.dataset.eaten = "true";
+    piece.setAttribute("aria-disabled", "true");
     piece.classList.add("tofu-piece-eaten");
     puzzle.remaining = Math.max(0, puzzle.remaining - 1);
     $("restaurantFacilityStatus").textContent = puzzle.remaining ? `남은 순두부 조각 · ${puzzle.remaining}` : "모든 조각을 먹었습니다. 작업을 등록합니다.";
@@ -2350,7 +2430,7 @@ function renderGameActionPanel() {
       const detail = waterFacility?.active ? "수도 복구 후 혈흔 제거 가능"
         : ownCleanTask ? `혈흔 씻는 중 · ${formatTimer(facilityTaskSeconds)} 남음`
           : facilityTask ? `다른 시설 작업 대기 · ${formatTimer(facilityTaskSeconds)} 남음`
-            : "화장실에서 혈흔을 제거합니다 · 작업 5초";
+            : "혈흔 1%당 1.2초 소요 · 75%면 1분 30초";
       addButton("restroom-clean", ownCleanTask ? "혈흔 씻는 중" : "혈흔 씻기", detail, cleanBusy, "restroom", restroom.id);
     }
   }
@@ -2594,7 +2674,7 @@ function renderTransportApp() {
   const destinationSeconds = Math.max(0, Math.ceil(((game.world.clientTransitArrivalAt || Date.now()) - Date.now()) / 1000));
   $("transitArrivalEta").textContent = hasRouteDestination
     ? `도착까지 ${formatTimer(destinationSeconds)}`
-    : !transit && game.world.lastTransitArrival ? `도착 완료 · ${game.world.lastTransitArrival.location}`
+    : !transit && game.world.lastTransitArrival ? "목적지에 도착했습니다."
       : transit ? "탑승 중 · 목적지 미정" : "미탑승 · 목적지를 선택하세요";
   $("transitNextStepEta").textContent = hasRouteDestination
     ? pausedSeconds ? `운행 중단 · ${formatTimer(pausedSeconds)} 남음 · 목적지 ${transit.destinationLocation}` : `목적지 ${transit.destinationLocation} · 현재 위치 실시간 갱신 중`
@@ -2890,7 +2970,7 @@ function buildRulesMarkup() {
     <section class="rules-section"><h3><span>03</span> 이동과 추리</h3><ol class="rules-flow">
       <li><b>지도</b><span>6km × 6km이며 한 칸은 500m × 500m입니다. 시민은 1분 30초 위치 기록과 500m 안 실시간 위치, 마피아는 전원의 실시간 위치를 봅니다. 정전 중에도 500m 안 실시간 위치는 유지되며, 그 밖의 좌표는 전력 관리소 외 숨겨집니다.</span></li>
       <li><b>마피아</b><span>시작 후 6분이 지나면 순간이동할 수 있고, 이후 재사용 대기도 6분입니다. 20m 안의 시민이나 목격 행인을 1초 간격으로 암살할 수 있습니다.</span></li>
-      <li><b>시설 행동</b><span>마피아는 전력을 해킹하고 시민은 상수도를 차단합니다. 두 작업은 9초, 일반 전력 복구는 6초가 걸립니다. 마피아는 혈흔을 화장실에서 5초 동안 제거합니다.</span></li>
+      <li><b>시설 행동</b><span>마피아는 전력을 해킹하고 시민은 상수도를 차단합니다. 두 작업은 9초, 일반 전력 복구는 6초가 걸립니다. 혈흔 세척은 혈흔 1%당 1.2초가 걸립니다. 예를 들어 75%면 1분 30초입니다.</span></li>
       <li><b>투표</b><span>생존 인원의 40%가 승인하면 2분 투표가 열립니다. 게임 전체 투표 기회는 마피아 1명당 2회이며, 생존자의 절반 초과 표가 대상이나 건너뛰기에 모이면 즉시 결과를 처리합니다.</span></li>
     </ol></section>
     <div class="rules-score-strip"><b>마피아 승리 <strong>+100점</strong></b><b>시민 승리 <strong>+20점</strong></b></div>`;
@@ -3303,7 +3383,7 @@ function applyOnlineSnapshot(snapshot) {
       const ownArrival = nextGame.world?.lastTransitArrival;
       const previousOwnArrivalAt = Number(previousGame?.world?.lastTransitArrival?.at || 0);
       if (previousGame && ownArrival?.at && Number(ownArrival.at) !== previousOwnArrivalAt) {
-        const arrivalText = `대중교통이 ${ownArrival.location || "목적지"}에 도착했습니다.`;
+        const arrivalText = "대중교통이 목적지에 도착했습니다.";
         const arrivalNotice = {
           id: `local-transit-arrival-${ownArrival.at}`, system: true, kind: "transit-arrival",
           localTransitArrival: true, text: arrivalText, at: Number(ownArrival.at),

@@ -969,6 +969,10 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       player.possessedById = null;
     }
   }
+  function bloodCleaningDurationMs(bloodRisk) {
+    const percent = Math.max(0, Math.min(100, Number(bloodRisk) || 0));
+    return Math.round(percent * 1_200);
+  }
   function beginCitizenFacilityTask(room, actor, action, now = Date.now()) {
     const game = room.game;
     if (!actor?.alive || actor.role !== "citizen") actionError("\uC2DC\uBBFC\uB9CC \uC2DC\uC124 \uAC15\uD654\uB97C \uC0AC\uC6A9\uD560 \uC218 \uC788\uC2B5\uB2C8\uB2E4.");
@@ -979,7 +983,12 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     const tasks = game.civicFacilityTasks || (game.civicFacilityTasks = new Map());
     if (tasks.has(actor.id)) actionError("\uC9C4\uD589 \uC911\uC778 \uC791\uC5C5\uC744 \uB9C8\uCE5C \uB4A4 \uB2E4\uC2DC \uC2DC\uB3C4\uD574 \uC8FC\uC138\uC694.");
     actor.transit = null;
-    tasks.set(actor.id, { action, facilityId, completesAt: now + (action === "garage.tire" ? 4_000 : 2_500) });
+    if (action === "restaurant.soup") {
+      actor.soupBloodBonus = Math.min(100, Math.max(0, Number(actor.soupBloodBonus || 0)) + 1);
+      actor.lastCivicFacilityCompletion = { action, at: now };
+      return;
+    }
+    tasks.set(actor.id, { action, facilityId, completesAt: now + 4_000 });
   }
   function beginFacilityTask(room, actor, action, now = Date.now()) {
     const game = room.game;
@@ -1231,7 +1240,8 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       const restroom = game.restrooms.find((item) => item.id === String(data.restroomId || ""));
       if (!restroom || distanceBetween(actor.position, restroom) > 10) actionError("화장실 10m 안에 있어야 합니다.");
       actor.transit = null;
-      game.facilityTask = { actorId: actor.id, action: "restroom.clean", facilityId: restroom.id, completesAt: Date.now() + 5000 };
+      const now = Date.now();
+      game.facilityTask = { actorId: actor.id, action: "restroom.clean", facilityId: restroom.id, completesAt: now + bloodCleaningDurationMs(actor.bloodRisk) };
     } else if (action === "mafia.assassinate") {
       if (actor.role !== "mafia" || !actor.alive) actionError("지금 암살할 수 없습니다.");
       const now = Date.now();
@@ -1626,7 +1636,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     }
     if (game.waterActiveUntil > now || game.facilityTask) return true;
     mafia.transit = null;
-    game.facilityTask = { actorId: mafia.id, action: "restroom.clean", facilityId: restroom.id, completesAt: now + 5_000 };
+    game.facilityTask = { actorId: mafia.id, action: "restroom.clean", facilityId: restroom.id, completesAt: now + bloodCleaningDurationMs(mafia.bloodRisk) };
     mafia.botCleaningRestroomId = restroom.id;
     return true;
   }
@@ -1843,7 +1853,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
         const travelDistance = elapsed * TRANSIT_STEP_METERS / interval;
         if (distance <= travelDistance) {
           player.position = { ...transit.destination };
-          player.lastTransitArrival = { location: locationLabel(transit.destination), at: now };
+          player.lastTransitArrival = { at: now };
           player.transit = null;
         } else {
           player.position = {
