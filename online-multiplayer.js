@@ -307,14 +307,12 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     const game = room.game;
     const own = game?.players.find((player) => player.id === viewerId);
     const viewerPosition = own?.position || { x: 3000, y: 3000 };
-    const canSeePlayerLocation = (player) => player.id === viewerId || Boolean(game?.ended || (own && distanceBetween(viewerPosition, player.position) <= 500));
+    const canSeePlayerLocation = (player) => player.id === viewerId || Boolean(game?.ended || own);
     const members = roomPlayers(room).map((member) => {
       const gamePlayer = room.game?.players.find((player) => player.id === member.id);
       return {
         id: member.id, nickname: presentNickname(gamePlayer, member.nickname), avatarUrl: presentAvatar(gamePlayer, member.avatarUrl || null),
-        jobId: room.game && !room.game.ended
-          ? gamePlayer?.jobId || member.jobId || "civilian"
-          : member.id === viewerId || (room.hostId === viewerId && member.isBot) ? member.jobId || "civilian" : null,
+        jobId: null,
         locationHistory: gamePlayer && canSeePlayerLocation(gamePlayer)
           ? (gamePlayer.positionHistory || []).map((record) => ({ at: record.at, location: locationLabel(record.position) }))
           : [],
@@ -346,7 +344,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     };
     const safePlayers = game.players.map((player) => ({
       id: player.id, nickname: presentNickname(player), nicknamePrivate: Boolean(player.nicknamePrivate), avatarUrl: presentAvatar(player),
-      jobId: player.jobId || "civilian",
+      jobId: ended || player.id === viewerId ? player.jobId || "civilian" : null,
       locationHistory: canSeePlayerLocation(player)
         ? (player.positionHistory || []).map((record) => ({ at: record.at, location: locationLabel(record.position) }))
         : [],
@@ -447,15 +445,24 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       agitatorZone: game.agitatorZone && game.agitatorZone.activeUntil > now ? { x: game.agitatorZone.x, y: game.agitatorZone.y, activeUntil: game.agitatorZone.activeUntil } : null,
       population: game.bystanderCount,
     };
-    const nearbyCoordinates = game.players
-      .filter((player) => player.alive && distanceBetween(viewerPosition, player.position) <= 500)
-      .map((player) => ({
+    const realtimeLocations = own?.role === "mafia" || ended;
+    const nearbyCoordinates = game.players.map((player) => {
+      const history = player.positionHistory || [];
+      const latestSnapshot = history[history.length - 1];
+      const isRealtime = realtimeLocations || player.id === viewerId || distanceBetween(viewerPosition, player.position) <= 500;
+      const position = isRealtime ? player.position : latestSnapshot?.position;
+      if (!position) return null;
+      const snapshotAt = isRealtime ? now : Number(latestSnapshot?.at || 0);
+      return {
         id: player.id, nickname: presentNickname(player),
-        x: player.position.x, y: player.position.y, alive: Boolean(player.alive),
-        distance: Math.round(distanceBetween(viewerPosition, player.position) * 10) / 10,
-        location: locationLabel(player.position),
-        lastMovedAt: player.lastMovedAt,
-      }));
+        x: position.x, y: position.y, alive: Boolean(player.alive),
+        distance: Math.round(distanceBetween(viewerPosition, position) * 10) / 10,
+        location: locationLabel(position),
+        live: isRealtime,
+        updatedAt: snapshotAt,
+        lastMovedAt: isRealtime ? player.lastMovedAt : snapshotAt,
+      };
+    }).filter(Boolean);
     const mafiaBystanders = own?.role === "mafia"
       ? [...(game.bystanderWitnesses?.values() || [])]
         .filter((witness) => witness.expiresAt > now && !game.bystanderDeaths.has(witness.id))

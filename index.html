@@ -7,7 +7,7 @@
     <meta name="description" content="마피아와 시민들의 끈질긴 추격전. 실시간 위치와 목격 기록을 따라 범인을 찾아내는 온라인 추리 게임 라꾸까라차." />
     <title>라꾸까라차 — 마피아와 시민들의 끈질긴 추격전</title>
     <link rel="preload" href="./assets/fonts/neodgm.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="./styles.css?v=ui-audit-20261222" />
+    <link rel="stylesheet" href="./styles.css?v=win97-location-20261222" />
     <script src="https://accounts.google.com/gsi/client" async defer></script>
   </head>
   <body class="home-active">
@@ -52,7 +52,7 @@
           <div class="room-browser">
             <section class="room-list-card panel">
               <div class="panel-head"><div><h2>열린 방</h2></div><button class="primary-button compact-button" id="createRoomButton">＋ 방 만들기</button></div>
-              <div class="room-list-tools"><span><i></i> 공개 참가 가능</span><span>방 코드로 참가할 수도 있어요.</span></div>
+              <div class="room-list-tools"><span><i></i> 공개 참가 가능</span><span>초대 링크를 받으면 바로 참가할 수 있어요.</span></div>
               <div class="room-list" id="roomList"></div>
             </section>
           </div>
@@ -75,7 +75,7 @@
           <div class="game-layout">
             <section class="phone-area">
               <div class="phone-device-row">
-              <div class="phone" role="region" aria-label="게임 내 스마트폰">
+              <div class="phone" role="region" aria-label="게임 바탕 화면">
                 <div class="phone-frame">
                   <div class="phone-island"></div>
                   <div class="phone-status"><span id="phoneClock">23:17</span><span class="phone-status-icons">▮ ▮ ▴</span></div>
@@ -83,8 +83,8 @@
                     <section id="phoneHome" class="phone-home">
                       <div class="phone-wallpaper-grid"></div><div class="phone-home-heading"><span>LOCAL NET / LIVE</span><b id="phoneModeLabel">실시간 대화</b><small id="phoneParticipantCount">접속 대기</small><strong id="phoneRoleBadge" class="phone-role-badge">역할 확인 중</strong></div>
                       <div class="phone-app-grid">
-                        <button class="phone-app-icon" id="openPlayers"><span class="system-app-icon players-app-icon">♟</span><b>참가자</b><small>생존 · 위치 기록</small></button>
-                        <button class="phone-app-icon" id="openMap"><span class="system-app-icon map-app-icon">▦</span><b>강남 지도</b><small>실시간 위치 핀</small></button>
+                        <button class="phone-app-icon" id="openPlayers"><span class="system-app-icon players-app-icon">♟</span><b>참가자</b><small>생존 · 위치</small></button>
+                        <button class="phone-app-icon" id="openMap"><span class="system-app-icon map-app-icon">▦</span><b>강남 지도</b><small>참가자 · 시설</small></button>
                         <button class="phone-app-icon" id="openMessenger"><img src="./assets/app-chat.svg" alt="" /><b>전체 채팅</b><small>실시간 대화</small></button>
                         <button class="phone-app-icon" id="openSNS"><span class="system-app-icon sns-app-icon">@</span><b>SNS</b><small>목격 · 게시물</small></button>
                         <button class="phone-app-icon" id="openTransport"><span class="system-app-icon transport-app-icon">▰</span><b>대중교통</b><small>1,000m · 20초</small></button>
@@ -102,7 +102,7 @@
                       <div class="phone-app-header"><button class="phone-back" data-phone-home aria-label="바탕 화면">×</button><div><small>GANGNAM DONG / VIRTUAL GRID</small><b>강남구 가상 지도</b></div><span class="map-coordinate-readout" id="mapCoordinateReadout">0, 0m</span></div>
                       <div id="transitMapPicker" class="transit-map-picker hidden"><b>목적지 선택</b><span>지도 핀·건물을 누르거나 지도를 직접 클릭하세요.</span><button id="cancelTransitMapPick" type="button">취소</button></div>
                       <div class="map-app-content">
-                        <div class="gangnam-map-wrap"><div id="gangnamMap" class="gangnam-map" role="img" aria-label="강남구 법정동과 500m 안 플레이어 위치를 표시하는 가상 격자 지도"></div><div class="map-legend"><span><i class="map-own-dot"></i>내 위치</span><span><i class="map-bus-dot"></i>대중교통</span><span class="hidden" id="mapNearbyPlayersLegend"><i class="map-target-dot"></i>500m 안 플레이어</span><span class="hidden" id="mapSocialPinLegend"><i class="map-social-dot"></i>SNS 게시글 핀</span></div></div>
+                        <div class="gangnam-map-wrap"><div id="gangnamMap" class="gangnam-map" role="img" aria-label="강남구 법정동과 역할별 참가자 위치를 표시하는 가상 격자 지도"></div><div class="map-legend"><span><i class="map-own-dot"></i>내 위치</span><span><i class="map-bus-dot"></i>대중교통</span><span class="hidden" id="mapNearbyPlayersLegend"><i class="map-target-dot"></i>참가자 위치</span><span class="hidden" id="mapSocialPinLegend"><i class="map-social-dot"></i>SNS 게시글 핀</span></div></div>
                         <aside class="map-tools">
                           <div class="map-status-card"><b id="mapTransitStatus">대중교통 미탑승</b><small id="mapWorldStatus">가상 좌표 · 실제 GPS 미사용</small></div>
                           <div id="agitatorPanel" class="agitator-panel hidden"><h3>선동가 · 지역 시야</h3><small id="agitatorRegionStatus">지도에서 500m 구역을 선택하세요.</small><button id="activateAgitatorBoost" type="button">선택 지역 최소 시야 +10m</button><small id="agitatorCooldownStatus"></small></div>
@@ -156,10 +156,12 @@
                 </div>
               </div>
               <aside id="gameActionPanel" class="game-action-panel" aria-label="행동 실행과 대기 시간">
-                <header><small>FIELD CONTROLS</small><b>빠른 행동</b></header>
+                <div class="window-titlebar action-panel-titlebar"><span><i class="window-app-glyph" aria-hidden="true">▣</i> 빠른 행동</span></div>
+                <div class="game-action-panel-body">
                 <div id="gameActionClocks" class="game-action-clocks"></div>
                 <div id="gameQuickActionButtons" class="game-quick-action-buttons"></div>
-                <small class="game-action-hint">능력 사용 뒤 결과와 주변 단서는 휴대폰 앱에서 확인하세요.</small>
+                <small class="game-action-hint">능력 결과와 주변 단서는 각 앱에서 확인하세요.</small>
+                </div>
               </aside>
               </div>
             </section>
@@ -185,6 +187,6 @@
     </div>
     <div id="toast" class="toast" role="status"></div>
     <script src="./online-client.js?v=google-ranking-identity-20261222" defer></script>
-    <script src="./game.js?v=ui-audit-20261222" defer></script>
+    <script src="./game.js?v=win97-location-20261222" defer></script>
   </body>
 </html>
