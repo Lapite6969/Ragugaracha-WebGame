@@ -1342,7 +1342,6 @@ function syncFacilityAppShortcuts() {
     else if (appWindowIsOpen(view)) closePhoneAppWindow($(GAME_APP_WINDOWS[view].id));
   }
   wrapper.classList.toggle("hidden", visible === 0);
-  $("phoneHome")?.classList.toggle("has-facility-apps", visible > 0);
 }
 function clearFacilityPuzzleRefreshTimers() {
   for (const view of ["garage", "restaurant"]) {

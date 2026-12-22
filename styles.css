@@ -4648,14 +4648,14 @@ body.game-immersive #mapApp .agitator-panel { top: 10px; right: 10px; }
 .facility-app-icons {
   position: absolute;
   z-index: 6;
-  top: calc(12px + min(500px, max(280px, calc(100dvh - 230px))) + 4px);
-  left: 12px;
+  top: 12px;
+  left: 172px;
   right: auto;
-  bottom: 8px;
+  bottom: auto;
   display: grid;
   width: 148px;
-  grid-template-rows: repeat(3, minmax(0, 1fr));
-  gap: 3px;
+  grid-template-rows: repeat(3, 76px);
+  gap: 4px;
 }
 .facility-app-icons.hidden { display: none; }
 .facility-shortcut-unavailable { visibility: hidden; pointer-events: none; }
@@ -4696,51 +4696,12 @@ body.game-immersive #mapApp .agitator-panel { top: 10px; right: 10px; }
 .tofu-piece:hover { filter: brightness(1.15); outline: 2px solid #ffe171; }
 .tofu-piece-eaten { z-index: 4; opacity: 0 !important; clip-path: none !important; border: 0 !important; background: transparent !important; box-shadow: none !important; filter: none !important; outline: 0 !important; cursor: default; pointer-events: auto !important; transition: none !important; }
 @media (max-width: 760px) {
-  .facility-app-icons { left: 8px; right: auto; width: 118px; gap: 3px; }
+  .facility-app-icons { top: 8px; left: 125px; right: auto; width: 112px; grid-template-rows: repeat(3, 70px); gap: 2px; }
   .facility-shortcut .facility-shortcut-art { width: clamp(23px, 4.3vh, 30px); height: clamp(23px, 4.3vh, 30px); }
   .facility-app-body { padding: 8px; gap: 7px; }
   .restaurant-soup-canvas { min-height: 210px; }
   .soup-bowl-rim { padding: 8px; }
 }
-body.game-immersive #phoneHome.has-facility-apps .phone-app-grid {
-  position: absolute !important;
-  inset: 12px auto auto 12px !important;
-  width: 148px !important;
-  height: min(500px, max(280px, calc(100dvh - 230px))) !important;
-  grid-template-columns: minmax(0, 1fr) !important;
-  grid-template-rows: repeat(7, minmax(0, 1fr)) !important;
-  grid-auto-rows: unset !important;
-  align-content: stretch !important;
-  gap: 3px !important;
-}
-body.game-immersive #phoneHome.has-facility-apps #facilityAppIcons {
-  top: calc(12px + min(500px, max(280px, calc(100dvh - 230px))) + 4px) !important;
-  left: 12px !important;
-  right: auto !important;
-  bottom: 8px !important;
-  width: 148px !important;
-}
 @media (max-width: 760px) {
-  body.game-immersive #phoneHome.has-facility-apps .phone-app-grid {
-    inset: 8px auto auto 7px !important;
-    width: 112px !important;
-    height: min(500px, max(250px, calc(100dvh - 220px))) !important;
-  }
-  body.game-immersive #phoneHome.has-facility-apps #facilityAppIcons {
-    top: calc(8px + min(500px, max(250px, calc(100dvh - 220px))) + 4px) !important;
-    left: 7px !important;
-    width: 112px !important;
-    bottom: 6px !important;
-  }
-}
-@media (max-height: 560px) {
-  body.game-immersive #phoneHome.has-facility-apps .phone-app-icon {
-    grid-template-rows: minmax(18px, 1fr) 11px 8px !important;
-  }
-  body.game-immersive #phoneHome.has-facility-apps .phone-app-icon .system-app-icon,
-  body.game-immersive #phoneHome.has-facility-apps .phone-app-icon img {
-    width: 22px !important;
-    height: 22px !important;
-  }
-  body.game-immersive #phoneHome.has-facility-apps .facility-shortcut small { display: none; }
+  .facility-shortcut { grid-template-rows: minmax(20px, 1fr) 13px 10px !important; }
 }
