@@ -90,6 +90,7 @@ const state = {
   tutorialChapterIndex: -1,
   tutorialEndIndex: 0,
   tutorialTargetRetryStep: -1,
+  tutorialPickerFromTutorial: false,
 };
 const TUTORIAL_STEPS = Object.freeze([
  {topic:"대중교통 이용",scene:"transit",situation:"시민은 지도를 열고 다른 참가자나 시설 핑을 목적지로 고릅니다.",target:"#openTransport",text:"대중교통 앱을 여세요. 목적지를 고르면 이동 경로와 도착까지 남은 시간이 표시됩니다."},
@@ -98,8 +99,10 @@ const TUTORIAL_STEPS = Object.freeze([
  {topic:"순간이동과 암살",scene:"mafia",situation:"마피아는 참가자 위치를 추적해 가까이 이동한 뒤 암살을 시도합니다.",target:"#openPlayers",home:true,text:"참가자 목록을 여세요. 각 사람의 위치와 최근 기록에서 이동 경로를 살펴볼 수 있습니다."},
  {topic:"순간이동과 암살",scene:"mafia",situation:"마피아는 참가자 위치를 추적해 가까이 이동한 뒤 암살을 시도합니다.",target:"#gamePlayersAppList [data-teleport-x]",app:"players",text:"시민의 위치로 순간이동하세요. 순간이동 후에는 암살 가능 거리인지 확인합니다."},
  {topic:"순간이동과 암살",scene:"mafia",situation:"마피아는 참가자 위치를 추적해 가까이 이동한 뒤 암살을 시도합니다.",target:"#gamePlayersAppList [data-assassinate-target]",app:"players",text:"3m 안에 들어오면 암살 버튼이 활성화됩니다. 버튼을 눌러 암살하세요."},
- {topic:"증거 인멸",scene:"evidence",situation:"암살을 목격한 행인이 생겼고 옷에는 혈흔이 묻었습니다.",target:"#mafiaBystanderList [data-assassinate-target]",app:"players",text:"목격 행인을 암살해 신고 단서를 줄이세요. 암살 현장에는 혈흔이 남습니다."},
- {topic:"증거 인멸",scene:"evidence",situation:"암살을 목격한 행인이 생겼고 옷에는 혈흔이 묻었습니다.",target:"#gameQuickActionButtons [data-game-quick-action='restroom-clean']",home:true,text:"가까운 화장실에 도착하면 빠른 행동에 혈흔 씻기 버튼이 나타납니다. 눌러 흔적을 지우세요."},
+ {topic:"암살과 은폐",scene:"evidence",situation:"마피아가 시민을 암살하면 현장을 본 행인과 혈흔을 발견한 행인이 SNS에 위치를 제보할 수 있습니다.",target:"#gamePlayersAppList [data-assassinate-target]",app:"players",text:"3m 안의 시민을 암살하세요. 목격자는 현장이나 혈흔 위치를 SNS에 올릴 수 있습니다."},
+ {topic:"암살과 은폐",scene:"evidence",situation:"암살 뒤에는 현장이나 혈흔을 본 행인의 제보가 SNS에 올라옵니다.",target:"#openSNS",home:true,text:"목격자가 현장과 혈흔을 SNS에 제보했습니다. SNS를 열어 공개된 단서를 확인하세요."},
+ {topic:"암살과 은폐",scene:"evidence",situation:"암살 뒤에는 현장이나 혈흔을 본 행인의 제보가 SNS에 올라옵니다.",target:"#socialFeed [data-social-pin]",app:"social",text:"게시글의 핀을 눌러 제보 위치를 지도에 표시하세요."},
+ {topic:"암살과 은폐",scene:"evidence",situation:"혈흔은 마피아의 위치를 드러내는 단서가 됩니다.",target:"#gameQuickActionButtons [data-game-quick-action='restroom-clean']",home:true,text:"화장실에 도착하면 빠른 행동의 ‘혈흔 씻기’를 눌러 흔적을 지우세요."},
  {topic:"전력시설 복구와 상수도 차단",scene:"power",situation:"정전이 발생해 시민이 전력시설을 복구해야 합니다.",target:"#gameQuickActionButtons [data-game-quick-action='power-repair']",home:true,text:"전력시설에 도착하면 빠른 행동에 복구 버튼이 나타납니다. 버튼을 눌러 전력을 복구하세요."},
  {topic:"전력시설 복구와 상수도 차단",scene:"water",situation:"마피아는 상수도시설을 차단해 시민의 혈흔 제거를 방해할 수 있습니다.",target:"#gameQuickActionButtons [data-game-quick-action='water-shut']",home:true,text:"상수도시설에 도착하면 차단 버튼이 나타납니다. 눌러 화장실의 물 공급을 멈추세요."},
  {topic:"SNS와 위치 특정",scene:"social",situation:"목격 게시글에는 사건을 본 위치가 표시될 수 있습니다.",target:"#openSNS",home:true,text:"SNS를 열어 목격 게시글을 확인하세요. 게시글의 핀으로 위치를 지도에 표시할 수 있습니다."},
@@ -555,12 +558,52 @@ function prepareTutorialScene(scene) {
   else if(scene==="mafia"){
     me.role="mafia";const loc={id:target.id,nickname:target.nickname,x:1750,y:1000,distance:750,location:"강남구 역삼동",live:true,updatedAt:Date.now()};target.position={x:loc.x,y:loc.y};game.assassinationTargets=[{id:target.id,nickname:target.nickname,avatarUrl:null}];game.mafiaCoordinates=[loc];game.nearbyCoordinates=game.mafiaCoordinates;
   }else if(scene==="evidence"){
-    me.role="mafia";game.world.position={x:2000,y:2000};game.myBloodRisk=35;game.mafiaBystanders=[{id:"tutorial_witness",kind:"crime",x:2001,y:2000,distance:2,location:"강남구 역삼동"}];game.world.restrooms=[{id:"tutorial-restroom",x:2005,y:2000,distance:5}];
+    me.role="mafia";game.world.position={x:2000,y:2000};game.myBloodRisk=0;
+    if(target){target.position={x:2002,y:2000};game.assassinationTargets=[{id:target.id,nickname:target.nickname,avatarUrl:null}];game.mafiaCoordinates=[{id:target.id,nickname:target.nickname,x:2002,y:2000,distance:2,location:"강남구 역삼동",live:true,updatedAt:Date.now()}];game.nearbyCoordinates=game.mafiaCoordinates;}
+    game.mafiaBystanders=[{id:"tutorial_witness",kind:"crime",x:2001,y:2000,distance:1,location:"강남구 역삼동"},{id:"tutorial_blood_witness",kind:"blood",x:2004,y:2000,distance:4,location:"강남구 역삼동"}];game.world.restrooms=[{id:"tutorial-restroom",x:2005,y:2000,distance:5}];
   }else if(scene==="power"){me.role="citizen";game.world.position={x:1350,y:1650};game.world.facilities.power.active=true;}
   else if(scene==="water"){me.role="mafia";game.world.position={x:4650,y:4350};}
   else if(scene==="social"){me.role="citizen";game.world.position={x:2200,y:1800};game.socialFeed=[{id:"tutorial-post",author:"목격자",avatarUrl:null,text:"역삼동 전력 관리소 근처에서 사건을 봤습니다.",location:"강남구 역삼동",x:2350,y:1850,kind:"crime",at:Date.now()}];}
   else if(scene==="vote"){me.role="citizen";mafia.role="mafia";game.world.position={x:2200,y:1800};}
   game.teleportClientReadyAt=0;game.assassinationClientReadyAt=0;renderGame();
+}
+function restoreTutorialTargetHighlight() {
+  if (!state.tutorialMode || state.tutorialStepIndex < 0 || state.tutorialStepIndex >= state.tutorialEndIndex) return;
+  const selector = state.tutorialTargetSelector;
+  if (!selector) return;
+  document.querySelectorAll(".tutorial-step-target").forEach((element) => element.classList.remove("tutorial-step-target"));
+  const target = document.querySelector(selector);
+  if (!target) return;
+  target.classList.add("tutorial-step-target");
+  positionTutorialBarAwayFrom(target);
+}
+function positionTutorialBarAwayFrom(target) {
+  const bar = $("tutorialInstructionBar");
+  const overlay = $("tutorialOverlay");
+  if (!bar || !overlay || overlay.classList.contains("hidden") || !target) return;
+  const viewportWidth = document.documentElement.clientWidth;
+  const viewportHeight = document.documentElement.clientHeight;
+  const barWidth = bar.offsetWidth;
+  const barHeight = bar.offsetHeight;
+  const taskbarTop = $("desktopTaskbar")?.getBoundingClientRect().top ?? viewportHeight;
+  const targetRect = target.getBoundingClientRect();
+  const margin = 12;
+  const targetBox = { left: targetRect.left - 8, top: targetRect.top - 8, right: targetRect.right + 8, bottom: targetRect.bottom + 8 };
+  const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+  const candidates = [
+    [clamp((viewportWidth - barWidth) / 2, margin, viewportWidth - barWidth - margin), margin],
+    [clamp((viewportWidth - barWidth) / 2, margin, viewportWidth - barWidth - margin), Math.max(margin, taskbarTop - barHeight - margin)],
+    [margin, margin], [viewportWidth - barWidth - margin, margin],
+    [margin, Math.max(margin, taskbarTop - barHeight - margin)],
+    [viewportWidth - barWidth - margin, Math.max(margin, taskbarTop - barHeight - margin)],
+  ].map(([left, top]) => ({ left, top, overlap: Math.max(0, Math.min(left + barWidth, targetBox.right) - Math.max(left, targetBox.left)) * Math.max(0, Math.min(top + barHeight, targetBox.bottom) - Math.max(top, targetBox.top)) }));
+  candidates.sort((a, b) => a.overlap - b.overlap);
+  const chosen = candidates[0];
+  bar.style.left = `${Math.round(chosen.left)}px`;
+  bar.style.top = `${Math.round(chosen.top)}px`;
+  bar.style.right = "auto";
+  bar.style.bottom = "auto";
+  bar.style.transform = "none";
 }
 function renderTutorialStep() {
   const step = state.tutorialStepIndex >= state.tutorialEndIndex ? null : TUTORIAL_STEPS[state.tutorialStepIndex];
@@ -590,7 +633,7 @@ function renderTutorialStep() {
   if (target) {
     state.tutorialTargetRetryStep = -1;
     target.scrollIntoView({ block: "center", inline: "nearest", behavior: "auto" });
-    target.classList.add("tutorial-step-target");
+    restoreTutorialTargetHighlight();
     target.focus?.({ preventScroll: true });
   } else {
     $("tutorialExplanation").textContent = "화면에 조작 버튼을 불러오는 중입니다. 잠시 기다려 주세요.";
@@ -605,19 +648,24 @@ function renderTutorialStep() {
 }
 
 function openTutorialChapterPicker() {
+  state.tutorialPickerFromTutorial = state.tutorialMode;
   $("tutorialChapterPicker").classList.remove("hidden");
-  $("tutorialPickerClose").focus();
+  ($("tutorialPickerClose")).focus();
 }
 function closeTutorialChapterPicker() {
   $("tutorialChapterPicker").classList.add("hidden");
-  $("tutorialButton").focus();
+  const focusTarget = state.tutorialPickerFromTutorial ? $("tutorialChapterButton") : $("tutorialButton");
+  state.tutorialPickerFromTutorial = false;
+  focusTarget?.focus();
 }
 function startTutorial(chapterIndex) {
   const topic = TUTORIAL_CHAPTERS[chapterIndex];
   if (!topic) return;
   const first = TUTORIAL_STEPS.findIndex((step) => step.topic === topic);
   const nextChapter = TUTORIAL_STEPS.findIndex((step, index) => index > first && step.topic !== topic);
-  state.tutorialPrevious = { room: state.room, game: state.game, screen: state.screen, quickActionsOpen: state.quickActionsOpen, socialMapPins: state.socialMapPins, selectedPlayerId: state.selectedPlayerId };
+  if (!state.tutorialMode || !state.tutorialPrevious) {
+    state.tutorialPrevious = { room: state.room, game: state.game, screen: state.screen, quickActionsOpen: state.quickActionsOpen, socialMapPins: state.socialMapPins, selectedPlayerId: state.selectedPlayerId };
+  }
   state.tutorialMode = true;
   state.tutorialScene = "";
   state.tutorialChapterIndex = chapterIndex;
@@ -630,13 +678,13 @@ function startTutorial(chapterIndex) {
   state.socialMapPins = new Set();
   closeTutorialApps();
   $("tutorialChapterPicker").classList.add("hidden");
+  state.tutorialPickerFromTutorial = false;
   $("tutorialOverlay").classList.remove("hidden");
   document.body.classList.add("tutorial-active");
   showScreen("gameScreen");
   renderTutorialStep();
 }
 function returnToTutorialChapters() {
-  restoreTutorialSession();
   openTutorialChapterPicker();
 }
 
@@ -684,7 +732,17 @@ function runTutorialGameAction(action,data={}) {
   const game=state.game, me=currentPlayer();if(!game||!me)return false;const now=Date.now();
   if(action==="transport.destination"){game.world.transit={id:"BUS-01",direction:"route",destination:{x:Number(data.x),y:Number(data.y)},destinationLocation:"전력 관리소",nextMoveAt:now+20000};game.world.clientTransitArrivalAt=now+20000;}
   else if(action==="mafia.teleport"){game.world.position={x:Number(data.x),y:Number(data.y)};game.mafiaCoordinates=game.mafiaCoordinates.map(item=>({...item,distance:2,x:game.world.position.x,y:game.world.position.y,updatedAt:now}));game.nearbyCoordinates=game.mafiaCoordinates;game.teleportClientReadyAt=now+360000;}
-  else if(action==="mafia.assassinate"){const victim=game.players.find(p=>p.id===data.targetId);if(victim)victim.alive=false;game.mafiaBystanders=game.mafiaBystanders.filter(item=>item.id!==data.targetId);game.myBloodRisk=Math.max(35,game.myBloodRisk||0);game.assassinationClientReadyAt=now+180000;}
+  else if(action==="mafia.assassinate"){
+    const victim=game.players.find(p=>p.id===data.targetId);if(victim)victim.alive=false;
+    game.mafiaBystanders=game.mafiaBystanders.filter(item=>item.id!==data.targetId);
+    game.myBloodRisk=Math.max(35,game.myBloodRisk||0);game.assassinationClientReadyAt=now+180000;
+    if(state.tutorialScene==="evidence"&&victim){
+      game.socialFeed=[
+        {id:"tutorial-report-scene",author:"역삼동 목격자",avatarUrl:null,text:"역삼동 골목에서 암살 현장을 목격했습니다.",location:"강남구 역삼동",x:2001,y:2000,kind:"crime",at:now},
+        {id:"tutorial-report-blood",author:"역삼동 행인",avatarUrl:null,text:"역삼동 길가에서 혈흔을 발견했습니다.",location:"강남구 역삼동",x:2004,y:2000,kind:"blood",at:now+1},
+      ];
+    }
+  }
   else if(action==="restroom.clean"){game.myBloodRisk=0;game.facilityTask=null;}
   else if(action==="facility.action"&&data.action==="power.repair"){game.world.facilities.power.active=false;game.facilityTask=null;}
   else if(action==="facility.action"&&data.action==="water.shut"){game.world.facilities.water.active=true;game.world.facilities.water.activeUntil=now+90000;}
@@ -700,6 +758,7 @@ function restoreTutorialSession() {
   state.tutorialMode = false; state.tutorialTargetSelector = ""; state.tutorialScene = "";
   state.tutorialStepIndex = -1; state.tutorialChapterIndex = -1; state.tutorialEndIndex = 0;
   state.tutorialTargetRetryStep = -1;
+  state.tutorialPickerFromTutorial = false;
   const previous = state.tutorialPrevious; state.tutorialPrevious = null; closeTutorialApps();
   state.room = previous?.room || null; state.game = previous?.game || null;
   state.quickActionsOpen = previous?.quickActionsOpen ?? true;
@@ -1611,6 +1670,7 @@ function renderGame() {
   renderPlayersApp();
   renderBlockList();
   renderGameActionPanel();
+  restoreTutorialTargetHighlight();
 }
 
 function renderGameActionPanel() {
