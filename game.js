@@ -83,27 +83,31 @@ const state = {
   pendingSecretRoomId: null,
   rooms: [],
   tutorialStepIndex: -1,
+  tutorialMode: false,
+  tutorialScene: "",
+  tutorialTargetSelector: "",
+  tutorialPrevious: null,
 };
 const TUTORIAL_STEPS = Object.freeze([
-  { topic: "대중교통 이용", setup: "10인 연습 상황 · 시민이 현재 위치에서 1km 떨어진 장소로 이동합니다.", window: "대중교통", status: "미탑승 · 목적지를 먼저 고릅니다.", button: "대중교통 앱 열기", explanation: "대중교통 앱을 열어 목적지 선택을 시작합니다. 레이서가 아니라면 1km 이동에 20초가 걸리고, 빠른 행동에 도착 카운트다운이 표시됩니다." },
-  { topic: "대중교통 이용", setup: "목적지 선택 중 · 지도에 참가자와 시설 핀이 표시됩니다.", window: "강남 지도", status: "이동하려는 플레이어 또는 시설 핀을 선택합니다.", button: "지도에서 목적지 핑 선택", explanation: "지도에서 플레이어 또는 시설 핀을 누르면 그 지점으로 가는 경로가 설정됩니다. 지도 바깥을 눌러도 이동 대상은 바뀌지 않습니다." },
-  { topic: "대중교통 이용", setup: "탑승 중 · 목적지까지 경로가 설정되었습니다.", window: "빠른 행동", status: "현재 위치가 경로를 따라 이동합니다.", button: "도착 카운트다운 확인", explanation: "빠른 행동 창에서 남은 시간과 거리를 확인합니다. 지도에는 버스 위치와 목적지까지의 선이 실시간으로 갱신됩니다." },
-  { topic: "순간이동과 암살", setup: "10인 연습 상황 · 마피아의 순간이동 대기가 끝났고 생존 시민이 있습니다.", window: "참가자", status: "마피아는 시민 위치를 실시간으로 확인합니다.", button: "참가자 목록 열기", explanation: "참가자 앱에서 생존 시민의 위치를 확인합니다. 봇 마피아도 대상이 멀면 순간이동 대기를 확인하고, 대기 중에는 버스로 접근합니다." },
-  { topic: "순간이동과 암살", setup: "대상 선택 · 대상의 위치 기록과 실시간 위치가 보입니다.", window: "참가자 상세", status: "대상 프로필에서 위치 이동을 선택합니다.", button: "대상 위치로 순간이동", explanation: "대상 위치 이동을 누르면 마피아가 그 위치로 이동합니다. 암살은 대상과 3m 이내에 있을 때 가능하며, 순간이동은 사용 뒤 6분 대기합니다." },
-  { topic: "순간이동과 암살", setup: "도착 완료 · 마피아와 시민의 거리가 3m입니다.", window: "참가자 상세", status: "암살 버튼이 활성화되었습니다.", button: "암살하기", explanation: "암살 가능한 거리에서 대상의 암살 버튼을 누릅니다. 성공하면 생존자에게 피해 사실이 알려지고, 현장 목격 게시물이 생길 수 있습니다." },
-  { topic: "증거 인멸", setup: "10인 연습 상황 · 암살을 목격한 행인이 주변에 남아 있습니다.", window: "주변 확인", status: "목격 행인은 일반 참가자와 별도 목록에 나타납니다.", button: "목격 행인 목록 확인", explanation: "봇 마피아의 행동 우선순위는 확인된 목격자 대응입니다. 주변 행인 목록에서 목격자를 찾아 3m 안으로 접근합니다." },
-  { topic: "증거 인멸", setup: "목격 행인과 3m 이내 · 아직 게시 전 목격 정보가 남아 있습니다.", window: "참가자", status: "목격 행인 대상 버튼이 활성화되었습니다.", button: "목격 행인 암살", explanation: "목격 행인이 3m 안에 있으면 암살할 수 있습니다. 목격 후 SNS 게시까지 짧은 지연이 있으니, 게시가 올라오기 전에 현장을 정리할 수 있는지 판단합니다." },
-  { topic: "증거 인멸", setup: "암살 이후 · 혈흔이 남았고 가까운 화장실에 도착했습니다.", window: "빠른 행동", status: "수도 공급이 정상일 때 혈흔 씻기 버튼이 나타납니다.", button: "혈흔 씻기", explanation: "화장실에 도착하면 빠른 행동에서 혈흔 제거를 선택합니다. 상수도 공급이 차단됐거나 다른 시설 작업 중이면 제거를 시작할 수 없습니다." },
-  { topic: "전력시설복구와 상수도차단", setup: "10인 연습 상황 · 마피아가 전력 시설을 해킹해 시야가 줄었습니다.", window: "빠른 행동", status: "시민은 전력 시설에 도착해 복구할 수 있습니다.", button: "전력 시설에서 복구", explanation: "시민은 전력 시설에 도착하면 복구 버튼을 누릅니다. 복구가 끝나면 제한된 시야가 정상으로 돌아옵니다." },
-  { topic: "전력시설복구와 상수도차단", setup: "같은 장애 상황 · 전력직원 역할의 시민입니다.", window: "빠른 행동", status: "전력직원은 원거리 복구 버튼을 사용할 수 있습니다.", button: "전력 원거리 복구", explanation: "전력직원은 시설까지 이동하지 않고 빠른 행동에서 즉시 복구를 시작할 수 있습니다. 다른 시민은 시설에 도착해야 합니다." },
-  { topic: "전력시설복구와 상수도차단", setup: "10인 연습 상황 · 마피아가 상수도 관리소에 도착했고 사용 대기가 끝났습니다.", window: "빠른 행동", status: "물 공급을 잠시 중단하는 버튼이 활성화됩니다.", button: "상수도 차단", explanation: "마피아가 상수도 시설에 도착해 차단을 시작하면 모든 화장실에서 혈흔을 지울 수 없습니다. 차단은 잠시 유지된 뒤 자동 복구됩니다." },
-  { topic: "SNS와 위치특정", setup: "10인 연습 상황 · 최근 목격 게시물에 장소와 사건 시각이 적혔습니다.", window: "SNS", status: "게시물의 내용과 위치 핀을 함께 살펴봅니다.", button: "SNS 게시물 열기", explanation: "SNS에서 목격 글의 시간과 설명을 읽습니다. 봇 시민은 최근 목격·혈흔 글과 위치 기록을 함께 비교해 의심 대상을 좁힙니다." },
-  { topic: "SNS와 위치특정", setup: "게시물에 좌표가 있습니다 · 다른 기록과 대조할 수 있습니다.", window: "SNS", status: "게시물의 위치 핀을 지도에 표시합니다.", button: "게시물 위치 핀 표시", explanation: "게시물의 핀 버튼을 누르면 해당 위치가 지도에 표시됩니다. 게시물 시간, 참가자 위치 기록, 목격 내용을 나란히 비교해 이동 경로를 추리합니다." },
-  { topic: "SNS와 위치특정", setup: "위치 핀이 표시됨 · 참가자 위치 기록과 주변 시설이 보입니다.", window: "강남 지도", status: "지도 핀과 참가자 기록을 대조합니다.", button: "지도에서 위치 대조", explanation: "지도에서 핀 주변의 참가자·시설·대중교통 경로를 확인합니다. 한 개의 핀만으로 단정하지 말고 시각이 맞는 다른 기록을 함께 살펴보세요." },
-  { topic: "투표와 승리", setup: "10인 연습 상황 · 최근 목격 단서가 있고 한 명을 의심하고 있습니다.", window: "투표 채팅", status: "투표를 열어 의심 대상을 한 명 제안합니다.", button: "투표 앱 열기", explanation: "투표 앱에서 제안을 시작합니다. 참가자들이 동의 기준을 채우면 제한 시간 투표가 열립니다." },
-  { topic: "투표와 승리", setup: "제안 작성 · 후보는 한 명만 지목합니다.", window: "투표 제안", status: "근거와 함께 의심 대상을 선택합니다.", button: "마피아로 의심되는 사람 지목", explanation: "투표 제안 한 번에는 한 사람만 지목합니다. 게시물과 위치 기록에서 확인한 근거를 제안에 덧붙이면 다른 참가자가 판단하기 쉽습니다." },
-  { topic: "투표와 승리", setup: "제안 게시됨 · 생존 참가자의 동의가 모이면 투표가 시작됩니다.", window: "투표 채팅", status: "제안에 동의해 투표 개시 기준을 채웁니다.", button: "투표 개시 동의", explanation: "투표 개시에는 생존 참가자의 동의가 필요합니다. 개시되면 투표 채팅에 안내와 제한 시간이 표시됩니다." },
-  { topic: "투표와 승리", setup: "투표 진행 중 · 투표권이 남아 있습니다.", window: "투표", status: "시민은 의심 대상에게 투표합니다.", button: "의심 대상에게 투표", explanation: "생존 참가자 기준 과반이 한 명을 지목하면 그 사람은 관전자 모드가 됩니다. 과반으로 마피아가 지목되면 시민 팀이 승리합니다." },
+ {topic:"대중교통 이용",scene:"transit",situation:"시민 · 목적지로 이동",target:"#openTransport",text:"대중교통 앱을 여세요."},
+ {topic:"대중교통 이용",scene:"transit",situation:"시민 · 목적지로 이동",target:"#chooseTransitDestination",app:"transport",text:"지도에서 갈 곳을 고르세요."},
+ {topic:"대중교통 이용",scene:"transit",situation:"시민 · 목적지로 이동",target:"#gangnamMap .map-facility-marker[data-transit-destination='true']",app:"map",text:"전력 관리소 핑을 눌러 경로를 정하세요."},
+ {topic:"순간이동과 암살",scene:"mafia",situation:"마피아 · 시민이 있는 곳으로 이동",target:"#openPlayers",home:true,text:"참가자 목록을 여세요."},
+ {topic:"순간이동과 암살",scene:"mafia",situation:"마피아 · 시민이 있는 곳으로 이동",target:"#gamePlayersAppList [data-teleport-x]",app:"players",text:"시민 위치로 순간이동하세요."},
+ {topic:"순간이동과 암살",scene:"mafia",situation:"마피아 · 시민이 있는 곳으로 이동",target:"#gamePlayersAppList [data-assassinate-target]",app:"players",text:"3m 안에서 암살하세요."},
+ {topic:"증거 인멸",scene:"evidence",situation:"마피아 · 목격자와 혈흔이 남음",target:"#mafiaBystanderList [data-assassinate-target]",app:"players",text:"가까운 목격자를 암살하세요."},
+ {topic:"증거 인멸",scene:"evidence",situation:"마피아 · 목격자와 혈흔이 남음",target:"#gameQuickActionButtons [data-game-quick-action='restroom-clean']",home:true,text:"화장실에서 혈흔을 지우세요."},
+ {topic:"전력시설 복구와 상수도 차단",scene:"power",situation:"시민 · 정전 발생",target:"#gameQuickActionButtons [data-game-quick-action='power-repair']",home:true,text:"전력 복구를 시작하세요."},
+ {topic:"전력시설 복구와 상수도 차단",scene:"water",situation:"마피아 · 화장실 사용을 막기",target:"#gameQuickActionButtons [data-game-quick-action='water-shut']",home:true,text:"상수도 공급을 차단하세요."},
+ {topic:"SNS와 위치 특정",scene:"social",situation:"시민 · 목격 게시글 확인",target:"#openSNS",home:true,text:"SNS를 여세요."},
+ {topic:"SNS와 위치 특정",scene:"social",situation:"시민 · 목격 게시글 확인",target:"#socialFeed [data-social-pin]",app:"social",text:"게시글 위치를 지도에 표시하세요."},
+ {topic:"SNS와 위치 특정",scene:"social",situation:"시민 · 목격 게시글 확인",target:"#openMap",home:true,text:"지도에서 게시글 위치를 확인하세요."},
+ {topic:"투표와 승리",scene:"vote",situation:"시민 · 단서를 모아 마피아 지목",target:"#openVote",home:true,text:"투표 앱을 여세요."},
+ {topic:"투표와 승리",scene:"vote",situation:"시민 · 단서를 모아 마피아 지목",target:"#voteAppBody [data-vote-open]",app:"vote",text:"투표 제안을 시작하세요."},
+ {topic:"투표와 승리",scene:"vote",situation:"시민 · 단서를 모아 마피아 지목",target:"#voteAppBody input[name='voteNominee'][value='tutorial_mafia']",app:"vote",text:"의심되는 마피아를 선택하세요."},
+ {topic:"투표와 승리",scene:"vote",situation:"시민 · 단서를 모아 마피아 지목",target:"#voteAppBody [data-vote-submit]",app:"vote",text:"근거를 적고 제안을 올리세요."},
+ {topic:"투표와 승리",scene:"vote",situation:"시민 · 단서를 모아 마피아 지목",target:"#voteAppBody [data-vote-approve]",app:"vote",text:"투표 개시에 동의하세요."},
+ {topic:"투표와 승리",scene:"vote",situation:"시민 · 단서를 모아 마피아 지목",target:"#voteAppBody [data-vote-ballot='tutorial_mafia']",app:"vote",text:"마피아에게 투표해 시민 승리를 확인하세요."},
 ]);
 storeWrite("blockout_user_id", state.userId);
 
@@ -113,6 +117,7 @@ function onlineSend(type, payload = {}) {
   return window.OnlineGame.send(type, payload);
 }
 function onlineGameAction(action, data = {}) {
+  if (state.tutorialMode) return runTutorialGameAction(action, data);
   if (!isOnlineRoom()) return false;
   return onlineSend("game.action", { action, data });
 }
@@ -521,53 +526,93 @@ function showRankingWindow() {
   });
 }
 
+function createTutorialGame() {
+  const names=["나","윤서","민준","하린","도현","서연","지후","수빈","현우","의심 인물"];
+  const players=names.map((nickname,index)=>({id:index===0?state.userId:index===9?"tutorial_mafia":"tutorial_player_"+index,nickname:index===0?userNickname():nickname,avatarUrl:null,role:index===9?"mafia":"citizen",jobId:"civilian",alive:true,spectating:false,blocks:new Set(),position:{x:1000+index*170,y:1100+index*90},positionHistory:[],transit:null}));
+  const now=Date.now();
+  return {phase:"live",ended:false,seconds:1200,players,mafiaCount:1,world:{size:6000,position:{x:1000,y:1000},transit:null,vehicles:[],facilities:{power:{id:"power",name:"전력 관리소",x:1350,y:1650,active:false,readyAt:now},water:{id:"water",name:"상수도 관리소",x:4650,y:4350,active:false,readyAt:now}},restrooms:[],restroomMapPoints:[],dongGrid:[],legalDongs:[],transitPausedClientUntil:0},voteState:{status:"idle",attemptsUsed:0,maxAttempts:2,draft:null,approvals:new Set(),ballots:new Map(),eligibleVoterIds:[],seconds:0,proposalSeconds:0,lastResult:null},voteQuorum:4,voteChat:[],messages:[],socialFeed:[],assassinationTargets:[],mafiaCoordinates:[],nearbyCoordinates:[],mafiaBystanders:[],myBloodRisk:0,ownedPersonas:[],activePersonaId:state.userId,teleportClientReadyAt:0,assassinationClientReadyAt:0,socialDeleteClientReadyAt:0,transitStopClientReadyAt:0,facilityTask:null,currentApp:"home"};
+}
+function closeTutorialApps() {
+  document.querySelectorAll("#gameScreen .phone-app").forEach(app=>app.classList.add("hidden"));
+  document.body.classList.remove("game-app-open");
+  if(state.game)state.game.currentApp="home";
+  state.quickActionsOpen=true;$("phoneAppName").textContent="바탕 화면";renderAppWindowTaskbar();
+}
+function prepareTutorialScene(scene) {
+  const game=state.game;if(!game)return;
+  const me=currentPlayer(), target=game.players.find(p=>p.id==="tutorial_player_1"), mafia=game.players.find(p=>p.id==="tutorial_mafia");
+  game.ended=false;game.phase="live";game.seconds=1200;game.assassinationTargets=[];game.mafiaCoordinates=[];game.nearbyCoordinates=[];game.mafiaBystanders=[];game.myBloodRisk=0;game.socialFeed=[];game.facilityTask=null;
+  game.voteState={status:"idle",attemptsUsed:0,maxAttempts:2,draft:null,approvals:new Set(),ballots:new Map(),eligibleVoterIds:[],seconds:0,proposalSeconds:0,lastResult:null};game.voteQuorum=4;
+  game.players.forEach(p=>{p.alive=true;p.role="citizen";p.jobId="civilian";p.position={x:1000,y:1000};});
+  if(target)target.nickname="민준";if(mafia)mafia.nickname="의심 인물";
+  game.world.transit=null;game.world.vehicles=[];game.world.position={x:1000,y:1000};game.world.facilities.power.active=false;game.world.facilities.water.active=false;game.world.facilities.power.readyAt=Date.now();game.world.facilities.water.readyAt=Date.now();game.world.restrooms=[];
+  state.selectedPlayerId=null;state.transitDestinationPickMode=false;state.socialMapPins=new Set();
+  if(scene==="transit"){me.role="citizen";}
+  else if(scene==="mafia"){
+    me.role="mafia";const loc={id:target.id,nickname:target.nickname,x:1750,y:1000,distance:750,location:"강남구 역삼동",live:true,updatedAt:Date.now()};target.position={x:loc.x,y:loc.y};game.assassinationTargets=[{id:target.id,nickname:target.nickname,avatarUrl:null}];game.mafiaCoordinates=[loc];game.nearbyCoordinates=game.mafiaCoordinates;
+  }else if(scene==="evidence"){
+    me.role="mafia";game.world.position={x:2000,y:2000};game.myBloodRisk=35;game.mafiaBystanders=[{id:"tutorial_witness",kind:"crime",x:2001,y:2000,distance:2,location:"강남구 역삼동"}];game.world.restrooms=[{id:"tutorial-restroom",x:2005,y:2000,distance:5}];
+  }else if(scene==="power"){me.role="citizen";game.world.position={x:1350,y:1650};game.world.facilities.power.active=true;}
+  else if(scene==="water"){me.role="mafia";game.world.position={x:4650,y:4350};}
+  else if(scene==="social"){me.role="citizen";game.world.position={x:2200,y:1800};game.socialFeed=[{id:"tutorial-post",author:"목격자",avatarUrl:null,text:"역삼동 전력 관리소 근처에서 사건을 봤습니다.",location:"강남구 역삼동",x:2350,y:1850,kind:"crime",at:Date.now()}];}
+  else if(scene==="vote"){me.role="citizen";mafia.role="mafia";game.world.position={x:2200,y:1800};}
+  game.teleportClientReadyAt=0;game.assassinationClientReadyAt=0;renderGame();
+}
 function renderTutorialStep() {
-  const topics = [...new Set(TUTORIAL_STEPS.map((step) => step.topic))];
-  const index = state.tutorialStepIndex;
-  const finished = index >= TUTORIAL_STEPS.length;
-  const step = finished
-    ? { topic: "튜토리얼 완료", setup: "실습을 마쳤습니다. 실제 게임에서는 역할과 위치에 따라 사용할 수 있는 버튼이 달라집니다.", window: "연습 완료", status: "시작 상황, 이동, 추리, 투표 흐름을 살펴봤습니다.", button: "튜토리얼 닫기", explanation: "메인 화면에서 튜토리얼을 다시 열 수 있습니다. 준비가 되면 온라인 대전에서 한 판을 시작하세요." }
-    : TUTORIAL_STEPS[index];
-  const topicIndex = topics.indexOf(step.topic);
-  const topicSteps = TUTORIAL_STEPS.filter((item) => item.topic === step.topic);
-  const topicStepIndex = finished ? topicSteps.length : TUTORIAL_STEPS.slice(0, index).filter((item) => item.topic === step.topic).length + 1;
-  $("tutorialProgressLabel").textContent = finished ? "완료" : `주제 ${topicIndex + 1} / ${topics.length} · ${topicStepIndex} / ${topicSteps.length}`;
-  $("tutorialProgressTopic").textContent = step.topic;
-  $("tutorialScenario").textContent = step.setup;
-  $("tutorialDemoTitle").textContent = step.window;
-  $("tutorialDemoStatus").textContent = step.status;
-  $("tutorialTarget").textContent = step.button;
-  $("tutorialInstructionStep").textContent = finished ? "튜토리얼 완료" : `${step.topic} · 버튼을 눌러 계속`;
-  $("tutorialExplanation").textContent = step.explanation;
-  $("tutorialTarget").focus();
+  const topics=[...new Set(TUTORIAL_STEPS.map(step=>step.topic))], step=TUTORIAL_STEPS[state.tutorialStepIndex];
+  document.querySelectorAll(".tutorial-step-target").forEach(el=>el.classList.remove("tutorial-step-target"));
+  state.tutorialTargetSelector=step?.target||"";
+  if(!step){$("tutorialProgressLabel").textContent="완료";$("tutorialProgressTopic").textContent="조작 연습을 마쳤습니다."; $("tutorialScenario").textContent="";$("tutorialExplanation").textContent="건너뛰기 또는 닫기를 눌러 나가세요.";return;}
+  if(step.scene!==state.tutorialScene){state.tutorialScene=step.scene;closeTutorialApps();prepareTutorialScene(step.scene);}
+  else if(step.home){closeTutorialApps();renderGameActionPanel();}
+  if(step.app)setPhoneView(step.app);
+  $("tutorialProgressLabel").textContent="주제 "+(topics.indexOf(step.topic)+1)+" / "+topics.length;
+  $("tutorialProgressTopic").textContent=step.topic;$("tutorialScenario").textContent=step.situation;$("tutorialExplanation").textContent=step.text;
+  const target=document.querySelector(step.target);if(target){target.classList.add("tutorial-step-target");target.focus?.({preventScroll:true});}
 }
-
 function startTutorial() {
-  state.tutorialStepIndex = 0;
-  const overlay = $("tutorialOverlay");
-  overlay.classList.remove("hidden");
-  document.body.classList.add("tutorial-active");
-  const appShell = document.querySelector(".app-shell");
-  if (appShell) appShell.inert = true;
-  renderTutorialStep();
+  state.tutorialPrevious={room:state.room,game:state.game,screen:state.screen,quickActionsOpen:state.quickActionsOpen,socialMapPins:state.socialMapPins,selectedPlayerId:state.selectedPlayerId};
+  state.tutorialMode=true;state.tutorialScene="";state.tutorialStepIndex=0;
+  state.room={id:"PRACTICE",name:"튜토리얼",hostId:state.userId,online:true,gameActive:true};state.game=createTutorialGame();state.quickActionsOpen=true;state.socialMapPins=new Set();
+  closeTutorialApps();$("tutorialOverlay").classList.remove("hidden");document.body.classList.add("tutorial-active");showScreen("gameScreen");renderTutorialStep();
 }
-
-function advanceTutorial() {
-  if (state.tutorialStepIndex >= TUTORIAL_STEPS.length) {
-    closeTutorial();
-    return;
-  }
-  state.tutorialStepIndex += 1;
-  renderTutorialStep();
+function tutorialTargetMatches(target,step=TUTORIAL_STEPS[state.tutorialStepIndex]) {
+  if(!target||!step?.target||typeof target.closest!=="function")return false;try{return Boolean(target.closest(step.target));}catch{return false;}
 }
-
+function captureTutorialClick(event) {
+  if(!state.tutorialMode||event.target.closest?.("#tutorialSkipButton, #tutorialCloseButton"))return;
+  if(tutorialTargetMatches(event.target))return;event.preventDefault();event.stopImmediatePropagation();
+}
+function advanceTutorialFromTarget(event) {
+  if(!state.tutorialMode||!tutorialTargetMatches(event.target))return;const index=state.tutorialStepIndex;
+  queueMicrotask(()=>{if(state.tutorialMode&&state.tutorialStepIndex===index){state.tutorialStepIndex+=1;renderTutorialStep();}});
+}
+function captureTutorialKey(event) {
+  if(!state.tutorialMode)return;if(event.key==="Escape"){event.preventDefault();closeTutorial();return;}
+  if(event.target.closest?.("#tutorialSkipButton, #tutorialCloseButton"))return;
+  const target=document.querySelector(state.tutorialTargetSelector);if(target&&(event.target===target||target.contains(event.target)))return;
+  if(["Tab","Enter"," "].includes(event.key)){event.preventDefault();event.stopImmediatePropagation();target?.focus?.({preventScroll:true});}
+}
+function runTutorialGameAction(action,data={}) {
+  const game=state.game, me=currentPlayer();if(!game||!me)return false;const now=Date.now();
+  if(action==="transport.destination"){game.world.transit={id:"BUS-01",direction:"route",destination:{x:Number(data.x),y:Number(data.y)},destinationLocation:"전력 관리소",nextMoveAt:now+20000};game.world.clientTransitArrivalAt=now+20000;}
+  else if(action==="mafia.teleport"){game.world.position={x:Number(data.x),y:Number(data.y)};game.mafiaCoordinates=game.mafiaCoordinates.map(item=>({...item,distance:2,x:game.world.position.x,y:game.world.position.y,updatedAt:now}));game.nearbyCoordinates=game.mafiaCoordinates;game.teleportClientReadyAt=now+360000;}
+  else if(action==="mafia.assassinate"){const victim=game.players.find(p=>p.id===data.targetId);if(victim)victim.alive=false;game.mafiaBystanders=game.mafiaBystanders.filter(item=>item.id!==data.targetId);game.myBloodRisk=Math.max(35,game.myBloodRisk||0);game.assassinationClientReadyAt=now+180000;}
+  else if(action==="restroom.clean"){game.myBloodRisk=0;game.facilityTask=null;}
+  else if(action==="facility.action"&&data.action==="power.repair"){game.world.facilities.power.active=false;game.facilityTask=null;}
+  else if(action==="facility.action"&&data.action==="water.shut"){game.world.facilities.water.active=true;game.world.facilities.water.activeUntil=now+90000;}
+  else if(action==="vote.propose"){const ids=game.players.filter(p=>p.id!==state.userId).slice(0,3).map(p=>p.id);game.voteState.status="proposal";game.voteState.draft={proposerId:state.userId,nominees:[...(data.nominees||[])],evidenceText:data.evidenceText||"게시글과 위치 기록이 일치합니다."};game.voteState.approvals=new Set(ids);game.voteState.proposalSeconds=60;}
+  else if(action==="vote.approve"){game.voteState.approvals.add(state.userId);game.voteState.status="active";game.voteState.attemptsUsed+=1;game.voteState.seconds=120;game.voteState.ballots=new Map();game.voteState.eligibleVoterIds=game.players.filter(p=>p.alive).map(p=>p.id);}
+  else if(action==="vote.ballot"){const suspect=game.players.find(p=>p.id===data.playerId);if(suspect)suspect.alive=false;game.voteState.status="idle";game.voteState.lastResult="마피아가 지목되어 시민 팀이 승리했습니다.";game.ended=true;}
+  else return false;renderGame();return true;
+}
 function closeTutorial() {
-  state.tutorialStepIndex = -1;
-  $("tutorialOverlay").classList.add("hidden");
-  document.body.classList.remove("tutorial-active");
-  const appShell = document.querySelector(".app-shell");
-  if (appShell) appShell.inert = false;
-  $("tutorialButton")?.focus();
+  document.querySelectorAll(".tutorial-step-target").forEach(el=>el.classList.remove("tutorial-step-target"));
+  $("tutorialOverlay").classList.add("hidden");document.body.classList.remove("tutorial-active");
+  state.tutorialMode=false;state.tutorialTargetSelector="";state.tutorialScene="";state.tutorialStepIndex=-1;
+  const previous=state.tutorialPrevious;state.tutorialPrevious=null;closeTutorialApps();
+  state.room=previous?.room||null;state.game=previous?.game||null;state.quickActionsOpen=previous?.quickActionsOpen??true;state.socialMapPins=previous?.socialMapPins||new Set();state.selectedPlayerId=previous?.selectedPlayerId||null;
+  showScreen(previous?.screen||"homeScreen");if(state.game)renderGame();$("tutorialButton")?.focus();
 }
 
 function renderRoomList() {
@@ -2685,18 +2730,11 @@ function setupEvents() {
   $("rulesButton").addEventListener("click", showRules);
   $("creditsButton").addEventListener("click", showCredits);
   $("tutorialButton").addEventListener("click", startTutorial);
-  $("tutorialTarget").addEventListener("click", advanceTutorial);
   $("tutorialSkipButton").addEventListener("click", closeTutorial);
   $("tutorialCloseButton").addEventListener("click", closeTutorial);
-  $("tutorialOverlay").addEventListener("keydown", (event) => {
-    if (event.key === "Escape") { event.preventDefault(); closeTutorial(); return; }
-    if (event.key !== "Tab") return;
-    const focusable = [$("tutorialTarget"), $("tutorialCloseButton"), $("tutorialSkipButton")];
-    const first = focusable[0];
-    const last = focusable[focusable.length - 1];
-    if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
-    else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
-  });
+  document.addEventListener("click", captureTutorialClick, true);
+  document.addEventListener("click", advanceTutorialFromTarget);
+  document.addEventListener("keydown", captureTutorialKey, true);
   $("createRoomButton").addEventListener("click", startNewRoomModal);
   $("refreshRooms").addEventListener("click", () => {
     if (!window.OnlineGame?.connected) {

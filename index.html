@@ -7,7 +7,7 @@
     <meta name="description" content="마피아와 시민들의 끈질긴 추격전. 실시간 위치와 목격 기록을 따라 범인을 찾아내는 온라인 추리 게임 라꾸까라차." />
     <title>라꾸까라차 — 마피아와 시민들의 끈질긴 추격전</title>
     <link rel="preload" href="./assets/fonts/neodgm.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="./styles.css?v=guided-tutorial-20261222" />
+    <link rel="stylesheet" href="./styles.css?v=ingame-tutorial-20261222c" />
     <script src="https://accounts.google.com/gsi/client" async defer></script>
   </head>
   <body class="home-active">
@@ -177,17 +177,13 @@
     </div>
 
     <div class="game-cutin hidden" id="gameCutin" role="status" aria-live="assertive" aria-atomic="true"><div class="pixel-curtain" id="pixelCurtain" aria-hidden="true"></div><div class="cutin-stage"><span class="cutin-eyebrow" id="cutinEyebrow">LOCAL NET / ALERT</span><h2 id="cutinTitle">게임 시작</h2><p id="cutinSubtitle">게임이 시작되었습니다</p></div></div>
-    <div class="tutorial-overlay hidden" id="tutorialOverlay" role="dialog" aria-modal="true" aria-labelledby="tutorialWindowTitle">
-      <section class="tutorial-window">
-        <div class="window-titlebar tutorial-titlebar"><span><i class="window-app-glyph" aria-hidden="true">?</i><span id="tutorialWindowTitle">라꾸까라차 튜토리얼</span></span><button id="tutorialCloseButton" type="button" aria-label="튜토리얼 건너뛰기">×</button></div>
-        <div class="tutorial-progress"><span id="tutorialProgressLabel">1 / 6</span><b id="tutorialProgressTopic">대중교통 이용</b></div>
-        <div class="tutorial-scenario" id="tutorialScenario"></div>
-        <div class="tutorial-demo-screen">
-          <div class="tutorial-demo-desktop-icons" aria-hidden="true"><span>♟<small>참가자</small></span><span>▦<small>강남 지도</small></span><span>▰<small>대중교통</small></span><span>@<small>SNS</small></span></div>
-          <div class="tutorial-demo-window"><div class="tutorial-demo-titlebar"><i></i><span id="tutorialDemoTitle">연습 화면</span></div><div class="tutorial-demo-body"><p id="tutorialDemoStatus"></p><button id="tutorialTarget" class="tutorial-target" type="button"></button></div></div>
-          <span class="tutorial-demo-caption">10인 봇 행동 흐름을 본뜬 연습 상황 · 실제 게임에는 영향 없음</span>
+    <div class="tutorial-overlay hidden" id="tutorialOverlay" role="region" aria-label="게임 조작 튜토리얼">
+      <section class="tutorial-instruction-bar" aria-live="polite">
+        <div class="tutorial-guidance-copy">
+          <small id="tutorialProgressLabel">주제 1 / 6</small><b id="tutorialProgressTopic">대중교통 이용</b>
+          <span id="tutorialScenario">시민 · 목적지로 이동</span><p id="tutorialExplanation">초록 테두리 버튼을 누르세요.</p>
         </div>
-        <div class="tutorial-instruction-bar"><div><small id="tutorialInstructionStep">조작 안내</small><p id="tutorialExplanation"></p></div><button class="secondary-button" id="tutorialSkipButton" type="button">건너뛰기</button></div>
+        <div class="tutorial-guidance-actions"><button class="secondary-button" id="tutorialSkipButton" type="button">건너뛰기</button><button class="secondary-button tutorial-close-button" id="tutorialCloseButton" type="button" aria-label="튜토리얼 닫기">×</button></div>
       </section>
     </div>
     <div class="desktop-taskbar" id="desktopTaskbar">
@@ -205,6 +201,6 @@
     </div>
     <div id="toast" class="toast" role="status"></div>
     <script src="./online-client.js?v=google-ranking-identity-20261222" defer></script>
-    <script src="./game.js?v=guided-tutorial-20261222" defer></script>
+    <script src="./game.js?v=ingame-tutorial-20261222c" defer></script>
   </body>
 </html>
