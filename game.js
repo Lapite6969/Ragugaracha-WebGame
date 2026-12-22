@@ -1387,22 +1387,18 @@ function initializeRestaurantPuzzle(force = false) {
   const existing = state.facilityPuzzles.restaurant;
   if (state.facilityPuzzlePending?.action === "restaurant.soup") return;
   if (existing?.complete && Number(existing.refreshAt || 0) > Date.now()) return;
-  if (!force && existing && !existing.complete && existing.layoutVersion === 9
+  if (!force && existing && !existing.complete && existing.layoutVersion === 10
     && container.querySelectorAll("[data-tofu-piece]").length === existing.pieceCount) return;
   const pieceCount = 2 + Math.floor(Math.random() * 3);
   const sizes = shuffle([20, 22, 24, 26]).slice(0, pieceCount);
-  const columns = shuffle([24, 41, 59, 76]).slice(0, pieceCount);
-  const width = container.clientWidth || 280;
-  const height = container.clientHeight || 150;
+  const columns = shuffle([2, 3, 4, 5]).slice(0, pieceCount);
   const placed = columns.map((column, index) => {
-    const pieceWidth = sizes[index];
-    const left = width * (column + (Math.random() - 0.5) * 0.8) / 100;
-    const top = height * ((Math.random() < 0.5 ? 37 : 63) + (Math.random() - 0.5) * 1.6) / 100;
-    return { left, top, width: pieceWidth };
+    const row = Math.random() < 0.5 ? 2 : 3;
+    return { column, row, width: sizes[index] };
   });
-  state.facilityPuzzles.restaurant = { remaining: placed.length, pieceCount, complete: false, layoutVersion: 9 };
+  state.facilityPuzzles.restaurant = { remaining: placed.length, pieceCount, complete: false, layoutVersion: 10 };
   container.innerHTML = placed.map((piece, index) =>
-    `<button type="button" class="tofu-piece" data-tofu-piece="${index}" aria-label="순두부 조각 ${index + 1}" style="left:${piece.left}px;top:${piece.top}px;--tofu-size:${piece.width}px"><i></i></button>`
+    `<button type="button" class="tofu-piece" data-tofu-piece="${index}" aria-label="순두부 조각 ${index + 1}" style="grid-column:${piece.column};grid-row:${piece.row};--tofu-size:${piece.width}px"><i></i></button>`
   ).join("");
   $("restaurantFacilityStatus").textContent = `순두부 조각 ${pieceCount}개를 하나씩 모두 눌러 주세요.`;
   $("restaurantPlayAgain")?.classList.add("hidden");
