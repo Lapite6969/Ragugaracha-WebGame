@@ -73,7 +73,9 @@ const state = {
   mapGesture: null,
   mapSuppressClickUntil: 0,
   selectedPlayerId: null,
+  playerListScrollTop: 0,
   socialMapPins: new Set(),
+  appUnread: { social: false, vote: false },
   appWindowZIndex: 12,
   appWindowGesture: null,
   quickActionsOpen: true,
@@ -882,6 +884,10 @@ function raisePhoneAppWindow(view) {
 function focusPhoneAppWindow(view) {
   const spec = GAME_APP_WINDOWS[view];
   if (!spec) return;
+  if (view === "social" || view === "vote") {
+    state.appUnread[view] = false;
+    renderAppNotificationBadges();
+  }
   const app = $(spec.id);
   app.classList.remove("hidden");
   placePhoneAppWindow(app, view);
@@ -897,6 +903,10 @@ function focusPhoneAppWindow(view) {
   if (view === "vote") renderVoteApp();
   if (view === "voteResult") renderVoteResultApp();
   if (view === "rules") renderRulesApp();
+}
+function renderAppNotificationBadges() {
+  $("socialNotificationDot")?.classList.toggle("hidden", !state.appUnread.social);
+  $("voteNotificationDot")?.classList.toggle("hidden", !state.appUnread.vote);
 }
 function minimizePhoneAppWindows() {
   Object.values(GAME_APP_WINDOWS).forEach(({ id }) => $(id).classList.add("hidden"));
@@ -1073,7 +1083,9 @@ function renderPlayersApp() {
   const playersToRender = detailMode ? listedPlayers.filter((player) => player.id === state.selectedPlayerId) : listedPlayers;
   $("playersAppSummary").classList.toggle("hidden", detailMode);
   $("playersListHeading").textContent = detailMode ? "참가자 상세" : `참가자 · ${me?.role === "mafia" ? "전원 실시간" : "3분 기록 · 500m 안 실시간"}`;
-  $("gamePlayersAppList").innerHTML = listedPlayers.map((player) => {
+  const playerList = $("gamePlayersAppList");
+  const previousScrollTop = detailMode ? state.playerListScrollTop : playerList.scrollTop;
+  playerList.innerHTML = listedPlayers.map((player) => {
     if (!playersToRender.some((item) => item.id === player.id)) return "";
     const self = player.id === state.userId;
     const location = positions.get(player.id);
@@ -1106,8 +1118,13 @@ function renderPlayersApp() {
     const locationLabel = location ? `${location.location || "강남구 위치"} · ${location.live ? "실시간" : `${locationTime} 기록`}${location.live ? ` · ${location.distance}m` : ""}` : self ? "내 현재 위치" : "위치 기록 대기 중";
     if (detailMode) return `<button type="button" class="player-detail-back" data-player-list-back>← 참가자 목록</button><article class="game-player-app-row player-detail-card ${player.alive ? "alive" : "dead"}">${avatarMarkup(player.nickname, player.avatarUrl, "player-app-avatar")}<div class="player-app-copy"><b>${esc(player.nickname)}${self ? " · 나" : ""}</b><small>${player.alive ? "생존" : "관전 중"}</small><small class="player-location-latest">${esc(locationLabel)}</small></div><div class="player-detail-actions">${actionButtons}${blockControl}</div>${historyDetails}</article>`;
     const profileActions = actionButtons ? `<div class="player-list-actions">${actionButtons}</div>` : "";
-    return `<article class="game-player-app-row ${player.alive ? "alive" : "dead"}">${avatarMarkup(player.nickname, player.avatarUrl, "player-app-avatar")}<div class="player-app-copy"><button type="button" class="game-player-name" data-open-player-detail="${esc(player.id)}">${esc(player.nickname)}${self ? " · 나" : ""}</button><small>${player.alive ? "생존" : "관전 중"}</small><small class="player-location-latest">${esc(locationLabel)}</small></div><span class="player-app-open-indicator">상세 보기 ›</span>${profileActions}</article>`;
+    return `<article class="game-player-app-row ${player.alive ? "alive" : "dead"}">${avatarMarkup(player.nickname, player.avatarUrl, "player-app-avatar")}<div class="player-app-copy"><button type="button" class="game-player-name" data-open-player-detail="${esc(player.id)}">${esc(player.nickname)}${self ? " · 나" : ""}</button><small>${player.alive ? "생존" : "관전 중"}</small><small class="player-location-latest">${esc(locationLabel)}</small></div>${profileActions}<span class="player-app-open-indicator">상세 보기 ›</span></article>`;
   }).join("");
+  if (detailMode) playerList.scrollTop = 0;
+  else {
+    playerList.scrollTop = Math.min(previousScrollTop, Math.max(0, playerList.scrollHeight - playerList.clientHeight));
+    state.playerListScrollTop = playerList.scrollTop;
+  }
   const mafiaTargetPanel = $("mafiaTargetPanel");
   mafiaTargetPanel.classList.toggle("hidden", me?.role !== "mafia" || detailMode);
   if (me?.role === "mafia") {
@@ -1478,15 +1495,22 @@ function renderGameActionPanel() {
     const powerBusy = facilityTask || powerCooldown > 0;
     const detail = powerBusy ? facilityTask ? `다른 시설 작업 대기 ${formatTimer(Math.max(0, Math.ceil((Number(facilityTask.clientCompletesAt || Date.now()) - Date.now()) / 1000)))}` : `재사용 대기 ${formatTimer(powerCooldown)}` : "전력 시설에서 정전을 일으킵니다";
     addButton("power-hack", "전력 해킹", detail, Boolean(powerBusy), "power");
+  } else if (me.alive && me.role === "mafia" && nearPower && powerFacility?.active) {
+    addButton("power-status", "전력 시설", "정전이 진행 중입니다", true, "power");
   }
   if (me.alive && me.role === "mafia" && nearWater && !waterFacility?.active) {
     const waterBusy = facilityTask || waterCooldown > 0;
     const detail = waterBusy ? facilityTask ? "다른 시설 작업이 끝날 때까지 대기" : `재사용 대기 ${formatTimer(waterCooldown)}` : "상수도 공급을 잠시 차단합니다";
     addButton("water-shut", "상수도 차단", detail, Boolean(waterBusy), "water");
+  } else if (me.alive && me.role === "mafia" && nearWater && waterFacility?.active) {
+    addButton("water-status", "상수도 시설", "공급 차단이 진행 중입니다", true, "water");
   }
   if (me.alive && me.role === "citizen" && me.jobId !== "power_worker" && nearPower && powerFacility?.active) {
     const repairBusy = Boolean(facilityTask);
     addButton("power-repair", repairBusy ? "전력 복구 대기" : "전력 복구", repairBusy ? "다른 시설 작업이 끝날 때까지 대기" : "시설에 도착해 전력 장애를 복구합니다", repairBusy, "power");
+  }
+  if (me.alive && me.role === "citizen" && me.jobId === "power_worker" && nearPower && !powerRepairNeeded) {
+    addButton("power-status", "전력 시설", "복구할 장애가 없습니다", true, "power");
   }
   if (me.alive && me.role === "mafia" && game.myBloodRisk > 0) {
     const restroom = (game.world?.restrooms || []).find((item) => Number(item.distance) <= 10);
@@ -1621,7 +1645,8 @@ function renderMapApp() {
   const playerColor = (playerId) => playerColors.get(playerId) || "#315f9d";
   const riders = new Set((world.vehicles || []).map((vehicle) => vehicle.playerId).filter(Boolean));
   const vehicleMarkers = (world.vehicles || []).map((vehicle) => {
-    const [x, y] = point(vehicle.x, vehicle.y).split(",");
+    const routeOrigin = vehicle.playerId === state.userId ? coordinate : vehicle;
+    const [x, y] = point(routeOrigin.x, routeOrigin.y).split(",");
     const color = playerColor(vehicle.playerId);
     const riderName = trackedById.get(vehicle.playerId)?.nickname || vehicle.driver || "대중교통";
     const route = vehicle.direction === "route" && vehicle.destination
@@ -1670,7 +1695,7 @@ function renderMapApp() {
   const ownColor = playerColor(state.userId);
   const ownMarker = riders.has(state.userId) ? ""
     : `<g class="map-player-pin map-own-pin" style="--player-pin-color:${ownColor}"><circle class="map-person-head" cx="${ownX}" cy="${Number(ownY) - 4}" r="2.6"/><path class="map-person-body" d="M${Number(ownX) - 4} ${Number(ownY) + 5} L${Number(ownX) - 3} ${Number(ownY) - 1} Q${ownX} ${Number(ownY) - 4} ${Number(ownX) + 3} ${Number(ownY) - 1} L${Number(ownX) + 4} ${Number(ownY) + 5} L${Number(ownX) + 1.5} ${Number(ownY) + 5} L${ownX} ${Number(ownY) + 1} L${Number(ownX) - 1.5} ${Number(ownY) + 5} Z"/><text x="${Number(ownX) + 7}" y="${Number(ownY) - 4}">${esc(me?.nickname || "나")}</text><title>${esc(me?.nickname || "나")}</title></g>`;
-  $("gangnamMap").innerHTML = `<svg class="gangnam-map-svg" viewBox="0 0 600 600" role="presentation"><rect width="600" height="600" class="map-land"/>${dongTiles}<path d="M0 110H600 M0 310H600 M0 500H600 M110 0V600 M310 0V600 M500 0V600" class="map-main-roads"/>${roads.join("")}<path d="M40 40L560 560 M570 30L30 570" class="map-cross-streets"/>${dongLabels}${activeRegionMarker}${restroomMarkers}${facilities}${vehicleMarkers}${bystanderMarkers}${playerMarkers}${socialPinMarkers}${ownMarker}${regionHitTargets}</svg>`;
+  $("gangnamMap").innerHTML = `<svg class="gangnam-map-svg" viewBox="0 0 600 600" preserveAspectRatio="none" role="presentation"><rect width="600" height="600" class="map-land"/>${dongTiles}<path d="M0 110H600 M0 310H600 M0 500H600 M110 0V600 M310 0V600 M500 0V600" class="map-main-roads"/>${roads.join("")}<path d="M40 40L560 560 M570 30L30 570" class="map-cross-streets"/>${dongLabels}${activeRegionMarker}${restroomMarkers}${facilities}${vehicleMarkers}${bystanderMarkers}${playerMarkers}${socialPinMarkers}${ownMarker}${regionHitTargets}</svg>`;
   $("gangnamMap").classList.toggle("is-destination-picking", destinationPicking);
   applyMapCamera();
   $("transitMapPicker").classList.toggle("hidden", !destinationPicking);
@@ -2234,6 +2259,20 @@ function applyOnlineSnapshot(snapshot) {
   const isNewGame = Boolean(nextGame && nextGame.startedAt !== state.onlineLastStartedAt);
   const gameStarting = Boolean(nextGame && !nextGame.ended && (isNewGame || state.onlineStartCutinPending));
   const wasEnded = Boolean(previousGame?.ended);
+  if (nextGame && isNewGame) {
+    state.appUnread.social = false;
+    state.appUnread.vote = false;
+  } else if (nextGame && previousGame?.startedAt === nextGame.startedAt) {
+    const previousPostIds = new Set((previousGame.socialFeed || []).map((post) => post.id));
+    const hasNewPost = (nextGame.socialFeed || []).some((post) => post.id && !previousPostIds.has(post.id));
+    if (hasNewPost && !appWindowIsOpen("social")) state.appUnread.social = true;
+    const currentVote = nextGame.voteState;
+    const priorVote = previousGame.voteState;
+    const newProposal = currentVote?.status === "proposal"
+      && (priorVote?.status !== "proposal" || priorVote?.proposalEndsAt !== currentVote.proposalEndsAt);
+    if (newProposal && !appWindowIsOpen("vote")) state.appUnread.vote = true;
+  }
+  renderAppNotificationBadges();
   state.userId = snapshot.currentUser.id;
   storeWrite("blockout_user_id", state.userId);
   state.accountId = snapshot.currentUser.rankingId || state.userId;
@@ -2583,6 +2622,7 @@ function setupEvents() {
     }
     const openPlayerDetail = event.target.closest("[data-open-player-detail]");
     if (openPlayerDetail) {
+      state.playerListScrollTop = $("gamePlayersAppList").scrollTop;
       state.selectedPlayerId = openPlayerDetail.dataset.openPlayerDetail;
       renderPlayersApp();
       return;
@@ -2636,7 +2676,6 @@ function setupEvents() {
   $("addBotButton").addEventListener("click", () => {
     if (state.room?.hostId === state.userId && !state.room.gameActive) onlineSend("room.bot.add");
   });
-  $("resetMapView").addEventListener("click", () => setMapCamera({ scale: 1, x: 0, y: 0 }));
   const gangnamMap = $("gangnamMap");
   gangnamMap.addEventListener("pointerdown", (event) => {
     if (event.button !== 0 || state.mapGesture) return;

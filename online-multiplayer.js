@@ -431,7 +431,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       } : null,
       lastTransitArrival: own?.lastTransitArrival || null,
       vehicles: game.players.filter((player) => player.alive && player.transit && (
-        own?.role === "mafia" ? player.role === "citizen" : distanceBetween(viewerPosition, player.position) <= 500
+        player.id === viewerId || (own?.role === "mafia" ? player.role === "citizen" : distanceBetween(viewerPosition, player.position) <= 500)
       )).map((player) => ({
         id: player.transit.id, playerId: player.id, x: player.position.x, y: player.position.y,
         driverId: own?.role === "mafia" ? player.id : null,
@@ -733,7 +733,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     const totalDuration = room.durationMinutes * 60;
     const duration = totalDuration;
     const restroomCoordinates = new Set(occupiedCoordinates);
-    const restrooms = Array.from({ length: 1000 }, (_, index) => ({ id: `WC-${String(index + 1).padStart(4, "0")}`, ...randomWorldPoint(restroomCoordinates) }));
+    const restrooms = Array.from({ length: 30 }, (_, index) => ({ id: `WC-${String(index + 1).padStart(2, "0")}`, ...randomWorldPoint(restroomCoordinates) }));
     room.mafiaCount = mafiaCount;
     const game = {
       players, mafiaId: mafiaIds[0], mafiaIds, mafiaCount,
