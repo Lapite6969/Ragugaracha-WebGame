@@ -3087,3 +3087,56 @@ body.game-immersive #gameScreen {
   .game-immersive .game-window-taskbar { gap: 2px; }
   .game-immersive .game-window-taskbar button { min-width: 58px; max-width: 95px; padding-inline: 4px; font-size: 10px; }
 }
+.game-immersive .game-player-app-row {
+  grid-template-columns: 38px minmax(0, 1fr) 72px !important;
+  grid-template-rows: auto auto;
+}
+.game-immersive .game-player-app-row .player-app-copy { grid-column: 2; grid-row: 1; }
+.game-immersive .game-player-app-row .player-app-actions {
+  grid-column: 2 / 4;
+  grid-row: 2;
+  align-self: start;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+}
+.game-immersive .game-player-app-row .player-app-actions button {
+  flex: 0 1 auto;
+  min-width: min(92px, 100%);
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.game-immersive .player-app-block-slot {
+  grid-column: 3;
+  grid-row: 1;
+  display: flex;
+  justify-content: flex-end;
+  align-items: flex-start;
+  min-width: 0;
+}
+.game-immersive .player-app-block-slot .player-block-button {
+  width: 68px;
+  min-width: 68px !important;
+  min-height: 34px;
+  padding-inline: 4px;
+}
+@media (max-width: 760px) {
+  .game-immersive .game-player-app-row { grid-template-columns: 32px minmax(0, 1fr) 68px !important; }
+  .game-immersive .game-player-app-row .player-app-avatar { grid-column: 1; grid-row: 1 / span 2; }
+  .game-immersive .game-player-app-row .player-app-copy { grid-column: 2; grid-row: 1; }
+  .game-immersive .game-player-app-row .player-app-actions { grid-column: 2 / 4; grid-row: 2; }
+  .game-immersive .player-app-block-slot { grid-column: 3; grid-row: 1; }
+}
+.game-immersive .game-player-app-row .player-app-actions {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+}
+.game-immersive .player-list-heading {
+  margin: 2px 0 0;
+  padding: 8px 10px;
+  border: 1px solid #888;
+  background: #f5f5f5;
+  color: #111;
+  font-size: clamp(14px, 1.5cqi, 18px);
+}

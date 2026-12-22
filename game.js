@@ -836,7 +836,6 @@ function setupGameAppWindowInteractions() {
       const bounds = app.getBoundingClientRect();
       const parentBounds = app.parentElement.getBoundingClientRect();
       state.appWindowGesture = { type: "move", app, pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, left: bounds.left - parentBounds.left, top: bounds.top - parentBounds.top };
-      header.setPointerCapture?.(event.pointerId);
       event.stopPropagation();
       event.preventDefault();
     });
@@ -844,7 +843,6 @@ function setupGameAppWindowInteractions() {
       if (event.button !== 0) return;
       focusPhoneAppWindow(app.dataset.appView);
       state.appWindowGesture = { type: "resize", app, pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, width: app.offsetWidth, height: app.offsetHeight };
-      handle.setPointerCapture?.(event.pointerId);
       event.preventDefault();
       event.stopPropagation();
     });
@@ -853,7 +851,7 @@ function setupGameAppWindowInteractions() {
       if (Number(app.style.zIndex || 0) < Number(state.appWindowZIndex || 0)) raisePhoneAppWindow(app.dataset.appView);
     });
   }
-  window.addEventListener("pointermove", (event) => {
+  document.addEventListener("pointermove", (event) => {
     const gesture = state.appWindowGesture;
     if (!gesture || gesture.pointerId !== event.pointerId) return;
     const parent = gesture.app.parentElement.getBoundingClientRect();
@@ -869,8 +867,8 @@ function setupGameAppWindowInteractions() {
       gesture.app.style.height = `${Math.max(minimumHeight, Math.min(parent.height - gesture.app.offsetTop - 52, gesture.height + event.clientY - gesture.startY))}px`;
     }
   });
-  window.addEventListener("pointerup", (event) => { if (state.appWindowGesture?.pointerId === event.pointerId) state.appWindowGesture = null; });
-  window.addEventListener("pointercancel", (event) => { if (state.appWindowGesture?.pointerId === event.pointerId) state.appWindowGesture = null; });
+  document.addEventListener("pointerup", (event) => { if (state.appWindowGesture?.pointerId === event.pointerId) state.appWindowGesture = null; }, true);
+  document.addEventListener("pointercancel", (event) => { if (state.appWindowGesture?.pointerId === event.pointerId) state.appWindowGesture = null; }, true);
   window.addEventListener("resize", () => {
     for (const { id } of Object.values(GAME_APP_WINDOWS)) {
       const app = $(id);
@@ -901,7 +899,11 @@ function renderPlayersApp() {
   const ownPersona = me?.role !== "mafia" || game.activePersonaId === me.id;
   const openLocationHistories = new Set([...$("gamePlayersAppList").querySelectorAll("details[data-location-history][open]")].map((details) => details.dataset.locationHistory));
   $("playersAppSummary").innerHTML = `<b>${alive} / ${game.players.length}명 생존</b><span>내 역할: ${me?.role === "mafia" ? "마피아" : "시민"} · 직업: ${jobLabel(me?.jobId)}${me?.role === "mafia" && !ownPersona ? " · 투표는 본인 프로필에서 가능" : ""}<small>강남구 동 이름이 붙은 가상 구역 기록 · 2분 30초 간격</small></span>`;
-  $("gamePlayersAppList").innerHTML = game.players.map((player) => {
+  const listedPlayers = [...game.players].sort((first, second) => me?.role === "mafia"
+    ? Number(positions.get(first.id)?.distance ?? Infinity) - Number(positions.get(second.id)?.distance ?? Infinity)
+    : 0);
+  $("playersListHeading").textContent = me?.role === "mafia" ? "주변 플레이어 · 거리순" : "참가자";
+  $("gamePlayersAppList").innerHTML = listedPlayers.map((player) => {
     const self = player.id === state.userId;
     const location = positions.get(player.id);
     const locationHistory = player.locationHistory || [];
@@ -925,7 +927,11 @@ function renderPlayersApp() {
       ? `<button class="mafia-assassinate-button" data-assassinate-target="${esc(player.id)}" ${!canAssassinate || assassinationCooldown > 0 || !closeEnough ? "disabled" : ""}>${assassinationCooldown ? `암살 대기 ${formatTimer(assassinationCooldown)}` : closeEnough ? "암살하기" : "3m 이내 암살"}</button>`
       : "";
     const blockButton = self ? "" : `<button class="player-block-button" data-block-user="${esc(player.id)}" ${game.ended ? "disabled" : ""}>${me?.blocks.has(player.id) ? "차단 해제" : "차단"}</button>`;
-    return `<article class="game-player-app-row ${player.alive ? "alive" : "dead"}"><span class="player-app-avatar">${esc(avatarLetter(player.nickname))}</span><div class="player-app-copy"><span class="game-player-name">${esc(player.nickname)}${self ? " · 나" : ""}</span><small>${player.alive ? "생존" : "관전 중"} · ${esc(jobLabel(player.jobId))}${me?.role === "mafia" && location ? ` · 현재 위치 ${location.distance}m` : ""}</small>${latestHistory}${historyDetails}</div>${moveButton || assassinationButton || blockButton ? `<div class="player-app-actions">${moveButton}${assassinationButton}${blockButton}</div>` : ""}</article>`;
+    const actionButtons = moveButton || assassinationButton
+      ? `<div class="player-app-actions">${moveButton}${assassinationButton}</div>`
+      : "";
+    const blockControl = blockButton ? `<div class="player-app-block-slot">${blockButton}</div>` : "";
+    return `<article class="game-player-app-row ${player.alive ? "alive" : "dead"}"><span class="player-app-avatar">${esc(avatarLetter(player.nickname))}</span><div class="player-app-copy"><span class="game-player-name">${esc(player.nickname)}${self ? " · 나" : ""}</span><small>${player.alive ? "생존" : "관전 중"} · ${esc(jobLabel(player.jobId))}${me?.role === "mafia" && location ? ` · 현재 위치 ${location.distance}m` : ""}</small>${latestHistory}${historyDetails}</div>${actionButtons}${blockControl}</article>`;
   }).join("");
   const mafiaTargetPanel = $("mafiaTargetPanel");
   mafiaTargetPanel.classList.toggle("hidden", me?.role !== "mafia");
@@ -934,12 +940,13 @@ function renderPlayersApp() {
     $("mafiaTargetStatus").textContent = assassinationCooldown
       ? `암살 재사용 대기 ${formatTimer(assassinationCooldown)} · 순간이동은 별도로 사용할 수 있습니다.`
       : teleportCooldown
-      ? `순간이동 대기 ${teleportCooldown}초 · 행인이나 시민 위치로 이동할 수 있습니다.`
-      : "행인과 시민은 3m 안에서 암살할 수 있습니다.";
+      ? `순간이동 대기 ${teleportCooldown}초 · 플레이어 위치 목록에서 목적지를 고를 수 있습니다.`
+      : "행인은 3m 안에서만 암살할 수 있습니다.";
     $("mafiaBystanderList").innerHTML = bystanders.map((target) => {
       const closeEnough = target.distance <= 3;
-      return `<article class="mafia-bystander-row"><div><b>행인</b><small>${esc(target.location)} · ${target.distance}m</small></div><div class="player-app-actions"><button class="player-teleport-button" type="button" data-teleport-x="${target.x}" data-teleport-y="${target.y}" ${teleportCooldown || game.ended ? "disabled" : ""}>${teleportCooldown ? `이동 대기 ${teleportCooldown}초` : "이 위치로 순간이동"}</button><button class="mafia-assassinate-button" type="button" data-assassinate-target="${esc(target.id)}" ${!canAssassinate || assassinationCooldown > 0 || !closeEnough ? "disabled" : ""}>${assassinationCooldown ? `암살 대기 ${formatTimer(assassinationCooldown)}` : closeEnough ? "암살하기" : "3m 이내 암살"}</button></div></article>`;
-    }).join("") || '<small class="mafia-target-empty">현재 20m 안에 있는 행인이 없습니다.</small>';
+      const witnessLabel = target.kind === "blood" ? "혈흔 목격 행인" : "암살 목격 행인";
+      return `<article class="mafia-bystander-row"><div><b>${witnessLabel}</b><small>${esc(target.location)} · ${target.distance}m</small></div><div class="player-app-actions"><button class="mafia-assassinate-button" type="button" data-assassinate-target="${esc(target.id)}" ${!canAssassinate || assassinationCooldown > 0 || !closeEnough ? "disabled" : ""}>${assassinationCooldown ? `암살 대기 ${formatTimer(assassinationCooldown)}` : closeEnough ? "암살하기" : "3m 이내 암살"}</button></div></article>`;
+    }).join("") || '<small class="mafia-target-empty">20m 안에 암살·혈흔을 목격한 행인이 없습니다.</small>';
   }
   const impersonatorPanel = $("impersonatorPanel");
   const canImpersonate = me?.alive && me?.role === "citizen" && me?.jobId === "impersonator" && !game.ended;
@@ -1152,7 +1159,7 @@ function renderGame() {
   $("phoneModeLabel").textContent = "실시간 대화";
   $("phoneParticipantCount").textContent = "생존 " + game.players.filter((player) => player.alive).length + " / " + game.players.length + "명";
   const jobName = jobLabel(me.jobId);
-  const transitRate = me.jobId === "racer" ? "1,000m · 10초" : "1,000m · 20초";
+  const transitRate = me.jobId === "racer" ? "1,000m · 2초" : "1,000m · 3초";
   $("openTransport").querySelector("small").textContent = game.world?.transit ? `탑승 중 · ${transitRate}` : transitRate;
   $("phoneRoleBadge").textContent = (mafia ? "마피아" : "시민") + " · " + jobName;
   $("phoneRoleBadge").classList.toggle("role-mafia", mafia);
@@ -1263,7 +1270,8 @@ function renderMapApp() {
   }).join("") : "";
   const bystanderMarkers = me?.role === "mafia" ? (game.mafiaBystanders || []).map((target) => {
     const [x, y] = point(target.x, target.y).split(",");
-    return `<g class="map-bystander-pin" data-map-point-x="${target.x}" data-map-point-y="${target.y}"><path d="M${x} ${Number(y) - 8} C${Number(x) - 7} ${Number(y) - 8}, ${Number(x) - 8} ${Number(y)}, ${x} ${Number(y) + 9} C${Number(x) + 8} ${Number(y)}, ${Number(x) + 7} ${Number(y) - 8}, ${x} ${Number(y) - 8} Z" /><circle cx="${x}" cy="${Number(y) - 2}" r="2.5" /><title>행인 · ${target.distance}m</title></g>`;
+    const clueType = target.kind === "blood" ? "혈흔 목격 행인" : "암살 목격 행인";
+    return `<g class="map-bystander-pin" data-map-point-x="${target.x}" data-map-point-y="${target.y}"><path d="M${x} ${Number(y) - 8} C${Number(x) - 7} ${Number(y) - 8}, ${Number(x) - 8} ${Number(y)}, ${x} ${Number(y) + 9} C${Number(x) + 8} ${Number(y)}, ${Number(x) + 7} ${Number(y) - 8}, ${x} ${Number(y) - 8} Z" /><circle cx="${x}" cy="${Number(y) - 2}" r="2.5" /><title>${clueType} · ${target.distance}m</title></g>`;
   }).join("") : "";
   const socialPinMarkers = (game.socialFeed || []).filter((post) => state.socialMapPins.has(post.id) && post.x !== null && post.x !== undefined && post.y !== null && post.y !== undefined && Number.isFinite(Number(post.x)) && Number.isFinite(Number(post.y))).map((post, index) => {
     const [x, y] = point(post.x, post.y).split(",");
@@ -1353,9 +1361,9 @@ function renderTransportApp() {
   const me = currentPlayer();
   const isRacer = me?.jobId === "racer";
   $("transitSpeedDescription").textContent = isRacer
-    ? "레이서 능력: 대중교통으로 10초마다 1,000m 이동합니다."
-    : "대중교통은 20초마다 1,000m 이동합니다.";
-  const transitRate = isRacer ? "1,000m · 10초" : "1,000m · 20초";
+    ? "레이서 능력: 대중교통으로 2초마다 1,000m 이동합니다."
+    : "대중교통은 3초마다 1,000m 이동합니다.";
+  const transitRate = isRacer ? "1,000m · 2초" : "1,000m · 3초";
   $("openTransport").querySelector("small").textContent = transit ? `탑승 중 · ${transitRate}` : transitRate;
   const pausedSeconds = Math.max(0, Math.ceil(((game.world.transitPausedClientUntil || 0) - Date.now()) / 1000));
   const nextMoveSeconds = Math.max(0, Math.ceil(((game.world.clientTransitNextMoveAt || Date.now()) - Date.now()) / 1000));
@@ -1593,11 +1601,11 @@ function showRules() {
   const body = `
     <div class="rules-lead"><b>마피아와 시민들의 끈질긴 추격전</b><span>이동하며 단서를 찾고, 정체를 밝혀내세요.</span></div>
     <div class="rules-grid rules-outcome-grid">
-      <article class="rule-card rule-mafia"><small class="rule-number">MAFIA</small><h3>마피아</h3><p>35초마다 좌표로 순간이동해 시민이나 행인 3m 안에서 암살합니다. 생존 마피아 수가 시민 수 이상이면 승리합니다.</p></article>
+      <article class="rule-card rule-mafia"><small class="rule-number">MAFIA</small><h3>마피아</h3><p>순간이동은 6분마다 사용할 수 있고, 시민이나 행인을 3m 안에서 암살합니다. 암살 재사용 대기는 1초입니다. 생존 마피아 수가 시민 수 이상이면 승리합니다.</p></article>
       <article class="rule-card rule-citizen"><small class="rule-number">CITIZEN</small><h3>시민</h3><p>단서를 모아 마피아를 찾아내세요. 마피아 전원 탈락, 과반 투표로 마피아 지목, 제한 시간 종료 중 하나면 승리합니다.</p></article>
     </div>
     <section class="rules-section"><h3><span>01</span> 한 판 진행</h3><ol class="rules-flow">
-      <li><b>이동</b><span>좌표나 지도를 골라 이동합니다. 대중교통은 1,000m당 20초, 레이서는 10초입니다.</span></li>
+      <li><b>이동</b><span>좌표나 지도를 골라 이동합니다. 대중교통은 1,000m당 3초, 레이서는 2초입니다.</span></li>
       <li><b>추적</b><span>SNS 목격 글과 전체 채팅을 확인합니다. 플레이어는 SNS에 글을 쓸 수 없습니다.</span></li>
       <li><b>투표</b><span>동의가 모이면 시작됩니다. 한 명에게 과반이 모이면 관전 처리되고, 마피아 지목이면 시민 승리입니다.</span></li>
     </ol></section>
@@ -1605,9 +1613,9 @@ function showRules() {
       <div><b>일반인</b><span>고유 능력 없음</span></div><div><b>사칭</b><span>사망한 시민의 몸을 빌려 활동</span></div>
       <div><b>전력직원</b><span>전력 장애를 즉시 복구</span></div><div><b>선동가</b><span>5분마다 한 구역·5분간 행인 최소 시야 +10m</span></div>
       <div><b>SNS관리자</b><span>게시물 검색 · 4분마다 1개 삭제</span></div><div><b>정치인</b><span>투표 때 1~3표 선택</span></div>
-      <div><b>버스노조</b><span>7분마다 대중교통 2분 30초 중단</span></div><div><b>레이서</b><span>대중교통 1,000m 이동에 10초</span></div>
+      <div><b>버스노조</b><span>7분마다 대중교통 2분 30초 중단</span></div><div><b>레이서</b><span>대중교통 1,000m 이동에 2초</span></div>
     </div></section>
-    <section class="rules-section rules-evidence"><h3><span>03</span> 암살과 단서</h3><p>시민 참가자가 암살되면 닉네임이 전체 알림으로 공개됩니다. 행인 암살은 시스템 알림이 없습니다. 암살할 때마다 마피아의 혈흔 노출 확률이 5~50%로 정해지며, 대중교통에서 목격되면 교통편 번호가 포함된 SNS 글이 올라올 수 있습니다. 화장실에서 혈흔을 지울 수 있습니다.</p><small>지도는 가상 좌표를 사용합니다. 마피아는 생존 플레이어 위치를, 시민은 대중교통 위치를 확인합니다.</small></section>
+    <section class="rules-section rules-evidence"><h3><span>03</span> 암살과 단서</h3><p>시민 참가자가 암살되면 닉네임이 전체 알림으로 공개됩니다. 행인 암살은 시스템 알림이 없습니다. 행인이 암살이나 혈흔을 목격하면 0.8~4초 뒤 SNS에 글을 올립니다. 암살할 때마다 마피아의 혈흔 노출 확률이 5~50%로 정해지며, 대중교통에서 목격되면 교통편 번호가 포함된 SNS 글이 올라올 수 있습니다. 화장실에서 혈흔을 지울 수 있습니다.</p><small>지도는 가상 좌표를 사용합니다. 마피아는 생존 플레이어 위치를, 시민은 대중교통 위치를 확인합니다.</small></section>
     <div class="rules-score-strip"><b>마피아 승리 <strong>+100점</strong></b><b>시민 승리 <strong>+20점</strong></b></div>`;
   openModal({ title: "게임 규칙", kicker: "한눈에 보기", body, confirmText: "닫기", hideCancel: true });
 }
@@ -2163,12 +2171,7 @@ function setupEvents() {
     const assassination = event.target.closest("[data-assassinate-target]");
     if (assassination && !assassination.disabled) {
       onlineGameAction("mafia.assassinate", { targetId: assassination.dataset.assassinateTarget });
-      return;
     }
-    const teleport = event.target.closest("[data-teleport-x]");
-    if (teleport && !teleport.disabled) onlineGameAction("mafia.teleport", {
-      x: Number(teleport.dataset.teleportX), y: Number(teleport.dataset.teleportY),
-    });
   });
   $("releaseImpersonation").addEventListener("click", () => onlineGameAction("impersonator.release"));
   $("onlineMatchButton").addEventListener("focus", () => $("profileMenu").classList.add("hidden"));
