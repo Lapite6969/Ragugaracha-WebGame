@@ -1244,13 +1244,13 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     const elected = [...counts.entries()].filter(([id]) => id !== SKIP_BALLOT).sort((a, b) => b[1] - a[1])[0];
     const topCount = elected?.[1] || 0;
     const hasTie = topCount > 0 && [...counts.entries()].some(([id, amount]) => id !== SKIP_BALLOT && id !== elected[0] && amount === topCount);
-    const humanHasVoted = eligibleVoters.some((id) => !gamePlayer(game, id)?.isBot && vote.ballots.has(id));
+    const humanHasVoted = eligibleVoters.some((id) => !gamePlayer(game, id)?.isBot && voteBallotChoices(vote.ballots.get(id)).length > 0);
     if (vote.draft?.botInitiated && !humanHasVoted) {
       if (Date.now() >= vote.endsAt) finishVoteAttempt(room, "실제 참가자의 투표가 없어 이번 투표는 무효 처리되었습니다.");
       return;
     }
     if (livingCount && skipCount > livingCount / 2) {
-      finishVoteAttempt(room, `투표 인원의 과반이 건너뛰기를 선택했습니다. ${vote.attemptsUsed < vote.maxAttempts ? "재투표할 수 있습니다." : "투표 기회를 모두 사용했습니다."}`);
+      finishVoteAttempt(room, `생존자 과반이 건너뛰기를 선택했습니다. ${vote.attemptsUsed < vote.maxAttempts ? "재투표할 수 있습니다." : "투표 기회를 모두 사용했습니다."}`);
       return;
     }
     if (livingCount && topCount > livingCount / 2 && !hasTie) {

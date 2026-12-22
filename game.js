@@ -1164,8 +1164,6 @@ function ballotChoices(ballot) {
   if (typeof ballot?.choice === "string") return Array(Math.max(1, Math.min(3, Number(ballot.weight) || 1))).fill(ballot.choice);
   return [];
 }
-function ballotChoice(ballot) { return ballotChoices(ballot)[0]; }
-function ballotWeight(ballot) { return Math.max(1, ballotChoices(ballot).length); }
 function ballotDone(ballot) {
   if (typeof ballot?.done === "boolean") return ballot.done;
   return ballotChoices(ballot).length > 0;
@@ -1177,50 +1175,6 @@ function ballotTally(ballots, choice) {
 }
 function ballotDoneCount(vote, eligibleVoters) {
   return eligibleVoters.filter((id) => ballotDone(vote.ballots.get(id))).length;
-}
-
-function renderVoteApp() {
-  const game = state.game;
-  if (!game) return;
-  const vote = game.voteState;
-  const me = currentPlayer();
-  const clock = $("voteAppClock");
-  const body = $("voteAppBody");
-  const canUseVote = Boolean(me?.alive && (me.role !== "mafia" || game.activePersonaId === me.id));
-  document.querySelector(".phone")?.classList.toggle("phone-voting-active", vote.status === "active" && !game.ended);
-  clock.textContent = vote.status === "active" ? formatTimer(vote.seconds) : "";
-  if (game.ended) {
-    body.innerHTML = '<div class="vote-empty-card"><b>투표가 종료되었습니다</b><p>이번 게임은 끝났습니다.</p></div>';
-    return;
-  }
-  if (!canUseVote) { body.innerHTML = '<div class="vote-empty-card"><b>본인 프로필에서 투표할 수 있습니다.</b><p>전체 채팅에서 본인 프로필로 전환하세요.</p></div>'; return; }
-  if (vote.status === "draft") {
-    const candidates = game.players.filter((player) => player.alive).map((player) => '<label class="vote-nominee-option"><input type="radio" name="voteNominee" value="' + esc(player.id) + '"' + (vote.draft.nominees.includes(player.id) ? " checked" : "") + ' /><span>' + esc(player.nickname) + (player.id === me.id ? " · 나" : "") + '</span></label>').join("");
-    body.innerHTML = '<div class="vote-intro"><b>투표 개시 제안</b><p>지목할 사람 한 명과 근거를 적으세요. 생존자의 40%가 승인하면 투표가 시작됩니다.</p></div><div class="vote-nominee-list">' + candidates + '</div><label class="vote-evidence-label" for="voteEvidenceText">근거</label><textarea id="voteEvidenceText" maxlength="300" placeholder="확인한 내용을 적어 주세요.">' + esc(vote.draft.evidenceText || "") + '</textarea><button type="button" class="vote-primary-button" data-vote-submit>투표 개시 제안</button><button type="button" class="vote-secondary-button vote-cancel-button" data-vote-cancel>취소</button>';
-    return;
-  }
-  if (vote.status === "proposal") {
-    const nominees = vote.draft.nominees.map((id) => findPlayer(id)?.nickname || "참가자").join(" · ");
-    body.innerHTML = '<div class="vote-intro"><b>투표 제안 승인 대기</b><p>승인 ' + vote.approvals.size + ' / ' + voteThreshold() + '명</p></div><div class="vote-evidence-card"><b>지목 대상</b><p>' + esc(nominees) + '</p><b>근거</b><p>' + esc(vote.draft.evidenceText || "근거가 없습니다.") + '</p></div>' + (vote.approvals.has(me.id) ? '<div class="vote-approved-note">내 승인이 반영되었습니다.</div>' : me.alive ? '<button type="button" class="vote-primary-button" data-vote-approve>제안 승인</button>' : '<div class="vote-empty-card">관전 중에는 투표 제안을 승인할 수 없습니다.</div>');
-    return;
-  }
-  if (vote.status === "active") {
-    const nominees = vote.draft.nominees.filter((id) => findPlayer(id)?.alive).map((id) => {
-      const player = findPlayer(id);
-      const tally = [...vote.ballots.values()].filter((ballot) => ballot === id).length;
-      const voted = vote.ballots.get(me.id);
-      return '<button type="button" class="vote-candidate-button ' + (voted === id ? "selected" : "") + '" data-vote-ballot="' + esc(id) + '"' + (voted !== undefined || game.ended || !me.alive ? " disabled" : "") + '><span>' + esc(player?.nickname || "참가자") + '</span><b>' + tally + '표</b></button>';
-    }).join("");
-    const skipTally = [...vote.ballots.values()].filter((ballot) => ballot === SKIP_BALLOT).length;
-    const voted = vote.ballots.get(me.id);
-    const skipButton = '<button type="button" class="vote-candidate-button vote-skip-button ' + (voted === SKIP_BALLOT ? "selected" : "") + '" data-vote-ballot="' + SKIP_BALLOT + '"' + (voted !== undefined || game.ended || !me.alive ? " disabled" : "") + '><span>투표 건너뛰기</span><b>' + skipTally + '표</b></button>';
-    body.innerHTML = '<div class="vote-intro vote-active-intro"><b>투표 진행 중</b><p>남은 시간 ' + formatTimer(vote.seconds) + ' · ' + vote.ballots.size + ' / ' + (vote.voterCount || game.players.filter((player) => player.alive).length) + '명 투표</p><small>한 사람 지목 또는 건너뛰기가 과반이면 즉시 종료됩니다.</small></div><div class="vote-evidence-card"><b>지목 대상</b><p>' + esc(vote.draft.nominees.filter((id) => findPlayer(id)?.alive).map((id) => findPlayer(id)?.nickname || "참가자").join(" · ") || "없음") + '</p>' + (vote.draft.evidenceText ? '<p>' + esc(vote.draft.evidenceText) + '</p>' : "") + '</div><div class="vote-candidate-list">' + nominees + skipButton + '</div>' + (voted !== undefined ? '<div class="vote-approved-note">내 투표가 접수되었습니다.</div>' : me.alive ? '<small class="vote-hint">한 사람을 지목하거나 투표를 건너뛰세요.</small>' : '<div class="vote-empty-card">관전 중입니다. 투표 결과를 지켜보세요.</div>');
-    return;
-  }
-  const maxAttempts = vote.maxAttempts || 2;
-  const retry = vote.attemptsUsed < maxAttempts;
-  const result = vote.lastResult ? '<div class="vote-result-note">' + esc(vote.lastResult) + '</div>' : "";
-  body.innerHTML = '<div class="vote-intro"><b>투표 기회 ' + maxAttempts + '회 · 무효표는 재시도 가능</b><p>마피아 한 명 추가 시 투표 기회가 2회 늘어납니다. 투표 개시 제안은 참가 인원의 40%가 승인하면 2분간 진행됩니다.</p></div>' + result + (retry ? '<button type="button" class="vote-primary-button" data-vote-open>투표 개시 (' + (maxAttempts - vote.attemptsUsed) + '회 남음)</button>' : '<div class="vote-empty-card"><b>투표 기회를 모두 사용했습니다</b><p>이번 게임에서는 추가 투표를 열 수 없습니다.</p></div>');
 }
 
 function openVoteDraft() {
@@ -1335,7 +1289,7 @@ function resolveActiveVote(force = false) {
     vote.status = "idle";
     vote.draft = null;
     vote.eligibleVoterIds = [];
-    vote.lastResult = "투표 인원의 과반이 건너뛰기를 선택했습니다. " + (vote.attemptsUsed < (vote.maxAttempts || 2) ? "재투표할 수 있습니다." : "투표 기회를 모두 사용했습니다.");
+    vote.lastResult = "생존자 과반이 건너뛰기를 선택했습니다. " + (vote.attemptsUsed < (vote.maxAttempts || 2) ? "재투표할 수 있습니다." : "투표 기회를 모두 사용했습니다.");
     game.messages.push({ id: makeId("msg"), authorId: "system", nickname: "SYSTEM", text: vote.lastResult, channel: "general", at: Date.now(), likes: new Set(), voteResult: true });
     renderLiveChatApp();
     renderVoteApp();
