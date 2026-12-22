@@ -108,9 +108,9 @@ const TUTORIAL_STEPS = Object.freeze([
  {topic:"암살과 은폐",scene:"evidence",situation:"화장실에 도착했습니다. 혈흔 제거에는 5초가 걸립니다.",target:"#gameQuickActionButtons [data-game-quick-action='restroom-clean']",home:true,text:"‘혈흔 씻기’를 시작하세요. 5초 작업을 마쳐야 옷의 흔적이 지워집니다."},
  {topic:"암살과 은폐",scene:"evidence",situation:"혈흔 제거 작업의 남은 시간이 표시됩니다.",target:"#gameActionClocks [data-action-clock='restroom.clean']",home:true,waitForTask:"restroom.clean",text:"이 카운트다운 동안 혈흔은 아직 남아 있습니다. 작업이 끝나야 흔적이 지워집니다."},
  {topic:"전력시설 복구와 상수도 차단",scene:"power",situation:"마피아는 전력 관리소를 해킹해 시민의 위치 추리를 방해할 수 있습니다.",target:"#gameQuickActionButtons [data-game-quick-action='power-hack']",home:true,text:"마피아는 전력 관리소를 해킹해 시민 지도에서 위치 좌표를 숨깁니다. 시민의 추리를 방해하는 행동입니다."},
- {topic:"전력시설 복구와 상수도 차단",scene:"power",situation:"전력 해킹 작업이 진행 중입니다.",target:"#gameActionClocks [data-action-clock='power.hack']",home:true,waitForTask:"power.hack",text:"해킹은 9초 후 완료됩니다. 정전되면 시민 지도에는 전력 관리소만 남아 복구 목표가 됩니다."},
- {topic:"전력시설 복구와 상수도 차단",scene:"power",situation:"정전 중 시민의 지도에는 전력 관리소 외 좌표가 보이지 않습니다.",target:"#openMap",home:true,text:"정전 때문에 시민은 위치 단서를 보기 어렵습니다. 전력 관리소에 도착해 복구하면 지도가 다시 보입니다."},
- {topic:"전력시설 복구와 상수도 차단",scene:"power",situation:"정전 중 시민 지도에는 전력 관리소 핑만 표시됩니다.",target:"#gangnamMap .map-facility-marker[data-facility-id='power']",app:"map",text:"전력 관리소 핀이 복구 목적지입니다. 정전 중에도 이 위치는 확인할 수 있습니다."},
+ {topic:"전력시설 복구와 상수도 차단",scene:"power",situation:"전력 해킹 작업이 진행 중입니다.",target:"#gameActionClocks [data-action-clock='power.hack']",home:true,waitForTask:"power.hack",text:"해킹은 9초 후 완료됩니다. 정전되면 전력 관리소와 500m 안 플레이어 위치는 보이고, 더 먼 좌표는 숨겨집니다."},
+ {topic:"전력시설 복구와 상수도 차단",scene:"power",situation:"정전 중에도 시민 기준 500m 안 플레이어 위치는 계속 표시됩니다.",target:"#openMap",home:true,text:"전력 관리소 외 원거리 좌표는 숨겨지지만, 500m 안 플레이어는 실시간으로 보입니다. 복구하면 먼 위치도 다시 확인할 수 있습니다."},
+ {topic:"전력시설 복구와 상수도 차단",scene:"power",situation:"지도에는 전력 관리소와 500m 안 플레이어 핀이 표시됩니다.",target:"#gangnamMap .map-facility-marker[data-facility-id='power']",app:"map",text:"가까운 플레이어 핀은 정전 중에도 남습니다. 전력 관리소 핀은 원거리 위치를 복구할 목적지입니다."},
  {topic:"전력시설 복구와 상수도 차단",scene:"power",situation:"시민은 대중교통으로 전력 관리소까지 이동해야 합니다.",target:"#openTransport",home:true,text:"정전을 풀려면 전력 관리소로 이동해야 합니다. 시설에 도착해야 복구 행동이 활성화됩니다."},
  {topic:"전력시설 복구와 상수도 차단",scene:"power",situation:"전력 관리소 핑을 목적지로 지정합니다.",target:"#chooseTransitDestination",app:"transport",text:"목적지 선택 지도를 열고 전력 관리소를 지정하세요. 위치를 선택해야 버스가 출발합니다."},
  {topic:"전력시설 복구와 상수도 차단",scene:"power",situation:"지도에서 전력 관리소를 선택합니다.",target:"#gangnamMap .map-facility-marker[data-facility-id='power']",app:"map",text:"전력 관리소 핀을 눌러 이동하세요. 경로와 도착 시간을 확인해 이동 상황을 파악합니다."},
@@ -2053,14 +2053,19 @@ function renderMapApp() {
       return `<rect class="map-region-selectable ${selected ? "selected" : ""}" data-map-region-x="${regionX}" data-map-region-y="${regionY}" x="${regionX * 50}" y="${regionY * 50}" width="50" height="50"><title>강남 구역 ${regionX + 1}-${regionY + 1}</title></rect>`;
     }).join("")
     : "";
-  const tracked = blackout ? [] : game.nearbyCoordinates || game.mafiaCoordinates || [];
+  const allTracked = game.nearbyCoordinates || game.mafiaCoordinates || [];
+  const tracked = blackout
+    ? allTracked.filter((player) => player.live && Number(player.distance) <= 500)
+    : allTracked;
   const trackedById = new Map(tracked.map((player) => [player.id, player]));
   const playerColors = new Map(game.players.map((player, index) => [
     player.id,
     `hsl(${Math.round((index * 137.508) % 360)} 78% 42%)`,
   ]));
   const playerColor = (playerId) => playerColors.get(playerId) || "#315f9d";
-  const visibleVehicles = blackout ? [] : world.vehicles || [];
+  const visibleVehicles = blackout
+    ? (world.vehicles || []).filter((vehicle) => vehicle.playerId === state.userId || trackedById.has(vehicle.playerId))
+    : world.vehicles || [];
   const riders = new Set(visibleVehicles.map((vehicle) => vehicle.playerId).filter(Boolean));
   const routeVehicles = visibleVehicles.filter((vehicle) => vehicle.direction === "route" && vehicle.destination);
   const routeLines = routeVehicles.map((vehicle) => {
@@ -2115,7 +2120,7 @@ function renderMapApp() {
     return `<g class="map-facility-marker" data-facility-id="${esc(facility.id)}" data-transit-destination="true" data-map-point-x="${facility.x}" data-map-point-y="${facility.y}"><circle class="map-destination-hit" cx="${x}" cy="${y}" r="14"/><rect x="${Number(x) - 6}" y="${Number(y) - 6}" width="12" height="12" /><text x="${Number(x) + 9}" y="${Number(y) + 4}">${esc(name)}</text></g>`;
   }).join("");
   const ownColor = playerColor(state.userId);
-  const ownMarker = blackout || riders.has(state.userId) ? ""
+  const ownMarker = riders.has(state.userId) ? ""
     : `<g class="map-player-pin map-own-pin" style="--player-pin-color:${ownColor}"><circle class="map-person-head" cx="${ownX}" cy="${Number(ownY) - 4}" r="2.6"/><path class="map-person-body" d="M${Number(ownX) - 4} ${Number(ownY) + 5} L${Number(ownX) - 3} ${Number(ownY) - 1} Q${ownX} ${Number(ownY) - 4} ${Number(ownX) + 3} ${Number(ownY) - 1} L${Number(ownX) + 4} ${Number(ownY) + 5} L${Number(ownX) + 1.5} ${Number(ownY) + 5} L${ownX} ${Number(ownY) + 1} L${Number(ownX) - 1.5} ${Number(ownY) + 5} Z"/><text x="${Number(ownX) + 7}" y="${Number(ownY) - 4}">${esc(me?.nickname || "나")}</text><title>${esc(me?.nickname || "나")}</title></g>`;
   $("gangnamMap").innerHTML = `<svg class="gangnam-map-svg" viewBox="0 0 600 600" preserveAspectRatio="xMidYMid meet" role="presentation"><rect width="600" height="600" class="map-land"/><g class="map-safe-margin" transform="translate(0 12) scale(1 .96)">${dongTiles}<path d="M0 110H600 M0 310H600 M0 500H600 M110 0V600 M310 0V600 M500 0V600" class="map-main-roads"/>${roads.join("")}<path d="M40 40L560 560 M570 30L30 570" class="map-cross-streets"/>${dongLabels}${routeLines}${activeRegionMarker}${restroomMarkers}${facilities}${vehicleMarkers}${bystanderMarkers}${playerMarkers}${socialPinMarkers}${ownMarker}${regionHitTargets}${routePins}</g></svg>`;
   $("gangnamMap").classList.toggle("is-destination-picking", destinationPicking);
@@ -2126,7 +2131,7 @@ function renderMapApp() {
     ? `운행 중단 · ${formatTimer(transitPauseSeconds)}`
     : world.transit?.direction === "route" ? `${world.transit.id} · 목적지 ${world.transit.destinationLocation || "이동 중"}`
       : world.transit ? `${world.transit.id} 탑승 · ${({ north: "북쪽", east: "동쪽", south: "남쪽", west: "서쪽" })[world.transit.direction] || "대기"}` : "대중교통 미탑승";
-  $("mapWorldStatus").textContent = blackout ? "정전 · 전력 관리소 외 좌표 비공개" : me?.role === "mafia" ? "마피아 · 전원 실시간 위치" : "시민 · 1분 30초 위치 기록, 500m 안 실시간";
+  $("mapWorldStatus").textContent = blackout ? "정전 · 전력 관리소 외 좌표 비공개 · 500m 안 실시간 위치 유지" : me?.role === "mafia" ? "마피아 · 전원 실시간 위치" : "시민 · 1분 30초 위치 기록, 500m 안 실시간";
   const agitatorPanel = $("agitatorPanel");
   agitatorPanel.classList.toggle("hidden", me?.jobId !== "agitator");
   if (me?.jobId === "agitator") {
@@ -2458,7 +2463,7 @@ function buildRulesMarkup() {
       <div><b>버스노조</b><span>7분마다 대중교통을 2분 30초 중단</span></div><div><b>레이서</b><span>대중교통으로 1km마다 10초 이동</span></div>
     </div></section>
     <section class="rules-section"><h3><span>03</span> 이동과 추리</h3><ol class="rules-flow">
-      <li><b>지도</b><span>6km × 6km이며 한 칸은 500m × 500m입니다. 시민은 1분 30초 위치 기록과 500m 안 실시간 위치, 마피아는 전원의 실시간 위치를 봅니다.</span></li>
+      <li><b>지도</b><span>6km × 6km이며 한 칸은 500m × 500m입니다. 시민은 1분 30초 위치 기록과 500m 안 실시간 위치, 마피아는 전원의 실시간 위치를 봅니다. 정전 중에도 500m 안 실시간 위치는 유지되며, 그 밖의 좌표는 전력 관리소 외 숨겨집니다.</span></li>
       <li><b>마피아</b><span>시작 후 6분이 지나면 순간이동할 수 있고, 이후 재사용 대기도 6분입니다. 3m 안의 시민이나 목격 행인을 1초 간격으로 암살할 수 있습니다.</span></li>
       <li><b>시설 행동</b><span>마피아는 전력을 해킹하고 시민은 상수도를 차단합니다. 두 작업은 9초, 일반 전력 복구는 6초가 걸립니다. 마피아는 혈흔을 화장실에서 5초 동안 제거합니다.</span></li>
       <li><b>투표</b><span>생존 인원의 40%가 승인하면 2분 투표가 열립니다. 게임 전체 투표 기회는 마피아 1명당 2회이며, 생존자의 절반 초과 표가 대상이나 건너뛰기에 모이면 즉시 결과를 처리합니다.</span></li>
