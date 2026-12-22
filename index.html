@@ -4,10 +4,10 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#008080" />
-    <meta name="description" content="바퀴벌레가 돌아다니는 인터넷 커뮤니티에서 말과 행동을 추리하는 게임, 라꾸까라차" />
-    <title>라꾸까라차 — 인터넷 커뮤니티 추리 게임</title>
+    <meta name="description" content="강남구 동 이름이 붙은 가상 지도와 실시간 위치 핀, SNS 목격 글로 범인을 추리하는 온라인 게임 라꾸까라차" />
+    <title>라꾸까라차 — 가상 강남 추리 게임</title>
     <link rel="preload" href="./assets/fonts/neodgm.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="./styles.css?v=mafia-live-regression-20261221" />
+    <link rel="stylesheet" href="./styles.css?v=live-map-impersonation-20261222" />
     <script src="https://accounts.google.com/gsi/client" async defer></script>
   </head>
   <body class="home-active">
@@ -48,13 +48,13 @@
             <button class="start-menu-button" id="rulesButton"><span class="start-menu-index">02</span><b>규칙 설명</b><span class="start-menu-arrow">→</span></button>
             <button class="start-menu-button" id="creditsButton"><span class="start-menu-index">03</span><b>에셋 출처</b><span class="start-menu-arrow">→</span></button>
           </section>
-          <p class="home-tagline">가상 강남의 지도와 목격 글을 살펴 범인을 추리하세요.</p>
+          <p class="home-tagline">강남 지도와 실시간 핀, SNS 목격 글을 맞춰 범인을 추리하세요.</p>
           <div class="privacy-note"><b>접속 기록 안내</b><span>참여 시각·닉네임·방·IP는 분쟁 확인을 위해 비공개 기록으로 30일 보관됩니다. 채팅 내용은 기록하지 않습니다.</span></div>
         </section>
 
         <section id="roomsScreen" class="screen hidden">
           <div class="window-titlebar"><span><i class="window-app-glyph" aria-hidden="true">▣</i> 온라인 대전</span><button id="roomsWindowClose" aria-label="온라인 대전 창 닫기">×</button></div>
-          <div class="screen-heading"><div><h1>사설방</h1><p>친구와 모여 한 판을 시작하세요.</p></div><div class="room-window-actions"><button class="secondary-button compact-button" id="showRankingButton">★ 순위</button><button class="quiet-button" id="refreshRooms">새로고침 <span>↻</span></button></div></div>
+          <div class="screen-heading"><div><h1>사설방</h1><p>친구나 봇을 모아 한 판을 시작하세요.</p></div><div class="room-window-actions"><button class="secondary-button compact-button" id="showRankingButton">★ 순위</button><button class="quiet-button" id="refreshRooms">새로고침 <span>↻</span></button></div></div>
           <div class="room-browser">
             <section class="room-list-card panel">
               <div class="panel-head"><div><h2>열린 방</h2></div><button class="primary-button compact-button" id="createRoomButton">＋ 방 만들기</button></div>
@@ -70,7 +70,7 @@
           <div class="window-titlebar"><span><i class="window-app-glyph" aria-hidden="true">▣</i> 대기실</span><button id="lobbyWindowClose" aria-label="대기실 창 닫기">×</button></div>
           <div class="screen-heading lobby-title-row"><div><button class="back-link" id="leaveLobbyTop">← 대전 목록</button><div class="eyebrow"><i></i> PRIVATE ROOM / <span id="roomCodeLabel">B-0000</span></div><h1 id="lobbyRoomName">사설방</h1><p>방장 <b id="lobbyHostName">게스트</b> <span class="separator">·</span> <span id="lobbyPlayerCount">1 / 30</span>명 <span class="separator">·</span> <span id="lobbyDurationDisplay">20분</span></p></div><div class="lobby-top-actions"><button class="quiet-button" id="copyInvite">초대 링크 복사 <span>↗</span></button><button class="danger-outline-button" id="exitLobby">나가기</button></div></div>
           <div class="lobby-grid">
-              <section class="panel lobby-players-panel"><div class="panel-head"><div><span class="section-kicker">PLAYER ROSTER</span><h2>참가자</h2></div></div><div class="lobby-player-list" id="lobbyPlayerList"></div><div class="host-tools" id="hostTools"><label for="hostSelect">방장 위임</label><select id="hostSelect"></select><button class="secondary-button compact-button" id="transferHost">위임</button><button class="danger-outline-button compact-button hidden" id="disbandRoom">방 해산</button></div><div class="duration-setting"><div><label for="gameDurationRange">게임 제한 시간</label><output id="gameDurationOutput" for="gameDurationRange">20분</output></div><input id="gameDurationRange" type="range" min="10" max="60" step="1" value="20" /><small>10분~1시간 · 기본 20분</small></div><div class="duration-setting mafia-setting"><div><label for="mafiaCountRange">마피아 수</label><output id="mafiaCountOutput" for="mafiaCountRange">1명</output></div><div class="mafia-count-controls"><button type="button" id="mafiaCountDown" aria-label="마피아 수 줄이기">−</button><input id="mafiaCountRange" type="range" min="1" max="5" step="1" value="1" /><button type="button" id="mafiaCountUp" aria-label="마피아 수 늘리기">＋</button></div><small id="mafiaCountHelp">현재 인원 기준 최대 5명 · 추가 마피아마다 투표 기회 +2</small></div><button id="startMatchButton" class="primary-button start-match-button">게임 시작 <span>→</span></button></section>
+              <section class="panel lobby-players-panel"><div class="panel-head"><div><span class="section-kicker">PLAYER ROSTER</span><h2>참가자</h2></div></div><div class="lobby-player-list" id="lobbyPlayerList"></div><div class="host-tools" id="hostTools"><label for="hostSelect">방장 위임</label><select id="hostSelect"></select><button class="secondary-button compact-button" id="transferHost">위임</button><button class="secondary-button compact-button hidden" id="addBotButton" type="button">봇 추가 (0/29)</button><button class="danger-outline-button compact-button hidden" id="disbandRoom">방 해산</button></div><div class="duration-setting"><div><label for="gameDurationRange">게임 제한 시간</label><output id="gameDurationOutput" for="gameDurationRange">20분</output></div><input id="gameDurationRange" type="range" min="10" max="60" step="1" value="20" /><small>10분~1시간 · 기본 20분</small></div><div class="duration-setting mafia-setting"><div><label for="mafiaCountRange">마피아 수</label><output id="mafiaCountOutput" for="mafiaCountRange">1명</output></div><div class="mafia-count-controls"><button type="button" id="mafiaCountDown" aria-label="마피아 수 줄이기">−</button><input id="mafiaCountRange" type="range" min="1" max="5" step="1" value="1" /><button type="button" id="mafiaCountUp" aria-label="마피아 수 늘리기">＋</button></div><small id="mafiaCountHelp">현재 인원 기준 최대 5명 · 추가 마피아마다 투표 기회 +2</small></div><button id="startMatchButton" class="primary-button start-match-button">게임 시작 <span>→</span></button></section>
             <section class="panel lobby-chat-panel"><div class="panel-head"><div><span class="section-kicker">ROOM CHAT / LIVE</span><h2>대기실 채팅</h2></div><span class="live-dot-label"><i></i> LIVE</span></div><div class="lobby-chat-feed" id="lobbyChatFeed" aria-live="polite"></div><form class="chat-compose" id="lobbyChatForm"><input id="lobbyChatInput" maxlength="160" placeholder="대기실에 메시지 보내기" autocomplete="off" /><button class="send-button" aria-label="보내기">↗</button></form></section>
           </div>
           <footer class="page-footer"><span>게임에서는 지도·SNS와 전체 채팅으로 추리합니다.</span></footer>
@@ -80,7 +80,7 @@
           <div class="match-bar"><div><button class="back-link" id="gameRoomLink">← 대기실</button><div class="match-code">ROOM <b id="gameRoomCode">B-0000</b> <i>·</i> <span id="gamePhase">LOBBY</span></div></div><div class="match-center"><span class="phase-pip"></span><b id="gameTimer">20:00</b><small>남은 시간</small></div></div>
           <div class="game-layout">
             <section class="phone-area">
-              <div class="phone-intro"><span class="section-kicker">PLAYER DEVICE / ONLINE</span><p>실시간 대화와 플레이어 행동으로 추리하세요.</p></div>
+              <div class="phone-intro"><span class="section-kicker">PLAYER DEVICE / ONLINE</span><p>실시간 지도와 SNS 목격 글로 범인의 이동을 추리하세요.</p></div>
               <div class="phone-device-row">
               <div class="phone" role="region" aria-label="게임 내 스마트폰">
                 <div class="phone-frame">
@@ -90,8 +90,8 @@
                     <section id="phoneHome" class="phone-home">
                       <div class="phone-wallpaper-grid"></div><div class="phone-home-heading"><span>LOCAL NET / LIVE</span><b id="phoneModeLabel">실시간 대화</b><small id="phoneParticipantCount">접속 대기</small><strong id="phoneRoleBadge" class="phone-role-badge">역할 확인 중</strong></div>
                       <div class="phone-app-grid">
-                        <button class="phone-app-icon" id="openPlayers"><span class="system-app-icon players-app-icon">♟</span><b>참가자</b><small>생존 · 차단</small></button>
-                        <button class="phone-app-icon" id="openMap"><span class="system-app-icon map-app-icon">▦</span><b>강남 지도</b><small>좌표 · 대중교통</small></button>
+                        <button class="phone-app-icon" id="openPlayers"><span class="system-app-icon players-app-icon">♟</span><b>참가자</b><small>생존 · 위치 기록</small></button>
+                        <button class="phone-app-icon" id="openMap"><span class="system-app-icon map-app-icon">▦</span><b>강남 지도</b><small>실시간 위치 핀</small></button>
                         <button class="phone-app-icon" id="openMessenger"><img src="./assets/app-chat.svg" alt="" /><b>전체 채팅</b><small>실시간 대화</small></button>
                         <button class="phone-app-icon" id="openSNS"><span class="system-app-icon sns-app-icon">@</span><b>SNS</b><small>목격 · 게시물</small></button>
                         <button class="phone-app-icon" id="openTransport"><span class="system-app-icon transport-app-icon">▰</span><b>대중교통</b><small>10m · 5초</small></button>
@@ -101,17 +101,18 @@
 
                     <section id="playersApp" class="phone-app hidden">
                       <div class="phone-app-header"><button class="phone-back" data-phone-home aria-label="바탕 화면">×</button><div><small>PLAYER LIST</small><b>참가자</b></div></div>
-                      <div class="desktop-app-content"><div class="players-app-summary" id="playersAppSummary"></div><div id="gamePlayersAppList" class="game-players-app-list"></div><button class="secondary-button wide-button" id="openBlockedFromPlayers">차단 관리</button></div>
+                      <div class="desktop-app-content"><div class="players-app-summary" id="playersAppSummary"></div><div id="gamePlayersAppList" class="game-players-app-list"></div><section id="impersonatorPanel" class="impersonator-panel hidden"><h3>사칭 · 몸 빌리기</h3><p id="impersonatorStatus">사망한 시민의 몸에 들어가 그 위치에서 계속 활동합니다. 계정은 전환되지 않습니다.</p><div id="impersonatorBodyList"></div><button id="releaseImpersonation" type="button" class="secondary-button hidden">현재 몸에서 나오기</button></section><button class="secondary-button wide-button" id="openBlockedFromPlayers">차단 관리</button></div>
                     </section>
 
                     <section id="mapApp" class="phone-app hidden">
-                      <div class="phone-app-header"><button class="phone-back" data-phone-home aria-label="바탕 화면">×</button><div><small>VIRTUAL GANGNAM / GRID</small><b>강남구 가상 지도</b></div><span class="map-coordinate-readout" id="mapCoordinateReadout">0, 0m</span></div>
+                      <div class="phone-app-header"><button class="phone-back" data-phone-home aria-label="바탕 화면">×</button><div><small>GANGNAM DONG / VIRTUAL GRID</small><b>강남구 가상 지도</b></div><span class="map-coordinate-readout" id="mapCoordinateReadout">0, 0m</span></div>
+                      <div id="transitMapPicker" class="transit-map-picker hidden"><b>목적지 선택</b><span>지도의 500m 구역을 누르세요.</span><button id="cancelTransitMapPick" type="button">취소</button></div>
                       <div class="map-app-content">
-                        <div class="gangnam-map-wrap"><div id="gangnamMap" class="gangnam-map" role="img" aria-label="가상 강남구 격자 지도"></div><div class="map-legend"><span><i class="map-own-dot"></i>내 위치</span><span><i class="map-bus-dot"></i>대중교통</span><span class="hidden" id="mapMafiaLegend"><i class="map-target-dot"></i>플레이어 GPS</span></div></div>
+                        <div class="gangnam-map-wrap"><div id="gangnamMap" class="gangnam-map" role="img" aria-label="강남구 법정동 이름으로 표시한 가상 격자 지도"></div><div class="map-legend"><span><i class="map-own-dot"></i>내 위치</span><span><i class="map-bus-dot"></i>대중교통</span><span class="hidden" id="mapMafiaLegend"><i class="map-target-dot"></i>마피아 실시간 플레이어 핀</span></div></div>
                         <aside class="map-tools">
                           <div class="map-status-card"><b id="mapTransitStatus">대중교통 미탑승</b><small id="mapWorldStatus">가상 좌표 · 실제 GPS 미사용</small></div>
                           <div id="agitatorPanel" class="agitator-panel hidden"><h3>선동가 · 지역 시야</h3><small id="agitatorRegionStatus">지도에서 500m 구역을 선택하세요.</small><button id="activateAgitatorBoost" type="button">선택 지역 최소 시야 +10m</button><small id="agitatorCooldownStatus"></small></div>
-                          <div id="mafiaCoordinatesPanel" class="mafia-coordinate-panel hidden"><h3>GPS 플레이어 좌표</h3><div id="mafiaCoordinatesList"></div><form id="teleportForm" class="teleport-form"><label>순간이동 좌표</label><div><input id="teleportX" type="number" min="0" max="6000" placeholder="X" required /><input id="teleportY" type="number" min="0" max="6000" placeholder="Y" required /><button type="submit" id="teleportButton">이동</button></div><small id="teleportStatus">35초마다 사용 가능</small></form></div>
+                          <div id="mafiaCoordinatesPanel" class="mafia-coordinate-panel hidden"><h3>실시간 플레이어 위치</h3><div id="mafiaCoordinatesList"></div><form id="teleportForm" class="teleport-form"><label>순간이동 가상 좌표</label><div><input id="teleportX" type="number" min="0" max="6000" placeholder="X" required /><input id="teleportY" type="number" min="0" max="6000" placeholder="Y" required /><button type="submit" id="teleportButton">이동</button></div><small id="teleportStatus">35초마다 사용 가능</small></form></div>
                           <div class="world-facility-list" id="worldFacilityList"></div>
                           <div class="nearby-restrooms"><h3>주변 화장실</h3><div id="nearbyRestroomList"></div></div>
                         </aside>
@@ -120,7 +121,7 @@
 
                     <section id="transportApp" class="phone-app hidden">
                       <div class="phone-app-header"><button class="phone-back" data-phone-home aria-label="바탕 화면">×</button><div><small>PUBLIC TRANSIT</small><b>대중교통</b></div><span class="transit-step-clock" id="transitStepClock"></span></div>
-                      <div class="transport-app-content"><p>방향을 고르면 가상 차량이 5초마다 10m 이동합니다.</p><div class="transport-directions"><button type="button" data-transit-direction="north">↑ 북쪽</button><button type="button" data-transit-direction="west">← 서쪽</button><button type="button" data-transit-direction="east">동쪽 →</button><button type="button" data-transit-direction="south">↓ 남쪽</button></div><button id="stopTransit" type="button" class="secondary-button">하차</button><div id="busUnionControls" class="bus-union-controls hidden"><b>버스노조</b><button id="activateTransitStop" type="button">운행 중단 · 2분 30초</button><small id="transitStopStatus"></small></div><div id="transitVehicleList" class="transit-vehicle-list"></div></div>
+                      <div class="transport-app-content"><p>방향을 고르거나 지도에서 목적지를 선택하세요. 5초마다 10m 이동합니다.</p><div class="transport-directions"><button type="button" data-transit-direction="north">↑ 북쪽</button><button type="button" data-transit-direction="west">← 서쪽</button><button type="button" data-transit-direction="east">동쪽 →</button><button type="button" data-transit-direction="south">↓ 남쪽</button></div><button id="chooseTransitDestination" type="button" class="secondary-button">지도에서 목적지 선택</button><small id="transitDestinationStatus" class="transit-destination-status">목적지를 고르면 대중교통이 이동합니다.</small><button id="stopTransit" type="button" class="secondary-button">하차</button><div id="busUnionControls" class="bus-union-controls hidden"><b>버스노조</b><button id="activateTransitStop" type="button">운행 중단 · 2분 30초</button><small id="transitStopStatus"></small></div><div id="transitVehicleList" class="transit-vehicle-list"></div></div>
                     </section>
 
                     <section id="socialApp" class="phone-app hidden">
@@ -184,6 +185,6 @@
     </div>
     <div id="toast" class="toast" role="status"></div>
     <script src="./online-client.js?v=d3ced64" defer></script>
-    <script src="./game.js?v=pixel-curtain-reliable-20261221" defer></script>
+    <script src="./game.js?v=live-map-impersonation-20261222" defer></script>
   </body>
 </html>

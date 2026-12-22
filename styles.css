@@ -2695,3 +2695,47 @@ body.game-immersive #gameScreen {
 }
 .politician-vote-power { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 8px 0; padding: 7px; border: 2px inset #eee; background: #fff1be; color: #222; font-size: 11px; }
 .politician-vote-power select { min-width: 76px; min-height: 30px; padding: 3px 6px; border: 2px inset #eee; border-radius: 0; background: #fff; color: #111; font: 700 12px var(--sans); }
+.host-tools { flex-wrap: wrap; }
+#addBotButton { min-width: 106px; }
+.player-app-copy { min-width: 0; display: grid; gap: 3px; }
+.player-location-latest { color: #263d67 !important; overflow-wrap: anywhere; }
+.player-location-history { margin-top: 2px; border-top: 1px dashed #999; padding-top: 3px; }
+.player-location-history summary { color: #000080; font-size: 11px; font-weight: 700; cursor: pointer; }
+.player-location-history ol { display: grid; gap: 3px; margin: 5px 0 2px; padding: 0; list-style: none; }
+.player-location-history li { display: flex; flex-wrap: wrap; gap: 6px; padding: 3px 0; border-bottom: 1px dotted #bbb; font-size: 11px; }
+.player-location-history time { color: #555; font: 10px var(--mono); font-variant-numeric: tabular-nums; }
+.player-location-history li span { color: #22365c; font-weight: 700; }
+
+/* Live Gangnam grid pins, map destination selection, and body possession. */
+.map-dong-label { fill: #52624f; font: 700 11px var(--sans); text-anchor: middle; paint-order: stroke; stroke: #f8f7e9; stroke-width: 3px; pointer-events: none; }
+.map-dong-tile { stroke: rgba(89, 101, 82, .18); stroke-width: .7; }
+.map-player-pin, .map-vehicle-marker, .map-facility-marker { overflow: visible; }
+.map-player-pin path { fill: #c83d32; stroke: #641d18; stroke-width: 2; }
+.map-player-pin circle { fill: #fff7e7; stroke: #641d18; stroke-width: 1.5; }
+.map-own-pin path { fill: #000080; stroke: #fff; stroke-width: 2; }
+.map-own-pin circle { fill: #fff; stroke: #000; stroke-width: 1; }
+.map-own-pin text { fill: #111; font: 700 10px var(--sans); paint-order: stroke; stroke: #fff; stroke-width: 3.5px; stroke-linejoin: round; }
+.map-player-pin text, .map-vehicle-marker text, .map-facility-marker text { fill: #111; font: 700 9px var(--sans); paint-order: stroke; stroke: #fff; stroke-width: 3.5px; stroke-linejoin: round; }
+.map-player-pin text { font-size: 10px; }
+.map-vehicle-marker path { fill: #148878; stroke: #064e48; stroke-width: 2; }
+.map-vehicle-marker circle { fill: #fff; stroke: #064e48; stroke-width: 1; }
+.map-facility-marker rect { fill: #ffe16a; stroke: #594500; stroke-width: 2.5; }
+.map-restroom-marker { fill: #526ca3; stroke: #fff; stroke-width: 1.5; }
+.map-destination-selectable { fill: rgba(20, 100, 220, .08); stroke: rgba(0, 38, 128, .45); stroke-width: 1; cursor: crosshair; }
+.map-destination-selectable:hover { fill: rgba(20, 100, 220, .34); stroke: #001f80; stroke-width: 2.5; }
+.transit-map-picker { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; padding: 7px 9px; border-bottom: 2px inset #eee; background: #fff2b9; color: #222; font-size: 11px; }
+.transit-map-picker span { flex: 1 1 auto; }
+.transit-map-picker button { min-height: 27px; padding: 3px 8px; border: 2px outset #eee; background: #ddd; color: #111; font: 700 11px var(--sans); cursor: pointer; }
+.transit-destination-status { padding: 6px 8px; border: 2px inset #eee; background: #fff; color: #243c2a; font-size: 11px; line-height: 1.45; }
+.impersonator-panel { display: grid; gap: 6px; margin-top: 8px; padding: 9px; border: 2px inset #eee; background: #fff1be; color: #222; }
+.impersonator-panel h3, .impersonator-panel p { margin: 0; }
+.impersonator-panel h3 { font-size: 13px; }
+.impersonator-panel p, .impersonator-no-bodies { color: #4e4935; font-size: 11px; line-height: 1.45; }
+.impersonator-body-button { display: flex; width: 100%; min-height: 39px; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 8px; border: 2px outset #eee; background: #fff; color: #111; text-align: left; cursor: pointer; }
+.impersonator-body-button small { color: #53634d; font-size: 10px; }
+.impersonator-body-button:disabled { opacity: .55; cursor: not-allowed; }
+@media (max-width: 600px) {
+  .map-dong-label { font-size: 9px; }
+  .map-player-pin text, .map-vehicle-marker text, .map-facility-marker text { font-size: 8px; }
+  .transit-map-picker { flex-wrap: wrap; }
+}
