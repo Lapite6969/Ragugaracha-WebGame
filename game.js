@@ -1381,22 +1381,22 @@ function initializeGaragePuzzle() {
   $("garageFacilityStatus").textContent = "타이어를 초록 표시가 있는 바퀴 자리로 끌어오세요.";
   $("garagePlayAgain")?.classList.add("hidden");
 }
-function initializeRestaurantPuzzle() {
+function initializeRestaurantPuzzle(force = false) {
   const container = $("restaurantSoupTargets");
   if (!container) return;
   const existing = state.facilityPuzzles.restaurant;
   if (state.facilityPuzzlePending?.action === "restaurant.soup") return;
   if (existing?.complete && Number(existing.refreshAt || 0) > Date.now()) return;
-  if (existing && !existing.complete && existing.layoutVersion === 3
+  if (!force && existing && !existing.complete && existing.layoutVersion === 3
     && container.querySelectorAll("[data-tofu-piece]").length === existing.pieceCount) return;
   const bounds = container.getBoundingClientRect();
   const width = bounds.width || 280;
   const height = bounds.height || 150;
   const pieceCount = 2 + Math.floor(Math.random() * 3);
-  const sizes = shuffle([17, 19, 21, 23, 25, 27, 29, 31]).slice(0, pieceCount);
+  const sizes = shuffle([21, 25, 29, 33]).slice(0, pieceCount);
   const slots = shuffle(Array.from({ length: 8 }, (_, index) => ({ column: index % 4, row: Math.floor(index / 4) }))).slice(0, pieceCount);
-  const maxJitterX = Math.max(0, Math.min(width * 0.055, (width / 4 - 31 - 4) / 2));
-  const maxJitterY = Math.max(0, Math.min(height * 0.10, (height * 0.40 - 24 - 4) / 2));
+  const maxJitterX = Math.max(0, Math.min(width * 0.055, (width / 4 - 33 - 4) / 2));
+  const maxJitterY = Math.max(0, Math.min(height * 0.10, (height * 0.40 - 26 - 4) / 2));
   const placed = slots.map((slot, index) => {
     const pieceWidth = sizes[index];
     const pieceHeight = Math.round(pieceWidth * 0.76);
@@ -1544,12 +1544,10 @@ function setupFacilityPuzzleInteractions() {
     puzzle.remaining = Math.max(0, puzzle.remaining - 1);
     const tutorialSelection = state.tutorialMode && TUTORIAL_STEPS[state.tutorialStepIndex]?.waitForMiniGame === "restaurant.soup";
     if (tutorialSelection) {
-      $("restaurantSoupTargets").querySelectorAll("[data-tofu-piece]").forEach((target) => {
-        target.dataset.eaten = "true";
-        target.setAttribute("aria-disabled", "true");
-        target.classList.add("tofu-piece-eaten");
-      });
-      puzzle.remaining = 0;
+      puzzle.complete = true;
+      state.tutorialMiniGameActions.add("restaurant.soup");
+      $("restaurantFacilityStatus").textContent = "선택 완료 · 다음 안내로 넘어갑니다.";
+      return;
     }
     $("restaurantFacilityStatus").textContent = puzzle.remaining ? `남은 순두부 조각 · ${puzzle.remaining}` : "모든 조각을 먹었습니다. 작업을 등록합니다.";
     if (!puzzle.remaining) {
@@ -1558,7 +1556,7 @@ function setupFacilityPuzzleInteractions() {
     }
   });
   $("garagePlayAgain")?.addEventListener("click", initializeGaragePuzzle);
-  $("restaurantPlayAgain")?.addEventListener("click", initializeRestaurantPuzzle);
+  $("restaurantPlayAgain")?.addEventListener("click", () => initializeRestaurantPuzzle(true));
 }
 function placePhoneAppWindow(app, view) {
   if (!app) return;
@@ -1634,7 +1632,7 @@ function focusPhoneAppWindow(view) {
   raisePhoneAppWindow(view);
   document.body.classList.add("game-app-open");
   if (view === "garage") initializeGaragePuzzle();
-  if (view === "restaurant") initializeRestaurantPuzzle();
+  if (view === "restaurant") initializeRestaurantPuzzle(true);
   if (view === "church") state.prayerUiOpen = true;
   if (view === "chat") renderLiveChatApp();
   if (view === "players") renderPlayersApp();
