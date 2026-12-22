@@ -7,7 +7,7 @@
     <meta name="description" content="마피아와 시민들의 끈질긴 추격전. 실시간 위치와 목격 기록을 따라 범인을 찾아내는 온라인 추리 게임 라꾸까라차." />
     <title>라꾸까라차 — 마피아와 시민들의 끈질긴 추격전</title>
     <link rel="preload" href="./assets/fonts/neodgm.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="./styles.css?v=nearby-history-20261222" />
+    <link rel="stylesheet" href="./styles.css?v=ui-audit-20261222" />
     <script src="https://accounts.google.com/gsi/client" async defer></script>
   </head>
   <body class="home-active">
@@ -28,12 +28,6 @@
           </div>
         </div>
       </header>
-
-      <aside class="desktop-shortcuts" aria-label="바탕 화면 바로 가기">
-        <button class="desktop-shortcut" id="shortcutComputer"><span class="desktop-shortcut-icon computer">▣</span><b>내 컴퓨터</b></button>
-        <button class="desktop-shortcut" id="shortcutInternet"><span class="desktop-shortcut-icon internet">◎</span><b>인터넷</b></button>
-        <button class="desktop-shortcut" id="shortcutRules"><span class="desktop-shortcut-icon help">?</span><b>도움말</b></button>
-      </aside>
 
       <main>
         <section id="homeScreen" class="screen home-screen">
@@ -68,7 +62,7 @@
 
         <section id="lobbyScreen" class="screen hidden">
           <div class="window-titlebar"><span><i class="window-app-glyph" aria-hidden="true">▣</i> 대기실</span><button id="lobbyWindowClose" aria-label="대기실 창 닫기">×</button></div>
-          <div class="screen-heading lobby-title-row"><div><button class="back-link" id="leaveLobbyTop">← 대전 목록</button><div class="eyebrow"><i></i> PRIVATE ROOM / <span id="roomCodeLabel">B-0000</span></div><h1 id="lobbyRoomName">사설방</h1><p>방장 <b id="lobbyHostName">게스트</b> <span class="separator">·</span> <span id="lobbyPlayerCount">1 / 30</span>명 <span class="separator">·</span> <span id="lobbyDurationDisplay">20분</span></p></div><div class="lobby-top-actions"><button class="quiet-button" id="copyInvite">초대 링크 복사 <span>↗</span></button><button class="danger-outline-button" id="exitLobby">나가기</button></div></div>
+          <div class="screen-heading lobby-title-row"><div><button class="back-link" id="leaveLobbyTop">← 대전 목록</button><div class="eyebrow"><i></i> PRIVATE ROOM / <span id="roomCodeLabel">B-0000</span></div><h1 id="lobbyRoomName">사설방</h1><p>방장 <b id="lobbyHostName">게스트</b> <span class="separator">·</span> <span id="lobbyPlayerCount">1 / 30</span>명 <span class="separator">·</span> <span id="lobbyDurationDisplay">20분</span></p></div><div class="lobby-top-actions"><button class="quiet-button" id="copyInvite">초대 링크 복사 <span>↗</span></button></div></div>
           <div class="lobby-grid">
               <section class="panel lobby-players-panel"><div class="panel-head"><div><span class="section-kicker">PLAYER ROSTER</span><h2>참가자</h2></div></div><div class="lobby-player-list" id="lobbyPlayerList"></div><div class="host-tools" id="hostTools"><label for="hostSelect">방장 위임</label><select id="hostSelect"></select><button class="secondary-button compact-button" id="transferHost">위임</button><button class="secondary-button compact-button hidden" id="addBotButton" type="button">봇 추가 (0/29)</button><button class="danger-outline-button compact-button hidden" id="disbandRoom">방 해산</button></div><div class="duration-setting"><div><label for="gameDurationRange">게임 제한 시간</label><output id="gameDurationOutput" for="gameDurationRange">20분</output></div><input id="gameDurationRange" type="range" min="10" max="60" step="1" value="20" /><small>10분~1시간 · 기본 20분</small></div><div class="duration-setting mafia-setting"><div><label for="mafiaCountRange">마피아 수</label><output id="mafiaCountOutput" for="mafiaCountRange">1명</output></div><div class="mafia-count-controls"><button type="button" id="mafiaCountDown" aria-label="마피아 수 줄이기">−</button><input id="mafiaCountRange" type="range" min="1" max="5" step="1" value="1" /><button type="button" id="mafiaCountUp" aria-label="마피아 수 늘리기">＋</button></div><small id="mafiaCountHelp">현재 인원 기준 최대 5명 · 추가 마피아마다 투표 기회 +2</small></div><button id="startMatchButton" class="primary-button start-match-button">게임 시작 <span>→</span></button></section>
             <section class="panel lobby-chat-panel"><div class="panel-head"><div><span class="section-kicker">ROOM CHAT / LIVE</span><h2>대기실 채팅</h2></div><span class="live-dot-label"><i></i> LIVE</span></div><div class="lobby-chat-feed" id="lobbyChatFeed" aria-live="polite"></div><form class="chat-compose" id="lobbyChatForm"><input id="lobbyChatInput" maxlength="160" placeholder="대기실에 메시지 보내기" autocomplete="off" /><button class="send-button" aria-label="보내기">↗</button></form></section>
@@ -77,10 +71,9 @@
         </section>
 
         <section id="gameScreen" class="screen hidden">
-          <div class="match-bar"><div><button class="back-link" id="gameRoomLink">← 대기실</button><div class="match-code">ROOM <b id="gameRoomCode">B-0000</b> <i>·</i> <span id="gamePhase">LOBBY</span></div></div><div class="match-center"><span class="phase-pip"></span><b id="gameTimer">20:00</b><small>남은 시간</small></div></div>
+          <div class="match-bar"><div><span class="match-brand">라꾸까라차</span><div class="match-code">ROOM <b id="gameRoomCode">B-0000</b> <i>·</i> <span id="gamePhase">LOBBY</span></div></div><div class="match-center"><span class="phase-pip"></span><b id="gameTimer">20:00</b><small>남은 시간</small></div></div>
           <div class="game-layout">
             <section class="phone-area">
-              <div class="phone-intro"><span class="section-kicker">PLAYER DEVICE / ONLINE</span><p>실시간 지도와 SNS 목격 글로 범인의 이동을 추리하세요.</p></div>
               <div class="phone-device-row">
               <div class="phone" role="region" aria-label="게임 내 스마트폰">
                 <div class="phone-frame">
@@ -96,6 +89,7 @@
                         <button class="phone-app-icon" id="openSNS"><span class="system-app-icon sns-app-icon">@</span><b>SNS</b><small>목격 · 게시물</small></button>
                         <button class="phone-app-icon" id="openTransport"><span class="system-app-icon transport-app-icon">▰</span><b>대중교통</b><small>1,000m · 20초</small></button>
                         <button class="phone-app-icon" id="openVote"><span class="system-app-icon vote-app-icon">✓</span><b>투표 채팅</b><small>개시 · 토론 · 투표</small></button>
+                        <button class="phone-app-icon" id="openPhoneProfile"><span class="system-app-icon profile-app-icon">☺</span><b>내 프로필</b><small>닉네임 · Google</small></button>
                       </div>
                     </section>
 
@@ -158,7 +152,7 @@
                       <div class="skin-preview"><span class="skin-swatch skin-default">B</span><div><b>도트 프로필 스킨</b><small>웹 상점 결제 연동 준비 중</small></div><button id="phoneSkinShop">상점</button></div>
                     </section>
                   </div>
-                  <div class="phone-bottom"><button class="phone-exit-button" id="exitGameButton">나가기</button><span id="phoneAppName">바탕 화면</span><span id="gameTaskbarNotice">역할 정보는 본인에게만 표시됩니다.</span><span class="game-taskbar-clock" id="gameClock">--:--</span></div>
+                  <div class="phone-bottom"><button class="phone-exit-button" id="exitGameButton">대전 나가기</button><span id="phoneAppName">바탕 화면</span><span id="gameTaskbarNotice">역할 정보는 본인에게만 표시됩니다.</span><span class="game-taskbar-clock" id="gameClock">--:--</span></div>
                 </div>
               </div>
               <aside id="gameActionPanel" class="game-action-panel" aria-label="행동 실행과 대기 시간">
@@ -170,7 +164,7 @@
               </div>
             </section>
           </div>
-           <footer class="page-footer game-footer"><span id="gameFooterMessage">게임 대기 중</span><span>지도와 목격 게시물에서 단서를 찾아보세요.</span></footer>
+          <footer class="page-footer game-footer"><span id="gameFooterMessage">게임 대기 중</span></footer>
         </section>
       </main>
     </div>
@@ -179,7 +173,7 @@
     <div class="desktop-taskbar" id="desktopTaskbar">
       <button class="taskbar-start" id="taskbarStartButton"><span class="taskbar-logo" aria-hidden="true">▦</span> 시작</button>
       <button class="taskbar-active-window" id="taskbarActiveWindow">라꾸까라차</button>
-      <div class="taskbar-notice" id="taskbarNotice" role="status" aria-live="polite">참가 기록은 IP·닉네임·방 정보를 30일 보관합니다.</div>
+      <div class="taskbar-notice" id="taskbarNotice" role="status" aria-live="polite">온라인 대전을 눌러 시작하세요.</div>
       <div class="taskbar-tray"><span id="desktopClock">--:--</span></div>
     </div>
 
@@ -191,6 +185,6 @@
     </div>
     <div id="toast" class="toast" role="status"></div>
     <script src="./online-client.js?v=google-ranking-identity-20261222" defer></script>
-    <script src="./game.js?v=nearby-history-20261222" defer></script>
+    <script src="./game.js?v=ui-audit-20261222" defer></script>
   </body>
 </html>
