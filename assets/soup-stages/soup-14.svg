@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 260">
+  <defs>
+    <pattern id="bowl-grain" width="22" height="22" patternUnits="userSpaceOnUse" patternTransform="rotate(-40)">
+      <rect width="22" height="22" fill="#674432"/><path d="M0 5h22M0 16h22" stroke="#79543a" stroke-width="3" opacity=".55"/>
+    </pattern>
+    <pattern id="broth-stripes" width="24" height="24" patternUnits="userSpaceOnUse" patternTransform="rotate(-42)">
+      <rect width="24" height="24" fill="#983d22"/><rect width="8" height="24" fill="#ac4b28"/><rect x="15" width="4" height="24" fill="#87351f" opacity=".65"/>
+    </pattern>
+  </defs>
+  <ellipse cx="212" cy="157" rx="176" ry="87" fill="#382a22"/>
+  <ellipse cx="210" cy="146" rx="174" ry="83" fill="#6e4936" stroke="#544d3f" stroke-width="4"/>
+  <ellipse cx="210" cy="138" rx="164" ry="74" fill="#eee6c8" stroke="#716b57" stroke-width="4"/>
+  <ellipse cx="210" cy="138" rx="149" ry="60" fill="#aa4b30" stroke="#713d2b" stroke-width="5"/>
+  <ellipse cx="210" cy="136" rx="136" ry="49" fill="url(#bowl-grain)" stroke="#4f3428" stroke-width="4"/>
+  
+    <defs><clipPath id="soup-surface"><ellipse cx="210" cy="136" rx="128" ry="45"/></clipPath></defs>
+    <g clip-path="url(#soup-surface)">
+      <ellipse cx="210" cy="136" rx="128" ry="45" fill="#8f351f"/>
+      <ellipse cx="210" cy="136" rx="128" ry="45" fill="url(#broth-stripes)" opacity=".96"/>
+      <g transform="translate(210 136) scale(0.984) translate(-210 -136)">
+        <path d="M171 112l28-13 3 6-28 13zm4 9l30-13 3 6-30 13zm54 20l25-10 3 6-25 10z" fill="#dfa052" stroke="#71341f" stroke-width="3"/>
+        <path d="M191 143l27-11 4 8-27 11zm18-7l26-11 4 8-26 11z" fill="#82ad65" stroke="#33533a" stroke-width="3"/>
+        <path d="M179 130l22-8 4 6-22 8z" fill="#fff1bd" stroke="#b49e68" stroke-width="3"/>
+        <path d="M230 153l20-7 4 6-20 7z" fill="#f8e8b3" stroke="#b49e68" stroke-width="3"/>
+      </g>
+      <path d="M82 136h256" stroke="#df7644" stroke-width="2" opacity=".25"/>
+    </g>
+  <path d="M79 135c9-29 30-49 58-59m146 0c28 10 49 30 58 59" fill="none" stroke="#f7eac5" stroke-width="4" opacity=".55"/>
+</svg>

@@ -107,6 +107,7 @@ const state = {
   facilityPuzzles: { garage: null, restaurant: null },
   facilityPuzzlePending: null,
   facilityPuzzleRefreshTimers: { garage: null, restaurant: null },
+  restaurantSoupIdleTimer: null,
   tutorialMiniGameActions: new Set(),
 };
 const TUTORIAL_STEPS = Object.freeze([
@@ -151,7 +152,7 @@ const TUTORIAL_STEPS = Object.freeze([
  {topic:"정비소 · 빠른 이동",scene:"garage",situation:"정비소 가까이에 도착하면 바탕 화면에 정비소 앱이 나타납니다.",target:"#openGarageApp",home:true,text:"시설 반경 10m 안에서만 전용 앱이 보입니다. 앱을 열어 타이어 교체 작업을 시작하세요."},
  {topic:"정비소 · 빠른 이동",scene:"garage",situation:"타이어를 차의 초록 표시가 있는 바퀴 자리로 옮깁니다.",target:"#garageTirePiece",app:"garage",waitForTask:"garage.tire",waitForMiniGame:"garage.tire",text:"타이어를 드래그해 표시된 바퀴에 놓으세요. 작업이 끝날 때마다 버스 1km 이동 시간이 0.2초 줄어듭니다. 누적 수치는 화면에 표시되지 않습니다."},
  {topic:"식당 · 혈흔 강화",scene:"restaurant",situation:"식당 가까이에 도착하면 바탕 화면에 식당 앱이 나타납니다.",target:"#openRestaurantApp",home:true,text:"시설 반경 10m 안에서 전용 앱이 보입니다. 식당 앱을 열어 순두부찌개를 먹는 작업을 시작하세요."},
- {topic:"식당 · 혈흔 강화",scene:"restaurant",situation:"그릇 안에서 원하는 순두부 조각을 하나 골라 누릅니다.",target:"#restaurantSoupTargets [data-tofu-piece]",app:"restaurant",waitForMiniGame:"restaurant.soup",text:"초록 테두리가 있는 조각 중 아무거나 하나 누르면 튜토리얼은 바로 넘어갑니다. 실제 게임에서는 모든 조각을 눌러야 강화가 적용되고, 한 그릇마다 나중에 자신을 암살한 마피아의 혈흔 노출 확률이 1% 높아집니다."},
+ {topic:"식당 · 혈흔 강화",scene:"restaurant",situation:"\uAD6D\uBB3C\uC774 \uC904\uC5B4\uB4DC\uB294 \uB3D9\uC548 0.7\uCD08 \uC548\uC5D0 \uC5F0\uC18D \uD074\uB9AD\uD574 \uADF8\uB987\uC744 \uBE44\uC6C1\uB2C8\uB2E4.",target:"#restaurantSoupClick",app:"restaurant",waitForMiniGame:"restaurant.soup",text:"\uC2DC\uC791 \uAD6D\uBB3C\uC740 5~15\uB2E8\uACC4\uC785\uB2C8\uB2E4. \uD074\uB9AD\uC744 0.7\uCD08 \uB118\uAC8C \uBA48\uCDB0\uC57C \uAD6D\uBB3C\uB7C9\uC774 \uC0C8\uB85C \uC815\uD574\uC9D1\uB2C8\uB2E4. \uBE48 \uADF8\uB987\uC744 \uB9CC\uB4E4\uBA74 \uAC15\uD654\uAC00 \uC801\uC6A9\uB418\uACE0, 3~6\uCD08 \uB9AC\uD544 \uB300\uAE30 \uC911 \uD074\uB9AD\uD558\uBA74 \uC0C8 \uAD6D\uBB3C\uB7C9\uC73C\uB85C \uB2E4\uC2DC \uC2DC\uC791\uD569\uB2C8\uB2E4."},
  {topic:"교회 · 빠른 위치 기록",scene:"church",situation:"교회 가까이에 도착하면 바탕 화면에 교회 앱이 나타납니다.",target:"#openChurchApp",home:true,text:"교회 반경 10m 안에서 전용 앱을 열 수 있습니다. 손을 초록 구역에 올린 뒤 놓지 않고 유지하세요."},
  {topic:"교회 · 빠른 위치 기록",scene:"church",situation:"내려오는 손을 초록 구역으로 끌어 올린 뒤 계속 유지합니다.",target:"#churchPrayerHand",app:"church",waitForPrayer:true,text:"손이 초록 구역에 들어온 순간부터 시간이 흐릅니다. 손을 놓거나 구역 밖으로 내려가면 진행 시간이 초기화됩니다. 실제 게임에서는 연속 30초마다 위치 기록 간격이 5초 짧아집니다."},
 ]);
@@ -794,7 +795,7 @@ function advanceTutorialFromTarget(stepIndex) {
         return;
       }
       if (step?.waitForMiniGame && !state.tutorialMiniGameActions.has(step.waitForMiniGame)) {
-        toast(step.waitForMiniGame === "garage.tire" ? "타이어를 지정된 바퀴 자리에 놓아 주세요." : "그릇 안의 순두부 조각을 모두 눌러 주세요.");
+        toast(step.waitForMiniGame === "garage.tire" ? "타이어를 지정된 바퀴 자리에 놓아 주세요." : "0.7초 안에 국물 그림을 연속 클릭해 비우세요. 리필 중 클릭하면 새 국물량으로 바뀝니다.");
         return;
       }
       if (step?.waitForTask && state.game?.facilityTask?.action === step.waitForTask) {
@@ -1355,6 +1356,8 @@ function clearFacilityPuzzleRefreshTimers() {
     if (timer) clearInterval(timer);
     if (state.facilityPuzzleRefreshTimers) state.facilityPuzzleRefreshTimers[view] = null;
   }
+  if (state.restaurantSoupIdleTimer) clearTimeout(state.restaurantSoupIdleTimer);
+  state.restaurantSoupIdleTimer = null;
 }
 function initializeGaragePuzzle() {
   const scene = $("garageScene");
@@ -1381,52 +1384,94 @@ function initializeGaragePuzzle() {
   $("garageFacilityStatus").textContent = "타이어를 초록 표시가 있는 바퀴 자리로 끌어오세요.";
   $("garagePlayAgain")?.classList.add("hidden");
 }
-function initializeRestaurantPuzzle(force = false) {
+function renderRestaurantSoupStage(level) {
+  const image = $("restaurantSoupStageImage");
+  if (!image) return;
+  const stage = Math.max(0, Math.min(15, Math.floor(Number(level) || 0)));
+  image.src = "./assets/soup-stages/soup-" + String(stage).padStart(2, "0") + ".svg?v=soup-refill-timing-20261223p";
+  image.alt = stage === 0 ? "\uAD6D\uBB3C\uC774 \uBE44\uC6CC\uC9C4 \uADF8\uB987" : "\uAD6D\uBB3C\uC774 " + stage + "\uB2E8\uACC4 \uB0A8\uC740 \uC21C\uB450\uBD80\uCC0C\uAC1C";
+}
+function randomRestaurantSoupLevel() {
+  return 5 + Math.floor(Math.random() * 11);
+}
+function scheduleRestaurantSoupIdleReset(puzzle) {
+  if (state.restaurantSoupIdleTimer) clearTimeout(state.restaurantSoupIdleTimer);
+  state.restaurantSoupIdleTimer = null;
+  if (!puzzle || puzzle.phase !== "eating") return;
+  const roundId = puzzle.roundId;
+  state.restaurantSoupIdleTimer = setTimeout(() => {
+    state.restaurantSoupIdleTimer = null;
+    if (state.facilityPuzzles.restaurant !== puzzle || puzzle.phase !== "eating" || puzzle.roundId !== roundId) return;
+    const next = randomRestaurantSoupLevel();
+    puzzle.initial = next;
+    puzzle.remaining = next;
+    puzzle.lastClickAt = Date.now();
+    renderRestaurantSoupStage(next);
+    $("restaurantFacilityStatus").textContent = "\uD074\uB9AD\uC774 0.7\uCD08 \uB118\uC5B4 \uC0C8 \uAD6D\uBB3C\uB7C9\uC73C\uB85C \uBC14\uB00C\uC5C8\uC2B5\uB2C8\uB2E4. \uC5F0\uC18D \uD074\uB9AD\uD574 \uBE44\uC6B0\uC138\uC694.";
+    scheduleRestaurantSoupIdleReset(puzzle);
+  }, 700);
+}
+function initializeRestaurantPuzzle(force = false, reason = "") {
   const container = $("restaurantSoupTargets");
-  if (!container) return;
+  const clickSurface = $("restaurantSoupClick");
+  if (!container || !clickSurface) return;
   const existing = state.facilityPuzzles.restaurant;
   if (state.facilityPuzzlePending?.action === "restaurant.soup") return;
-  if (existing?.complete && Number(existing.refreshAt || 0) > Date.now()) return;
-  if (!force && existing && !existing.complete && existing.layoutVersion === 15
-    && container.querySelectorAll("[data-tofu-piece]").length === existing.pieceCount) return;
-  const pieceCount = 2 + Math.floor(Math.random() * 3);
-  const sizes = shuffle([20, 22, 24, 26]).slice(0, pieceCount);
-  const columns = shuffle([30, 43, 57, 70]).slice(0, pieceCount);
-  const upperFirst = Math.random() < 0.5;
-  const placed = columns.map((column, index) => {
-    const top = ((index % 2 === 0) === upperFirst ? 34 : 64) + (Math.random() - 0.5) * 1.2;
-    const left = column + (Math.random() - 0.5) * 1.2;
-    return { left, top, width: sizes[index], index };
-  });
-  state.facilityPuzzles.restaurant = { remaining: placed.length, pieceCount, complete: false, layoutVersion: 15 };
-  container.innerHTML = placed.map((piece) =>
-    `<button type="button" class="tofu-piece" data-tofu-piece="${piece.index}" aria-label="순두부 조각 ${piece.index + 1}" style="position:absolute;left:${piece.left}%;top:${piece.top}%;width:${piece.width}px;height:${piece.width * 0.76}px;transform:translate(-50%,-50%);--tofu-size:${piece.width}px"><i></i></button>`
-  ).join("");
-  $("restaurantFacilityStatus").textContent = `순두부 조각 ${pieceCount}개를 하나씩 모두 눌러 주세요.`;
+  if (!force && existing?.complete && Number(existing.refreshAt || 0) > Date.now()) return;
+  if (!force && existing && !existing.complete && existing.layoutVersion === 16) return;
+  if (state.restaurantSoupIdleTimer) clearTimeout(state.restaurantSoupIdleTimer);
+  state.restaurantSoupIdleTimer = null;
+  const initial = randomRestaurantSoupLevel();
+  const puzzle = { remaining: initial, initial, complete: false, phase: "eating", roundId: (existing?.roundId || 0) + 1, lastClickAt: Date.now(), layoutVersion: 16 };
+  state.facilityPuzzles.restaurant = puzzle;
+  clickSurface.disabled = false;
+  renderRestaurantSoupStage(initial);
+  const prefix = reason ? reason + " " : "";
+  $("restaurantFacilityStatus").textContent = prefix + "\uAD6D\uBB3C " + initial + "/15 \u00B7 0.7\uCD08 \uC548\uC5D0 \uC5F0\uC18D \uD074\uB9AD\uD574 \uBE44\uC6B0\uC138\uC694.";
   $("restaurantPlayAgain")?.classList.add("hidden");
+  scheduleRestaurantSoupIdleReset(puzzle);
 }
 function scheduleFacilityPuzzleRefresh(view) {
   const timers = state.facilityPuzzleRefreshTimers;
   if (timers?.[view]) clearInterval(timers[view]);
-  let seconds = 5;
+  const refillMs = view === "restaurant" ? 3_000 + Math.floor(Math.random() * 3_001) : 5_000;
+  let seconds = Math.ceil(refillMs / 1_000);
   const status = $(view === "garage" ? "garageFacilityStatus" : "restaurantFacilityStatus");
   const puzzle = state.facilityPuzzles[view];
-  if (puzzle) puzzle.refreshAt = Date.now() + 5_000;
-  if (status) status.textContent = `강화 완료 · 새 퀘스트가 ${seconds}초 뒤 준비됩니다.`;
+  if (puzzle) {
+    puzzle.refreshAt = Date.now() + refillMs;
+    if (view === "restaurant") puzzle.phase = "refill";
+  }
+  if (view === "restaurant") $("restaurantSoupClick").disabled = false;
+  if (status) status.textContent = view === "restaurant"
+    ? "\uAC15\uD654 \uC644\uB8CC \u00B7 \uB9AC\uD544 \uB300\uAE30 " + seconds + "\uCD08"
+    : "\uAC15\uD654 \uC644\uB8CC \u00B7 \uC0C8 \uD018\uC2A4\uD2B8\uAC00 " + seconds + "\uCD08 \uB4A4 \uC900\uBE44\uB429\uB2C8\uB2E4.";
   timers[view] = setInterval(() => {
-    seconds -= 1;
+    const remainingMs = Number(state.facilityPuzzles[view]?.refreshAt || 0) - Date.now();
+    seconds = Math.max(0, Math.ceil(remainingMs / 1_000));
     if (seconds > 0) {
-      if (status) status.textContent = `강화 완료 · 새 퀘스트가 ${seconds}초 뒤 준비됩니다.`;
+      if (status) status.textContent = view === "restaurant"
+        ? "\uAC15\uD654 \uC644\uB8CC \u00B7 \uB9AC\uD544 \uB300\uAE30 " + seconds + "\uCD08"
+        : "\uAC15\uD654 \uC644\uB8CC \u00B7 \uC0C8 \uD018\uC2A4\uD2B8\uAC00 " + seconds + "\uCD08 \uB4A4 \uC900\uBE44\uB429\uB2C8\uB2E4.";
       return;
     }
     clearInterval(timers[view]);
     timers[view] = null;
+    if (view === "restaurant" && state.tutorialMode && TUTORIAL_STEPS[state.tutorialStepIndex]?.waitForMiniGame === "restaurant.soup" && state.facilityPuzzles.restaurant?.phase === "refill") {
+      const practicePuzzle = state.facilityPuzzles.restaurant;
+      practicePuzzle.phase = "tutorialComplete";
+      $("restaurantSoupClick").disabled = true;
+      state.tutorialMiniGameActions.add("restaurant.soup");
+      if (status) status.textContent = "\uC5F0\uC2B5 \uC644\uB8CC. \uC2E4\uC81C \uAC8C\uC784\uC5D0\uC120 \uC774 \uC870\uAC74\uC73C\uB85C \uAC15\uD654\uAC00 \uC801\uC6A9\uB429\uB2C8\uB2E4.";
+      advanceTutorialFromTarget(state.tutorialStepIndex);
+      return;
+    }
     state.facilityPuzzles[view] = null;
     if (appWindowIsOpen(view) && facilityAppAvailable(view)) {
       if (view === "garage") initializeGaragePuzzle();
       else initializeRestaurantPuzzle();
     }
-  }, 1_000);
+  }, view === "restaurant" ? 200 : 1_000);
 }
 function facilityPuzzleActionComplete(action) {
   const view = action === "garage.tire" ? "garage" : action === "restaurant.soup" ? "restaurant" : null;
@@ -1452,11 +1497,16 @@ function submitFacilityPuzzle(action) {
   const status = $(view === "garage" ? "garageFacilityStatus" : "restaurantFacilityStatus");
   if (status) status.textContent = "작업을 등록했습니다. 잠시 기다려 주세요.";
   if (view === "garage") $("garageTirePiece").disabled = true;
-  if (view === "restaurant") $("restaurantSoupTargets").querySelectorAll("button").forEach((button) => { button.disabled = true; });
+  if (view === "restaurant") $("restaurantSoupClick").disabled = true;
   if (state.tutorialMode) state.tutorialMiniGameActions.add(action);
   if (!onlineGameAction("facility.action", { action })) {
     state.facilityPuzzlePending = null;
-    if (status) status.textContent = "작업을 시작할 수 없습니다. 다시 시도해 주세요.";
+    const puzzle = state.facilityPuzzles[view];
+    if (puzzle) puzzle.complete = false;
+    if (view === "garage") $("garageTirePiece").disabled = false;
+    if (view === "restaurant") $("restaurantSoupClick").disabled = true;
+    $(view === "garage" ? "garagePlayAgain" : "restaurantPlayAgain")?.classList.remove("hidden");
+    if (status) status.textContent = "\uC791\uC5C5\uC744 \uC11C\uBC84\uC5D0 \uB4F1\uB85D\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4. \uC7AC\uC2DC\uB3C4\uB97C \uB20C\uB7EC \uC0C8 \uC791\uC5C5\uC744 \uC2DC\uC791\uD558\uC138\uC694.";
   }
 }
 function syncFacilityPuzzleProgress(game) {
@@ -1525,26 +1575,43 @@ function setupFacilityPuzzleInteractions() {
     tire.addEventListener("pointerup", finishDrag);
     tire.addEventListener("pointercancel", finishDrag);
   }
-  $("restaurantSoupTargets")?.addEventListener("click", (event) => {
-    const piece = event.target.closest("[data-tofu-piece]");
+  const soupClick = $("restaurantSoupClick");
+  soupClick?.addEventListener("click", () => {
     const puzzle = state.facilityPuzzles.restaurant;
-    if (!piece || piece.dataset.eaten === "true" || !puzzle || puzzle.complete || state.facilityPuzzlePending || !facilityAppAvailable("restaurant")) return;
-    piece.dataset.eaten = "true";
-    piece.setAttribute("aria-disabled", "true");
-    piece.classList.add("tofu-piece-eaten");
-    puzzle.remaining = Math.max(0, puzzle.remaining - 1);
-    const tutorialSelection = state.tutorialMode && TUTORIAL_STEPS[state.tutorialStepIndex]?.waitForMiniGame === "restaurant.soup";
-    if (tutorialSelection) {
-      puzzle.complete = true;
-      state.tutorialMiniGameActions.add("restaurant.soup");
-      $("restaurantFacilityStatus").textContent = "선택 완료 · 다음 안내로 넘어갑니다.";
+    if (!puzzle || state.facilityPuzzlePending || !facilityAppAvailable("restaurant")) return;
+    if (puzzle.phase === "refill") {
+      const timer = state.facilityPuzzleRefreshTimers.restaurant;
+      if (timer) clearInterval(timer);
+      state.facilityPuzzleRefreshTimers.restaurant = null;
+      initializeRestaurantPuzzle(true, "\uB9AC\uD544 \uC804\uC5D0 \uB20C\uB7EC \uC0C8 \uAD6D\uBB3C\uB7C9\uC73C\uB85C \uCD08\uAE30\uD654\uD588\uC2B5\uB2C8\uB2E4.");
       return;
     }
-    $("restaurantFacilityStatus").textContent = puzzle.remaining ? `남은 순두부 조각 · ${puzzle.remaining}` : "모든 조각을 먹었습니다. 작업을 등록합니다.";
-    if (!puzzle.remaining) {
-      puzzle.complete = true;
-      submitFacilityPuzzle("restaurant.soup");
+    if (puzzle.complete || puzzle.phase !== "eating") return;
+    const now = Date.now();
+    if (now - Number(puzzle.lastClickAt || now) > 700) {
+      initializeRestaurantPuzzle(true, "0.7\uCD08 \uC774\uC0C1 \uC26C\uC5B4 \uC0C8 \uAD6D\uBB3C\uB7C9\uC73C\uB85C \uCD08\uAE30\uD654\uD588\uC2B5\uB2C8\uB2E4.");
+      return;
     }
+    puzzle.lastClickAt = now;
+    scheduleRestaurantSoupIdleReset(puzzle);
+    puzzle.remaining = Math.max(0, puzzle.remaining - 1);
+    renderRestaurantSoupStage(puzzle.remaining);
+    if (puzzle.remaining > 0) {
+      $("restaurantFacilityStatus").textContent = "\uAD6D\uBB3C " + puzzle.remaining + "/" + puzzle.initial + " \u00B7 0.7\uCD08 \uC548\uC5D0 \uB2E4\uC74C \uD074\uB9AD\uD558\uC138\uC694.";
+      return;
+    }
+    if (state.restaurantSoupIdleTimer) clearTimeout(state.restaurantSoupIdleTimer);
+    state.restaurantSoupIdleTimer = null;
+    puzzle.complete = true;
+    const tutorialSoup = state.tutorialMode && TUTORIAL_STEPS[state.tutorialStepIndex]?.waitForMiniGame === "restaurant.soup";
+    if (tutorialSoup) {
+      puzzle.phase = "refill";
+      scheduleFacilityPuzzleRefresh("restaurant");
+      return;
+    }
+    puzzle.phase = "submitting";
+    $("restaurantFacilityStatus").textContent = "\uADF8\uB987\uC744 \uBE44\uC6E0\uC2B5\uB2C8\uB2E4. \uAC15\uD654 \uC791\uC5C5\uC744 \uB4F1\uB85D\uD569\uB2C8\uB2E4.";
+    submitFacilityPuzzle("restaurant.soup");
   });
   $("garagePlayAgain")?.addEventListener("click", initializeGaragePuzzle);
   $("restaurantPlayAgain")?.addEventListener("click", () => initializeRestaurantPuzzle(true));
@@ -1623,7 +1690,7 @@ function focusPhoneAppWindow(view) {
   raisePhoneAppWindow(view);
   document.body.classList.add("game-app-open");
   if (view === "garage") initializeGaragePuzzle();
-  if (view === "restaurant") initializeRestaurantPuzzle(true);
+  if (view === "restaurant") initializeRestaurantPuzzle();
   if (view === "church") state.prayerUiOpen = true;
   if (view === "chat") renderLiveChatApp();
   if (view === "players") renderPlayersApp();

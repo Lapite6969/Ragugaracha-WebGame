@@ -15,7 +15,7 @@
     <meta name="twitter:description" content="강남의 지도 위에서 펼쳐지는 실시간 추격전. 마피아의 흔적을 좇고 시민과 함께 범인을 찾아보세요." />
     <link rel="icon" href="./assets/site-icon.svg?v=roach-20261222" type="image/svg+xml" />
     <link rel="preload" href="./assets/fonts/neodgm.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="./styles.css?v=restaurant-tofu-tutorial-position-fix-20261223n" />
+    <link rel="stylesheet" href="./styles.css?v=soup-refill-timing-20261223p" />
     <script src="https://accounts.google.com/gsi/client" async defer></script>
   </head>
   <body class="home-active">
@@ -150,13 +150,15 @@
                     <section id="restaurantApp" class="phone-app hidden">
                       <div class="phone-app-header"><button class="phone-back" data-phone-home aria-label="창 닫기">×</button><div><small>RESTAURANT / WORK</small><b>식당</b></div></div>
                       <div class="facility-app-body">
-                        <p class="facility-app-instruction">그릇 안의 순두부 조각을 모두 눌러 드세요.</p>
-                        <div id="restaurantSoupCanvas" class="restaurant-soup-canvas" aria-label="픽셀 순두부찌개">
-                          <div class="soup-bowl-rim"><div class="soup-broth"><span class="soup-chili soup-chili-one"></span><span class="soup-chili soup-chili-two"></span><span class="soup-green-onion"></span></div></div>
-                          <div class="soup-bowl-shadow" aria-hidden="true"></div>
-                          <div id="restaurantSoupTargets" class="restaurant-soup-targets"></div>
+                        <p class="facility-app-instruction">국물을 0.7초 안에 연속 클릭해 비우세요. 비운 뒤 3~6초 리필 대기 중 클릭하면 새 국물량으로 초기화됩니다.</p>
+                        <div id="restaurantSoupCanvas" class="restaurant-soup-canvas" aria-label="국물 양이 변하는 순두부찌개">
+                          <div id="restaurantSoupTargets" class="restaurant-soup-targets">
+                            <button id="restaurantSoupClick" class="restaurant-soup-click" type="button" aria-label="순두부찌개 국물 먹기">
+                              <img id="restaurantSoupStageImage" class="restaurant-soup-stage-image" src="./assets/soup-stages/soup-15.svg" alt="국물이 가득한 순두부찌개" draggable="false" />
+                            </button>
+                          </div>
                         </div>
-                        <small id="restaurantFacilityStatus" class="facility-game-status" aria-live="polite">순두부 조각을 하나씩 눌러 주세요.</small>
+                        <small id="restaurantFacilityStatus" class="facility-game-status" aria-live="polite">국물 5~15단계 중 하나가 시작됩니다. 0.7초 안에 연속 클릭해 비우세요.</small>
                         <button id="restaurantPlayAgain" class="secondary-button facility-retry-button hidden" type="button">다시 한 그릇</button>
                       </div>
                     </section>
@@ -303,6 +305,6 @@
     </div>
     <div id="toast" class="toast" role="status"></div>
     <script src="./online-client.js?v=google-ranking-identity-20261222" defer></script>
-    <script src="./game.js?v=restaurant-tofu-explicit-overlay-20261223m" defer></script>
+    <script src="./game.js?v=soup-refill-timing-20261223p" defer></script>
   </body>
 </html>
