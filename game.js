@@ -10,6 +10,10 @@ const JOB_OPTIONS = Object.freeze([
   ["civilian", "일반인", false], ["impersonator", "사칭", true], ["power_worker", "전력직원", true],
   ["agitator", "선동가", true], ["social_admin", "SNS관리자", true], ["politician", "정치인", true], ["bus_union", "버스노조", true], ["racer", "레이서", true],
 ]);
+const BUILTIN_ROOM_PRESETS = Object.freeze([
+  { id: "quick", name: "찍먹", durationMinutes: 15, maxPlayers: 7, mafiaCount: 1, bannedJobs: [] },
+  { id: "middle", name: "중간", durationMinutes: 25, maxPlayers: 12, mafiaCount: 2, bannedJobs: [] },
+]);
 const jobLabel = (jobId) => JOB_OPTIONS.find(([id]) => id === jobId)?.[1] || "일반인";
 const maxMafiaCountFor = (players) => Math.max(1, Math.min(5, Math.floor(players / 5)));
 const SFX = Object.freeze({
@@ -37,6 +41,7 @@ let lastTypingSfxAt = 0;
 
 const state = {
   userId: storeRead("blockout_user_id", makeId("guest")),
+  accountId: storeRead("blockout_account_id", storeRead("blockout_user_id", "guest")),
   nickname: storeRead("blockout_nickname", "게스트"),
   screen: "homeScreen",
   room: null,
@@ -64,6 +69,8 @@ const state = {
   localVoteDraft: null,
   transitDestinationPickMode: false,
   socialMapPins: new Set(),
+  appWindowZIndex: 12,
+  appWindowGesture: null,
   rooms: [],
 };
 storeWrite("blockout_user_id", state.userId);
@@ -77,26 +84,111 @@ function onlineGameAction(action, data = {}) {
   if (!isOnlineRoom()) return false;
   return onlineSend("game.action", { action, data });
 }
-function syncOnlineRoomSettings() {
+function syncOnlineRoomSettings(immediate = false) {
   if (!isOnlineRoom() || state.room.hostId !== state.userId) return;
   clearTimeout(state.onlineSettingsTimer);
-  state.onlineSettingsTimer = setTimeout(() => onlineSend("room.settings", {
+  const settings = {
     durationMinutes: state.room.durationMinutes,
     mafiaCount: state.room.mafiaCount,
-  }), 180);
+    maxPlayers: state.room.maxPlayers,
+    bannedJobs: [...(state.room.bannedJobs || [])],
+  };
+  if (immediate) { onlineSend("room.settings", settings); return; }
+  state.onlineSettingsTimer = setTimeout(() => onlineSend("room.settings", settings), 180);
 }
 
 function setMafiaCount(value) {
   if (!state.room || state.room.hostId !== state.userId) return;
-  const maximum = maxMafiaCountFor(state.room.members.length);
+  const maximum = maxMafiaCountFor(state.room.maxPlayers || 30);
   state.room.mafiaCount = Math.min(maximum, Math.max(1, Number(value) || 1));
   $("mafiaCountRange").max = String(maximum);
   $("mafiaCountRange").value = String(state.room.mafiaCount);
   $("mafiaCountOutput").textContent = `${state.room.mafiaCount}명`;
-  $("mafiaCountHelp").textContent = `현재 인원 기준 최대 ${maximum}명 · 추가 마피아마다 투표 기회 +2`;
+  $("mafiaCountHelp").textContent = `최대 인원 기준 ${maximum}명까지 · 추가 마피아마다 투표 기회 +2`;
   $("mafiaCountDown").disabled = state.room.mafiaCount <= 1;
   $("mafiaCountUp").disabled = state.room.mafiaCount >= maximum;
   syncOnlineRoomSettings();
+}
+
+function roomPresetStorageKey() { return `raku_room_presets_${state.accountId || state.userId}`; }
+function readSavedRoomPresets() {
+  try {
+    const parsed = JSON.parse(storeRead(roomPresetStorageKey(), "[]"));
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((preset) => preset && typeof preset.id === "string" && typeof preset.name === "string")
+      .map((preset) => ({
+        id: preset.id.slice(0, 40), name: preset.name.slice(0, 24),
+        durationMinutes: Math.min(60, Math.max(10, Number(preset.durationMinutes) || 20)),
+        maxPlayers: Math.min(30, Math.max(3, Number(preset.maxPlayers) || 30)),
+        mafiaCount: Math.min(5, Math.max(1, Number(preset.mafiaCount) || 1)),
+        bannedJobs: Array.isArray(preset.bannedJobs) ? preset.bannedJobs.filter((id) => JOB_OPTIONS.some(([jobId, , unique]) => unique && jobId === id)) : [],
+      })).slice(0, 12);
+  } catch { return []; }
+}
+function ensureRoomPresetControls() {
+  if ($("roomPresetControls")) return;
+  const startButton = $("startMatchButton");
+  if (!startButton) return;
+  startButton.insertAdjacentHTML("beforebegin", `<section class="room-preset-setting" id="roomPresetControls">
+    <div class="room-preset-heading"><label for="roomPresetSelect">방 프리셋</label><small>찍먹 · 중간 · 내 저장 프리셋</small></div>
+    <div class="room-preset-actions"><select id="roomPresetSelect" aria-label="불러올 방 프리셋"></select><button type="button" class="secondary-button compact-button" id="loadRoomPresetButton">불러오기</button><button type="button" class="secondary-button compact-button" id="saveRoomPresetButton">현재 설정 저장</button></div>
+  </section>
+  <section class="room-job-ban-setting" id="roomJobBanSettings"><div><h3>직업 금지</h3><p>금지된 직업은 선택할 수 없습니다. 일반인은 반복 선택할 수 있어 금지 목록에서 제외됩니다.</p></div><div class="room-job-ban-list" id="roomJobBanList"></div></section>`);
+}
+function renderRoomPresetControls(room, isHost) {
+  ensureRoomPresetControls();
+  const controls = $("roomPresetControls");
+  const banSettings = $("roomJobBanSettings");
+  if (!controls || !banSettings) return;
+  controls.classList.toggle("hidden", !isHost || !isOnlineRoom() || room.gameActive);
+  banSettings.classList.toggle("hidden", !isOnlineRoom());
+  const presetSelect = $("roomPresetSelect");
+  const previousValue = presetSelect.value;
+  const saved = readSavedRoomPresets();
+  presetSelect.innerHTML = `<optgroup label="기본 프리셋">${BUILTIN_ROOM_PRESETS.map((preset) => `<option value="builtin:${preset.id}">${preset.name} · ${preset.durationMinutes}분 · ${preset.maxPlayers}명 · 마피아 ${preset.mafiaCount}명</option>`).join("")}</optgroup>${saved.length ? `<optgroup label="계정 저장 프리셋">${saved.map((preset) => `<option value="saved:${esc(preset.id)}">${esc(preset.name)} · ${preset.durationMinutes}분 · ${preset.maxPlayers}명 · 마피아 ${preset.mafiaCount}명</option>`).join("")}</optgroup>` : ""}`;
+  if ([...presetSelect.options].some((option) => option.value === previousValue)) presetSelect.value = previousValue;
+  presetSelect.disabled = !isHost || room.gameActive;
+  $("loadRoomPresetButton").disabled = !isHost || room.gameActive;
+  $("saveRoomPresetButton").disabled = !isHost || room.gameActive;
+  const banned = new Set(room.bannedJobs || []);
+  $("roomJobBanList").innerHTML = JOB_OPTIONS.filter(([, , unique]) => unique).map(([id, label]) => `<label class="room-job-ban-option"><input type="checkbox" data-banned-job="${id}" ${banned.has(id) ? "checked" : ""} ${!isHost || room.gameActive ? "disabled" : ""}><span>${label}</span></label>`).join("");
+}
+function selectedRoomPreset() {
+  const value = $("roomPresetSelect")?.value || "";
+  if (value.startsWith("builtin:")) return BUILTIN_ROOM_PRESETS.find((preset) => preset.id === value.slice(8)) || null;
+  if (value.startsWith("saved:")) return readSavedRoomPresets().find((preset) => preset.id === value.slice(6)) || null;
+  return null;
+}
+function applyRoomPreset() {
+  const room = state.room;
+  const preset = selectedRoomPreset();
+  if (!room || !preset || room.hostId !== state.userId) return;
+  if (room.members.length > preset.maxPlayers) { toast(`현재 ${room.members.length}명이 참가 중이라 ${preset.maxPlayers}명 프리셋을 적용할 수 없습니다.`); return; }
+  room.durationMinutes = preset.durationMinutes;
+  room.maxPlayers = preset.maxPlayers;
+  room.mafiaCount = Math.min(maxMafiaCountFor(preset.maxPlayers), preset.mafiaCount);
+  room.bannedJobs = [...preset.bannedJobs];
+  renderLobby();
+  syncOnlineRoomSettings(true);
+  toast(`${preset.name} 프리셋을 적용했습니다.`);
+}
+function saveCurrentRoomPreset() {
+  const room = state.room;
+  if (!room || room.hostId !== state.userId) return;
+  const body = `<label class="modal-field">프리셋 이름<input class="modal-input" id="roomPresetNameInput" maxlength="24" value="내 프리셋" autocomplete="off"></label>`;
+  openModal({ title: "방 프리셋 저장", body, confirmText: "저장", onConfirm: () => {
+    const name = $("roomPresetNameInput")?.value.trim().slice(0, 24) || "내 프리셋";
+    const presets = readSavedRoomPresets();
+    const preset = { id: makeId("preset"), name, durationMinutes: room.durationMinutes, maxPlayers: room.maxPlayers || 30, mafiaCount: room.mafiaCount, bannedJobs: [...(room.bannedJobs || [])] };
+    const existingIndex = presets.findIndex((item) => item.name.toLocaleLowerCase() === name.toLocaleLowerCase());
+    if (existingIndex >= 0) { preset.id = presets[existingIndex].id; presets[existingIndex] = preset; }
+    else presets.unshift(preset);
+    storeWrite(roomPresetStorageKey(), JSON.stringify(presets.slice(0, 12)));
+    renderRoomPresetControls(room, true);
+    $("roomPresetSelect").value = `saved:${preset.id}`;
+    toast(`“${name}” 프리셋을 계정에 저장했습니다.`);
+  } });
+  $("roomPresetNameInput")?.select();
 }
 
 function avatarLetter(name) { return Array.from(String(name || "게스트"))[0] || "?"; }
@@ -351,7 +443,8 @@ function renderRoomList() {
   }
   $("roomList").innerHTML = state.rooms.map((room) => {
     const count = Number.isFinite(room.memberCount) ? room.memberCount : 0;
-    return `<article class="room-row"><div class="room-row-info"><b>${esc(room.name)}</b><span>방장 ${esc(room.host)} · ${count} / 30명 · 코드 ${esc(room.id)}</span></div><button class="secondary-button compact-button" data-join-room="${esc(room.id)}" ${count >= 30 ? "disabled" : ""}>참가</button></article>`;
+    const capacity = Number(room.capacity) || 30;
+    return `<article class="room-row"><div class="room-row-info"><b>${esc(room.name)}</b><span>방장 ${esc(room.host)} · ${count} / ${capacity}명 · 코드 ${esc(room.id)}</span></div><button class="secondary-button compact-button" data-join-room="${esc(room.id)}" ${count >= capacity ? "disabled" : ""}>참가</button></article>`;
   }).join("");
 }
 
@@ -386,11 +479,13 @@ async function newRoom(name) {
 function renderLobby() {
   if (!state.room) return;
   const room = state.room;
+  room.maxPlayers = Math.min(30, Math.max(3, Number(room.maxPlayers) || 30));
+  room.bannedJobs = Array.isArray(room.bannedJobs) ? room.bannedJobs : [];
   const isHost = room.hostId === state.userId;
   $("roomCodeLabel").textContent = room.id;
   $("lobbyRoomName").textContent = room.name;
   $("lobbyHostName").textContent = room.members.find((member) => member.id === room.hostId)?.nickname || "참가자";
-  $("lobbyPlayerCount").textContent = `${room.members.length} / 30`;
+  $("lobbyPlayerCount").textContent = `${room.members.length} / ${room.maxPlayers}`;
   $("phoneParticipantCount").textContent = `방 참가자 ${room.members.length}명`;
   const durationControl = $("gameDurationRange");
   const editingDuration = isHost && document.activeElement === durationControl;
@@ -402,24 +497,25 @@ function renderLobby() {
   $("gameDurationOutput").textContent = durationLabel(durationMinutes);
   const mafiaRange = $("mafiaCountRange");
   const editingMafiaCount = isHost && document.activeElement === mafiaRange;
-  const mafiaMaximum = maxMafiaCountFor(room.members.length);
+  const mafiaMaximum = maxMafiaCountFor(room.maxPlayers);
   room.mafiaCount = Math.min(mafiaMaximum, Math.max(1, Number(editingMafiaCount ? mafiaRange.value : room.mafiaCount) || 1));
   mafiaRange.max = String(mafiaMaximum);
   if (!editingMafiaCount) mafiaRange.value = String(room.mafiaCount);
   mafiaRange.disabled = !isHost;
   $("mafiaCountOutput").textContent = `${room.mafiaCount}명`;
-  $("mafiaCountHelp").textContent = `현재 인원 기준 최대 ${mafiaMaximum}명 · 추가 마피아마다 투표 기회 +2`;
+  $("mafiaCountHelp").textContent = `최대 인원 기준 ${mafiaMaximum}명까지 · 추가 마피아마다 투표 기회 +2`;
   $("mafiaCountDown").disabled = !isHost || room.mafiaCount <= 1;
   $("mafiaCountUp").disabled = !isHost || room.mafiaCount >= mafiaMaximum;
   const botCount = room.members.filter((member) => member.isBot).length;
   const botButton = $("addBotButton");
   botButton.textContent = `봇 추가 (${botCount}/29)`;
   botButton.title = "성격이 서로 다른 29종의 봇 중 한 명을 추가합니다.";
-  botButton.disabled = !isHost || !isOnlineRoom() || room.gameActive || room.members.length >= 30 || botCount >= 29;
+  botButton.disabled = !isHost || !isOnlineRoom() || room.gameActive || room.members.length >= room.maxPlayers || botCount >= 29;
   botButton.classList.toggle("hidden", !isHost || !isOnlineRoom());
+  renderRoomPresetControls(room, isHost);
   $("lobbyPlayerList").innerHTML = room.members.map((member) => {
     const canEditJob = member.id === state.userId || (isHost && member.isBot);
-    const options = JOB_OPTIONS.map(([id, label]) => `<option value="${id}" ${member.jobId === id ? "selected" : ""}>${label}</option>`).join("");
+    const options = JOB_OPTIONS.map(([id, label]) => `<option value="${id}" ${member.jobId === id ? "selected" : ""} ${room.bannedJobs.includes(id) ? "disabled" : ""}>${label}${room.bannedJobs.includes(id) ? " · 금지" : ""}</option>`).join("");
     const status = member.isBot ? `봇 · ${member.botStyle || "참가자"}` : member.connected === false ? "오프라인" : "온라인 플레이어";
     const jobControl = canEditJob
       ? `<label class="lobby-job-picker"><span>내 직업 선택</span><select data-job-select data-job-player-id="${esc(member.id)}" ${!isOnlineRoom() || room.gameActive ? "disabled" : ""}>${options}</select></label>`
@@ -436,8 +532,10 @@ function renderLobby() {
   hostSelect.disabled = !isHost || !hostCandidates.length;
   $("transferHost").disabled = !isHost || !hostCandidates.length;
   $("disbandRoom").classList.toggle("hidden", !isHost);
-  $("startMatchButton").disabled = room.online && room.gameActive ? false : !isHost || room.members.length < 3;
+  const minimumForMafiaCount = room.mafiaCount > 1 ? room.mafiaCount * 5 : 3;
+  $("startMatchButton").disabled = room.online && room.gameActive ? false : !isHost || room.members.length < minimumForMafiaCount;
   $("startMatchButton").textContent = room.online && room.gameActive ? "게임으로 돌아가기 →" : isHost ? "게임 시작 →" : "방장 시작 대기";
+  $("startMatchButton").title = room.members.length < minimumForMafiaCount ? `마피아 ${room.mafiaCount}명 설정은 참가자 ${minimumForMafiaCount}명부터 시작할 수 있습니다.` : "";
   $("lobbyChatFeed").innerHTML = room.chat.slice(-45).map((message) => `<div class="lobby-chat-message"><b>${esc(message.nickname)}</b><small>${new Date(message.at).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" })}</small><p>${esc(message.text)}</p></div>`).join("");
   $("lobbyChatFeed").scrollTop = $("lobbyChatFeed").scrollHeight;
 }
@@ -511,6 +609,8 @@ function startMatch() {
   onlineSend("room.settings", {
     durationMinutes: state.room.durationMinutes,
     mafiaCount: state.room.mafiaCount,
+    maxPlayers: state.room.maxPlayers,
+    bannedJobs: [...(state.room.bannedJobs || [])],
   });
   if (!onlineSend("game.start")) state.onlineStartCutinPending = false;
 }
@@ -621,15 +721,70 @@ async function showGameCutin(kind, detail, after, resultSound = "win") {
   }
 }
 
-function setPhoneView(view) {
-  if (view !== "map" && view !== "transport") state.transitDestinationPickMode = false;
-  const views = { players: "playersApp", map: "mapApp", chat: "chatApp", social: "socialApp", transport: "transportApp", blocked: "blockedApp", profile: "phoneProfileApp", vote: "voteApp" };
-  $("phoneHome").classList.toggle("hidden", view !== "home");
-  Object.entries(views).forEach(([key, id]) => $(id).classList.toggle("hidden", key !== view));
-  document.body.classList.toggle("game-app-open", view !== "home");
+const GAME_APP_WINDOWS = Object.freeze({
+  players: { id: "playersApp", label: "참가자" }, map: { id: "mapApp", label: "강남 지도" },
+  chat: { id: "chatApp", label: "전체 채팅" }, social: { id: "socialApp", label: "SNS" },
+  transport: { id: "transportApp", label: "대중교통" }, blocked: { id: "blockedApp", label: "차단 관리" },
+  profile: { id: "phoneProfileApp", label: "내 프로필" }, vote: { id: "voteApp", label: "투표 채팅" },
+});
+function appWindowIsOpen(view) {
+  const spec = GAME_APP_WINDOWS[view];
+  return Boolean(spec && !$(spec.id)?.classList.contains("hidden"));
+}
+function renderAppWindowTaskbar() {
+  const taskbar = $("gameWindowTaskbar");
+  if (!taskbar) return;
+  taskbar.innerHTML = Object.entries(GAME_APP_WINDOWS).filter(([view]) => appWindowIsOpen(view)).map(([view, spec]) =>
+    `<button type="button" data-focus-game-window="${view}" class="${state.game?.currentApp === view ? "active" : ""}">${spec.label}</button>`
+  ).join("");
+}
+function placePhoneAppWindow(app, view) {
+  if (!app || app.dataset.windowPlaced) return;
+  const parent = app.closest(".phone-screen");
+  const width = parent?.clientWidth || window.innerWidth;
+  const height = parent?.clientHeight || window.innerHeight;
+  const smallScreen = window.innerWidth <= 760;
+  const visibleCount = Object.values(GAME_APP_WINDOWS).filter((spec) => !$(spec.id).classList.contains("hidden")).length;
+  const windowWidth = Math.max(Math.min(330, width - 16), Math.min(smallScreen ? width * .94 : width - 330, smallScreen ? 780 : 900));
+  const windowHeight = Math.max(Math.min(250, height - 80), Math.min(smallScreen ? height * .82 : height * .72, 760));
+  const cascade = (Math.max(0, visibleCount - 1) % 5) * (smallScreen ? 17 : 27);
+  const left = smallScreen
+    ? Math.max(8, Math.min(width - windowWidth - 8, (width - windowWidth) / 2 + cascade))
+    : Math.max(255, Math.min(330 + cascade, width - windowWidth - 12));
+  const top = Math.min(46 + cascade, Math.max(40, height - 180));
+  app.style.inset = "auto";
+  app.style.transform = "none";
+  app.style.left = `${left}px`;
+  app.style.top = `${top}px`;
+  app.style.right = "auto";
+  app.style.bottom = "auto";
+  app.style.width = `${windowWidth}px`;
+  app.style.height = `${windowHeight}px`;
+  app.dataset.windowPlaced = "true";
+  app.dataset.appView = view;
+}
+function raisePhoneAppWindow(view) {
+  const spec = GAME_APP_WINDOWS[view];
+  if (!spec) return;
+  const app = $(spec.id);
+  const openApps = Object.values(GAME_APP_WINDOWS).map((item) => $(item.id))
+    .filter((item) => !item.classList.contains("hidden"))
+    .sort((first, second) => Number(first.style.zIndex || 0) - Number(second.style.zIndex || 0));
+  const orderedApps = [...openApps.filter((item) => item !== app), app];
+  orderedApps.forEach((item, index) => { item.style.zIndex = String(12 + index); });
+  state.appWindowZIndex = 11 + orderedApps.length;
   if (state.game) state.game.currentApp = view;
-  const labels = { home: "바탕 화면", players: "참가자", map: "강남 지도", chat: "전체 채팅", social: "SNS", transport: "대중교통", blocked: "차단 관리", vote: "투표", profile: "내 프로필" };
-  $("phoneAppName").textContent = labels[view] || "바탕 화면";
+  $("phoneAppName").textContent = spec.label;
+  renderAppWindowTaskbar();
+}
+function focusPhoneAppWindow(view) {
+  const spec = GAME_APP_WINDOWS[view];
+  if (!spec) return;
+  const app = $(spec.id);
+  app.classList.remove("hidden");
+  placePhoneAppWindow(app, view);
+  raisePhoneAppWindow(view);
+  document.body.classList.add("game-app-open");
   if (view === "chat") renderLiveChatApp();
   if (view === "players") renderPlayersApp();
   if (view === "map") renderMapApp();
@@ -638,6 +793,99 @@ function setPhoneView(view) {
   if (view === "blocked") renderBlockList();
   if (view === "profile") updateProfileUI();
   if (view === "vote") renderVoteApp();
+}
+function minimizePhoneAppWindows() {
+  Object.values(GAME_APP_WINDOWS).forEach(({ id }) => $(id).classList.add("hidden"));
+  if (state.game) state.game.currentApp = "home";
+  $("phoneAppName").textContent = "바탕 화면";
+  document.body.classList.remove("game-app-open");
+  renderAppWindowTaskbar();
+}
+function closePhoneAppWindow(app) {
+  if (!app) return;
+  app.classList.add("hidden");
+  const next = Object.entries(GAME_APP_WINDOWS).filter(([, spec]) => !$(spec.id).classList.contains("hidden"))
+    .sort((first, second) => Number($(second[1].id).style.zIndex || 0) - Number($(first[1].id).style.zIndex || 0))[0];
+  if (next) focusPhoneAppWindow(next[0]);
+  else minimizePhoneAppWindows();
+}
+function ensureGameAppWindows() {
+  if (!$("gameWindowTaskbar")) {
+    $("exitGameButton").insertAdjacentHTML("afterend", '<button class="phone-desktop-button" id="minimizeGameApps" type="button">바탕 화면</button><div class="game-window-taskbar" id="gameWindowTaskbar" aria-label="열린 게임 앱"></div>');
+  }
+  Object.entries(GAME_APP_WINDOWS).forEach(([view, spec]) => {
+    const app = $(spec.id);
+    app.dataset.appView = view;
+    if (!app.querySelector("[data-app-window-resize]")) app.insertAdjacentHTML("beforeend", '<button type="button" class="app-window-resize-handle" data-app-window-resize aria-label="창 크기 조절"></button>');
+  });
+}
+function setPhoneView(view) {
+  if (view !== "map" && view !== "transport") state.transitDestinationPickMode = false;
+  if (view === "home") { minimizePhoneAppWindows(); return; }
+  focusPhoneAppWindow(view);
+}
+function setupGameAppWindowInteractions() {
+  ensureGameAppWindows();
+  for (const app of Object.values(GAME_APP_WINDOWS).map((spec) => $(spec.id))) {
+    const header = app.querySelector(".phone-app-header");
+    const handle = app.querySelector("[data-app-window-resize]");
+    header?.addEventListener("pointerdown", (event) => {
+      if (event.button !== 0 || event.target.closest("button, input, select, textarea, a")) return;
+      const view = app.dataset.appView;
+      focusPhoneAppWindow(view);
+      const bounds = app.getBoundingClientRect();
+      const parentBounds = app.parentElement.getBoundingClientRect();
+      state.appWindowGesture = { type: "move", app, pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, left: bounds.left - parentBounds.left, top: bounds.top - parentBounds.top };
+      header.setPointerCapture?.(event.pointerId);
+      event.stopPropagation();
+      event.preventDefault();
+    });
+    handle?.addEventListener("pointerdown", (event) => {
+      if (event.button !== 0) return;
+      focusPhoneAppWindow(app.dataset.appView);
+      state.appWindowGesture = { type: "resize", app, pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, width: app.offsetWidth, height: app.offsetHeight };
+      handle.setPointerCapture?.(event.pointerId);
+      event.preventDefault();
+      event.stopPropagation();
+    });
+    app.addEventListener("pointerdown", (event) => {
+      if (event.target.closest(".phone-app-header, [data-app-window-resize]")) return;
+      if (Number(app.style.zIndex || 0) < Number(state.appWindowZIndex || 0)) raisePhoneAppWindow(app.dataset.appView);
+    });
+  }
+  window.addEventListener("pointermove", (event) => {
+    const gesture = state.appWindowGesture;
+    if (!gesture || gesture.pointerId !== event.pointerId) return;
+    const parent = gesture.app.parentElement.getBoundingClientRect();
+    if (gesture.type === "move") {
+      const left = Math.max(0, Math.min(parent.width - Math.min(160, gesture.app.offsetWidth), gesture.left + event.clientX - gesture.startX));
+      const top = Math.max(36, Math.min(parent.height - 90, gesture.top + event.clientY - gesture.startY));
+      gesture.app.style.left = `${left}px`;
+      gesture.app.style.top = `${top}px`;
+    } else {
+      const minimumWidth = Math.min(330, parent.width - 16);
+      const minimumHeight = Math.min(250, parent.height - 80);
+      gesture.app.style.width = `${Math.max(minimumWidth, Math.min(parent.width - gesture.app.offsetLeft - 8, gesture.width + event.clientX - gesture.startX))}px`;
+      gesture.app.style.height = `${Math.max(minimumHeight, Math.min(parent.height - gesture.app.offsetTop - 52, gesture.height + event.clientY - gesture.startY))}px`;
+    }
+  });
+  window.addEventListener("pointerup", (event) => { if (state.appWindowGesture?.pointerId === event.pointerId) state.appWindowGesture = null; });
+  window.addEventListener("pointercancel", (event) => { if (state.appWindowGesture?.pointerId === event.pointerId) state.appWindowGesture = null; });
+  window.addEventListener("resize", () => {
+    for (const { id } of Object.values(GAME_APP_WINDOWS)) {
+      const app = $(id);
+      if (app.classList.contains("hidden") || !app.dataset.windowPlaced) continue;
+      const parent = app.parentElement;
+      const width = parent.clientWidth;
+      const height = parent.clientHeight;
+      const left = Math.max(8, Math.min(width - 120, app.offsetLeft));
+      const top = Math.max(36, Math.min(height - 90, app.offsetTop));
+      app.style.left = `${left}px`;
+      app.style.top = `${top}px`;
+      app.style.width = `${Math.max(Math.min(300, width - 16), Math.min(app.offsetWidth, width - left - 8))}px`;
+      app.style.height = `${Math.max(Math.min(220, height - 70), Math.min(app.offsetHeight, height - top - 48))}px`;
+    }
+  });
 }
 
 function renderPlayersApp() {
@@ -648,6 +896,7 @@ function renderPlayersApp() {
   const targets = new Map((me?.role === "mafia" ? game.assassinationTargets || [] : []).map((target) => [target.id, target]));
   const positions = new Map((game.mafiaCoordinates || []).map((target) => [target.id, target]));
   const teleportCooldown = Math.max(0, Math.ceil(((game.teleportClientReadyAt || Date.now()) - Date.now()) / 1000));
+  const assassinationCooldown = Math.max(0, Math.ceil(((game.assassinationClientReadyAt || 0) - Date.now()) / 1000));
   const canAssassinate = me?.role === "mafia" && me.alive && !game.ended;
   const ownPersona = me?.role !== "mafia" || game.activePersonaId === me.id;
   const openLocationHistories = new Set([...$("gamePlayersAppList").querySelectorAll("details[data-location-history][open]")].map((details) => details.dataset.locationHistory));
@@ -673,7 +922,7 @@ function renderPlayersApp() {
       ? `<button class="player-teleport-button" type="button" data-teleport-x="${location.x}" data-teleport-y="${location.y}" ${teleportCooldown || game.ended ? "disabled" : ""}>${teleportCooldown ? `이동 대기 ${teleportCooldown}초` : "이 위치로 순간이동"}</button>`
       : "";
     const assassinationButton = eligible
-      ? `<button class="mafia-assassinate-button" data-assassinate-target="${esc(player.id)}" ${!canAssassinate || !closeEnough ? "disabled" : ""}>${closeEnough ? "암살하기" : "3m 이내 암살"}</button>`
+      ? `<button class="mafia-assassinate-button" data-assassinate-target="${esc(player.id)}" ${!canAssassinate || assassinationCooldown > 0 || !closeEnough ? "disabled" : ""}>${assassinationCooldown ? `암살 대기 ${formatTimer(assassinationCooldown)}` : closeEnough ? "암살하기" : "3m 이내 암살"}</button>`
       : "";
     const blockButton = self ? "" : `<button class="player-block-button" data-block-user="${esc(player.id)}" ${game.ended ? "disabled" : ""}>${me?.blocks.has(player.id) ? "차단 해제" : "차단"}</button>`;
     return `<article class="game-player-app-row ${player.alive ? "alive" : "dead"}"><span class="player-app-avatar">${esc(avatarLetter(player.nickname))}</span><div class="player-app-copy"><span class="game-player-name">${esc(player.nickname)}${self ? " · 나" : ""}</span><small>${player.alive ? "생존" : "관전 중"} · ${esc(jobLabel(player.jobId))}${me?.role === "mafia" && location ? ` · 현재 위치 ${location.distance}m` : ""}</small>${latestHistory}${historyDetails}</div>${moveButton || assassinationButton || blockButton ? `<div class="player-app-actions">${moveButton}${assassinationButton}${blockButton}</div>` : ""}</article>`;
@@ -682,12 +931,14 @@ function renderPlayersApp() {
   mafiaTargetPanel.classList.toggle("hidden", me?.role !== "mafia");
   if (me?.role === "mafia") {
     const bystanders = game.mafiaBystanders || [];
-    $("mafiaTargetStatus").textContent = teleportCooldown
+    $("mafiaTargetStatus").textContent = assassinationCooldown
+      ? `암살 재사용 대기 ${formatTimer(assassinationCooldown)} · 순간이동은 별도로 사용할 수 있습니다.`
+      : teleportCooldown
       ? `순간이동 대기 ${teleportCooldown}초 · 행인이나 시민 위치로 이동할 수 있습니다.`
       : "행인과 시민은 3m 안에서 암살할 수 있습니다.";
     $("mafiaBystanderList").innerHTML = bystanders.map((target) => {
       const closeEnough = target.distance <= 3;
-      return `<article class="mafia-bystander-row"><div><b>행인</b><small>${esc(target.location)} · ${target.distance}m</small></div><div class="player-app-actions"><button class="player-teleport-button" type="button" data-teleport-x="${target.x}" data-teleport-y="${target.y}" ${teleportCooldown || game.ended ? "disabled" : ""}>${teleportCooldown ? `이동 대기 ${teleportCooldown}초` : "이 위치로 순간이동"}</button><button class="mafia-assassinate-button" type="button" data-assassinate-target="${esc(target.id)}" ${!canAssassinate || !closeEnough ? "disabled" : ""}>${closeEnough ? "암살하기" : "3m 이내 암살"}</button></div></article>`;
+      return `<article class="mafia-bystander-row"><div><b>행인</b><small>${esc(target.location)} · ${target.distance}m</small></div><div class="player-app-actions"><button class="player-teleport-button" type="button" data-teleport-x="${target.x}" data-teleport-y="${target.y}" ${teleportCooldown || game.ended ? "disabled" : ""}>${teleportCooldown ? `이동 대기 ${teleportCooldown}초` : "이 위치로 순간이동"}</button><button class="mafia-assassinate-button" type="button" data-assassinate-target="${esc(target.id)}" ${!canAssassinate || assassinationCooldown > 0 || !closeEnough ? "disabled" : ""}>${assassinationCooldown ? `암살 대기 ${formatTimer(assassinationCooldown)}` : closeEnough ? "암살하기" : "3m 이내 암살"}</button></div></article>`;
     }).join("") || '<small class="mafia-target-empty">현재 20m 안에 있는 행인이 없습니다.</small>';
   }
   const impersonatorPanel = $("impersonatorPanel");
@@ -901,7 +1152,8 @@ function renderGame() {
   $("phoneModeLabel").textContent = "실시간 대화";
   $("phoneParticipantCount").textContent = "생존 " + game.players.filter((player) => player.alive).length + " / " + game.players.length + "명";
   const jobName = jobLabel(me.jobId);
-  $("openTransport").querySelector("small").textContent = me.jobId === "racer" ? "1,000m · 10초" : "1,000m · 20초";
+  const transitRate = me.jobId === "racer" ? "1,000m · 10초" : "1,000m · 20초";
+  $("openTransport").querySelector("small").textContent = game.world?.transit ? `탑승 중 · ${transitRate}` : transitRate;
   $("phoneRoleBadge").textContent = (mafia ? "마피아" : "시민") + " · " + jobName;
   $("phoneRoleBadge").classList.toggle("role-mafia", mafia);
   $("phoneRoleBadge").classList.toggle("role-citizen", !mafia);
@@ -910,9 +1162,9 @@ function renderGame() {
   $("gameTimer").textContent = formatTimer(game.seconds);
   $("gameFooterMessage").textContent = game.ended ? "게임 종료" : "남은 시간 " + formatTimer(game.seconds);
   renderLiveChatApp();
-  if (state.game.currentApp === "map") renderMapApp();
-  if (state.game.currentApp === "social") renderSocialApp();
-  if (state.game.currentApp === "transport") renderTransportApp();
+  if (appWindowIsOpen("map")) renderMapApp();
+  if (appWindowIsOpen("social")) renderSocialApp();
+  if (appWindowIsOpen("transport")) renderTransportApp();
   renderVoteApp();
   renderPlayersApp();
   renderBlockList();
@@ -1103,9 +1355,22 @@ function renderTransportApp() {
   $("transitSpeedDescription").textContent = isRacer
     ? "레이서 능력: 대중교통으로 10초마다 1,000m 이동합니다."
     : "대중교통은 20초마다 1,000m 이동합니다.";
-  $("openTransport").querySelector("small").textContent = isRacer ? "1,000m · 10초" : "1,000m · 20초";
+  const transitRate = isRacer ? "1,000m · 10초" : "1,000m · 20초";
+  $("openTransport").querySelector("small").textContent = transit ? `탑승 중 · ${transitRate}` : transitRate;
   const pausedSeconds = Math.max(0, Math.ceil(((game.world.transitPausedClientUntil || 0) - Date.now()) / 1000));
-  $("transitStepClock").textContent = transit ? `다음 이동 ${Math.max(0, Math.ceil(((game.world.clientTransitNextMoveAt || Date.now()) - Date.now()) / 1000))}초` : "대기";
+  const nextMoveSeconds = Math.max(0, Math.ceil(((game.world.clientTransitNextMoveAt || Date.now()) - Date.now()) / 1000));
+  $("transitStepClock").textContent = transit ? "탑승 중" : "미탑승";
+  $("transitStepClock").classList.toggle("is-riding", Boolean(transit));
+  $("transitArrivalStatus").classList.toggle("is-riding", Boolean(transit));
+  const hasRouteDestination = transit?.direction === "route" && transit.destinationLocation;
+  const destinationSeconds = Math.max(0, Math.ceil(((game.world.clientTransitArrivalAt || Date.now()) - Date.now()) / 1000));
+  $("transitArrivalEta").textContent = hasRouteDestination
+    ? `도착까지 ${formatTimer(destinationSeconds)}`
+    : !transit && game.world.lastTransitArrival ? `도착 완료 · ${game.world.lastTransitArrival.location}`
+      : transit ? "탑승 중 · 목적지 미정" : "미탑승 · 목적지를 선택하세요";
+  $("transitNextStepEta").textContent = hasRouteDestination
+    ? `목적지 ${transit.destinationLocation} · 다음 1km 이동까지 ${nextMoveSeconds}초`
+    : transit ? "목적지를 지정하면 도착 시간을 계산합니다." : "좌표를 입력하거나 지도에서 목적지를 고르세요.";
   $("stopTransit").disabled = !transit || !me?.alive || game.ended;
   $("chooseTransitDestination").disabled = !me?.alive || game.ended;
   $("transitDestinationX").disabled = !me?.alive || game.ended;
@@ -1154,7 +1419,7 @@ function renderSocialApp() {
 }
 
 function updateSocialAdminTimer() {
-  if (state.game?.currentApp !== "social" || currentPlayer()?.jobId !== "social_admin") return;
+  if (!appWindowIsOpen("social") || currentPlayer()?.jobId !== "social_admin") return;
   const remaining = Math.max(0, Math.ceil(((state.game.socialDeleteClientReadyAt || Date.now()) - Date.now()) / 1000));
   $("socialAdminStatus").textContent = remaining ? `삭제 대기 ${formatTimer(remaining)}` : "검색 가능 · 게시물 삭제 4분마다";
   document.querySelectorAll("[data-delete-social-post]").forEach((button) => { button.disabled = remaining > 0 || state.game.ended || !currentPlayer()?.alive; });
@@ -1244,7 +1509,11 @@ function endGame(winner, detail) {
   renderRanking();
   const roleRows = state.game.players.map((item) => `<div class="modal-choice"><span>${esc(item.nickname)}</span><strong>${item.role === "mafia" ? "마피아" : "시민"}</strong></div>`).join("");
   const winnerText = winner === "mafia" ? "마피아 팀 승리" : winner === "citizen" ? "시민 팀 승리" : "무승부 · 게임 종료";
-  const showResult = () => openModal({ title: winnerText, kicker: "MATCH RESULT / ROLE REVEAL", body: `<p>${esc(detail)}</p><p>${playerWon ? `내 점수 <strong>+${points}</strong>` : "이번 판 점수는 오르지 않았습니다."}</p><div class="modal-list">${roleRows}</div>`, confirmText: "대기실로", hideCancel: true, onConfirm: () => { showScreen("lobbyScreen"); renderLobby(); } });
+  const showResult = () => {
+    showScreen("lobbyScreen");
+    renderLobby();
+    openModal({ title: winnerText, kicker: "MATCH RESULT / ROLE REVEAL", body: `<p>${esc(detail)}</p><p>${playerWon ? `내 점수 <strong>+${points}</strong>` : "이번 판 점수는 오르지 않았습니다."}</p><div class="modal-list">${roleRows}</div>`, confirmText: "대기실로", hideCancel: true, onConfirm: () => { showScreen("lobbyScreen"); renderLobby(); } });
+  };
   if (state.screen === "gameScreen") queueGameCutin("end", winnerText, showResult, playerWon ? "win" : "lose");
   else showResult();
 }
@@ -1349,7 +1618,15 @@ function showCredits() {
 
 async function applyGoogleProfile(user) {
   if (user && window.OnlineGame?.refreshIdentity) {
-    try { await window.OnlineGame.refreshIdentity(); } catch { /* Google profile may still be used if ranking refresh is temporarily offline. */ }
+    try {
+      const player = await window.OnlineGame.refreshIdentity();
+      state.accountId = player?.rankingId || player?.id || state.userId;
+      storeWrite("blockout_account_id", state.accountId);
+    } catch { /* Google profile may still be used if ranking refresh is temporarily offline. */ }
+  }
+  if (!user) {
+    state.accountId = state.userId;
+    storeWrite("blockout_account_id", state.accountId);
   }
   state.googleProfile = user && typeof user.name === "string"
     ? { name: user.name.slice(0, 80), email: String(user.email || "").slice(0, 254), picture: typeof user.picture === "string" && /^https:\/\/[a-z0-9.-]+\.googleusercontent\.com\//i.test(user.picture) ? user.picture : null }
@@ -1523,9 +1800,9 @@ function startOnlineTicker() {
     }
     const currentApp = state.game.currentApp;
     if (currentApp === "players" && currentPlayer()?.role === "mafia") renderPlayersApp();
-    if (currentApp === "map") renderMapApp();
-    if (currentApp === "transport") renderTransportApp();
-    if (currentApp === "social") updateSocialAdminTimer();
+    if (appWindowIsOpen("map")) renderMapApp();
+    if (appWindowIsOpen("transport")) renderTransportApp();
+    if (appWindowIsOpen("social")) updateSocialAdminTimer();
     const remaining = state.game.seconds;
     $("gameTimer").textContent = formatTimer(remaining);
     $("gamePhase").textContent = "LIVE";
@@ -1555,14 +1832,18 @@ function showOnlineGameEnd(game) {
     return "<div class=\"modal-choice result-score-row\"><span>" + String(index + 1).padStart(2, "0") + " \u00B7 " + esc(item.nickname) + " \u00B7 " + role + "</span><strong>+" + earned + " \u00B7 " + Number(item.score || 0).toLocaleString() + " P</strong></div>";
   }).join("");
   const title = game.outcome === "mafia" ? "\uB9C8\uD53C\uC544 \uD300 \uC2B9\uB9AC" : game.outcome === "citizen" ? "\uC2DC\uBBFC \uD300 \uC2B9\uB9AC" : "\uBB34\uC2B9\uBD80 \u00B7 \uAC8C\uC784 \uC885\uB8CC";
-  const showResult = () => openModal({
-    title,
-    kicker: "MATCH RESULT / SCORE",
-    body: "<p>" + esc(game.endReason || "\uAC8C\uC784\uC774 \uC885\uB8CC\uB418\uC5C8\uC2B5\uB2C8\uB2E4.") + "</p><p>\uB0B4 \uD68D\uB4DD \uC810\uC218 <strong>+" + points + " P</strong></p><div class=\"modal-list result-score-list\">" + resultRows + "</div>",
-    confirmText: "\uB300\uAE30\uC2E4\uB85C",
-    hideCancel: true,
-    onConfirm: () => { showScreen("lobbyScreen"); renderLobby(); },
-  });
+  const showResult = () => {
+    showScreen("lobbyScreen");
+    renderLobby();
+    openModal({
+      title,
+      kicker: "MATCH RESULT / SCORE",
+      body: "<p>" + esc(game.endReason || "\uAC8C\uC784\uC774 \uC885\uB8CC\uB418\uC5C8\uC2B5\uB2C8\uB2E4.") + "</p><p>\uB0B4 \uD68D\uB4DD \uC810\uC218 <strong>+" + points + " P</strong></p><div class=\"modal-list result-score-list\">" + resultRows + "</div>",
+      confirmText: "\uB300\uAE30\uC2E4\uB85C",
+      hideCancel: true,
+      onConfirm: () => { showScreen("lobbyScreen"); renderLobby(); },
+    });
+  };
   queueGameCutin("end", title, showResult, won ? "win" : "lose");
 }
 
@@ -1577,6 +1858,8 @@ function applyOnlineSnapshot(snapshot) {
   const wasEnded = Boolean(previousGame?.ended);
   state.userId = snapshot.currentUser.id;
   storeWrite("blockout_user_id", state.userId);
+  state.accountId = snapshot.currentUser.rankingId || state.userId;
+  storeWrite("blockout_account_id", state.accountId);
   state.nickname = snapshot.currentUser.nickname || state.nickname;
   nextRoom.online = true;
   state.room = nextRoom;
@@ -1607,6 +1890,7 @@ function applyOnlineSnapshot(snapshot) {
       nextGame.voteState.seconds = Math.max(0, Math.ceil((nextGame.voteState.clientEndsAt - Date.now()) / 1000));
     }
     nextGame.teleportClientReadyAt = Date.now() + Math.max(0, Number(nextGame.teleportReadyAt) - serverNow);
+    nextGame.assassinationClientReadyAt = Date.now() + Math.max(0, Number(nextGame.assassinationReadyAt) - serverNow);
     nextGame.agitatorClientReadyAt = Date.now() + Math.max(0, Number(nextGame.agitatorReadyAt) - serverNow);
     nextGame.socialDeleteClientReadyAt = Date.now() + Math.max(0, Number(nextGame.socialDeleteReadyAt) - serverNow);
     nextGame.transitStopClientReadyAt = Date.now() + Math.max(0, Number(nextGame.transitStopReadyAt) - serverNow);
@@ -1654,7 +1938,7 @@ function applyOnlineSnapshot(snapshot) {
       state.onlineGameAbandoned = false;
       state.localVoteDraft = null;
       showScreen("gameScreen");
-      setPhoneView("map");
+      setPhoneView("home");
       renderGame();
       startOnlineTicker();
       queueGameCutin("start", "게임이 시작되었습니다.", null, "start");
@@ -1698,6 +1982,8 @@ function initializeOnlinePlay() {
     setOnlineConnectionStatus("온라인 서버 연결됨");
     const player = event.detail;
     if (player?.id) { state.userId = player.id; storeWrite("blockout_user_id", player.id); }
+    state.accountId = player?.rankingId || player?.id || state.userId;
+    storeWrite("blockout_account_id", state.accountId);
     window.OnlineGame.updateProfile({ nickname: state.nickname, avatarUrl: state.googleProfile?.picture || null });
     const invite = new URLSearchParams(location.search).get("room");
     if (invite && !state.room) window.OnlineGame.send("room.join", { roomId: invite });
@@ -1734,6 +2020,8 @@ function initializeOnlinePlay() {
     state.onlineReady = true;
     state.onlineConnected = true;
     if (player?.id) { state.userId = player.id; storeWrite("blockout_user_id", player.id); }
+    state.accountId = player?.rankingId || player?.id || state.userId;
+    storeWrite("blockout_account_id", state.accountId);
     window.OnlineGame.updateProfile({ nickname: state.nickname, avatarUrl: state.googleProfile?.picture || null });
     window.OnlineGame.send("rooms.list");
   }).catch((error) => {
@@ -1761,6 +2049,8 @@ async function retryOnlineConnection() {
     state.onlineReady = true;
     state.onlineConnected = true;
     if (player?.id) { state.userId = player.id; storeWrite("blockout_user_id", player.id); }
+    state.accountId = player?.rankingId || player?.id || state.userId;
+    storeWrite("blockout_account_id", state.accountId);
     window.OnlineGame.updateProfile({ nickname: state.nickname, avatarUrl: state.googleProfile?.picture || null });
     window.OnlineGame.send("rooms.list");
     setOnlineConnectionStatus("온라인 서버 연결됨");
@@ -1774,6 +2064,8 @@ async function retryOnlineConnection() {
 }
 
 function setupEvents() {
+  ensureRoomPresetControls();
+  setupGameAppWindowInteractions();
   document.addEventListener("pointerdown", unlockGameAudio, true);
   document.addEventListener("keydown", unlockGameAudio, true);
   $("homeBrand").addEventListener("click", (event) => {
@@ -1823,6 +2115,18 @@ function setupEvents() {
   });
   $("mafiaCountDown").addEventListener("click", () => setMafiaCount(Number($("mafiaCountRange").value) - 1));
   $("mafiaCountUp").addEventListener("click", () => setMafiaCount(Number($("mafiaCountRange").value) + 1));
+  $("loadRoomPresetButton").addEventListener("click", applyRoomPreset);
+  $("saveRoomPresetButton").addEventListener("click", saveCurrentRoomPreset);
+  $("roomJobBanList").addEventListener("change", (event) => {
+    const checkbox = event.target.closest("[data-banned-job]");
+    if (!checkbox || !state.room || state.room.hostId !== state.userId) return;
+    const banned = new Set(state.room.bannedJobs || []);
+    if (checkbox.checked) banned.add(checkbox.dataset.bannedJob);
+    else banned.delete(checkbox.dataset.bannedJob);
+    state.room.bannedJobs = [...banned];
+    renderLobby();
+    syncOnlineRoomSettings(true);
+  });
   $("copyInvite").addEventListener("click", copyInvite);
   $("lobbyChatForm").addEventListener("submit", (event) => { event.preventDefault(); addLobbyChat($("lobbyChatInput").value); $("lobbyChatInput").value = ""; });
   $("profileButton").addEventListener("click", () => { const open = $("profileMenu").classList.toggle("hidden") === false; $("profileButton").setAttribute("aria-expanded", String(open)); });
@@ -1871,7 +2175,12 @@ function setupEvents() {
   $("exitGameButton").addEventListener("click", exitGameToLobby);
   $("gameRoomLink").addEventListener("click", exitGameToLobby);
   $("openMessenger").addEventListener("click", () => setPhoneView("chat"));
-  document.querySelectorAll("[data-phone-home]").forEach((button) => button.addEventListener("click", () => setPhoneView("home")));
+  document.querySelectorAll("[data-phone-home]").forEach((button) => button.addEventListener("click", () => closePhoneAppWindow(button.closest(".phone-app"))));
+  $("minimizeGameApps")?.addEventListener("click", minimizePhoneAppWindows);
+  $("gameWindowTaskbar")?.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-focus-game-window]");
+    if (button) focusPhoneAppWindow(button.dataset.focusGameWindow);
+  });
   $("lobbyPlayerList").addEventListener("change", (event) => {
     const select = event.target.closest("[data-job-select]");
     if (!select || !state.room) return;
@@ -1957,7 +2266,7 @@ function setupEvents() {
       const postId = pinButton.dataset.socialPin;
       if (state.socialMapPins.has(postId)) state.socialMapPins.delete(postId);
       else state.socialMapPins.add(postId);
-      if (state.game?.currentApp === "map") renderMapApp();
+      if (appWindowIsOpen("map")) renderMapApp();
       renderSocialApp();
       return;
     }
