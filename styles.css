@@ -1865,43 +1865,40 @@ body.game-immersive { background-color: #008080; background-image: linear-gradie
 .map-bus-dot { background: #058d79; }
 .map-target-dot { background: #d62c20; }
 .map-tools { display: flex; min-width: 0; flex-direction: column; gap: 7px; }
-.map-status-card, .mafia-coordinate-panel, .world-facility-list, .nearby-restrooms { padding: 7px; border: 2px inset #eee; background: #dfdfdf; color: #111; }
+.map-status-card, .mafia-coordinate-panel, .world-facility-list { padding: 7px; border: 2px inset #eee; background: #dfdfdf; color: #111; }
 .map-status-card { display: grid; gap: 4px; }
-.map-status-card b, .mafia-coordinate-panel h3, .nearby-restrooms h3 { margin: 0; font-size: 12px; }
+.map-status-card b, .mafia-coordinate-panel h3 { margin: 0; font-size: 12px; }
 .map-status-card small { color: #4b554a; font-size: 10px; }
 .agitator-panel { display: grid; gap: 5px; padding: 7px; border: 2px inset #eee; background: #fff1be; color: #222; }
 .agitator-panel h3 { margin: 0; font-size: 12px; }
 .agitator-panel small { color: #514726; font-size: 10px; line-height: 1.45; }
 .agitator-panel button { min-height: 32px; padding: 5px; border: 2px outset #eee; background: #f2d36c; color: #111; font: 700 10px var(--sans); cursor: pointer; }
 .agitator-panel button:disabled { opacity: .55; cursor: not-allowed; }
-.mafia-coordinate-panel h3, .nearby-restrooms h3 { margin-bottom: 5px; }
-.mafia-coordinate-panel > div, .nearby-restrooms > div { display: grid; gap: 4px; }
-.mafia-coordinate-row, .restroom-row { display: flex; width: 100%; min-width: 0; align-items: center; justify-content: space-between; gap: 6px; padding: 5px; border: 2px outset #eee; background: #f7f7f7; color: #111; text-align: left; }
+.mafia-coordinate-panel h3 { margin-bottom: 5px; }
+.mafia-coordinate-panel > div { display: grid; gap: 4px; }
+.mafia-coordinate-row { display: flex; width: 100%; min-width: 0; align-items: center; justify-content: space-between; gap: 6px; padding: 5px; border: 2px outset #eee; background: #f7f7f7; color: #111; text-align: left; }
 .mafia-coordinate-row { cursor: pointer; }
 .mafia-coordinate-row:hover { background: #e4eeff; }
 .mafia-coordinate-row.is-spectating { color: #666; }
-.mafia-coordinate-row > span, .restroom-row > span { display: grid; min-width: 0; gap: 2px; }
-.mafia-coordinate-row b, .restroom-row b { overflow-wrap: anywhere; font-size: 10px; }
-.mafia-coordinate-row small, .restroom-row small { color: #555; font: 9px var(--mono); }
+.mafia-coordinate-row > span { display: grid; min-width: 0; gap: 2px; }
+.mafia-coordinate-row b { overflow-wrap: anywhere; font-size: 10px; }
+.mafia-coordinate-row small { color: #555; font: 9px var(--mono); }
 .mafia-coordinate-row strong { flex: 0 0 auto; text-align: right; font: 10px var(--mono); }
 .mafia-coordinate-row strong small { font-size: 9px; }
 .teleport-form { display: grid; gap: 5px; margin-top: 7px; padding-top: 7px; border-top: 1px solid #888; }
 .teleport-form label { font-size: 11px; font-weight: 700; }
 .teleport-form > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 4px; }
 .teleport-form input { min-width: 0; width: 100%; height: 30px; padding: 3px; border: 2px inset #eee; border-radius: 0; background: #fff; color: #111; font: 11px var(--mono); }
-.teleport-form button, .world-facility-card button, .restroom-row button, .transport-app-content button, .social-compose button { min-height: 30px; padding: 4px 7px; border: 2px outset #eee; border-radius: 0; background: #dfdfdf; color: #111; font: 700 10px var(--sans); cursor: pointer; }
-.teleport-form button:disabled, .world-facility-card button:disabled, .restroom-row button:disabled, .transport-app-content button:disabled, .social-compose button:disabled { opacity: .55; cursor: not-allowed; }
+.teleport-form button, .transport-app-content button, .social-compose button { min-height: 30px; padding: 4px 7px; border: 2px outset #eee; border-radius: 0; background: #dfdfdf; color: #111; font: 700 10px var(--sans); cursor: pointer; }
+.teleport-form button:disabled, .transport-app-content button:disabled, .social-compose button:disabled { opacity: .55; cursor: not-allowed; }
 .teleport-form small { color: #3d4b35; font: 10px var(--mono); }
 .world-facility-list { display: grid; gap: 5px; }
-.world-facility-card { display: grid; grid-template-columns: 27px minmax(0, 1fr) auto; align-items: center; gap: 6px; padding: 5px; border: 1px solid #aaa; background: #f6f6f6; }
+.world-facility-card { display: grid; grid-template-columns: 27px minmax(0, 1fr); align-items: center; gap: 6px; padding: 5px; border: 1px solid #aaa; background: #f6f6f6; }
 .facility-pixel { width: 25px; height: 25px; display: grid; place-items: center; border: 2px outset #eee; background: #ffe35e; color: #111; font: bold 13px var(--mono); }
 .facility-pixel.water { background: #a6d2ee; }
 .world-facility-card > div { display: grid; min-width: 0; gap: 2px; }
 .world-facility-card b { font-size: 10px; }
 .world-facility-card small { color: #50554d; font: 9px var(--mono); }
-.facility-actions { display: flex; flex-wrap: wrap; gap: 4px; }
-.facility-actions button { min-width: 56px; }
-.restroom-row button { flex: 0 0 auto; padding-inline: 4px; font-size: 9px; }
 .map-empty { margin: 4px; color: #555; font-size: 10px; }
 .transport-app-content { display: flex; min-height: 0; flex: 1 1 auto; flex-direction: column; gap: 9px; overflow: auto; padding: 10px; background: #c0c0c0; }
 .transport-app-content > p { margin: 0; padding: 7px; border: 2px inset #eee; background: #fff; color: #222; font-size: 11px; line-height: 1.5; }
@@ -3996,6 +3993,10 @@ body.game-immersive .gangnam-map {
 }
 body.game-immersive .gangnam-map.is-panning { cursor: grabbing; }
 body.game-immersive .gangnam-map-svg { cursor: inherit; }
+body.game-immersive .gangnam-map.is-destination-picking [data-map-point-x] {
+  cursor: crosshair;
+  filter: drop-shadow(0 0 3px #000080);
+}
 body.game-immersive .gangnam-map.is-panning .map-region-selectable { cursor: grabbing; }
 body.game-immersive .map-navigation-hint,
 body.game-immersive .map-zoom-label {
@@ -4143,6 +4144,15 @@ body.game-immersive #gamePlayersAppList .player-detail-actions .player-app-actio
   gap: 8px;
 }
 body.game-immersive #gamePlayersAppList .player-detail-actions .player-app-block-slot { margin: 0; }
+body.game-immersive #gamePlayersAppList .player-list-actions {
+  grid-column: 2 / -1;
+  grid-row: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+body.game-immersive #gamePlayersAppList .player-list-actions .player-app-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 body.game-immersive #gamePlayersAppList .player-location-history {
   grid-column: 1 / -1;
   grid-row: 3;
@@ -4174,4 +4184,176 @@ body.game-immersive #gamePlayersAppList .player-location-history li {
   body.game-immersive #gamePlayersAppList .player-detail-actions { flex-direction: column; align-items: stretch; }
   body.game-immersive #gamePlayersAppList .player-detail-actions .player-app-actions { flex-direction: column; align-items: stretch; }
   body.game-immersive #gamePlayersAppList .player-location-history li { grid-template-columns: 1fr; gap: 2px; }
+}
+
+/* Keep the complete Gangnam map visible inside its app window. */
+body.game-immersive #mapApp .map-app-content {
+  grid-template-columns: minmax(0, 1fr) minmax(210px, 260px);
+  grid-template-rows: minmax(0, 1fr);
+  align-items: stretch;
+  gap: 10px;
+  overflow: hidden;
+}
+body.game-immersive #mapApp .gangnam-map-wrap {
+  min-width: 0;
+  min-height: 0;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+body.game-immersive #mapApp .gangnam-map {
+  width: min(100%, calc(100dvh - 320px));
+  height: auto;
+  max-height: calc(100% - 28px);
+  flex: 0 1 auto;
+  aspect-ratio: 1;
+}
+body.game-immersive #mapApp .map-tools {
+  min-height: 0;
+  max-height: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+body.game-immersive .desktop-transit-status {
+  position: absolute;
+  z-index: 4;
+  right: 16px;
+  bottom: 12px;
+  width: min(340px, calc(100% - 180px));
+  display: grid;
+  gap: 6px;
+  padding: 10px;
+  border: 3px outset #eee;
+  background: #c0c0c0;
+  color: #111;
+  box-shadow: 3px 3px 0 #333;
+}
+body.game-immersive .desktop-transit-status > b {
+  padding-bottom: 5px;
+  border-bottom: 1px solid #888;
+  font-size: 14px;
+}
+body.game-immersive .desktop-transit-status > span,
+body.game-immersive .desktop-transit-status > small {
+  overflow-wrap: anywhere;
+  color: #303830;
+  line-height: 1.35;
+}
+body.game-immersive .desktop-transit-status > strong {
+  color: #163e7d;
+  font: 700 14px var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+body.game-immersive .desktop-transit-status > button {
+  justify-self: start;
+  min-height: 30px;
+  padding: 4px 9px;
+  border: 2px outset #eee;
+  background: #dedede;
+  color: #111;
+  cursor: pointer;
+}
+body.game-immersive #mapApp .map-fit-button {
+  flex: 0 0 auto;
+  min-height: 30px !important;
+  padding: 3px 8px !important;
+  border: 2px outset #eee !important;
+  background: #dedede !important;
+  color: #111 !important;
+  white-space: nowrap;
+  cursor: pointer;
+}
+@media (max-width: 900px) {
+  body.game-immersive .desktop-transit-status {
+    right: 8px;
+    bottom: 8px;
+    left: 124px;
+    width: auto;
+  }
+  body.game-immersive #mapApp .map-app-content {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    overflow: auto;
+  }
+  body.game-immersive #mapApp .gangnam-map-wrap {
+    overflow: visible;
+  }
+  body.game-immersive #mapApp .gangnam-map {
+    width: min(100%, 56vh, 380px);
+    max-height: none;
+    flex: 0 0 auto;
+  }
+  body.game-immersive #mapApp .map-tools {
+    max-height: none;
+    overflow: visible;
+  }
+}
+
+/* Keep cooldowns, route pins, and the added in-game apps clear in the Win97 shell. */
+body.game-immersive .game-action-clocks { display: grid !important; gap: 6px; margin-bottom: 8px; }
+body.game-immersive .game-action-clock { min-height: 38px; padding: 6px 8px; border: 2px inset #eee; background: #fff; color: #222; }
+body.game-immersive .game-action-clock b { color: #000080; font-size: 13px; white-space: nowrap; }
+body.game-immersive .game-quick-action-buttons { margin-top: 6px; }
+body.game-immersive .game-quick-action small { overflow-wrap: anywhere; }
+body.game-immersive .map-restroom-marker { cursor: crosshair; }
+body.game-immersive .map-restroom-marker path,
+body.game-immersive .map-restroom-marker > rect:not(.map-restroom-door) { fill: #2867c7; stroke: #fff; stroke-width: 1.2; paint-order: stroke; }
+body.game-immersive .map-restroom-marker .map-restroom-door { fill: #d7eaff; stroke: #123d82; stroke-width: .7; }
+body.game-immersive .map-transit-route { fill: none; stroke: #0071ce; stroke-width: 3; stroke-dasharray: 7 4; stroke-linecap: round; pointer-events: none; }
+body.game-immersive .map-transit-destination { fill: #fff; stroke: #0051a9; stroke-width: 3; pointer-events: none; }
+body.game-immersive .map-player-pin .map-person-head { fill: #fff; stroke: var(--player-pin-color, #315f9d); stroke-width: 1.5; }
+body.game-immersive .map-player-pin .map-person-body { fill: var(--player-pin-color, #315f9d); stroke: #202020; stroke-width: 1; stroke-linejoin: round; }
+body.game-immersive .map-player-pin.map-own-pin .map-person-body { stroke: #111; stroke-width: 1.5; }
+body.game-immersive .map-vehicle-marker .map-bus-body { fill: var(--player-pin-color, #315f9d); stroke: #202020; stroke-width: 1.5; }
+body.game-immersive .map-vehicle-marker .map-bus-window { fill: #e4f4ff; stroke: #202020; stroke-width: .8; }
+body.game-immersive .map-vehicle-marker .map-bus-wheel { fill: #202020; stroke: #fff; stroke-width: .5; }
+body.game-immersive .map-route-line { fill: none; stroke: var(--player-pin-color, #315f9d); stroke-width: 2.8; stroke-dasharray: 5 3; stroke-linecap: round; opacity: .85; pointer-events: none; }
+body.game-immersive .map-route-pin path { fill: var(--player-pin-color, #315f9d); stroke: #202020; stroke-width: 1.5; }
+body.game-immersive .map-route-pin circle { fill: #fff; stroke: #202020; stroke-width: .6; }
+body.game-immersive .map-route-pin text { fill: #111; font: 700 8px var(--sans); paint-order: stroke; stroke: #fff; stroke-width: 3px; stroke-linejoin: round; }
+.map-restroom-dot { background: #2867c7; }
+.map-person-dot { background: linear-gradient(90deg, #bc3864 0 32%, #285fa9 32% 66%, #388d69 66%); }
+.map-destination-dot { background: #f5c64d; border-radius: 50%; }
+.vote-result-window-body, .rules-app-body { display: grid; align-content: start; gap: 10px; min-height: 0; overflow: auto; padding: 14px; background: #d9d9d9; }
+.vote-result-window-body > b { padding: 12px; border: 2px inset #eee; background: #fff4c6; color: #242424; font-size: 18px; }
+.vote-result-window-body > p, .rules-app-body section { margin: 0; padding: 12px; border: 2px outset #eee; background: #fff; color: #222; line-height: 1.55; }
+.rules-app-body h3 { margin: 0 0 5px; color: #000080; font-size: 15px; }
+.rules-app-body p { margin: 0; }
+.phone-app-icon .rules-app-icon { background: #f0d15c; }
+body.game-immersive .phone-app-icon .rules-app-icon { background: #f0d15c !important; }
+body.game-immersive #rulesApp .phone-app-header > div::before { content: "?"; background: #f0d15c; }
+body.game-immersive #voteResultApp .phone-app-header > div::before { content: "!"; background: #f0a24a; }
+
+/* Facility actions stay in the quick action panel and use clear, compact icons. */
+.game-quick-action.has-icon {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 58px;
+  padding: 7px 9px;
+}
+.quick-action-icon {
+  display: grid;
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border: 2px outset #eee;
+  background: #f5f4ed;
+  color: #213b62;
+}
+.quick-action-icon svg { display: block; width: 25px; height: 25px; fill: currentColor; }
+.quick-action-icon-restroom { background: #dbeaff; color: #194e91; }
+.quick-action-icon-power { background: #fff0a5; color: #8b5a00; }
+.quick-action-icon-water { background: #d8f0ff; color: #126b9a; }
+.quick-action-icon-bus { background: #e0e9d7; color: #315a35; }
+.quick-action-icon-teleport { background: #dedcff; color: #38358b; }
+.quick-action-icon-players { background: #e7e8e8; color: #34454a; }
+.game-quick-action-copy { display: grid; min-width: 0; gap: 3px; }
+.game-quick-action-copy b { line-height: 1.25; overflow-wrap: anywhere; }
+.game-quick-action-copy small { line-height: 1.35; overflow-wrap: anywhere; }
+@media (max-width: 620px) {
+  .game-quick-action.has-icon { gap: 6px; padding: 5px; }
+  .quick-action-icon { flex-basis: 30px; width: 30px; height: 30px; }
+  .quick-action-icon svg { width: 21px; height: 21px; }
 }

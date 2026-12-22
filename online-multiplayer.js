@@ -364,7 +364,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       }
     }
     const visibleMessages = game.messages.slice(-250).map((message) => {
-      if (message.system) return { id: message.id, authorId: "system", nickname: "안내", avatarUrl: null, text: message.text, at: message.at, system: true, own: false };
+      if (message.system) return { id: message.id, authorId: "system", nickname: "안내", avatarUrl: null, text: message.text, at: message.at, system: true, kind: message.kind || null, own: false };
       const persona = gamePlayer(game, message.personaId);
       const bodyOccupant = bodyOccupants.get(message.personaId);
       return {
@@ -407,8 +407,9 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     });
     const ownTransit = own?.transit || null;
     const transitDistanceToDestination = ownTransit?.destination ? distanceBetween(viewerPosition, ownTransit.destination) : null;
+    const transitPauseRemaining = Math.max(0, Number(game.transitPausedUntil || 0) - now);
     const transitArrivalAt = ownTransit?.destination
-      ? Number(ownTransit.nextMoveAt || now) + Math.max(0, Math.ceil(transitDistanceToDestination / TRANSIT_STEP_METERS) - 1) * transitInterval(own)
+      ? now + transitPauseRemaining + Math.ceil(transitDistanceToDestination / TRANSIT_STEP_METERS * transitInterval(own))
       : null;
     const includeRestroomMapPoints = !game.mapPointsSentTo?.has(viewerId);
     if (includeRestroomMapPoints) game.mapPointsSentTo?.add(viewerId);
@@ -426,15 +427,17 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
         secondsToDestination: transitArrivalAt === null ? null : Math.max(0, Math.ceil((transitArrivalAt - now) / 1000)),
       } : null,
       lastTransitArrival: own?.lastTransitArrival || null,
-      vehicles: game.players.filter((player) => player.alive && player.transit && distanceBetween(viewerPosition, player.position) <= 500).map((player) => ({
-        id: player.transit.id, x: player.position.x, y: player.position.y,
+      vehicles: game.players.filter((player) => player.alive && player.transit && (
+        own?.role === "mafia" ? player.role === "citizen" : distanceBetween(viewerPosition, player.position) <= 500
+      )).map((player) => ({
+        id: player.transit.id, playerId: player.id, x: player.position.x, y: player.position.y,
         driverId: own?.role === "mafia" ? player.id : null,
         driver: own?.role === "mafia" ? presentNickname(player) : "대중교통",
         direction: player.transit.direction, destination: player.transit.destination ? { ...player.transit.destination } : null,
         destinationLocation: player.transit.destination ? locationLabel(player.transit.destination) : null,
       })),
       restroomMapPoints: includeRestroomMapPoints ? game.restrooms.map((restroom) => ({ x: restroom.x, y: restroom.y })) : null,
-      restrooms: [...game.restrooms].sort((a, b) => distanceBetween(viewerPosition, a) - distanceBetween(viewerPosition, b)).slice(0, 24).map((restroom) => ({ ...restroom, distance: Math.round(distanceBetween(viewerPosition, restroom)) })),
+      restrooms: [...game.restrooms].sort((a, b) => distanceBetween(viewerPosition, a) - distanceBetween(viewerPosition, b)).slice(0, 24).map((restroom) => ({ ...restroom, distance: Math.ceil(distanceBetween(viewerPosition, restroom)) })),
       facilities: {
         power: { ...game.facilities.power, active: game.powerActiveUntil > now, readyAt: game.powerReadyAt, cooldownSeconds: Math.max(0, Math.ceil((game.powerReadyAt - now) / 1000)) },
         water: { ...game.facilities.water, active: game.waterActiveUntil > now, readyAt: game.waterReadyAt, cooldownSeconds: Math.max(0, Math.ceil((game.waterReadyAt - now) / 1000)) },
@@ -1060,7 +1063,10 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       game.transitPausedUntil = now + 150_000;
       actor.transitStopReadyAt = now + 420_000;
       for (const player of game.players) {
-        if (player.transit) player.transit.nextMoveAt = Math.max(player.transit.nextMoveAt, nextTransitMoveAt(game, player, now));
+        if (player.transit) {
+          player.transit.nextMoveAt = Math.max(Number(player.transit.nextMoveAt || 0), game.transitPausedUntil);
+          if (player.transit.direction === "route") player.transit.lastProgressAt = Math.max(Number(player.transit.lastProgressAt || now), game.transitPausedUntil);
+        }
       }
       queueSocialPost(game, { author: "시스템", text: "버스노조의 행동으로 대중교통 운행이 일시 중단되었습니다.", ...actor.position, kind: "transit" }, now);
     } else if (action === "mafia.persona.select") {
@@ -1110,10 +1116,12 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       const y = Math.trunc(Number(data.y));
       if (!Number.isFinite(x) || !Number.isFinite(y) || x < 0 || x > WORLD_SIZE || y < 0 || y > WORLD_SIZE) actionError("지도에서 유효한 목적지를 골라 주세요.");
       const now = Date.now();
+      const startsAt = Math.max(now, Number(game.transitPausedUntil || 0));
       actor.transit = {
         id: actor.transit?.id || `BUS-${String(++game.nextVehicleId).padStart(2, "0")}`,
         direction: "route", destination: { x, y },
-        nextMoveAt: nextTransitMoveAt(game, actor, now),
+        nextMoveAt: startsAt + transitInterval(actor),
+        lastProgressAt: startsAt,
       };
       actor.lastTransitArrival = null;
     } else if (action === "facility.action") {
@@ -1251,6 +1259,8 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     vote.startedAt = 0;
     vote.endsAt = 0;
     game.voteChat = [{ id: makeId("vchat"), authorId: "system", nickname: "안내", text: result, at: Date.now() }];
+    game.messages.push({ id: makeId("msg"), system: true, kind: "vote-ended", nickname: "SYSTEM", text: "투표가 종료되었습니다.", at: Date.now() });
+    if (game.messages.length > 500) game.messages.splice(0, game.messages.length - 500);
     broadcastRoom(room);
   }
   function botProfile(bot) {
@@ -1434,7 +1444,10 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       game.transitPausedUntil = now + 150_000;
       bot.transitStopReadyAt = now + 420_000;
       for (const player of game.players) {
-        if (player.transit) player.transit.nextMoveAt = Math.max(player.transit.nextMoveAt, nextTransitMoveAt(game, player, now));
+        if (player.transit) {
+          player.transit.nextMoveAt = Math.max(Number(player.transit.nextMoveAt || 0), game.transitPausedUntil);
+          if (player.transit.direction === "route") player.transit.lastProgressAt = Math.max(Number(player.transit.lastProgressAt || now), game.transitPausedUntil);
+        }
       }
       queueSocialPost(game, { author: "시스템", text: "버스노조의 행동으로 대중교통 운행이 일시 중단되었습니다.", ...bot.position, kind: "transit" }, now);
       return true;
@@ -1653,24 +1666,40 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     const directions = { north: [0, -1], east: [1, 0], south: [0, 1], west: [-1, 0] };
     for (const player of game.players) {
       const transit = player.transit;
-      if (!player.alive || !transit || transit.nextMoveAt > now) continue;
+      if (!player.alive || !transit) continue;
       if (transit.direction === "route" && transit.destination) {
+        const interval = transitInterval(player);
+        const pausedUntil = Number(game.transitPausedUntil || 0);
+        if (now < pausedUntil) {
+          transit.lastProgressAt = Math.max(Number(transit.lastProgressAt || now), pausedUntil);
+          transit.nextMoveAt = Math.max(Number(transit.nextMoveAt || 0), pausedUntil);
+          continue;
+        }
+        const lastProgressAt = Number(transit.lastProgressAt || now);
+        const elapsed = Math.max(0, now - lastProgressAt);
+        if (!elapsed) continue;
         const dx = transit.destination.x - player.position.x;
         const dy = transit.destination.y - player.position.y;
         const distance = Math.hypot(dx, dy);
-        if (distance <= TRANSIT_STEP_METERS) {
+        const travelDistance = elapsed * TRANSIT_STEP_METERS / interval;
+        if (distance <= travelDistance) {
           player.position = { ...transit.destination };
           player.lastTransitArrival = { location: locationLabel(transit.destination), at: now };
           player.transit = null;
+          game.messages.push({ id: makeId("msg"), system: true, kind: "transit-arrival", text: "대중교통이 목적지에 도착했습니다.", at: now });
+          if (game.messages.length > 500) game.messages.splice(0, game.messages.length - 500);
         } else {
           player.position = {
-            x: Math.min(WORLD_SIZE, Math.max(0, player.position.x + dx / distance * TRANSIT_STEP_METERS)),
-            y: Math.min(WORLD_SIZE, Math.max(0, player.position.y + dy / distance * TRANSIT_STEP_METERS)),
+            x: Math.min(WORLD_SIZE, Math.max(0, player.position.x + dx / distance * travelDistance)),
+            y: Math.min(WORLD_SIZE, Math.max(0, player.position.y + dy / distance * travelDistance)),
           };
           player.facing = Math.abs(dx) > Math.abs(dy) ? (dx >= 0 ? "east" : "west") : (dy >= 0 ? "south" : "north");
-          transit.nextMoveAt = now + transitInterval(player);
+          transit.lastProgressAt = now;
+          const nextMoveAt = Number(transit.nextMoveAt || now + interval);
+          transit.nextMoveAt = nextMoveAt > now ? nextMoveAt : now + interval;
         }
       } else {
+        if (transit.nextMoveAt > now) continue;
         const [dx, dy] = directions[transit.direction] || [0, 0];
         player.position = {
           x: Math.min(WORLD_SIZE, Math.max(0, player.position.x + dx * TRANSIT_STEP_METERS)),
