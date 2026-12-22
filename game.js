@@ -1495,8 +1495,6 @@ function applyMapCamera() {
   const { x, y, scale } = state.mapCamera;
   const visibleSize = 600 / scale;
   svg.setAttribute("viewBox", `${x} ${y} ${visibleSize} ${visibleSize}`);
-  const zoomLabel = $("mapZoomLevel");
-  if (zoomLabel) zoomLabel.textContent = `${Math.round(scale * 100)}%`;
 }
 function setMapCamera(camera) {
   state.mapCamera = normalizeMapCamera(camera);
@@ -1515,7 +1513,6 @@ function renderMapApp() {
   if (!game?.world) return;
   const world = game.world;
   const me = currentPlayer();
-  const size = Number(world.size) || 6000;
   const coordinate = world.position || { x: 0, y: 0 };
   const point = (x, y) => `${Math.max(0, Math.min(600, Number(x) / 10))},${Math.max(0, Math.min(600, Number(y) / 10))}`;
   const roads = [];
@@ -1549,7 +1546,7 @@ function renderMapApp() {
       const regionX = index % 12;
       const regionY = Math.floor(index / 12);
       const selected = selectedAgitatorRegion?.x === regionX && selectedAgitatorRegion?.y === regionY;
-      return `<rect class="map-region-selectable ${selected ? "selected" : ""}" data-map-region-x="${regionX}" data-map-region-y="${regionY}" x="${regionX * 50}" y="${regionY * 50}" width="50" height="50"><title>강남 가상 구역 ${regionX + 1}-${regionY + 1}</title></rect>`;
+      return `<rect class="map-region-selectable ${selected ? "selected" : ""}" data-map-region-x="${regionX}" data-map-region-y="${regionY}" x="${regionX * 50}" y="${regionY * 50}" width="50" height="50"><title>강남 구역 ${regionX + 1}-${regionY + 1}</title></rect>`;
     }).join("")
     : "";
   const tracked = game.nearbyCoordinates || game.mafiaCoordinates || [];
@@ -1567,22 +1564,20 @@ function renderMapApp() {
     const route = vehicle.direction === "route" && vehicle.destination
       ? (() => {
         const [destinationX, destinationY] = point(vehicle.destination.x, vehicle.destination.y).split(",");
-        return `<path class="map-route-line" style="--player-pin-color:${color}" d="M${x} ${y} L${destinationX} ${destinationY}"><title>${esc(riderName)} · ${esc(vehicle.destinationLocation || "목적지")}</title></path><g class="map-route-pin" style="--player-pin-color:${color}" data-map-point-x="${vehicle.destination.x}" data-map-point-y="${vehicle.destination.y}"><path d="M${destinationX} ${Number(destinationY) - 7} C${Number(destinationX) - 5} ${Number(destinationY) - 7}, ${Number(destinationX) - 6} ${Number(destinationY) - 1}, ${destinationX} ${Number(destinationY) + 5} C${Number(destinationX) + 6} ${Number(destinationY) - 1}, ${Number(destinationX) + 5} ${Number(destinationY) - 7}, ${destinationX} ${Number(destinationY) - 7} Z"/><circle cx="${destinationX}" cy="${Number(destinationY) - 3}" r="1.6"/><text x="${Number(destinationX) + 7}" y="${Number(destinationY) - 5}">${esc(riderName)} 목적지</text><title>${esc(riderName)} · 목적지 ${esc(vehicle.destinationLocation || "")}</title></g>`;
+        return `<path class="map-route-line" style="--player-pin-color:${color}" d="M${x} ${y} L${destinationX} ${destinationY}"><title>${esc(riderName)} · ${esc(vehicle.destinationLocation || "목적지")}</title></path><g class="map-route-pin" style="--player-pin-color:${color}" data-transit-destination="true" data-map-point-x="${vehicle.destination.x}" data-map-point-y="${vehicle.destination.y}"><circle class="map-destination-hit" cx="${destinationX}" cy="${destinationY}" r="14"/><path d="M${destinationX} ${Number(destinationY) - 7} C${Number(destinationX) - 5} ${Number(destinationY) - 7}, ${Number(destinationX) - 6} ${Number(destinationY) - 1}, ${destinationX} ${Number(destinationY) + 5} C${Number(destinationX) + 6} ${Number(destinationY) - 1}, ${Number(destinationX) + 5} ${Number(destinationY) - 7}, ${destinationX} ${Number(destinationY) - 7} Z"/><circle cx="${destinationX}" cy="${Number(destinationY) - 3}" r="1.6"/><text x="${Number(destinationX) + 7}" y="${Number(destinationY) - 5}">목적지</text><title>${esc(riderName)} · 목적지 ${esc(vehicle.destinationLocation || "")}</title></g>`;
       })()
       : "";
-    return `${route}<g class="map-vehicle-marker" style="--player-pin-color:${color}" data-map-point-x="${vehicle.x}" data-map-point-y="${vehicle.y}"><rect class="map-bus-body" x="${Number(x) - 6}" y="${Number(y) - 4}" width="12" height="8" rx="1"/><rect class="map-bus-window" x="${Number(x) - 4}" y="${Number(y) - 2.5}" width="8" height="3"/><circle class="map-bus-wheel" cx="${Number(x) - 3.5}" cy="${Number(y) + 4}" r="1.5"/><circle class="map-bus-wheel" cx="${Number(x) + 3.5}" cy="${Number(y) + 4}" r="1.5"/><text x="${Number(x) + 9}" y="${Number(y) - 3}">${esc(riderName)}</text><title>${esc(riderName)} · 버스 ${esc(vehicle.id)}${vehicle.destinationLocation ? ` · 목적지 ${esc(vehicle.destinationLocation)}` : ""}</title></g>`;
+    return `${route}<g class="map-vehicle-marker" style="--player-pin-color:${color}" data-transit-destination="true" data-map-point-x="${vehicle.x}" data-map-point-y="${vehicle.y}"><circle class="map-destination-hit" cx="${x}" cy="${y}" r="14"/><rect class="map-bus-body" x="${Number(x) - 6}" y="${Number(y) - 4}" width="12" height="8" rx="1"/><rect class="map-bus-window" x="${Number(x) - 4}" y="${Number(y) - 2.5}" width="8" height="3"/><circle class="map-bus-wheel" cx="${Number(x) - 3.5}" cy="${Number(y) + 4}" r="1.5"/><circle class="map-bus-wheel" cx="${Number(x) + 3.5}" cy="${Number(y) + 4}" r="1.5"/><text x="${Number(x) + 9}" y="${Number(y) - 3}">${esc(riderName)}</text><title>${esc(riderName)} · 대중교통 ${esc(vehicle.id)}${vehicle.destinationLocation ? ` · 목적지 ${esc(vehicle.destinationLocation)}` : ""}</title></g>`;
   }).join("");
   const playerMarkers = tracked.filter((player) => player.id !== state.userId && !riders.has(player.id)).map((player) => {
     const [x, y] = point(player.x, player.y).split(",");
-    const dong = (player.location || "").replace(/^강남구\s*/, "").replace(" 가상 구역 ", " ");
-    const updateText = player.live ? "실시간" : `${new Date(Number(player.updatedAt || Date.now())).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit", second: "2-digit" })} 위치 기록`;
     const color = playerColor(player.id);
-    return `<g class="map-player-pin ${player.alive ? "" : "dead"}" style="--player-pin-color:${color}" data-map-point-x="${player.x}" data-map-point-y="${player.y}"><circle class="map-person-head" cx="${x}" cy="${Number(y) - 4}" r="2.6"/><path class="map-person-body" d="M${Number(x) - 4} ${Number(y) + 5} L${Number(x) - 3} ${Number(y) - 1} Q${x} ${Number(y) - 4} ${Number(x) + 3} ${Number(y) - 1} L${Number(x) + 4} ${Number(y) + 5} L${Number(x) + 1.5} ${Number(y) + 5} L${x} ${Number(y) + 1} L${Number(x) - 1.5} ${Number(y) + 5} Z"/><text x="${Number(x) + 7}" y="${Number(y) - 4}">${esc(player.nickname)}</text><text class="map-player-location" x="${Number(x) + 7}" y="${Number(y) + 7}">${esc(dong || "강남구")}</text><title>${esc(player.nickname)} · ${esc(player.location || "강남구 가상 구역")} · ${updateText}</title></g>`;
+    return `<g class="map-player-pin ${player.alive ? "" : "dead"}" style="--player-pin-color:${color}" data-transit-destination="true" data-map-point-x="${player.x}" data-map-point-y="${player.y}"><circle class="map-destination-hit" cx="${x}" cy="${y}" r="14"/><circle class="map-person-head" cx="${x}" cy="${Number(y) - 4}" r="2.6"/><path class="map-person-body" d="M${Number(x) - 4} ${Number(y) + 5} L${Number(x) - 3} ${Number(y) - 1} Q${x} ${Number(y) - 4} ${Number(x) + 3} ${Number(y) - 1} L${Number(x) + 4} ${Number(y) + 5} L${Number(x) + 1.5} ${Number(y) + 5} L${x} ${Number(y) + 1} L${Number(x) - 1.5} ${Number(y) + 5} Z"/><text x="${Number(x) + 7}" y="${Number(y) - 4}">${esc(player.nickname)}</text><title>${esc(player.nickname)}</title></g>`;
   }).join("");
   const bystanderMarkers = me?.role === "mafia" ? (game.mafiaBystanders || []).map((target) => {
     const [x, y] = point(target.x, target.y).split(",");
     const clueType = target.kind === "blood" ? "혈흔 목격 행인" : "암살 목격 행인";
-    return `<g class="map-bystander-pin" data-map-point-x="${target.x}" data-map-point-y="${target.y}"><path d="M${x} ${Number(y) - 8} C${Number(x) - 7} ${Number(y) - 8}, ${Number(x) - 8} ${Number(y)}, ${x} ${Number(y) + 9} C${Number(x) + 8} ${Number(y)}, ${Number(x) + 7} ${Number(y) - 8}, ${x} ${Number(y) - 8} Z" /><circle cx="${x}" cy="${Number(y) - 2}" r="2.5" /><title>${clueType} · ${target.distance}m</title></g>`;
+    return `<g class="map-bystander-pin" data-map-point-x="${target.x}" data-map-point-y="${target.y}"><circle class="map-destination-hit" cx="${x}" cy="${y}" r="14"/><path d="M${x} ${Number(y) - 8} C${Number(x) - 7} ${Number(y) - 8}, ${Number(x) - 8} ${Number(y)}, ${x} ${Number(y) + 9} C${Number(x) + 8} ${Number(y)}, ${Number(x) + 7} ${Number(y) - 8}, ${x} ${Number(y) - 8} Z" /><circle cx="${x}" cy="${Number(y) - 2}" r="2.5" /><title>${clueType} · ${target.distance}m</title></g>`;
   }).join("") : "";
   const socialPinMarkers = (game.socialFeed || []).filter((post) => state.socialMapPins.has(post.id) && post.x !== null && post.x !== undefined && post.y !== null && post.y !== undefined && Number.isFinite(Number(post.x)) && Number.isFinite(Number(post.y))).map((post, index) => {
     const [x, y] = point(post.x, post.y).split(",");
@@ -1595,7 +1590,7 @@ function renderMapApp() {
     : [];
   const restroomMarkers = restroomPoints.map((restroom) => {
     const [x, y] = point(restroom.x, restroom.y).split(",");
-    return `<g class="map-restroom-marker" data-map-point-x="${restroom.x}" data-map-point-y="${restroom.y}"><path d="M${Number(x) - 4} ${Number(y) - 1} L${x} ${Number(y) - 5} L${Number(x) + 4} ${Number(y) - 1} Z"/><rect x="${Number(x) - 3}" y="${Number(y) - 1}" width="6" height="5"/><rect class="map-restroom-door" x="${Number(x) - 1}" y="${Number(y) + 1}" width="2" height="3"/><title>${esc(restroom.id || "가상 화장실")} · 반경 10km</title></g>`;
+    return `<g class="map-restroom-marker" data-transit-destination="true" data-map-point-x="${restroom.x}" data-map-point-y="${restroom.y}"><circle class="map-destination-hit" cx="${x}" cy="${y}" r="14"/><path d="M${Number(x) - 4} ${Number(y) - 1} L${x} ${Number(y) - 5} L${Number(x) + 4} ${Number(y) - 1} Z"/><rect x="${Number(x) - 3}" y="${Number(y) - 1}" width="6" height="5"/><rect class="map-restroom-door" x="${Number(x) - 1}" y="${Number(y) + 1}" width="2" height="3"/><title>${esc(restroom.id || "화장실")} · 반경 10km</title></g>`;
   }).join("");
   $("mapRestroomLegend")?.classList.toggle("hidden", me?.role !== "mafia");
   const [ownX, ownY] = point(coordinate.x, coordinate.y).split(",");
@@ -1603,22 +1598,22 @@ function renderMapApp() {
   const water = world.facilities?.water;
   const facilities = [power, water].filter(Boolean).map((facility) => {
     const [x, y] = point(facility.x, facility.y).split(",");
-    return `<g class="map-facility-marker" data-map-point-x="${facility.x}" data-map-point-y="${facility.y}"><rect x="${Number(x) - 6}" y="${Number(y) - 6}" width="12" height="12" /><text x="${Number(x) + 9}" y="${Number(y) + 4}">${esc(facility.name)}</text></g>`;
+    const name = String(facility.name || "시설").replace(/^가상\s*/, "");
+    return `<g class="map-facility-marker" data-transit-destination="true" data-map-point-x="${facility.x}" data-map-point-y="${facility.y}"><circle class="map-destination-hit" cx="${x}" cy="${y}" r="14"/><rect x="${Number(x) - 6}" y="${Number(y) - 6}" width="12" height="12" /><text x="${Number(x) + 9}" y="${Number(y) + 4}">${esc(name)}</text></g>`;
   }).join("");
   const ownColor = playerColor(state.userId);
   const ownMarker = riders.has(state.userId) ? ""
-    : `<g class="map-player-pin map-own-pin" style="--player-pin-color:${ownColor}" data-map-point-x="${coordinate.x}" data-map-point-y="${coordinate.y}"><circle class="map-person-head" cx="${ownX}" cy="${Number(ownY) - 4}" r="2.6"/><path class="map-person-body" d="M${Number(ownX) - 4} ${Number(ownY) + 5} L${Number(ownX) - 3} ${Number(ownY) - 1} Q${ownX} ${Number(ownY) - 4} ${Number(ownX) + 3} ${Number(ownY) - 1} L${Number(ownX) + 4} ${Number(ownY) + 5} L${Number(ownX) + 1.5} ${Number(ownY) + 5} L${ownX} ${Number(ownY) + 1} L${Number(ownX) - 1.5} ${Number(ownY) + 5} Z"/><text x="${Number(ownX) + 7}" y="${Number(ownY) - 4}">${esc(me?.nickname || "나")}</text><title>내 위치 · ${esc(me?.nickname || "나")}</title></g>`;
-  $("gangnamMap").innerHTML = `<svg class="gangnam-map-svg" viewBox="0 0 600 600" role="presentation"><rect width="600" height="600" class="map-land"/>${dongTiles}<path d="M0 110H600 M0 310H600 M0 500H600 M110 0V600 M310 0V600 M500 0V600" class="map-main-roads"/>${roads.join("")}<path d="M40 40L560 560 M570 30L30 570" class="map-cross-streets"/>${dongLabels}${activeRegionMarker}${restroomMarkers}${facilities}${vehicleMarkers}${bystanderMarkers}${playerMarkers}${socialPinMarkers}${ownMarker}${regionHitTargets}</svg><span class="map-axis-label map-axis-x">X 0—${size}</span><span class="map-axis-label map-axis-y">Y 0—${size}</span><span class="map-navigation-hint">휠 확대/축소 · 확대 후 드래그 이동</span><span class="map-zoom-label" id="mapZoomLevel">100%</span>`;
+    : `<g class="map-player-pin map-own-pin" style="--player-pin-color:${ownColor}"><circle class="map-person-head" cx="${ownX}" cy="${Number(ownY) - 4}" r="2.6"/><path class="map-person-body" d="M${Number(ownX) - 4} ${Number(ownY) + 5} L${Number(ownX) - 3} ${Number(ownY) - 1} Q${ownX} ${Number(ownY) - 4} ${Number(ownX) + 3} ${Number(ownY) - 1} L${Number(ownX) + 4} ${Number(ownY) + 5} L${Number(ownX) + 1.5} ${Number(ownY) + 5} L${ownX} ${Number(ownY) + 1} L${Number(ownX) - 1.5} ${Number(ownY) + 5} Z"/><text x="${Number(ownX) + 7}" y="${Number(ownY) - 4}">${esc(me?.nickname || "나")}</text><title>${esc(me?.nickname || "나")}</title></g>`;
+  $("gangnamMap").innerHTML = `<svg class="gangnam-map-svg" viewBox="0 0 600 600" role="presentation"><rect width="600" height="600" class="map-land"/>${dongTiles}<path d="M0 110H600 M0 310H600 M0 500H600 M110 0V600 M310 0V600 M500 0V600" class="map-main-roads"/>${roads.join("")}<path d="M40 40L560 560 M570 30L30 570" class="map-cross-streets"/>${dongLabels}${activeRegionMarker}${restroomMarkers}${facilities}${vehicleMarkers}${bystanderMarkers}${playerMarkers}${socialPinMarkers}${ownMarker}${regionHitTargets}</svg>`;
   $("gangnamMap").classList.toggle("is-destination-picking", destinationPicking);
   applyMapCamera();
   $("transitMapPicker").classList.toggle("hidden", !destinationPicking);
-  $("mapCoordinateReadout").textContent = `${Math.round(coordinate.x)}, ${Math.round(coordinate.y)}m`;
   const transitPauseSeconds = Math.max(0, Math.ceil(((world.transitPausedClientUntil || 0) - Date.now()) / 1000));
   $("mapTransitStatus").textContent = transitPauseSeconds
     ? `운행 중단 · ${formatTimer(transitPauseSeconds)}`
     : world.transit?.direction === "route" ? `${world.transit.id} · 목적지 ${world.transit.destinationLocation || "이동 중"}`
       : world.transit ? `${world.transit.id} 탑승 · ${({ north: "북쪽", east: "동쪽", south: "남쪽", west: "서쪽" })[world.transit.direction] || "대기"}` : "대중교통 미탑승";
-  $("mapWorldStatus").textContent = `전체 참가자 · ${me?.role === "mafia" ? "실시간 위치" : "3분 기록 · 500m 안 실시간"} · 동·가상 구역 번호`;
+  $("mapWorldStatus").textContent = me?.role === "mafia" ? "마피아 · 전원 실시간 위치" : "시민 · 3분 위치 기록, 500m 안 실시간";
   const agitatorPanel = $("agitatorPanel");
   agitatorPanel.classList.toggle("hidden", me?.jobId !== "agitator");
   if (me?.jobId === "agitator") {
@@ -1632,16 +1627,6 @@ function renderMapApp() {
     $("activateAgitatorBoost").disabled = !selectedAgitatorRegion || agitatorCooldown > 0 || !me.alive || game.ended;
   }
   $("mapNearbyPlayersLegend")?.classList.toggle("hidden", tracked.every((player) => player.id === state.userId));
-  const facilityTimes = world.facilityClientTimes || {};
-  $("worldFacilityList").innerHTML = [power, water].filter(Boolean).map((facility) => {
-    const activeUntil = facility.id === "power" ? facilityTimes.powerActiveUntil : facilityTimes.waterActiveUntil;
-    const readyAt = facility.id === "power" ? facilityTimes.powerReadyAt : facilityTimes.waterReadyAt;
-    const activeSeconds = Math.max(0, Math.ceil((Number(activeUntil || 0) - Date.now()) / 1000));
-    const cooldownSeconds = Math.max(0, Math.ceil((Number(readyAt || 0) - Date.now()) / 1000));
-    const status = facility.active && activeSeconds ? `작동 중 · ${formatTimer(activeSeconds)}`
-      : cooldownSeconds ? `재사용 대기 ${formatTimer(cooldownSeconds)}` : "정상";
-    return `<article class="world-facility-card"><span class="facility-pixel ${facility.id}">${facility.id === "power" ? "P" : "W"}</span><div><b>${esc(facility.name)}</b><small>${facility.x}, ${facility.y}m</small><small>${status}</small></div></article>`;
-  }).join("");
 }
 
 function renderTransportApp() {
@@ -1773,7 +1758,8 @@ function renderVoteResultApp() {
 }
 
 function renderRulesApp() {
-  // The concise rule cards are static markup so opening the app does not rebuild the window.
+  const body = $("rulesAppBody");
+  if (body) body.innerHTML = buildRulesMarkup();
 }
 
 function formatTimer(seconds) { return `${String(Math.max(0, Math.floor(seconds / 60))).padStart(2, "0")}:${String(Math.max(0, seconds % 60)).padStart(2, "0")}`; }
@@ -1898,26 +1884,36 @@ async function enterMatchmaking() {
   }
 }
 
-function showRules() {
-  const body = `
-    <div class="rules-lead"><b>이동하고, 단서를 모아 범인을 찾아내세요.</b><span>게임 조작은 바탕 화면 앱과 빠른 행동 창에서 할 수 있습니다.</span></div>
+function buildRulesMarkup() {
+  return `
+    <div class="rules-lead"><b>이동하고, 단서를 모아 범인을 찾아내세요.</b><span>직업 능력과 시설 행동은 빠른 행동 창에서 확인할 수 있습니다.</span></div>
     <div class="rules-grid rules-outcome-grid">
-      <article class="rule-card rule-mafia"><small class="rule-number">MAFIA</small><h3>마피아</h3><p>시민을 암살해 살아 있는 마피아 수가 시민 수 이상이 되면 승리합니다.</p></article>
-      <article class="rule-card rule-citizen"><small class="rule-number">CITIZEN</small><h3>시민</h3><p>마피아를 모두 탈락시키거나 제한 시간까지 버티세요. 투표에서 마피아를 과반 지목해도 승리합니다.</p></article>
+      <article class="rule-card rule-mafia"><small class="rule-number">MAFIA</small><h3>마피아</h3><p>시민을 암살해 생존 마피아 수가 시민 수 이상이 되면 승리합니다.</p></article>
+      <article class="rule-card rule-citizen"><small class="rule-number">CITIZEN</small><h3>시민</h3><p>마피아를 모두 탈락시키거나 제한 시간까지 버티면 승리합니다. 투표 과반으로 마피아를 지목해도 승리합니다.</p></article>
     </div>
-    <section class="rules-section"><h3><span>01</span> 플레이 방법</h3><ol class="rules-flow">
-      <li><b>이동</b><span>지도에서 목적지를 고르세요. 대중교통은 1km에 20초, 레이서는 10초 걸립니다.</span></li>
-      <li><b>단서 찾기</b><span>참가자 위치 기록과 SNS 목격 글을 보고 전체 채팅으로 추리하세요.</span></li>
-      <li><b>암살</b><span>마피아는 3m 안의 참가자나 목격 행인을 노립니다. 혈흔은 화장실에서 지울 수 있습니다.</span></li>
+    <section class="rules-section"><h3><span>01</span> 조작법</h3><div class="rules-control-grid">
+      <article><b>지도와 대중교통</b><p>대중교통 앱에서 목적지 선택을 누른 뒤 지도에 표시된 플레이어·시설·차량 핑을 선택하세요. 도착 시간은 대중교통 앱과 빠른 행동 창에 표시됩니다.</p></article>
+      <article><b>창 사용</b><p>앱 아이콘을 눌러 창을 엽니다. 제목 표시줄을 끌어 이동하고 오른쪽 아래 모서리를 끌어 크기를 조절하세요. ×는 닫기, 아래 작업표시줄은 열린 창 전환입니다.</p></article>
+      <article><b>빠른 행동</b><p>직업 능력과 시설 버튼이 조건을 만족할 때 나타납니다. 버튼 아래에 재사용 대기시간과 진행 상태가 표시됩니다.</p></article>
+      <article><b>시설</b><p>전력·상수도 시설 10m 안에 도착하면 빠른 행동에 버튼이 나타납니다. 해킹·차단은 9초, 일반 복구는 6초입니다. 전력직원은 원거리 즉시 복구합니다. 혈흔은 수도 공급 중인 화장실 10m 안에서 5초간 제거합니다.</p></article>
+    </div></section>
+    <section class="rules-section"><h3><span>02</span> 직업 능력</h3><p class="rules-section-note">직업은 비공개입니다. 일반인은 여러 명, 특수 직업은 한 명만 선택할 수 있습니다.</p><div class="rules-job-list">
+      <div><b>일반인</b><span>고유 능력 없음</span></div><div><b>사칭</b><span>사망한 시민의 이름·사진·위치·채팅을 이어받음</span></div>
+      <div><b>전력직원</b><span>거리와 관계없이 전력 장애를 즉시 복구</span></div><div><b>선동가</b><span>5분마다 한 구역의 행인 시야 강화</span></div>
+      <div><b>SNS관리자</b><span>검색 가능, 게시물 1개 삭제 후 4분 대기</span></div><div><b>정치인</b><span>투표에서 한 대상에게 최대 3표</span></div>
+      <div><b>버스노조</b><span>7분마다 대중교통을 2분 30초 중단</span></div><div><b>레이서</b><span>대중교통으로 1km마다 10초 이동</span></div>
+    </div></section>
+    <section class="rules-section"><h3><span>03</span> 이동과 추리</h3><ol class="rules-flow">
+      <li><b>지도</b><span>6km × 6km이며 한 칸은 500m × 500m입니다. 시민은 3분 위치 기록과 500m 안 실시간 위치, 마피아는 전원의 실시간 위치를 봅니다.</span></li>
+      <li><b>마피아</b><span>시작 후 6분이 지나면 순간이동할 수 있고, 이후 재사용 대기도 6분입니다. 3m 안의 시민이나 목격 행인을 1초 간격으로 암살할 수 있습니다.</span></li>
+      <li><b>시설 행동</b><span>전력 해킹과 상수도 차단은 9초, 일반 전력 복구는 6초가 걸립니다. 마피아는 혈흔을 화장실에서 5초 동안 제거합니다.</span></li>
+      <li><b>투표</b><span>생존 인원의 40%가 승인하면 2분 투표가 열립니다. 한 사람 지목 또는 건너뛰기가 과반이면 즉시 결과를 처리합니다.</span></li>
     </ol></section>
-    <details class="rules-section rules-job-details"><summary>직업 능력 보기</summary><p class="rules-section-note">직업은 비공개입니다. 일반인은 여러 명, 특수 직업은 한 명만 고를 수 있습니다.</p><div class="rules-job-list">
-      <div><b>일반인</b><span>고유 능력 없음</span></div><div><b>사칭</b><span>사망한 시민의 몸으로 활동</span></div>
-      <div><b>전력직원</b><span>전력 장애 즉시 복구</span></div><div><b>선동가</b><span>선택한 지역의 행인 시야 강화</span></div>
-      <div><b>SNS관리자</b><span>게시물 검색·삭제</span></div><div><b>정치인</b><span>투표에서 최대 3표</span></div>
-      <div><b>버스노조</b><span>대중교통 일시 중단</span></div><div><b>레이서</b><span>대중교통 이동 속도 향상</span></div>
-    </div></details>
     <div class="rules-score-strip"><b>마피아 승리 <strong>+100점</strong></b><b>시민 승리 <strong>+20점</strong></b></div>`;
-  openModal({ title: "게임 규칙", kicker: "한눈에 보기", body, confirmText: "닫기", hideCancel: true });
+}
+
+function showRules() {
+  openModal({ title: "게임 규칙", kicker: "한눈에 보기", body: buildRulesMarkup(), confirmText: "닫기", hideCancel: true });
 }
 
 function showCredits() {
@@ -2647,13 +2643,25 @@ function setupEvents() {
       return;
     }
     if (state.transitDestinationPickMode && event.target.closest("#gangnamMap")) {
-      const selectedPin = event.target.closest("[data-map-point-x][data-map-point-y]");
+      const map = $("gangnamMap");
+      const hit = [...map.querySelectorAll("[data-transit-destination='true'] .map-destination-hit")].find((circle) => {
+        const bounds = circle.getBoundingClientRect();
+        return event.clientX >= bounds.left - 5 && event.clientX <= bounds.right + 5
+          && event.clientY >= bounds.top - 5 && event.clientY <= bounds.bottom + 5;
+      });
+      const selectedPin = event.target.closest("[data-transit-destination='true'][data-map-point-x][data-map-point-y]")
+        || hit?.closest("[data-transit-destination='true'][data-map-point-x][data-map-point-y]");
       if (!selectedPin) {
-        toast("지도에 표시된 플레이어·시설·차량 핑을 선택하세요.");
+        toast("플레이어·시설·차량 핑을 선택하세요.");
         return;
       }
       const x = Number(selectedPin.dataset.mapPointX);
       const y = Number(selectedPin.dataset.mapPointY);
+      const mapSize = Number(state.game?.world?.size) || 6000;
+      if (!Number.isFinite(x) || !Number.isFinite(y) || x < 0 || y < 0 || x > mapSize || y > mapSize) {
+        toast("선택한 핑의 목적지 좌표를 읽지 못했습니다.");
+        return;
+      }
       const accepted = onlineGameAction("transport.destination", {
         x,
         y,

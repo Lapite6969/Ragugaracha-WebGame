@@ -735,7 +735,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     const game = {
       players, mafiaId: mafiaIds[0], mafiaIds, mafiaCount,
       bystanderCount: 150_000, bystanderSeed: hash32(`${room.id}:${now}`), bystanderDeaths: new Set(), restrooms, mapPointsSentTo: new Set(),
-      facilities: { power: { id: "power", name: "가상 전력 관리소", x: 1350, y: 1650 }, water: { id: "water", name: "가상 물 관리소", x: 4650, y: 4350 } },
+      facilities: { power: { id: "power", name: "전력 관리소", x: 1350, y: 1650 }, water: { id: "water", name: "상수도 관리소", x: 4650, y: 4350 } },
       powerActiveUntil: 0, powerReadyAt: now, waterActiveUntil: 0, waterReadyAt: now,
       facilityTask: null, socialFeed: [], socialPending: [], witnessSequence: 0, nextVehicleId: 0,
       botIncidentLocations: [], bystanderWitnesses: new Map(), botNextVoteProposalAt: now + BOT_MIN_VOTE_AGE_MS,
@@ -765,7 +765,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     const region = worldRegion(point);
     const dongIndex = GANGNAM_DONG_GRID[region.y]?.[region.x] ?? 0;
     const dong = GANGNAM_LEGAL_DONGS[dongIndex] || GANGNAM_LEGAL_DONGS[0];
-    return `강남구 ${dong} 가상 구역 ${String(region.x + 1).padStart(2, "0")}-${String(region.y + 1).padStart(2, "0")}`;
+    return `강남구 ${dong} ${String(region.x + 1).padStart(2, "0")}-${String(region.y + 1).padStart(2, "0")}`;
   }
   function nearbyBystanders(game, point, radius = 20, limit = 24) {
     const cellSize = 50;
@@ -1731,13 +1731,13 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       if (actor?.alive && distanceBetween(actor.position, facility) <= 10) {
         if (task.action === "power.hack") {
           game.powerActiveUntil = now + 90_000;
-          queueSocialPost(game, { author: "시스템", text: "가상 전력 관리소에서 장애가 발생했습니다. 주변 시야가 제한됩니다.", ...facility, kind: "facility" }, now);
+          queueSocialPost(game, { author: "시스템", text: "전력 관리소에서 장애가 발생했습니다. 주변 시야가 제한됩니다.", ...facility, kind: "facility" }, now);
         } else if (task.action === "power.repair") {
           game.powerActiveUntil = 0;
-          queueSocialPost(game, { author: "시스템", text: "가상 전력 관리소가 복구되었습니다.", ...facility, kind: "facility" }, now);
+          queueSocialPost(game, { author: "시스템", text: "전력 관리소가 복구되었습니다.", ...facility, kind: "facility" }, now);
         } else if (task.action === "water.shut") {
           game.waterActiveUntil = now + 90_000;
-          queueSocialPost(game, { author: "시스템", text: "가상 상수도 공급이 일시 중단되었습니다.", ...facility, kind: "facility" }, now);
+          queueSocialPost(game, { author: "시스템", text: "상수도 공급이 일시 중단되었습니다.", ...facility, kind: "facility" }, now);
         } else if (task.action === "restroom.clean") {
           actor.bloodRisk = 0;
           const personaId = actor.role === "mafia" ? actor.activePersonaId : actor.id;

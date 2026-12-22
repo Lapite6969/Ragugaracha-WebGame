@@ -1834,7 +1834,6 @@ body.game-immersive { background-color: #008080; background-image: linear-gradie
 }
 .lobby-job-picker select:disabled { opacity: .75; }
 .lobby-job-picker > span { overflow-wrap: anywhere; line-height: 1.2; color: #345b42; font-weight: 700; }
-.map-coordinate-readout,
 .transit-step-clock { flex: 0 0 auto; padding: 4px 6px; border: 2px inset #eee; background: #fff; color: #111; font: 11px var(--mono); font-variant-numeric: tabular-nums; }
 .transit-step-clock.is-riding { border-color: #9a7223; background: #fff0a8; color: #4e3500; }
 .map-app-content { display: grid; flex: 1 1 auto; min-height: 0; grid-template-columns: minmax(0, 1fr); gap: 8px; overflow: auto; padding: 8px; background: #c0c0c0; }
@@ -1855,17 +1854,13 @@ body.game-immersive { background-color: #008080; background-image: linear-gradie
 .map-agitator-active { fill: rgba(255, 214, 50, .35); stroke: #b05b00; stroke-width: 2; stroke-dasharray: 5 3; pointer-events: none; }
 .map-region-selectable { fill: transparent; stroke: rgba(0, 0, 128, .28); stroke-width: 1; cursor: pointer; }
 .map-region-selectable:hover, .map-region-selectable.selected { fill: rgba(35, 100, 210, .16); stroke: #000080; stroke-width: 2; }
-.map-axis-label { position: absolute; padding: 2px 4px; border: 1px solid #777; background: rgba(255,255,255,.82); color: #222; font: 9px var(--mono); }
-.map-axis-x { right: 5px; bottom: 5px; }
-.map-axis-y { top: 5px; left: 5px; }
 .map-legend { display: flex; flex-wrap: wrap; gap: 5px 10px; padding: 6px; border: 2px inset #eee; background: #dfdfdf; color: #222; font-size: 10px; }
 .map-legend span { display: inline-flex; align-items: center; gap: 5px; }
 .map-legend i { width: 10px; height: 10px; border: 1px solid #222; }
 .map-own-dot { background: #000080; }
 .map-bus-dot { background: #058d79; }
 .map-target-dot { background: #d62c20; }
-.map-tools { display: flex; min-width: 0; flex-direction: column; gap: 7px; }
-.map-status-card, .mafia-coordinate-panel, .world-facility-list { padding: 7px; border: 2px inset #eee; background: #dfdfdf; color: #111; }
+.map-status-card, .mafia-coordinate-panel { padding: 7px; border: 2px inset #eee; background: #dfdfdf; color: #111; }
 .map-status-card { display: grid; gap: 4px; }
 .map-status-card b, .mafia-coordinate-panel h3 { margin: 0; font-size: 12px; }
 .map-status-card small { color: #4b554a; font-size: 10px; }
@@ -1892,13 +1887,6 @@ body.game-immersive { background-color: #008080; background-image: linear-gradie
 .teleport-form button, .transport-app-content button, .social-compose button { min-height: 30px; padding: 4px 7px; border: 2px outset #eee; border-radius: 0; background: #dfdfdf; color: #111; font: 700 10px var(--sans); cursor: pointer; }
 .teleport-form button:disabled, .transport-app-content button:disabled, .social-compose button:disabled { opacity: .55; cursor: not-allowed; }
 .teleport-form small { color: #3d4b35; font: 10px var(--mono); }
-.world-facility-list { display: grid; gap: 5px; }
-.world-facility-card { display: grid; grid-template-columns: 27px minmax(0, 1fr); align-items: center; gap: 6px; padding: 5px; border: 1px solid #aaa; background: #f6f6f6; }
-.facility-pixel { width: 25px; height: 25px; display: grid; place-items: center; border: 2px outset #eee; background: #ffe35e; color: #111; font: bold 13px var(--mono); }
-.facility-pixel.water { background: #a6d2ee; }
-.world-facility-card > div { display: grid; min-width: 0; gap: 2px; }
-.world-facility-card b { font-size: 10px; }
-.world-facility-card small { color: #50554d; font: 9px var(--mono); }
 .map-empty { margin: 4px; color: #555; font-size: 10px; }
 .transport-app-content { display: flex; min-height: 0; flex: 1 1 auto; flex-direction: column; gap: 9px; overflow: auto; padding: 10px; background: #c0c0c0; }
 .transport-app-content > p { margin: 0; padding: 7px; border: 2px inset #eee; background: #fff; color: #222; font-size: 11px; line-height: 1.5; }
@@ -1938,7 +1926,6 @@ body.game-immersive { background-color: #008080; background-image: linear-gradie
   .lobby-job-picker { flex-basis: 92px; }
   .map-app-content { grid-template-columns: 1fr; }
   .gangnam-map { max-height: 54vh; }
-  .map-tools { display: grid; grid-template-columns: 1fr; }
   .mafia-coordinate-panel > div { max-height: 190px; overflow: auto; }
 }
 
@@ -3382,7 +3369,6 @@ body.game-immersive #gameScreen {
 .game-immersive .player-location-history li { display: flex; flex-wrap: wrap; gap: 8px; padding: 4px 0; border-bottom: 1px dotted #aaa; }
 .game-immersive .player-location-history time { color: #525252; font: 11px var(--mono); font-variant-numeric: tabular-nums; }
 .game-immersive .player-location-history li span { color: #203966; font-weight: 700; }
-.map-player-location { fill: #4c2e62; font: 700 7px var(--sans); paint-order: stroke; stroke: #fff; stroke-width: 3px; stroke-linejoin: round; }
 
 /* Keep the device and its desktop controls as siblings; never stretch the phone to the viewport. */
 .game-immersive .game-layout {
@@ -3998,21 +3984,6 @@ body.game-immersive .gangnam-map.is-destination-picking [data-map-point-x] {
   filter: drop-shadow(0 0 3px #000080);
 }
 body.game-immersive .gangnam-map.is-panning .map-region-selectable { cursor: grabbing; }
-body.game-immersive .map-navigation-hint,
-body.game-immersive .map-zoom-label {
-  position: absolute;
-  z-index: 2;
-  max-width: calc(100% - 12px);
-  padding: 3px 5px;
-  border: 1px solid #777;
-  background: rgba(255, 255, 255, .9);
-  color: #222;
-  font: 10px var(--mono);
-  pointer-events: none;
-}
-body.game-immersive .map-navigation-hint { right: 5px; bottom: 5px; }
-body.game-immersive .map-zoom-label { bottom: 5px; left: 5px; font-variant-numeric: tabular-nums; }
-body.game-immersive .gangnam-map.is-panning .map-navigation-hint { display: none; }
 body.game-immersive .profile-game-locked-note {
   margin: 0;
   padding: 8px 10px;
@@ -4208,12 +4179,6 @@ body.game-immersive #mapApp .gangnam-map {
   flex: 0 1 auto;
   aspect-ratio: 1;
 }
-body.game-immersive #mapApp .map-tools {
-  min-height: 0;
-  max-height: 100%;
-  overflow: auto;
-  overscroll-behavior: contain;
-}
 body.game-immersive .desktop-transit-status {
   position: absolute;
   z-index: 4;
@@ -4282,10 +4247,6 @@ body.game-immersive #mapApp .map-fit-button {
     width: min(100%, 56vh, 380px);
     max-height: none;
     flex: 0 0 auto;
-  }
-  body.game-immersive #mapApp .map-tools {
-    max-height: none;
-    overflow: visible;
   }
 }
 
@@ -4360,4 +4321,80 @@ body.game-immersive #voteResultApp .phone-app-header > div::before { content: "!
   .game-quick-action.has-icon { gap: 6px; padding: 5px; }
   .quick-action-icon { flex-basis: 30px; width: 30px; height: 30px; }
   .quick-action-icon svg { width: 21px; height: 21px; }
+}
+
+body.game-immersive #mapApp .map-app-content {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  min-height: 0;
+  overflow: hidden;
+  padding: 8px;
+}
+body.game-immersive #mapApp .gangnam-map-wrap {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+}
+body.game-immersive #mapApp .gangnam-map {
+  width: auto;
+  height: min(calc(100% - 84px), calc(100dvh - 250px));
+  max-width: 100%;
+  max-height: calc(100% - 84px);
+  flex: 0 1 auto;
+  aspect-ratio: 1;
+}
+body.game-immersive .map-destination-hit {
+  fill: transparent !important;
+  stroke: transparent !important;
+  pointer-events: all;
+}
+body.game-immersive .map-player-pin text.map-player-location { display: none !important; }
+.rules-app-body .rules-lead { display: grid; gap: 4px; margin: 0; padding: 10px 12px; border: 2px inset #eee; border-left: 5px solid #000080; background: #dfdfdf; }
+.rules-app-body .rules-lead b { color: #000080; font-size: 17px; }
+.rules-app-body .rules-lead span { color: #333; font-size: 12px; line-height: 1.45; }
+.rules-app-body .rules-outcome-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.rules-app-body .rule-card { padding: 9px 10px; border: 2px outset #eee; border-radius: 0; }
+.rules-app-body .rule-card h3 { margin: 3px 0; color: #111; font-size: 15px; }
+.rules-app-body .rule-card p { color: #292929; font-size: 12px; line-height: 1.45; }
+.rules-app-body section.rules-section { margin: 0; padding: 10px; border: 2px outset #eee; background: #c0c0c0; }
+.rules-app-body .rules-section > h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; color: #111; font-size: 15px; }
+.rules-app-body .rules-section > h3 > span { display: inline-grid; width: 25px; height: 25px; place-items: center; border: 2px outset #eee; background: #000080; color: #fff; font: 700 10px var(--mono); }
+.rules-control-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+.rules-control-grid > article { padding: 8px; border: 2px inset #eee; background: #f5f5f5; }
+.rules-control-grid b { display: block; margin-bottom: 4px; color: #000080; font-size: 12px; }
+.rules-control-grid p { margin: 0; color: #222; font-size: 11px; line-height: 1.45; }
+.rules-app-body .rules-section-note { margin: 0 0 8px; color: #444; font-size: 11px; line-height: 1.4; }
+.rules-app-body .rules-job-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+.rules-app-body .rules-job-list > div { grid-template-columns: 82px minmax(0, 1fr); min-height: 32px; padding: 5px 7px; }
+.rules-app-body .rules-job-list b { color: #000080; font-size: 11px; }
+.rules-app-body .rules-job-list span { color: #222; font-size: 10px; line-height: 1.35; }
+.rules-app-body .rules-flow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.rules-app-body .rules-flow li { padding: 7px; }
+.rules-app-body .rules-flow li span { font-size: 11px; }
+.rules-app-body .rules-score-strip { flex-wrap: wrap; justify-content: stretch; margin-top: 0; }
+.rules-app-body .rules-score-strip b { flex: 1 1 130px; text-align: center; }
+@media (max-width: 900px) {
+  body.game-immersive #mapApp .map-app-content { overflow: auto; }
+  body.game-immersive #mapApp .gangnam-map-wrap { overflow: visible; }
+  body.game-immersive #mapApp .gangnam-map {
+    width: min(100%, calc(100dvh - 270px));
+    height: auto;
+    max-height: none;
+    flex: 0 0 auto;
+  }
+}
+@media (max-width: 620px) {
+  .rules-app-body .rules-outcome-grid,
+  .rules-control-grid,
+  .rules-app-body .rules-job-list,
+  .rules-app-body .rules-flow { grid-template-columns: 1fr; }
+  .rules-app-body .rules-job-list > div { grid-template-columns: 78px minmax(0, 1fr); }
 }
