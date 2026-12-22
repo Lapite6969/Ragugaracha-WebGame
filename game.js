@@ -636,7 +636,7 @@ function captureTutorialClick(event) {
     if (event.target.closest?.("#tutorialPickerClose, [data-tutorial-chapter]")) return;
     event.preventDefault(); event.stopImmediatePropagation(); return;
   }
-  if (!state.tutorialMode || event.target.closest?.("#tutorialSkipButton, #tutorialCloseButton, #tutorialChapterButton")) return;
+  if (!state.tutorialMode || event.target.closest?.("#tutorialSkipButton, #tutorialChapterButton")) return;
   if (tutorialTargetMatches(event.target)) return;
   event.preventDefault(); event.stopImmediatePropagation();
 }
@@ -654,7 +654,7 @@ function captureTutorialKey(event) {
   }
   if (!state.tutorialMode) return;
   if (event.key === "Escape") { event.preventDefault(); closeTutorial(); return; }
-  if (event.target.closest?.("#tutorialSkipButton, #tutorialCloseButton, #tutorialChapterButton")) return;
+  if (event.target.closest?.("#tutorialSkipButton, #tutorialChapterButton")) return;
   const target = document.querySelector(state.tutorialTargetSelector);
   if (target && (event.target === target || target.contains(event.target))) return;
   if (["Tab", "Enter", " "].includes(event.key)) { event.preventDefault(); event.stopImmediatePropagation(); target?.focus?.({ preventScroll: true }); }
@@ -2815,7 +2815,6 @@ function setupEvents() {
   });
   $("tutorialChapterButton").addEventListener("click", returnToTutorialChapters);
   $("tutorialSkipButton").addEventListener("click", closeTutorial);
-  $("tutorialCloseButton").addEventListener("click", closeTutorial);
   document.addEventListener("click", captureTutorialClick, true);
   document.addEventListener("click", advanceTutorialFromTarget);
   document.addEventListener("keydown", captureTutorialKey, true);
@@ -2973,6 +2972,8 @@ function setupEvents() {
   const gangnamMap = $("gangnamMap");
   gangnamMap.addEventListener("pointerdown", (event) => {
     if (event.button !== 0 || state.mapGesture) return;
+    const interactivePin = event.target.closest?.('[data-transit-destination="true"], [data-map-region-x]');
+    if (interactivePin && gangnamMap.contains(interactivePin)) return;
     state.mapGesture = {
       pointerId: event.pointerId,
       startX: event.clientX,
