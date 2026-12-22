@@ -15,7 +15,7 @@
     <meta name="twitter:description" content="강남의 지도 위에서 펼쳐지는 실시간 추격전. 마피아의 흔적을 좇고 시민과 함께 범인을 찾아보세요." />
     <link rel="icon" href="./assets/site-icon.svg?v=roach-20261222" type="image/svg+xml" />
     <link rel="preload" href="./assets/fonts/neodgm.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="./styles.css?v=restaurant-tofu-balanced-rows-20261223i" />
+    <link rel="stylesheet" href="./styles.css?v=restaurant-tofu-fixed-overlay-20261223j" />
     <script src="https://accounts.google.com/gsi/client" async defer></script>
   </head>
   <body class="home-active">
@@ -152,8 +152,9 @@
                       <div class="facility-app-body">
                         <p class="facility-app-instruction">그릇 안의 순두부 조각을 모두 눌러 드세요.</p>
                         <div id="restaurantSoupCanvas" class="restaurant-soup-canvas" aria-label="픽셀 순두부찌개">
-                          <div class="soup-bowl-rim"><div class="soup-broth"><span class="soup-chili soup-chili-one"></span><span class="soup-chili soup-chili-two"></span><span class="soup-green-onion"></span><div id="restaurantSoupTargets" class="restaurant-soup-targets"></div></div></div>
+                          <div class="soup-bowl-rim"><div class="soup-broth"><span class="soup-chili soup-chili-one"></span><span class="soup-chili soup-chili-two"></span><span class="soup-green-onion"></span></div></div>
                           <div class="soup-bowl-shadow" aria-hidden="true"></div>
+                          <div id="restaurantSoupTargets" class="restaurant-soup-targets"></div>
                         </div>
                         <small id="restaurantFacilityStatus" class="facility-game-status" aria-live="polite">순두부 조각을 하나씩 눌러 주세요.</small>
                         <button id="restaurantPlayAgain" class="secondary-button facility-retry-button hidden" type="button">다시 한 그릇</button>
@@ -302,6 +303,6 @@
     </div>
     <div id="toast" class="toast" role="status"></div>
     <script src="./online-client.js?v=google-ranking-identity-20261222" defer></script>
-    <script src="./game.js?v=restaurant-tofu-balanced-rows-20261223i" defer></script>
+    <script src="./game.js?v=restaurant-tofu-fixed-overlay-20261223j" defer></script>
   </body>
 </html>

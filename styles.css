@@ -4691,9 +4691,9 @@ body.game-immersive #mapApp .agitator-panel { top: 10px; right: 10px; }
 .soup-chili { position: absolute; z-index: 1; width: 22px; height: 5px; border: 2px solid #e2a34f; background: #e84922; transform: rotate(-28deg); image-rendering: pixelated; }
 .soup-chili-one { left: 24%; top: 27%; }.soup-chili-two { right: 22%; bottom: 27%; transform: rotate(24deg); }
 .soup-green-onion { position: absolute; z-index: 1; width: 18px; height: 5px; top: 52%; left: 44%; background: #8cc274; box-shadow: 7px 5px 0 #527d4c, -13px 9px 0 #b2d280; transform: rotate(-22deg); }
-.restaurant-soup-targets { position: absolute; z-index: 2; inset: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-rows: repeat(6, minmax(0, 1fr)); align-items: center; justify-items: center; }
+.restaurant-soup-targets { position: absolute; z-index: 2; left: 17%; top: 18%; width: 66%; height: 56%; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-rows: repeat(6, minmax(0, 1fr)); align-items: center; justify-items: center; overflow: hidden; border-radius: 50%; pointer-events: none; }
 .tofu-piece { position: relative; z-index: 3; display: block; visibility: visible; width: var(--tofu-size, 26px); height: calc(var(--tofu-size, 26px) * .76); margin: 0; padding: 0; border: 3px solid #c3b481; clip-path: polygon(8% 0, 83% 0, 100% 22%, 94% 83%, 78% 100%, 0 90%, 0 16%); background: linear-gradient(135deg, #fff8d5 0 38%, #e7dba5 39% 62%, #fff0bb 63%); box-shadow: inset 2px 2px 0 #fff; cursor: pointer; image-rendering: pixelated; }
-.game-immersive .phone-app .tofu-piece { min-height: 0; padding: 0; }
+.game-immersive .phone-app .tofu-piece { min-height: 0; padding: 0; pointer-events: auto; }
 .tofu-piece:hover { filter: brightness(1.15); outline: 2px solid #ffe171; }
 .tofu-piece-eaten { z-index: 4; opacity: 0 !important; clip-path: none !important; border: 0 !important; background: transparent !important; box-shadow: none !important; filter: none !important; outline: 0 !important; cursor: default; pointer-events: auto !important; transition: none !important; }
 @media (max-width: 760px) {
