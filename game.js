@@ -1387,18 +1387,18 @@ function initializeRestaurantPuzzle(force = false) {
   const existing = state.facilityPuzzles.restaurant;
   if (state.facilityPuzzlePending?.action === "restaurant.soup") return;
   if (existing?.complete && Number(existing.refreshAt || 0) > Date.now()) return;
-  if (!force && existing && !existing.complete && existing.layoutVersion === 7
+  if (!force && existing && !existing.complete && existing.layoutVersion === 8
     && container.querySelectorAll("[data-tofu-piece]").length === existing.pieceCount) return;
   const pieceCount = 2 + Math.floor(Math.random() * 3);
-  const sizes = shuffle([18, 21, 24, 27]).slice(0, pieceCount);
-  const columns = shuffle([14, 38, 62, 86]).slice(0, pieceCount);
+  const sizes = shuffle([20, 22, 24, 26]).slice(0, pieceCount);
+  const columns = shuffle([24, 41, 59, 76]).slice(0, pieceCount);
   const placed = columns.map((column, index) => {
     const pieceWidth = sizes[index];
-    const left = column + (Math.random() - 0.5) * 1.2;
-    const top = (Math.random() < 0.5 ? 30 : 70) + (Math.random() - 0.5) * 2.4;
+    const left = column + (Math.random() - 0.5) * 0.8;
+    const top = (Math.random() < 0.5 ? 37 : 63) + (Math.random() - 0.5) * 1.6;
     return { left, top, width: pieceWidth };
   });
-  state.facilityPuzzles.restaurant = { remaining: placed.length, pieceCount, complete: false, layoutVersion: 7 };
+  state.facilityPuzzles.restaurant = { remaining: placed.length, pieceCount, complete: false, layoutVersion: 8 };
   container.innerHTML = placed.map((piece, index) =>
     `<button type="button" class="tofu-piece" data-tofu-piece="${index}" aria-label="순두부 조각 ${index + 1}" style="left:${piece.left}%;top:${piece.top}%;--tofu-size:${piece.width}px"><i></i></button>`
   ).join("");
