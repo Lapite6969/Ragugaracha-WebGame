@@ -7,7 +7,7 @@
     <meta name="description" content="마피아와 시민들의 끈질긴 추격전. 실시간 위치와 목격 기록을 따라 범인을 찾아내는 온라인 추리 게임 라꾸까라차." />
     <title>라꾸까라차 — 마피아와 시민들의 끈질긴 추격전</title>
     <link rel="preload" href="./assets/fonts/neodgm.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="./styles.css?v=no-text-clip-20261222" />
+    <link rel="stylesheet" href="./styles.css?v=nearby-history-20261222" />
     <script src="https://accounts.google.com/gsi/client" async defer></script>
   </head>
   <body class="home-active">
@@ -108,7 +108,7 @@
                       <div class="phone-app-header"><button class="phone-back" data-phone-home aria-label="바탕 화면">×</button><div><small>GANGNAM DONG / VIRTUAL GRID</small><b>강남구 가상 지도</b></div><span class="map-coordinate-readout" id="mapCoordinateReadout">0, 0m</span></div>
                       <div id="transitMapPicker" class="transit-map-picker hidden"><b>목적지 선택</b><span>지도 핀·건물을 누르거나 지도를 직접 클릭하세요.</span><button id="cancelTransitMapPick" type="button">취소</button></div>
                       <div class="map-app-content">
-                        <div class="gangnam-map-wrap"><div id="gangnamMap" class="gangnam-map" role="img" aria-label="강남구 법정동 이름으로 표시한 가상 격자 지도"></div><div class="map-legend"><span><i class="map-own-dot"></i>내 위치</span><span><i class="map-bus-dot"></i>대중교통</span><span class="hidden" id="mapMafiaLegend"><i class="map-target-dot"></i>마피아 실시간 플레이어 핀</span><span class="hidden" id="mapSocialPinLegend"><i class="map-social-dot"></i>SNS 게시글 핀</span></div></div>
+                        <div class="gangnam-map-wrap"><div id="gangnamMap" class="gangnam-map" role="img" aria-label="강남구 법정동과 500m 안 플레이어 위치를 표시하는 가상 격자 지도"></div><div class="map-legend"><span><i class="map-own-dot"></i>내 위치</span><span><i class="map-bus-dot"></i>대중교통</span><span class="hidden" id="mapNearbyPlayersLegend"><i class="map-target-dot"></i>500m 안 플레이어</span><span class="hidden" id="mapSocialPinLegend"><i class="map-social-dot"></i>SNS 게시글 핀</span></div></div>
                         <aside class="map-tools">
                           <div class="map-status-card"><b id="mapTransitStatus">대중교통 미탑승</b><small id="mapWorldStatus">가상 좌표 · 실제 GPS 미사용</small></div>
                           <div id="agitatorPanel" class="agitator-panel hidden"><h3>선동가 · 지역 시야</h3><small id="agitatorRegionStatus">지도에서 500m 구역을 선택하세요.</small><button id="activateAgitatorBoost" type="button">선택 지역 최소 시야 +10m</button><small id="agitatorCooldownStatus"></small></div>
@@ -191,6 +191,6 @@
     </div>
     <div id="toast" class="toast" role="status"></div>
     <script src="./online-client.js?v=google-ranking-identity-20261222" defer></script>
-    <script src="./game.js?v=transit-eta-board-20261222" defer></script>
+    <script src="./game.js?v=nearby-history-20261222" defer></script>
   </body>
 </html>
