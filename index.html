@@ -48,7 +48,7 @@
             <button class="start-menu-button" id="rulesButton"><span class="start-menu-index">02</span><b>규칙 설명</b><span class="start-menu-arrow">→</span></button>
             <button class="start-menu-button" id="creditsButton"><span class="start-menu-index">03</span><b>에셋 출처</b><span class="start-menu-arrow">→</span></button>
           </section>
-          <p class="home-tagline">대화에 남은 단서를 모아 마피아를 찾아내세요.</p>
+          <p class="home-tagline">가상 강남의 지도와 목격 글을 살펴 범인을 추리하세요.</p>
           <div class="privacy-note"><b>접속 기록 안내</b><span>참여 시각·닉네임·방·IP는 분쟁 확인을 위해 비공개 기록으로 30일 보관됩니다. 채팅 내용은 기록하지 않습니다.</span></div>
         </section>
 
@@ -73,7 +73,7 @@
               <section class="panel lobby-players-panel"><div class="panel-head"><div><span class="section-kicker">PLAYER ROSTER</span><h2>참가자</h2></div></div><div class="lobby-player-list" id="lobbyPlayerList"></div><div class="host-tools" id="hostTools"><label for="hostSelect">방장 위임</label><select id="hostSelect"></select><button class="secondary-button compact-button" id="transferHost">위임</button><button class="danger-outline-button compact-button hidden" id="disbandRoom">방 해산</button></div><div class="duration-setting"><div><label for="gameDurationRange">게임 제한 시간</label><output id="gameDurationOutput" for="gameDurationRange">20분</output></div><input id="gameDurationRange" type="range" min="10" max="60" step="1" value="20" /><small>10분~1시간 · 기본 20분</small></div><div class="duration-setting mafia-setting"><div><label for="mafiaCountRange">마피아 수</label><output id="mafiaCountOutput" for="mafiaCountRange">1명</output></div><div class="mafia-count-controls"><button type="button" id="mafiaCountDown" aria-label="마피아 수 줄이기">−</button><input id="mafiaCountRange" type="range" min="1" max="5" step="1" value="1" /><button type="button" id="mafiaCountUp" aria-label="마피아 수 늘리기">＋</button></div><small id="mafiaCountHelp">현재 인원 기준 최대 5명 · 추가 마피아마다 투표 기회 +2</small></div><button id="startMatchButton" class="primary-button start-match-button">게임 시작 <span>→</span></button></section>
             <section class="panel lobby-chat-panel"><div class="panel-head"><div><span class="section-kicker">ROOM CHAT / LIVE</span><h2>대기실 채팅</h2></div><span class="live-dot-label"><i></i> LIVE</span></div><div class="lobby-chat-feed" id="lobbyChatFeed" aria-live="polite"></div><form class="chat-compose" id="lobbyChatForm"><input id="lobbyChatInput" maxlength="160" placeholder="대기실에 메시지 보내기" autocomplete="off" /><button class="send-button" aria-label="보내기">↗</button></form></section>
           </div>
-          <footer class="page-footer"><span>게임 중에는 실시간 전체 채팅으로 대화합니다.</span></footer>
+          <footer class="page-footer"><span>게임에서는 지도·SNS와 전체 채팅으로 추리합니다.</span></footer>
         </section>
 
         <section id="gameScreen" class="screen hidden">
@@ -91,9 +91,10 @@
                       <div class="phone-wallpaper-grid"></div><div class="phone-home-heading"><span>LOCAL NET / LIVE</span><b id="phoneModeLabel">실시간 대화</b><small id="phoneParticipantCount">접속 대기</small><strong id="phoneRoleBadge" class="phone-role-badge">역할 확인 중</strong></div>
                       <div class="phone-app-grid">
                         <button class="phone-app-icon" id="openPlayers"><span class="system-app-icon players-app-icon">♟</span><b>참가자</b><small>생존 · 차단</small></button>
+                        <button class="phone-app-icon" id="openMap"><span class="system-app-icon map-app-icon">▦</span><b>강남 지도</b><small>좌표 · 대중교통</small></button>
                         <button class="phone-app-icon" id="openMessenger"><img src="./assets/app-chat.svg" alt="" /><b>전체 채팅</b><small>실시간 대화</small></button>
-                        <button class="phone-app-icon" id="openPaint"><span class="system-app-icon paint-app-icon">▧</span><b>그림판</b><small>개인 메모 그림</small></button>
-                        <button class="phone-app-icon" id="openNotepad"><span class="system-app-icon notepad-app-icon">▤</span><b>메모장</b><small>개인 추리 메모</small></button>
+                        <button class="phone-app-icon" id="openSNS"><span class="system-app-icon sns-app-icon">@</span><b>SNS</b><small>목격 · 게시물</small></button>
+                        <button class="phone-app-icon" id="openTransport"><span class="system-app-icon transport-app-icon">▰</span><b>대중교통</b><small>10m · 5초</small></button>
                         <button class="phone-app-icon" id="openVote"><span class="system-app-icon vote-app-icon">✓</span><b>투표 채팅</b><small>개시 · 토론 · 투표</small></button>
                       </div>
                     </section>
@@ -103,14 +104,30 @@
                       <div class="desktop-app-content"><div class="players-app-summary" id="playersAppSummary"></div><div id="gamePlayersAppList" class="game-players-app-list"></div><button class="secondary-button wide-button" id="openBlockedFromPlayers">차단 관리</button></div>
                     </section>
 
-                    <section id="paintApp" class="phone-app hidden">
-                      <div class="phone-app-header"><button class="phone-back" data-phone-home aria-label="바탕 화면">×</button><div><small>PERSONAL CANVAS</small><b>그림판</b></div><div class="paint-toolbar"><label for="paintColor">색</label><input id="paintColor" type="color" value="#000080" /><button id="clearPaint" class="secondary-button compact-button">지우기</button></div></div>
-                      <div class="desktop-app-content paint-content"><p>그림은 내 기기에만 저장됩니다.</p><canvas id="gamePaintCanvas" width="960" height="600" aria-label="개인 그림판"></canvas></div>
+                    <section id="mapApp" class="phone-app hidden">
+                      <div class="phone-app-header"><button class="phone-back" data-phone-home aria-label="바탕 화면">×</button><div><small>VIRTUAL GANGNAM / GRID</small><b>강남구 가상 지도</b></div><span class="map-coordinate-readout" id="mapCoordinateReadout">0, 0m</span></div>
+                      <div class="map-app-content">
+                        <div class="gangnam-map-wrap"><div id="gangnamMap" class="gangnam-map" role="img" aria-label="가상 강남구 격자 지도"></div><div class="map-legend"><span><i class="map-own-dot"></i>내 위치</span><span><i class="map-bus-dot"></i>대중교통</span><span class="hidden" id="mapMafiaLegend"><i class="map-target-dot"></i>플레이어 GPS</span></div></div>
+                        <aside class="map-tools">
+                          <div class="map-status-card"><b id="mapTransitStatus">대중교통 미탑승</b><small id="mapWorldStatus">가상 좌표 · 실제 GPS 미사용</small></div>
+                          <div id="agitatorPanel" class="agitator-panel hidden"><h3>선동가 · 지역 시야</h3><small id="agitatorRegionStatus">지도에서 500m 구역을 선택하세요.</small><button id="activateAgitatorBoost" type="button">선택 지역 최소 시야 +10m</button><small id="agitatorCooldownStatus"></small></div>
+                          <div id="mafiaCoordinatesPanel" class="mafia-coordinate-panel hidden"><h3>GPS 플레이어 좌표</h3><div id="mafiaCoordinatesList"></div><form id="teleportForm" class="teleport-form"><label>순간이동 좌표</label><div><input id="teleportX" type="number" min="0" max="6000" placeholder="X" required /><input id="teleportY" type="number" min="0" max="6000" placeholder="Y" required /><button type="submit" id="teleportButton">이동</button></div><small id="teleportStatus">35초마다 사용 가능</small></form></div>
+                          <div class="world-facility-list" id="worldFacilityList"></div>
+                          <div class="nearby-restrooms"><h3>주변 화장실</h3><div id="nearbyRestroomList"></div></div>
+                        </aside>
+                      </div>
                     </section>
 
-                    <section id="notepadApp" class="phone-app hidden">
-                      <div class="phone-app-header"><button class="phone-back" data-phone-home aria-label="바탕 화면">×</button><div><small>PERSONAL NOTES</small><b>메모장</b></div></div>
-                      <div class="desktop-app-content notepad-content"><label class="sr-only" for="gameNotes">추리 메모</label><textarea id="gameNotes" maxlength="12000" placeholder="대화에서 찾은 단서와 생각을 적어 두세요. 이 메모는 내 기기에만 저장됩니다."></textarea><small id="notesSaveState">자동 저장</small></div>
+                    <section id="transportApp" class="phone-app hidden">
+                      <div class="phone-app-header"><button class="phone-back" data-phone-home aria-label="바탕 화면">×</button><div><small>PUBLIC TRANSIT</small><b>대중교통</b></div><span class="transit-step-clock" id="transitStepClock"></span></div>
+                      <div class="transport-app-content"><p>방향을 고르면 가상 차량이 5초마다 10m 이동합니다.</p><div class="transport-directions"><button type="button" data-transit-direction="north">↑ 북쪽</button><button type="button" data-transit-direction="west">← 서쪽</button><button type="button" data-transit-direction="east">동쪽 →</button><button type="button" data-transit-direction="south">↓ 남쪽</button></div><button id="stopTransit" type="button" class="secondary-button">하차</button><div id="busUnionControls" class="bus-union-controls hidden"><b>버스노조</b><button id="activateTransitStop" type="button">운행 중단 · 2분 30초</button><small id="transitStopStatus"></small></div><div id="transitVehicleList" class="transit-vehicle-list"></div></div>
+                    </section>
+
+                    <section id="socialApp" class="phone-app hidden">
+                      <div class="phone-app-header"><button class="phone-back" data-phone-home aria-label="바탕 화면">×</button><div><small>GANGNAM SOCIAL / LIVE</small><b>SNS</b></div><label id="socialPersonaSwitcher" class="social-persona-switcher hidden"><span>프로필</span><select id="socialPersonaSelect" aria-label="SNS에 사용할 프로필"></select></label><span class="live-dot-label"><i></i> LIVE</span></div>
+                      <div id="socialAdminTools" class="social-admin-tools hidden"><input id="socialSearchInput" type="search" maxlength="80" placeholder="게시글 검색" autocomplete="off" /><small id="socialAdminStatus"></small></div>
+                      <div class="social-feed" id="socialFeed" aria-live="polite"></div>
+                      <form id="socialForm" class="social-compose"><input id="socialInput" maxlength="240" placeholder="목격이나 상황을 공유하세요" autocomplete="off" required /><button type="submit">게시</button></form>
                     </section>
 
                     <section id="chatApp" class="phone-app hidden">
@@ -146,7 +163,7 @@
               </div>
             </section>
           </div>
-           <footer class="page-footer game-footer"><span id="gameFooterMessage">게임 대기 중</span><span>전체 채팅에서 단서를 찾아 범인을 추리하세요.</span></footer>
+           <footer class="page-footer game-footer"><span id="gameFooterMessage">게임 대기 중</span><span>지도와 목격 게시물에서 단서를 찾아보세요.</span></footer>
         </section>
       </main>
     </div>
