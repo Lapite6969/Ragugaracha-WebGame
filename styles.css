@@ -4356,6 +4356,20 @@ body.game-immersive .map-destination-hit {
   stroke: transparent !important;
   pointer-events: all;
 }
+body.game-immersive .action-panel-titlebar { margin: 0; padding: 4px 5px 4px 9px; }
+body.game-immersive .action-panel-close {
+  width: 28px;
+  min-height: 27px;
+  padding: 0;
+  border: 2px outset #eee;
+  background: #c0c0c0;
+  color: #111;
+  font: 700 20px/1 var(--sans);
+  cursor: pointer;
+}
+body.game-immersive .quick-action-taskbar-button { min-width: 82px; }
+body.game-immersive .quick-action-taskbar-button.active { border-style: inset; background: #fff; }
+body.game-immersive .quick-action-taskbar-button:disabled { opacity: .55; }
 body.game-immersive .map-player-pin text.map-player-location { display: none !important; }
 .rules-app-body .rules-lead { display: grid; gap: 4px; margin: 0; padding: 10px 12px; border: 2px inset #eee; border-left: 5px solid #000080; background: #dfdfdf; }
 .rules-app-body .rules-lead b { color: #000080; font-size: 17px; }
@@ -4397,4 +4411,7 @@ body.game-immersive .map-player-pin text.map-player-location { display: none !im
   .rules-app-body .rules-job-list,
   .rules-app-body .rules-flow { grid-template-columns: 1fr; }
   .rules-app-body .rules-job-list > div { grid-template-columns: 78px minmax(0, 1fr); }
+}
+@media (max-width: 760px) {
+  body.game-immersive .quick-action-taskbar-button { min-width: 68px; padding-inline: 4px; font-size: 10px; }
 }

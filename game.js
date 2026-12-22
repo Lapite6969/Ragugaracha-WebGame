@@ -76,6 +76,7 @@ const state = {
   socialMapPins: new Set(),
   appWindowZIndex: 12,
   appWindowGesture: null,
+  quickActionsOpen: true,
   rooms: [],
 };
 storeWrite("blockout_user_id", state.userId);
@@ -561,11 +562,16 @@ function renderLobby() {
   renderRoomPresetControls(room, isHost);
   $("lobbyPlayerList").innerHTML = room.members.map((member) => {
     const canEditJob = member.id === state.userId || (isHost && member.isBot);
-    const options = JOB_OPTIONS.map(([id, label]) => `<option value="${id}" ${room.bannedJobs.includes(id) ? "disabled" : ""}>${label}${room.bannedJobs.includes(id) ? " · 금지" : ""}</option>`).join("");
+    const options = JOB_OPTIONS.map(([id, label, unique]) => {
+      const banned = room.bannedJobs.includes(id);
+      const taken = unique && room.members.some((candidate) => candidate.id !== member.id && candidate.jobId === id);
+      const suffix = banned ? " · 금지" : taken ? " · 이미 선택됨" : "";
+      return `<option value="${id}" ${banned || taken ? "disabled" : ""}>${label}${suffix}</option>`;
+    }).join("");
     const selectedJobId = member.jobId || "";
     const status = member.isBot ? `봇 · ${member.botStyle || "참가자"}` : member.connected === false ? "오프라인" : "온라인 플레이어";
     const jobControl = canEditJob
-      ? `<label class="lobby-job-picker"><span>${member.id === state.userId ? `내 선택 · ${jobLabel(selectedJobId)} · 나만 표시` : `봇 선택 · ${jobLabel(selectedJobId)} · 방장만 표시`}</span><select data-job-select data-job-player-id="${esc(member.id)}" ${!isOnlineRoom() || room.gameActive ? "disabled" : ""}><option value="" selected disabled>직업 선택 / 변경</option>${options}</select></label>`
+      ? `<label class="lobby-job-picker"><span>${member.id === state.userId ? `내 선택 · ${jobLabel(selectedJobId)} · 나만 표시` : `봇 선택 · ${jobLabel(selectedJobId)} · 방장만 표시`}</span><select data-job-select data-job-player-id="${esc(member.id)}" ${!isOnlineRoom() || room.gameActive ? "disabled" : ""}><option value="" selected disabled>${room.gameActive ? "게임 중 · 변경 불가" : "직업 선택 / 변경"}</option>${options}</select></label>`
       : '<span class="lobby-job-private">직업 선택 · 비공개</span>';
     return `<div class="lobby-player-row">${avatarMarkup(member.nickname, member.avatarUrl, "avatar-block")}<span class="lobby-person"><b>${esc(member.nickname)}${member.id === state.userId ? " · 나" : ""}</b><small>${esc(status)}</small></span>${jobControl}${member.id === room.hostId ? "<i class=\"host-chip\">HOST</i>" : ""}</div>`;
   }).join("");
@@ -803,10 +809,18 @@ function updatePhoneAppWindowScale(app) {
 }
 function renderAppWindowTaskbar() {
   const taskbar = $("gameWindowTaskbar");
-  if (!taskbar) return;
-  taskbar.innerHTML = Object.entries(GAME_APP_WINDOWS).filter(([view]) => appWindowIsOpen(view)).map(([view, spec]) =>
-    `<button type="button" data-focus-game-window="${view}" class="${state.game?.currentApp === view ? "active" : ""}">${spec.label}</button>`
-  ).join("");
+  if (taskbar) {
+    taskbar.innerHTML = Object.entries(GAME_APP_WINDOWS).filter(([view]) => appWindowIsOpen(view)).map(([view, spec]) =>
+      `<button type="button" data-focus-game-window="${view}" class="${state.game?.currentApp === view ? "active" : ""}">${spec.label}</button>`
+    ).join("");
+  }
+  const quickActionButton = $("toggleQuickActions");
+  const quickActionsVisible = Boolean(state.game && !state.game.ended && state.quickActionsOpen);
+  if (quickActionButton) {
+    quickActionButton.classList.toggle("active", quickActionsVisible);
+    quickActionButton.setAttribute("aria-pressed", String(quickActionsVisible));
+    quickActionButton.disabled = !state.game || state.game.ended;
+  }
 }
 function placePhoneAppWindow(app, view) {
   if (!app) return;
@@ -820,19 +834,25 @@ function placePhoneAppWindow(app, view) {
   const parent = app.closest(".phone-screen");
   const width = parent?.clientWidth || window.innerWidth;
   const height = parent?.clientHeight || window.innerHeight;
+  const taskbar = app.closest(".phone-frame")?.querySelector(".phone-bottom");
+  const parentBounds = parent?.getBoundingClientRect();
+  const workspaceHeight = taskbar && parentBounds
+    ? Math.max(0, taskbar.getBoundingClientRect().top - parentBounds.top)
+    : height;
   const smallScreen = window.innerWidth <= 760;
   const visibleCount = Object.values(GAME_APP_WINDOWS).filter((spec) => !$(spec.id).classList.contains("hidden")).length;
   const desiredWidth = Math.min(smallScreen ? 520 : 820, width * (smallScreen ? .54 : width <= 1200 ? .55 : .58));
-  const desiredHeight = Math.min(smallScreen ? 470 : 560, height * (smallScreen ? .72 : .68));
+  const maxWindowHeight = Math.max(160, workspaceHeight - 8);
+  const desiredHeight = Math.min(smallScreen ? 470 : 560, maxWindowHeight, height * (smallScreen ? .72 : .68));
   const windowWidth = Math.max(Math.min(300, width - 16), Math.min(width - (smallScreen ? 16 : 500), desiredWidth));
-  const windowHeight = Math.max(Math.min(220, height - 72), Math.min(height - 72, desiredHeight));
+  const windowHeight = Math.max(Math.min(220, maxWindowHeight), Math.min(maxWindowHeight, desiredHeight));
   const cascade = (Math.max(0, visibleCount - 1) % 5) * (smallScreen ? 17 : 38);
   const left = smallScreen
     ? Math.max(8, Math.min(width - windowWidth - 8, (width - windowWidth) / 2 + cascade))
     : Math.max(205, Math.min((width - windowWidth - 360) / 2 + cascade, width - windowWidth - 300));
   const top = smallScreen
-    ? Math.max(42, Math.min(58 + cascade, height - windowHeight - 8))
-    : Math.max(125, Math.min(156 + cascade, height - windowHeight - 56));
+    ? Math.max(0, Math.min(58 + cascade, workspaceHeight - windowHeight - 8))
+    : Math.max(0, Math.min(156 + cascade, workspaceHeight - windowHeight - 8));
   app.style.inset = "auto";
   app.style.transform = "none";
   app.style.left = `${left}px`;
@@ -880,6 +900,8 @@ function focusPhoneAppWindow(view) {
 }
 function minimizePhoneAppWindows() {
   Object.values(GAME_APP_WINDOWS).forEach(({ id }) => $(id).classList.add("hidden"));
+  state.quickActionsOpen = false;
+  $("gameActionPanel")?.classList.add("hidden");
   if (state.game) state.game.currentApp = "home";
   $("phoneAppName").textContent = "바탕 화면";
   document.body.classList.remove("game-app-open");
@@ -887,16 +909,48 @@ function minimizePhoneAppWindows() {
 }
 function closePhoneAppWindow(app) {
   if (!app) return;
+  if (app.id === "mapApp" && state.transitDestinationPickMode) {
+    state.transitDestinationPickMode = false;
+    renderMapApp();
+  }
+  if (app.id === "transportApp" && state.transitDestinationPickMode) {
+    state.transitDestinationPickMode = false;
+    if (appWindowIsOpen("map")) renderMapApp();
+  }
   app.classList.add("hidden");
   const next = Object.entries(GAME_APP_WINDOWS).filter(([, spec]) => !$(spec.id).classList.contains("hidden"))
     .sort((first, second) => Number($(second[1].id).style.zIndex || 0) - Number($(first[1].id).style.zIndex || 0))[0];
   if (next) focusPhoneAppWindow(next[0]);
-  else minimizePhoneAppWindows();
+  else {
+    if (state.game) state.game.currentApp = "home";
+    $("phoneAppName").textContent = "바탕 화면";
+    document.body.classList.remove("game-app-open");
+    renderAppWindowTaskbar();
+  }
+}
+function togglePhoneAppWindow(view) {
+  const spec = GAME_APP_WINDOWS[view];
+  if (!spec) return;
+  const app = $(spec.id);
+  if (!app.classList.contains("hidden")) closePhoneAppWindow(app);
+  else focusPhoneAppWindow(view);
+}
+function setQuickActionsOpen(open) {
+  state.quickActionsOpen = Boolean(open);
+  const panel = $("gameActionPanel");
+  const canShow = Boolean(state.game && !state.game.ended && currentPlayer());
+  panel?.classList.toggle("hidden", !canShow || !state.quickActionsOpen);
+  renderAppWindowTaskbar();
+}
+function toggleQuickActions() {
+  if (!state.game || state.game.ended) return;
+  setQuickActionsOpen(!state.quickActionsOpen);
 }
 function ensureGameAppWindows() {
-  if (!$("gameWindowTaskbar")) {
-    $("exitGameButton").insertAdjacentHTML("afterend", '<button class="phone-desktop-button" id="minimizeGameApps" type="button">바탕 화면</button><div class="game-window-taskbar" id="gameWindowTaskbar" aria-label="열린 게임 앱"></div>');
-  }
+  const exitButton = $("exitGameButton");
+  if (!$("gameWindowTaskbar")) exitButton.insertAdjacentHTML("afterend", '<button class="phone-desktop-button quick-action-taskbar-button" id="toggleQuickActions" type="button" aria-controls="gameActionPanel" aria-pressed="true">빠른 행동</button><button class="phone-desktop-button" id="minimizeGameApps" type="button">바탕 화면</button><div class="game-window-taskbar" id="gameWindowTaskbar" aria-label="열린 게임 앱"></div>');
+  else if (!$("toggleQuickActions")) $("gameWindowTaskbar").insertAdjacentHTML("beforebegin", '<button class="phone-desktop-button quick-action-taskbar-button" id="toggleQuickActions" type="button" aria-controls="gameActionPanel" aria-pressed="true">빠른 행동</button>');
+  else if (!$("minimizeGameApps")) $("gameWindowTaskbar").insertAdjacentHTML("beforebegin", '<button class="phone-desktop-button" id="minimizeGameApps" type="button">바탕 화면</button>');
   Object.entries(GAME_APP_WINDOWS).forEach(([view, spec]) => {
     const app = $(spec.id);
     app.dataset.appView = view;
@@ -943,14 +997,19 @@ function setupGameAppWindowInteractions() {
     if (!gesture || gesture.pointerId !== event.pointerId) return;
     const parent = gesture.app.parentElement.getBoundingClientRect();
     if (gesture.type === "move") {
-      const minimumLeft = window.innerWidth > 760 ? 190 : 0;
-      const left = Math.max(minimumLeft, Math.min(parent.width - Math.min(gesture.app.offsetWidth, parent.width), gesture.left + event.clientX - gesture.startX));
-      const top = Math.max(34, Math.min(parent.height - Math.min(gesture.app.offsetHeight, parent.height), gesture.top + event.clientY - gesture.startY));
+      const appWidth = Math.min(gesture.app.offsetWidth, parent.width);
+      const taskbar = gesture.app.closest(".phone-frame")?.querySelector(".phone-bottom");
+      const taskbarTop = taskbar ? Math.max(0, taskbar.getBoundingClientRect().top - parent.top) : parent.height;
+      const appHeight = Math.min(gesture.app.offsetHeight, taskbarTop);
+      const left = Math.max(0, Math.min(parent.width - appWidth, gesture.left + event.clientX - gesture.startX));
+      const top = Math.max(0, Math.min(taskbarTop - appHeight, gesture.top + event.clientY - gesture.startY));
       gesture.app.style.left = `${left}px`;
       gesture.app.style.top = `${top}px`;
     } else {
+      const taskbar = gesture.app.closest(".phone-frame")?.querySelector(".phone-bottom");
+      const taskbarTop = taskbar ? Math.max(0, taskbar.getBoundingClientRect().top - parent.top) : parent.height;
       const maximumWidth = Math.max(160, parent.width - gesture.app.offsetLeft - 8);
-      const maximumHeight = Math.max(140, parent.height - gesture.app.offsetTop - 48);
+      const maximumHeight = Math.max(100, taskbarTop - gesture.app.offsetTop - 8);
       const minimumWidth = Math.min(330, maximumWidth);
       const minimumHeight = Math.min(250, maximumHeight);
       gesture.app.style.width = `${Math.max(minimumWidth, Math.min(maximumWidth, gesture.width + event.clientX - gesture.startX))}px`;
@@ -980,13 +1039,16 @@ function setupGameAppWindowInteractions() {
       const width = parent.clientWidth;
       const height = parent.clientHeight;
       const desktop = window.innerWidth > 760;
-      const rightGutter = desktop ? 280 : 8;
-      const left = Math.max(desktop ? 190 : 8, Math.min(width - 120, app.offsetLeft));
-      const top = Math.max(36, Math.min(height - 90, app.offsetTop));
+      const taskbar = app.closest(".phone-frame")?.querySelector(".phone-bottom");
+      const taskbarTop = taskbar ? Math.max(0, taskbar.offsetTop) : height;
+      const left = Math.max(0, Math.min(width - Math.min(app.offsetWidth, width), app.offsetLeft));
+      const appHeight = Math.min(app.offsetHeight, taskbarTop);
+      const top = Math.max(0, Math.min(taskbarTop - appHeight, app.offsetTop));
       app.style.left = `${left}px`;
       app.style.top = `${top}px`;
-      app.style.width = `${Math.max(Math.min(300, width - rightGutter - 8), Math.min(app.offsetWidth, width - left - rightGutter))}px`;
-      app.style.height = `${Math.max(Math.min(220, height - 70), Math.min(app.offsetHeight, height - top - 48))}px`;
+      app.style.width = `${Math.max(Math.min(300, width - 8), Math.min(app.offsetWidth, width - left - 8))}px`;
+      const availableHeight = Math.max(100, taskbarTop - top - 8);
+      app.style.height = `${Math.max(Math.min(220, availableHeight), Math.min(app.offsetHeight, availableHeight))}px`;
     }
   });
 }
@@ -1297,7 +1359,8 @@ function renderGameActionPanel() {
   const panel = $("gameActionPanel");
   const desktopTransitStatus = $("desktopTransitStatus");
   if (!panel) return;
-  panel.classList.toggle("hidden", !game || !me || game.ended);
+  panel.classList.toggle("hidden", !game || !me || game.ended || !state.quickActionsOpen);
+  renderAppWindowTaskbar();
   desktopTransitStatus?.classList.toggle("hidden", !game || !me || game.ended || !game.world?.transit);
   if (!game || !me || game.ended) return;
   const remaining = (deadline) => Math.max(0, Math.ceil((Number(deadline || 0) - Date.now()) / 1000));
@@ -1564,7 +1627,10 @@ function renderMapApp() {
     const route = vehicle.direction === "route" && vehicle.destination
       ? (() => {
         const [destinationX, destinationY] = point(vehicle.destination.x, vehicle.destination.y).split(",");
-        return `<path class="map-route-line" style="--player-pin-color:${color}" d="M${x} ${y} L${destinationX} ${destinationY}"><title>${esc(riderName)} · ${esc(vehicle.destinationLocation || "목적지")}</title></path><g class="map-route-pin" style="--player-pin-color:${color}" data-transit-destination="true" data-map-point-x="${vehicle.destination.x}" data-map-point-y="${vehicle.destination.y}"><circle class="map-destination-hit" cx="${destinationX}" cy="${destinationY}" r="14"/><path d="M${destinationX} ${Number(destinationY) - 7} C${Number(destinationX) - 5} ${Number(destinationY) - 7}, ${Number(destinationX) - 6} ${Number(destinationY) - 1}, ${destinationX} ${Number(destinationY) + 5} C${Number(destinationX) + 6} ${Number(destinationY) - 1}, ${Number(destinationX) + 5} ${Number(destinationY) - 7}, ${destinationX} ${Number(destinationY) - 7} Z"/><circle cx="${destinationX}" cy="${Number(destinationY) - 3}" r="1.6"/><text x="${Number(destinationX) + 7}" y="${Number(destinationY) - 5}">목적지</text><title>${esc(riderName)} · 목적지 ${esc(vehicle.destinationLocation || "")}</title></g>`;
+        const remotePinTransform = vehicle.playerId !== state.userId
+          ? ` transform="translate(${destinationX} ${destinationY}) scale(.72) translate(${-Number(destinationX)} ${-Number(destinationY)})"`
+          : "";
+        return `<path class="map-route-line" style="--player-pin-color:${color}" d="M${x} ${y} L${destinationX} ${destinationY}"><title>${esc(riderName)} · ${esc(vehicle.destinationLocation || "목적지")}</title></path><g class="map-route-pin${vehicle.playerId !== state.userId ? " map-remote-route-pin" : ""}" style="--player-pin-color:${color}"${remotePinTransform} data-transit-destination="true" data-map-point-x="${vehicle.destination.x}" data-map-point-y="${vehicle.destination.y}"><circle class="map-destination-hit" cx="${destinationX}" cy="${destinationY}" r="14"/><path d="M${destinationX} ${Number(destinationY) - 7} C${Number(destinationX) - 5} ${Number(destinationY) - 7}, ${Number(destinationX) - 6} ${Number(destinationY) - 1}, ${destinationX} ${Number(destinationY) + 5} C${Number(destinationX) + 6} ${Number(destinationY) - 1}, ${Number(destinationX) + 5} ${Number(destinationY) - 7}, ${destinationX} ${Number(destinationY) - 7} Z"/><circle cx="${destinationX}" cy="${Number(destinationY) - 3}" r="1.6"/><text x="${Number(destinationX) + 7}" y="${Number(destinationY) - 5}">목적지</text><title>${esc(riderName)} · 목적지 ${esc(vehicle.destinationLocation || "")}</title></g>`;
       })()
       : "";
     return `${route}<g class="map-vehicle-marker" style="--player-pin-color:${color}" data-transit-destination="true" data-map-point-x="${vehicle.x}" data-map-point-y="${vehicle.y}"><circle class="map-destination-hit" cx="${x}" cy="${y}" r="14"/><rect class="map-bus-body" x="${Number(x) - 6}" y="${Number(y) - 4}" width="12" height="8" rx="1"/><rect class="map-bus-window" x="${Number(x) - 4}" y="${Number(y) - 2.5}" width="8" height="3"/><circle class="map-bus-wheel" cx="${Number(x) - 3.5}" cy="${Number(y) + 4}" r="1.5"/><circle class="map-bus-wheel" cx="${Number(x) + 3.5}" cy="${Number(y) + 4}" r="1.5"/><text x="${Number(x) + 9}" y="${Number(y) - 3}">${esc(riderName)}</text><title>${esc(riderName)} · 대중교통 ${esc(vehicle.id)}${vehicle.destinationLocation ? ` · 목적지 ${esc(vehicle.destinationLocation)}` : ""}</title></g>`;
@@ -2255,6 +2321,7 @@ function applyOnlineSnapshot(snapshot) {
     if (isNewGame) {
       state.localVoteDraft = null;
       state.selectedAgitatorRegion = null;
+      state.quickActionsOpen = true;
     }
     if (nextGame.voteState?.status === "idle" && state.localVoteDraft) {
       nextGame.voteState.status = "draft";
@@ -2276,6 +2343,7 @@ function applyOnlineSnapshot(snapshot) {
       state.localVoteDraft = null;
       showScreen("gameScreen");
       setPhoneView("home");
+      state.quickActionsOpen = true;
       renderGame();
       startOnlineTicker();
       queueGameCutin("start", "게임이 시작되었습니다.", null, "start");
@@ -2477,14 +2545,14 @@ function setupEvents() {
   $("phoneSkinShop").addEventListener("click", showSkinShop);
   $("saveNickname").addEventListener("click", () => setNickname($("profileNicknameInput").value));
   $("googleProfileConnect").addEventListener("click", connectGoogleProfile);
-  $("openPhoneProfile")?.addEventListener("click", () => setPhoneView("profile"));
-  $("openVote").addEventListener("click", () => setPhoneView("vote"));
-  $("openRulesApp").addEventListener("click", () => setPhoneView("rules"));
-  $("openPlayers").addEventListener("click", () => setPhoneView("players"));
-  $("openMap").addEventListener("click", () => setPhoneView("map"));
-  $("openSNS").addEventListener("click", () => setPhoneView("social"));
-  $("openTransport").addEventListener("click", () => setPhoneView("transport"));
-  $("openTransitFromDesktop").addEventListener("click", () => setPhoneView("transport"));
+  $("openPhoneProfile")?.addEventListener("click", () => togglePhoneAppWindow("profile"));
+  $("openVote").addEventListener("click", () => togglePhoneAppWindow("vote"));
+  $("openRulesApp").addEventListener("click", () => togglePhoneAppWindow("rules"));
+  $("openPlayers").addEventListener("click", () => togglePhoneAppWindow("players"));
+  $("openMap").addEventListener("click", () => togglePhoneAppWindow("map"));
+  $("openSNS").addEventListener("click", () => togglePhoneAppWindow("social"));
+  $("openTransport").addEventListener("click", () => togglePhoneAppWindow("transport"));
+  $("openTransitFromDesktop").addEventListener("click", () => togglePhoneAppWindow("transport"));
   $("gameQuickActionButtons").addEventListener("click", (event) => {
     const button = event.target.closest("[data-game-quick-action]");
     if (!button || button.disabled) return;
@@ -2551,9 +2619,11 @@ function setupEvents() {
   $("releaseImpersonation").addEventListener("click", () => onlineGameAction("impersonator.release"));
   $("onlineMatchButton").addEventListener("focus", () => $("profileMenu").classList.add("hidden"));
   $("exitGameButton").addEventListener("click", exitGameToLobby);
-  $("openMessenger").addEventListener("click", () => setPhoneView("chat"));
+  $("openMessenger").addEventListener("click", () => togglePhoneAppWindow("chat"));
   document.querySelectorAll("[data-phone-home]").forEach((button) => button.addEventListener("click", () => closePhoneAppWindow(button.closest(".phone-app"))));
   $("minimizeGameApps")?.addEventListener("click", minimizePhoneAppWindows);
+  $("toggleQuickActions")?.addEventListener("click", toggleQuickActions);
+  $("closeGameActionPanel")?.addEventListener("click", () => setQuickActionsOpen(false));
   $("gameWindowTaskbar")?.addEventListener("click", (event) => {
     const button = event.target.closest("[data-focus-game-window]");
     if (button) focusPhoneAppWindow(button.dataset.focusGameWindow);
@@ -2562,7 +2632,6 @@ function setupEvents() {
     const select = event.target.closest("[data-job-select]");
     if (!select || !state.room || !select.value) return;
     if (isOnlineRoom()) onlineSend("room.job.select", { jobId: select.value, playerId: select.dataset.jobPlayerId });
-    select.value = "";
   });
   $("addBotButton").addEventListener("click", () => {
     if (state.room?.hostId === state.userId && !state.room.gameActive) onlineSend("room.bot.add");

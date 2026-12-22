@@ -7,7 +7,7 @@
     <meta name="description" content="마피아와 시민들의 끈질긴 추격전. 실시간 위치와 목격 기록을 따라 범인을 찾아내는 온라인 추리 게임 라꾸까라차." />
     <title>라꾸까라차 — 마피아와 시민들의 끈질긴 추격전</title>
     <link rel="preload" href="./assets/fonts/neodgm.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="./styles.css?v=shared-rules-map-pins-20261222" />
+    <link rel="stylesheet" href="./styles.css?v=quick-actions-taskbar-jobs-20261222" />
     <script src="https://accounts.google.com/gsi/client" async defer></script>
   </head>
   <body class="home-active">
@@ -162,7 +162,7 @@
                 </div>
               </div>
               <aside id="gameActionPanel" class="game-action-panel" aria-label="행동 실행과 대기 시간">
-                <div class="window-titlebar action-panel-titlebar"><span><i class="window-app-glyph" aria-hidden="true">▣</i> 빠른 행동</span></div>
+                <div class="window-titlebar action-panel-titlebar"><span><i class="window-app-glyph" aria-hidden="true">▣</i> 빠른 행동</span><button class="action-panel-close" id="closeGameActionPanel" type="button" aria-label="빠른 행동 닫기">×</button></div>
                 <div class="game-action-panel-body">
                 <div id="gameActionClocks" class="game-action-clocks"></div>
                 <div id="gameQuickActionButtons" class="game-quick-action-buttons"></div>
@@ -193,6 +193,6 @@
     </div>
     <div id="toast" class="toast" role="status"></div>
     <script src="./online-client.js?v=google-ranking-identity-20261222" defer></script>
-    <script src="./game.js?v=shared-rules-map-pins-20261222" defer></script>
+    <script src="./game.js?v=quick-actions-taskbar-jobs-20261222" defer></script>
   </body>
 </html>

@@ -311,9 +311,12 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     const members = roomPlayers(room).map((member) => {
       const gamePlayer = room.game?.players.find((player) => player.id === member.id);
       const maySeeJob = member.id === viewerId || (member.isBot && room.hostId === viewerId);
+      const visibleJobId = game && !game.ended
+        ? gamePlayer?.jobId || member.jobId || "civilian"
+        : member.jobId || gamePlayer?.jobId || "civilian";
       return {
         id: member.id, nickname: presentNickname(gamePlayer, member.nickname), avatarUrl: presentAvatar(gamePlayer, member.avatarUrl || null),
-        jobId: maySeeJob ? gamePlayer?.jobId || member.jobId || "civilian" : null,
+        jobId: maySeeJob ? visibleJobId : null,
         locationHistory: gamePlayer && canSeePlayerLocation(gamePlayer)
           ? (gamePlayer.positionHistory || []).map((record) => ({ at: record.at, location: locationLabel(record.position) }))
           : [],
