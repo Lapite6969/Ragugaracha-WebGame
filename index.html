@@ -100,6 +100,67 @@
                         <button class="phone-app-icon" id="openVote"><span class="system-app-icon vote-app-icon">✓<i class="app-notification-dot hidden" id="voteNotificationDot" aria-label="새 투표 제안"></i></span><b>투표 채팅</b><small>개시 · 토론 · 투표</small></button>
                         <button class="phone-app-icon" id="openRulesApp"><span class="system-app-icon rules-app-icon">?</span><b>게임 규칙</b><small>플레이 방법</small></button>
                       </div>
+                      <div class="facility-app-icons hidden" id="facilityAppIcons" aria-label="주변 시설 앱">
+                        <button class="phone-app-icon facility-shortcut hidden" id="openGarageApp" type="button"><span class="system-app-icon facility-shortcut-art garage-shortcut-art" aria-hidden="true">⚒</span><b>정비소</b></button>
+                        <button class="phone-app-icon facility-shortcut hidden" id="openRestaurantApp" type="button"><span class="system-app-icon facility-shortcut-art restaurant-shortcut-art" aria-hidden="true">鍋</span><b>식당</b></button>
+                        <button class="phone-app-icon facility-shortcut hidden" id="openChurchApp" type="button"><span class="system-app-icon facility-shortcut-art church-shortcut-art" aria-hidden="true">✟</span><b>교회</b></button>
+                      </div>
+                    </section>
+
+                    <section id="garageApp" class="phone-app hidden">
+                      <div class="phone-app-header"><button class="phone-back" data-phone-home aria-label="창 닫기">×</button><div><small>GARAGE / WORK</small><b>정비소</b></div></div>
+                      <div class="facility-app-body">
+                        <p class="facility-app-instruction">타이어를 초록 표시가 있는 바퀴 자리로 끌어오세요.</p>
+                        <div id="garageScene" class="garage-scene" aria-label="픽셀 자동차와 타이어 교체 위치">
+                          <svg class="garage-car-art" viewBox="0 0 360 230" role="img" aria-label="위에서 본 픽셀 자동차">
+                            <rect x="8" y="8" width="344" height="214" fill="#e8e5d8" stroke="#77776d" stroke-width="4" />
+                            <rect x="65" y="30" width="230" height="170" fill="#5c8a68" stroke="#263d2d" stroke-width="5" />
+                            <rect x="112" y="44" width="136" height="142" fill="#b9d8d3" stroke="#263d2d" stroke-width="5" />
+                            <rect x="122" y="54" width="116" height="54" fill="#71979d" stroke="#e6e8dc" stroke-width="4" />
+                            <rect x="122" y="121" width="116" height="54" fill="#71979d" stroke="#e6e8dc" stroke-width="4" />
+                            <rect x="77" y="42" width="23" height="30" fill="#2f3432" /><rect x="260" y="42" width="23" height="30" fill="#2f3432" />
+                            <rect x="77" y="158" width="23" height="30" fill="#2f3432" /><rect x="260" y="158" width="23" height="30" fill="#2f3432" />
+                            <rect x="82" y="48" width="13" height="18" fill="#979b8d" /><rect x="265" y="48" width="13" height="18" fill="#979b8d" />
+                            <rect x="82" y="164" width="13" height="18" fill="#979b8d" /><rect x="265" y="164" width="13" height="18" fill="#979b8d" />
+                            <rect x="125" y="32" width="110" height="7" fill="#e9d66d" /><rect x="125" y="191" width="110" height="7" fill="#e9d66d" />
+                          </svg>
+                          <div id="garageTargetSlot" class="garage-target-slot hidden" aria-label="지정된 타이어 설치 위치"><span>설치</span></div>
+                          <button id="garageTirePiece" class="garage-tire-piece" type="button" aria-label="타이어를 끌어 이동"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="13" y="2" width="22" height="5"/><rect x="7" y="7" width="5" height="8"/><rect x="36" y="7" width="5" height="8"/><rect x="3" y="16" width="5" height="17"/><rect x="40" y="16" width="5" height="17"/><rect x="7" y="33" width="5" height="8"/><rect x="36" y="33" width="5" height="8"/><rect x="13" y="41" width="22" height="5"/><rect x="17" y="12" width="14" height="24" class="tire-hub"/></svg></button>
+                        </div>
+                        <small id="garageFacilityStatus" class="facility-game-status" aria-live="polite">표시된 위치에 타이어를 끌어다 놓으세요.</small>
+                        <button id="garagePlayAgain" class="secondary-button facility-retry-button hidden" type="button">다시 교체하기</button>
+                      </div>
+                    </section>
+
+                    <section id="restaurantApp" class="phone-app hidden">
+                      <div class="phone-app-header"><button class="phone-back" data-phone-home aria-label="창 닫기">×</button><div><small>RESTAURANT / WORK</small><b>식당</b></div></div>
+                      <div class="facility-app-body">
+                        <p class="facility-app-instruction">그릇 안의 순두부 조각을 모두 눌러 드세요.</p>
+                        <div id="restaurantSoupCanvas" class="restaurant-soup-canvas" aria-label="픽셀 순두부찌개">
+                          <div class="soup-bowl-rim"><div class="soup-broth"><span class="soup-chili soup-chili-one"></span><span class="soup-chili soup-chili-two"></span><span class="soup-green-onion"></span><div id="restaurantSoupTargets" class="restaurant-soup-targets"></div></div></div>
+                          <div class="soup-bowl-shadow" aria-hidden="true"></div>
+                        </div>
+                        <small id="restaurantFacilityStatus" class="facility-game-status" aria-live="polite">순두부 조각을 하나씩 눌러 주세요.</small>
+                        <button id="restaurantPlayAgain" class="secondary-button facility-retry-button hidden" type="button">다시 한 그릇</button>
+                      </div>
+                    </section>
+
+                    <section id="churchApp" class="phone-app hidden">
+                      <div class="phone-app-header"><button class="phone-back" data-phone-home aria-label="창 닫기">×</button><div><small>CHURCH / PRAYER</small><b>교회</b></div></div>
+                      <div class="facility-app-body">
+                        <p class="facility-app-instruction">손을 초록 구역에 올려 유지하세요. 구역을 벗어나면 시간이 초기화됩니다.</p>
+                        <section id="churchPrayerGame" class="church-prayer-game" aria-label="기도 손 유지 게임">
+                          <div id="churchPrayerTrack" class="church-prayer-track">
+                            <div class="church-prayer-safe-zone" aria-hidden="true"></div>
+                            <span class="church-prayer-fall-line" aria-hidden="true"></span>
+                            <button id="churchPrayerHand" class="church-prayer-hand" type="button" aria-label="기도하는 손을 초록 구역으로 끌어 올리기">
+                              <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M12 4 9 7l4 6-2 2-5-5-3 3 7 8 1 7h10l2-10-4-10-3 1-1-5zM14 5l2 8 3-1 3 7-1 7h-6l-1-6-6-7 2-2 5 5 3-3-4-6z"/><path d="M13 3h5v3h-5zM5 2h3v5H5z"/></svg>
+                            </button>
+                          </div>
+                          <div class="church-prayer-progress" role="progressbar" aria-label="기도 유지 진행"><i id="churchPrayerProgressFill"></i></div>
+                          <small id="churchPrayerTimer">손을 올리면 유지 시간이 시작됩니다.</small>
+                        </section>
+                      </div>
                     </section>
 
                     <section id="playersApp" class="phone-app hidden">
@@ -173,19 +234,6 @@
                 <div class="game-action-panel-body">
                 <div id="gameActionClocks" class="game-action-clocks"></div>
                 <div id="gameQuickActionButtons" class="game-quick-action-buttons"></div>
-                <section id="churchPrayerGame" class="church-prayer-game hidden" aria-label="기도 손 유지 연습">
-                  <b class="church-prayer-title">기도 손을 올려 유지</b>
-                  <p id="churchPrayerInstruction">손잡이를 초록 구역까지 끌어 올리세요.</p>
-                  <div id="churchPrayerTrack" class="church-prayer-track">
-                    <div class="church-prayer-safe-zone" aria-hidden="true"></div>
-                    <span class="church-prayer-fall-line" aria-hidden="true"></span>
-                    <button id="churchPrayerHand" class="church-prayer-hand" type="button" aria-label="기도하는 손을 드래그">
-                      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M12 4 9 7l4 6-2 2-5-5-3 3 7 8 1 7h10l2-10-4-10-3 1-1-5zM14 5l2 8 3-1 3 7-1 7h-6l-1-6-6-7 2-2 5 5 3-3-4-6z"/><path d="M13 3h5v3h-5zM5 2h3v5H5z"/></svg>
-                    </button>
-                  </div>
-                  <div class="church-prayer-progress" role="progressbar" aria-label="기도 유지 진행"><i id="churchPrayerProgressFill"></i></div>
-                  <small id="churchPrayerTimer">손을 끌어 올려 유지하면 시작됩니다.</small>
-                </section>
                 <small class="game-action-hint">능력 결과와 주변 단서는 각 앱에서 확인하세요.</small>
                 </div>
               </aside>

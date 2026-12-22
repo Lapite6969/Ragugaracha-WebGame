@@ -4643,3 +4643,52 @@ body.game-immersive #mapApp .agitator-panel { top: 10px; right: 10px; }
   body.game-immersive #phoneAppName { display: none; }
   body.game-immersive .phone-bottom { gap: 3px; }
 }
+
+/* Facility upgrades live in their own nearby desktop apps. */
+.facility-app-icons {
+  position: absolute;
+  z-index: 4;
+  top: 24px;
+  right: 15px;
+  display: grid;
+  width: 148px;
+  gap: 7px;
+}
+.facility-app-icons.hidden { display: none; }
+.facility-shortcut { min-height: 54px; grid-template-columns: 34px minmax(0, 1fr); grid-template-rows: 1fr; justify-items: start; align-items: center; gap: 8px; padding: 5px 7px; border: 2px outset #eee; background: #c0c0c0; color: #111; text-align: left; }
+.facility-shortcut.hidden { display: none; }
+.facility-shortcut .facility-shortcut-art { width: 32px; height: 32px; border-radius: 0; border: 2px outset #eee; background: #e2e2e2; color: #122c80; font: 19px var(--mono); }
+.facility-shortcut b { font-size: 12px; }
+.facility-app-body { display: grid; gap: 10px; padding: 14px; overflow: auto; color: #161914; }
+.facility-app-instruction { margin: 0; padding: 9px 10px; border: 2px inset #ddd; background: #fff1b8; color: #30372f; font-size: 13px; line-height: 1.45; }
+.facility-game-status { min-height: 24px; color: #314632; font: 700 12px var(--mono); line-height: 1.5; }
+.facility-retry-button { justify-self: start; }
+.garage-scene { position: relative; width: min(100%, 540px); margin-inline: auto; aspect-ratio: 360 / 230; border: 4px ridge #efefef; background: #e8e5d8; overflow: hidden; touch-action: none; user-select: none; }
+.garage-car-art { position: absolute; inset: 0; width: 100%; height: 100%; shape-rendering: crispEdges; }
+.garage-target-slot { position: absolute; z-index: 2; width: 13.4%; aspect-ratio: 1; transform: translate(-50%, -50%); border: 3px dashed #14af50; background: rgba(118, 245, 143, .42); box-shadow: 0 0 0 2px #143522, 0 0 12px #47f678; pointer-events: none; }
+.garage-target-slot span { position: absolute; inset: 50% auto auto 50%; transform: translate(-50%, -50%); padding: 2px 3px; background: #06280f; color: #9affae; font: 700 9px var(--mono); }
+.garage-tire-piece { position: absolute; z-index: 3; width: 13.4%; aspect-ratio: 1; display: grid; place-items: center; padding: 0; transform: translate(-50%, -50%); border: 0; background: transparent; cursor: grab; touch-action: none; filter: drop-shadow(2px 3px 0 #222); }
+.garage-tire-piece:active { cursor: grabbing; }
+.garage-tire-piece:disabled { cursor: default; }
+.garage-tire-piece svg { width: 100%; height: 100%; fill: #252927; shape-rendering: crispEdges; }
+.garage-tire-piece .tire-hub { fill: #d6c879; }
+.restaurant-soup-canvas { position: relative; display: grid; place-items: center; width: min(100%, 420px); min-height: 260px; margin-inline: auto; overflow: hidden; border: 3px ridge #f4f4f4; background: repeating-linear-gradient(0deg, #d4d0c0 0 17px, #c8c4b5 17px 18px), repeating-linear-gradient(90deg, transparent 0 17px, rgba(43, 44, 35, .08) 17px 18px); }
+.soup-bowl-shadow { position: absolute; z-index: 0; width: 78%; height: 68%; left: 11%; top: 19%; border-radius: 50%; background: #49352d; box-shadow: 5px 6px 0 #2e2924; }
+.soup-bowl-rim { position: absolute; z-index: 1; width: 76%; height: 66%; left: 12%; top: 13%; padding: 13px; border: 7px solid #eee5c8; border-radius: 50%; background: #b04d31; box-shadow: inset 0 0 0 4px #705344, 0 0 0 3px #716957; }
+.soup-broth { position: relative; width: 100%; height: 100%; overflow: hidden; border: 4px solid #6e3725; border-radius: 50%; background: repeating-linear-gradient(135deg, #8e321f 0 8px, #a94827 8px 16px, #963b22 16px 21px); }
+.soup-chili { position: absolute; z-index: 1; width: 22px; height: 5px; border: 2px solid #e2a34f; background: #e84922; transform: rotate(-28deg); image-rendering: pixelated; }
+.soup-chili-one { left: 24%; top: 27%; }.soup-chili-two { right: 22%; bottom: 27%; transform: rotate(24deg); }
+.soup-green-onion { position: absolute; z-index: 1; width: 18px; height: 5px; top: 52%; left: 44%; background: #8cc274; box-shadow: 7px 5px 0 #527d4c, -13px 9px 0 #b2d280; transform: rotate(-22deg); }
+.restaurant-soup-targets { position: absolute; z-index: 2; inset: 0; }
+.tofu-piece { position: absolute; width: var(--tofu-size, 26px); height: calc(var(--tofu-size, 26px) * .76); padding: 0; border: 3px solid #c3b481; clip-path: polygon(8% 0, 83% 0, 100% 22%, 94% 83%, 78% 100%, 0 90%, 0 16%); background: linear-gradient(135deg, #fff8d5 0 38%, #e7dba5 39% 62%, #fff0bb 63%); box-shadow: inset 2px 2px 0 #fff; cursor: pointer; image-rendering: pixelated; }
+.tofu-piece:hover { filter: brightness(1.15); outline: 2px solid #ffe171; }
+.tofu-piece-eaten { opacity: 0; transform: scale(.35); transition: opacity .12s, transform .12s; pointer-events: none; }
+@media (max-width: 760px) {
+  .facility-app-icons { top: auto; right: 6px; bottom: 8px; width: 144px; gap: 4px; }
+  .facility-shortcut { min-height: 44px; padding: 4px; }
+  .facility-shortcut .facility-shortcut-art { width: 28px; height: 28px; }
+  .facility-shortcut b { font-size: 10px; }
+  .facility-app-body { padding: 8px; gap: 7px; }
+  .restaurant-soup-canvas { min-height: 210px; }
+  .soup-bowl-rim { padding: 8px; }
+}

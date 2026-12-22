@@ -464,6 +464,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
         const task = game.civicFacilityTasks?.get(viewerId) || game.facilityTask;
         return task ? { action: task.action, facilityId: task.facilityId, completesAt: task.completesAt, seconds: Math.max(0, Math.ceil((task.completesAt - now) / 1000)) } : null;
       })(),
+      facilityCompletion: own?.lastCivicFacilityCompletion ? { ...own.lastCivicFacilityCompletion } : null,
       transitPausedUntil: game.transitPausedUntil,
       agitatorZones: activeAgitatorZones(game, now).map((zone) => ({ x: zone.x, y: zone.y, activeUntil: zone.activeUntil })),
       agitatorZone: activeAgitatorZones(game, now)[0] ? { ...activeAgitatorZones(game, now)[0] } : null,
@@ -723,7 +724,8 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       position: randomWorldPoint(occupiedCoordinates), visionRange: randomInt(10, 30), facing: randomOf(["north", "east", "south", "west"]),
       transit: null, lastMovedAt: now, teleportReadyAt: now + TELEPORT_COOLDOWN_MS,
       tireChanges: 0, soupBloodBonus: 0, locationSampleIntervalMs: LOCATION_SAMPLE_INTERVAL_MS,
-      nextLocationSnapshotAt: now + LOCATION_SAMPLE_INTERVAL_MS, prayerHoldStartedAt: 0, prayerLastHeartbeatAt: 0, prayerLastRewardAt: 0,
+      nextLocationSnapshotAt: now + LOCATION_SAMPLE_INTERVAL_MS, prayerHoldStartedAt: 0, prayerLastHeartbeatAt: 0, prayerLastRewardAt: 0, prayerRewardCycles: 0,
+      lastCivicFacilityCompletion: null,
       agitatorReadyAt: now, socialDeleteReadyAt: now, transitStopReadyAt: now,
       botNextActionAt: member.isBot ? now + randomInt(12_000, 24_000) : 0,
       botNextAssassinationAt: 0,
@@ -976,6 +978,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     if (distanceBetween(actor.position, facility) > 10) actionError("\uC2DC\uC124 10m \uC548\uC73C\uB85C \uC774\uB3D9\uD574 \uC8FC\uC138\uC694.");
     const tasks = game.civicFacilityTasks || (game.civicFacilityTasks = new Map());
     if (tasks.has(actor.id)) actionError("\uC9C4\uD589 \uC911\uC778 \uC791\uC5C5\uC744 \uB9C8\uCE5C \uB4A4 \uB2E4\uC2DC \uC2DC\uB3C4\uD574 \uC8FC\uC138\uC694.");
+    actor.transit = null;
     tasks.set(actor.id, { action, facilityId, completesAt: now + (action === "garage.tire" ? 4_000 : 2_500) });
   }
   function beginFacilityTask(room, actor, action, now = Date.now()) {
@@ -1204,13 +1207,17 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       const now = Date.now();
       if (data.holding) {
         if (actor.prayerLastHeartbeatAt && now - Number(actor.prayerLastHeartbeatAt) < 2_500) return;
-        if (!actor.prayerHoldStartedAt || now - Number(actor.prayerLastHeartbeatAt || 0) > 6_000) actor.prayerLastRewardAt = now;
-        actor.prayerHoldStartedAt ||= now;
+        if (!actor.prayerHoldStartedAt || now - Number(actor.prayerLastHeartbeatAt || 0) > 6_000) {
+          actor.prayerHoldStartedAt = now;
+          actor.prayerLastRewardAt = now;
+          actor.prayerRewardCycles = 0;
+        }
         actor.prayerLastHeartbeatAt = now;
       } else {
         actor.prayerHoldStartedAt = 0;
         actor.prayerLastHeartbeatAt = 0;
         actor.prayerLastRewardAt = 0;
+        actor.prayerRewardCycles = 0;
       }
     } else if (action === "facility.action") {
       if (!actor.alive) actionError("관전 중에는 시설을 사용할 수 없습니다.");
@@ -1838,8 +1845,6 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
           player.position = { ...transit.destination };
           player.lastTransitArrival = { location: locationLabel(transit.destination), at: now };
           player.transit = null;
-          game.messages.push({ id: makeId("msg"), system: true, kind: "transit-arrival", text: "대중교통이 목적지에 도착했습니다.", at: now });
-          if (game.messages.length > 500) game.messages.splice(0, game.messages.length - 500);
         } else {
           player.position = {
             x: Math.min(WORLD_SIZE, Math.max(0, player.position.x + dx / distance * travelDistance)),
@@ -1873,13 +1878,19 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
           player.prayerHoldStartedAt = 0;
           player.prayerLastHeartbeatAt = 0;
           player.prayerLastRewardAt = 0;
+          player.prayerRewardCycles = 0;
           changed = true;
-        } else if (now - Number(player.prayerLastRewardAt || now) >= 30_000) {
-          const interval = Math.max(1_000, Number(player.locationSampleIntervalMs || LOCATION_SAMPLE_INTERVAL_MS) - 5_000);
-          player.locationSampleIntervalMs = interval;
-          player.nextLocationSnapshotAt = Math.min(Number(player.nextLocationSnapshotAt || now + interval), now + interval);
-          player.prayerLastRewardAt = now;
-          changed = true;
+        } else {
+          const elapsedCycles = Math.floor((now - Number(player.prayerHoldStartedAt)) / 30_000);
+          const completedCycles = Math.max(0, elapsedCycles - Number(player.prayerRewardCycles || 0));
+          if (completedCycles > 0) {
+            const interval = Math.max(1_000, Number(player.locationSampleIntervalMs || LOCATION_SAMPLE_INTERVAL_MS) - 5_000 * completedCycles);
+            player.locationSampleIntervalMs = interval;
+            player.nextLocationSnapshotAt = Math.min(Number(player.nextLocationSnapshotAt || now + interval), now + interval);
+            player.prayerRewardCycles = elapsedCycles;
+            player.prayerLastRewardAt = Number(player.prayerHoldStartedAt) + elapsedCycles * 30_000;
+            changed = true;
+          }
         }
       }
       const interval = Math.max(1_000, Number(player.locationSampleIntervalMs || LOCATION_SAMPLE_INTERVAL_MS));
@@ -1921,6 +1932,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       if (actor?.alive && actor.role === "citizen" && facility && distanceBetween(actor.position, facility) <= 10) {
         if (task.action === "garage.tire") actor.tireChanges = Math.max(0, Number(actor.tireChanges || 0)) + 1;
         else if (task.action === "restaurant.soup") actor.soupBloodBonus = Math.min(100, Math.max(0, Number(actor.soupBloodBonus || 0)) + 1);
+        actor.lastCivicFacilityCompletion = { action: task.action, at: now };
       }
       game.civicFacilityTasks.delete(playerId);
       changed = true;

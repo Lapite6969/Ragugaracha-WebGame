@@ -104,6 +104,9 @@ const state = {
   tutorialTargetRetryStep: -1,
   tutorialPickerFromTutorial: false,
   tutorialTickerId: null,
+  facilityPuzzles: { garage: null, restaurant: null },
+  facilityPuzzlePending: null,
+  tutorialMiniGameActions: new Set(),
 };
 const TUTORIAL_STEPS = Object.freeze([
  {topic:"대중교통 이용",scene:"transit",situation:"시민은 지도를 열고 다른 참가자나 시설 핑을 목적지로 고릅니다.",target:"#openTransport",text:"목적지를 지정해야 버스가 출발하고 경로와 도착 시간이 표시됩니다. 참가자나 시설 핀을 골라 이동하세요."},
@@ -144,10 +147,12 @@ const TUTORIAL_STEPS = Object.freeze([
  {topic:"투표와 승리",scene:"vote",situation:"시민은 단서를 바탕으로 용의자를 제안하고, 투표로 마피아를 지목합니다.",target:"#voteAppBody [data-vote-submit]",app:"vote",text:"제안된 근거는 다른 사람도 검토합니다. 내용을 확인하고 제출한 뒤 생존자들의 동의를 기다리세요."},
  {topic:"투표와 승리",scene:"vote",situation:"시민은 단서를 바탕으로 용의자를 제안하고, 투표로 마피아를 지목합니다.",target:"#voteAppBody [data-vote-approve]",app:"vote",text:"동의 기준이 차면 투표가 시작됩니다. 의심 근거가 충분한지 확인한 뒤 동의하세요."},
  {topic:"투표와 승리",scene:"vote",situation:"시민은 단서를 바탕으로 용의자를 제안하고, 투표로 마피아를 지목합니다.",target:"#voteAppBody [data-vote-ballot='tutorial_mafia']",app:"vote",text:"마피아라고 의심하는 참가자에게 표를 주세요. 다수결 결과로 정체를 가려 시민 팀 승리를 노립니다."},
- {topic:"정비소 · 빠른 이동",scene:"garage",situation:"정비소에서 바퀴를 한 번 교체해 버스 이동을 조금 빠르게 만듭니다.",target:"#gameQuickActionButtons [data-game-quick-action='garage-tire']",home:true,waitForTask:"garage.tire",text:"바퀴 교체를 눌러 보세요. 작업이 끝날 때마다 1km 이동 시간이 0.2초 줄어듭니다. 누적 강화 수치는 화면에 표시되지 않습니다."},
- {topic:"식당 · 혈흔 강화",scene:"restaurant",situation:"식당에서 순두부찌개를 한 숟갈 먹으면, 나중에 자신을 암살한 마피아에게 흔적이 더 남습니다.",target:"#gameQuickActionButtons [data-game-quick-action='restaurant-soup']",home:true,waitForTask:"restaurant.soup",text:"숟가락을 눌러 한 입 먹어 보세요. 한 숟갈마다 자신을 암살한 마피아의 혈흔 노출 수치가 1% 높아집니다. 이 강화 수치는 표시되지 않습니다."},
- {topic:"교회 · 빠른 위치 기록",scene:"church",situation:"기도하는 손을 초록 구역까지 끌어 올려 계속 유지합니다.",target:"#gameQuickActionButtons [data-game-quick-action='church-prayer-open']",home:true,text:"기도하기를 눌러 손잡이를 여세요. 실제 게임에서는 교회 안에서 손을 30초 동안 유지할 때마다 시민 위치 기록 간격이 5초 짧아집니다."},
- {topic:"교회 · 빠른 위치 기록",scene:"church",situation:"내려오는 손을 위쪽 초록 구역으로 끌어 올리고 유지합니다.",target:"#churchPrayerHand",home:true,waitForPrayer:true,text:"손을 초록 구역까지 드래그해 유지하세요. 연습에서는 3초로 시연하고, 실제 게임에서는 30초마다 효과가 적용됩니다."},
+ {topic:"정비소 · 빠른 이동",scene:"garage",situation:"정비소 가까이에 도착하면 바탕 화면에 정비소 앱이 나타납니다.",target:"#openGarageApp",home:true,text:"시설 반경 10m 안에서만 전용 앱이 보입니다. 앱을 열어 타이어 교체 작업을 시작하세요."},
+ {topic:"정비소 · 빠른 이동",scene:"garage",situation:"타이어를 차의 초록 표시가 있는 바퀴 자리로 옮깁니다.",target:"#garageTirePiece",app:"garage",waitForTask:"garage.tire",waitForMiniGame:"garage.tire",text:"타이어를 드래그해 표시된 바퀴에 놓으세요. 작업이 끝날 때마다 버스 1km 이동 시간이 0.2초 줄어듭니다. 누적 수치는 화면에 표시되지 않습니다."},
+ {topic:"식당 · 혈흔 강화",scene:"restaurant",situation:"식당 가까이에 도착하면 바탕 화면에 식당 앱이 나타납니다.",target:"#openRestaurantApp",home:true,text:"시설 반경 10m 안에서 전용 앱이 보입니다. 식당 앱을 열어 순두부찌개를 먹는 작업을 시작하세요."},
+ {topic:"식당 · 혈흔 강화",scene:"restaurant",situation:"그릇 안의 순두부 조각을 모두 누릅니다.",target:"#restaurantSoupTargets [data-tofu-piece]",app:"restaurant",waitForTask:"restaurant.soup",waitForMiniGame:"restaurant.soup",text:"크기가 다른 순두부 조각을 전부 누르세요. 한 그릇을 마칠 때마다 나중에 자신을 암살한 마피아의 혈흔 노출 확률이 1% 높아집니다. 누적 수치는 표시되지 않습니다."},
+ {topic:"교회 · 빠른 위치 기록",scene:"church",situation:"교회 가까이에 도착하면 바탕 화면에 교회 앱이 나타납니다.",target:"#openChurchApp",home:true,text:"교회 반경 10m 안에서 전용 앱을 열 수 있습니다. 손을 초록 구역에 올린 뒤 놓지 않고 유지하세요."},
+ {topic:"교회 · 빠른 위치 기록",scene:"church",situation:"내려오는 손을 초록 구역으로 끌어 올린 뒤 계속 유지합니다.",target:"#churchPrayerHand",app:"church",waitForPrayer:true,text:"손이 초록 구역에 들어온 순간부터 시간이 흐릅니다. 손을 놓거나 구역 밖으로 내려가면 진행 시간이 초기화됩니다. 실제 게임에서는 연속 30초마다 위치 기록 간격이 5초 짧아집니다."},
 ]);
 const TUTORIAL_CHAPTERS = Object.freeze([...new Set(TUTORIAL_STEPS.map((step) => step.topic))]);
 storeWrite("blockout_user_id", state.userId);
@@ -575,6 +580,8 @@ function createTutorialGame() {
   return game;
 }
 function closeTutorialApps() {
+  if (state.prayerLocalHolding) stopChurchPrayerHold();
+  state.prayerUiOpen = false;
   document.querySelectorAll("#gameScreen .phone-app").forEach(app=>app.classList.add("hidden"));
   document.body.classList.remove("game-app-open");
   if(state.game)state.game.currentApp="home";
@@ -582,6 +589,9 @@ function closeTutorialApps() {
 }
 function prepareTutorialScene(scene) {
   const game=state.game;if(!game)return;
+  state.facilityPuzzlePending = null;
+  if (scene === "garage") state.facilityPuzzles.garage = null;
+  if (scene === "restaurant") state.facilityPuzzles.restaurant = null;
   const me=currentPlayer(), target=game.players.find(p=>p.id==="tutorial_player_1"), mafia=game.players.find(p=>p.id==="tutorial_mafia");
   game.ended=false;game.phase="live";game.seconds=1200;game.assassinationTargets=[];game.mafiaCoordinates=[];game.nearbyCoordinates=[];game.mafiaBystanders=[];game.myBloodRisk=0;game.socialFeed=[];game.facilityTask=null;
   game.voteState={status:"idle",attemptsUsed:0,maxAttempts:2,draft:null,approvals:new Set(),ballots:new Map(),eligibleVoterIds:[],seconds:0,proposalSeconds:0,lastResult:null};game.voteQuorum=4;
@@ -723,6 +733,9 @@ function startTutorial(chapterIndex) {
   }
   state.tutorialMode = true;
   state.tutorialScene = "";
+  state.tutorialMiniGameActions.clear();
+  state.facilityPuzzlePending = null;
+  state.facilityPuzzles = { garage: null, restaurant: null };
   state.tutorialChapterIndex = chapterIndex;
   state.tutorialStepIndex = first;
   state.tutorialEndIndex = nextChapter < 0 ? TUTORIAL_STEPS.length : nextChapter;
@@ -769,6 +782,10 @@ function advanceTutorialFromTarget(stepIndex) {
       }
       if (step?.waitForPrayer && !state.tutorialPrayerComplete) {
         toast("\uC190\uC744 \uC62C\uB824 \uC720\uC9C0\uD558\uBA74 \uC5F0\uC2B5\uC774 \uC644\uB8CC\uB429\uB2C8\uB2E4.");
+        return;
+      }
+      if (step?.waitForMiniGame && !state.tutorialMiniGameActions.has(step.waitForMiniGame)) {
+        toast(step.waitForMiniGame === "garage.tire" ? "타이어를 지정된 바퀴 자리에 놓아 주세요." : "그릇 안의 순두부 조각을 모두 눌러 주세요.");
         return;
       }
       if (step?.waitForTask && state.game?.facilityTask?.action === step.waitForTask) {
@@ -870,6 +887,7 @@ function startTutorialTicker() {
       if(task.action==="restroom.clean")game.myBloodRisk=0;
       if(task.action==="garage.tire"&&me)me.tireChanges=(me.tireChanges||0)+1;
       if(task.action==="restaurant.soup"&&me)me.soupBloodBonus=(me.soupBloodBonus||0)+1;
+      if(task.action==="garage.tire"||task.action==="restaurant.soup")facilityPuzzleActionComplete(task.action);
       if(task.action==="power.hack"){
         world.facilities.power.active=true;
         if(me){me.role="citizen";world.position={x:1350,y:2650};me.position={...world.position};}
@@ -1252,6 +1270,7 @@ const GAME_APP_WINDOWS = Object.freeze({
   transport: { id: "transportApp", label: "대중교통" }, blocked: { id: "blockedApp", label: "차단 관리" },
   profile: { id: "phoneProfileApp", label: "내 프로필" }, vote: { id: "voteApp", label: "투표 채팅" },
   voteResult: { id: "voteResultApp", label: "투표 결과" }, rules: { id: "rulesApp", label: "게임 규칙" },
+  garage: { id: "garageApp", label: "정비소" }, restaurant: { id: "restaurantApp", label: "식당" }, church: { id: "churchApp", label: "교회" },
 });
 function appWindowIsOpen(view) {
   const spec = GAME_APP_WINDOWS[view];
@@ -1288,6 +1307,186 @@ function renderAppWindowTaskbar() {
     quickActionButton.setAttribute("aria-pressed", String(quickActionsVisible));
     quickActionButton.disabled = !state.game || state.game.ended;
   }
+}
+const FACILITY_APP_CONFIG = Object.freeze({
+  garage: { facility: "garage", icon: "openGarageApp", action: "garage.tire", label: "정비소" },
+  restaurant: { facility: "restaurant", icon: "openRestaurantApp", action: "restaurant.soup", label: "식당" },
+  church: { facility: "church", icon: "openChurchApp", action: "church.prayer.hold", label: "교회" },
+});
+function facilityAppAvailable(view) {
+  const config = FACILITY_APP_CONFIG[view];
+  const game = state.game;
+  const me = currentPlayer();
+  const facility = config && game?.world?.facilities?.[config.facility];
+  const position = game?.world?.position;
+  return Boolean(config && !game?.ended && me?.alive && me.role === "citizen" && facility && position
+    && Math.hypot(Number(position.x) - Number(facility.x), Number(position.y) - Number(facility.y)) <= 10);
+}
+function syncFacilityAppShortcuts() {
+  const wrapper = $("facilityAppIcons");
+  if (!wrapper) return;
+  let visible = 0;
+  for (const view of Object.keys(FACILITY_APP_CONFIG)) {
+    const config = FACILITY_APP_CONFIG[view];
+    const button = $(config.icon);
+    const available = facilityAppAvailable(view);
+    button?.classList.toggle("hidden", !available);
+    if (available) visible += 1;
+    else if (appWindowIsOpen(view)) closePhoneAppWindow($(GAME_APP_WINDOWS[view].id));
+  }
+  wrapper.classList.toggle("hidden", visible === 0);
+}
+function initializeGaragePuzzle() {
+  const scene = $("garageScene");
+  const slot = $("garageTargetSlot");
+  const tire = $("garageTirePiece");
+  if (!scene || !slot || !tire) return;
+  const existing = state.facilityPuzzles.garage;
+  if (existing && !existing.complete) return;
+  const wheelSlots = [
+    { x: 24.4, y: 24.8 }, { x: 75.6, y: 24.8 },
+    { x: 24.4, y: 75.2 }, { x: 75.6, y: 75.2 },
+  ];
+  const targetIndex = Math.floor(Math.random() * wheelSlots.length);
+  const initial = { x: 10 + Math.random() * 80, y: 12 + Math.random() * 76 };
+  state.facilityPuzzles.garage = { targetIndex, initial, complete: false, dragging: false };
+  const target = wheelSlots[targetIndex];
+  slot.classList.remove("hidden");
+  slot.style.left = `${target.x}%`;
+  slot.style.top = `${target.y}%`;
+  tire.style.left = `${initial.x}%`;
+  tire.style.top = `${initial.y}%`;
+  tire.disabled = false;
+  $("garageFacilityStatus").textContent = "타이어를 초록 표시가 있는 바퀴 자리로 끌어오세요.";
+  $("garagePlayAgain")?.classList.add("hidden");
+}
+function initializeRestaurantPuzzle() {
+  const container = $("restaurantSoupTargets");
+  if (!container) return;
+  const existing = state.facilityPuzzles.restaurant;
+  if (existing && !existing.complete) return;
+  const cells = [
+    [18, 18], [50, 15], [80, 19], [24, 47], [57, 45], [82, 50], [17, 77], [50, 78], [78, 78],
+  ].sort(() => Math.random() - 0.5).slice(0, 7);
+  const sizes = [17, 22, 27, 31, 36, 41, 25].sort(() => Math.random() - 0.5);
+  state.facilityPuzzles.restaurant = { remaining: cells.length, complete: false };
+  container.innerHTML = cells.map(([left, top], index) =>
+    `<button type="button" class="tofu-piece" data-tofu-piece="${index}" aria-label="순두부 조각 ${index + 1}" style="left:${left + (Math.random() * 8 - 4)}%;top:${top + (Math.random() * 8 - 4)}%;--tofu-size:${sizes[index]}px"><i></i></button>`
+  ).join("");
+  $("restaurantFacilityStatus").textContent = "그릇 안의 순두부 조각을 모두 눌러 주세요.";
+  $("restaurantPlayAgain")?.classList.add("hidden");
+}
+function facilityPuzzleActionComplete(action) {
+  const view = action === "garage.tire" ? "garage" : action === "restaurant.soup" ? "restaurant" : null;
+  if (!view) return;
+  const puzzle = state.facilityPuzzles[view];
+  if (puzzle) puzzle.complete = true;
+  state.facilityPuzzlePending = null;
+  const status = $(view === "garage" ? "garageFacilityStatus" : "restaurantFacilityStatus");
+  const retry = $(view === "garage" ? "garagePlayAgain" : "restaurantPlayAgain");
+  if (status) status.textContent = view === "garage" ? "타이어 교체 완료! 강화가 적용되었습니다." : "한 그릇 완료! 강화가 적용되었습니다.";
+  if (retry) retry.classList.remove("hidden");
+  if (view === "garage") $("garageTirePiece").disabled = true;
+}
+function submitFacilityPuzzle(action) {
+  if (state.facilityPuzzlePending) return;
+  state.facilityPuzzlePending = {
+    action,
+    since: Date.now(),
+    previousCompletionAt: Number(state.game?.facilityCompletion?.at || 0),
+  };
+  const view = action === "garage.tire" ? "garage" : "restaurant";
+  const status = $(view === "garage" ? "garageFacilityStatus" : "restaurantFacilityStatus");
+  if (status) status.textContent = "작업을 등록했습니다. 잠시 기다려 주세요.";
+  if (view === "garage") $("garageTirePiece").disabled = true;
+  if (view === "restaurant") $("restaurantSoupTargets").querySelectorAll("button").forEach((button) => { button.disabled = true; });
+  if (state.tutorialMode) state.tutorialMiniGameActions.add(action);
+  if (!onlineGameAction("facility.action", { action })) {
+    state.facilityPuzzlePending = null;
+    if (status) status.textContent = "작업을 시작할 수 없습니다. 다시 시도해 주세요.";
+  }
+}
+function syncFacilityPuzzleProgress(game) {
+  const pending = state.facilityPuzzlePending;
+  if (!pending) return;
+  const task = game.world?.facilityTask || game.facilityTask;
+  if (task?.action === pending.action) {
+    pending.started = true;
+    const deadline = Number(task.clientCompletesAt || task.completesAt || 0);
+    const seconds = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+    const status = $(pending.action === "garage.tire" ? "garageFacilityStatus" : "restaurantFacilityStatus");
+    if (status) status.textContent = `${pending.action === "garage.tire" ? "타이어 교체" : "순두부 먹기"} 중 · ${formatTimer(seconds)}`;
+  }
+  const completion = game.facilityCompletion;
+  if (completion?.action === pending.action && Number(completion.at) > pending.previousCompletionAt) {
+    facilityPuzzleActionComplete(pending.action);
+    return;
+  }
+  if (Date.now() - pending.since > 20_000 && (!pending.started || task?.action !== pending.action)) {
+    const action = pending.action;
+    state.facilityPuzzlePending = null;
+    const view = action === "garage.tire" ? "garage" : "restaurant";
+    if (state.facilityPuzzles[view]) state.facilityPuzzles[view].complete = false;
+    const status = $(view === "garage" ? "garageFacilityStatus" : "restaurantFacilityStatus");
+    if (status) status.textContent = "작업이 접수되지 않았습니다. 다시 시도해 주세요.";
+    if (view === "garage") $("garageTirePiece").disabled = false;
+    $(view === "garage" ? "garagePlayAgain" : "restaurantPlayAgain")?.classList.remove("hidden");
+  }
+}
+function setupFacilityPuzzleInteractions() {
+  const tire = $("garageTirePiece");
+  const scene = $("garageScene");
+  if (tire && scene) {
+    tire.addEventListener("pointerdown", (event) => {
+      const puzzle = state.facilityPuzzles.garage;
+      if (!puzzle || puzzle.complete || state.facilityPuzzlePending || !facilityAppAvailable("garage")) return;
+      event.preventDefault();
+      puzzle.dragging = true;
+      tire.setPointerCapture(event.pointerId);
+      $("garageFacilityStatus").textContent = "지정된 바퀴 자리로 타이어를 옮기세요.";
+    });
+    tire.addEventListener("pointermove", (event) => {
+      const puzzle = state.facilityPuzzles.garage;
+      if (!puzzle?.dragging) return;
+      const bounds = scene.getBoundingClientRect();
+      tire.style.left = `${Math.max(4, Math.min(96, (event.clientX - bounds.left) / bounds.width * 100))}%`;
+      tire.style.top = `${Math.max(6, Math.min(94, (event.clientY - bounds.top) / bounds.height * 100))}%`;
+    });
+    const finishDrag = (event) => {
+      const puzzle = state.facilityPuzzles.garage;
+      if (!puzzle?.dragging) return;
+      puzzle.dragging = false;
+      const target = $("garageTargetSlot").getBoundingClientRect();
+      const accepted = event.clientX >= target.left - 16 && event.clientX <= target.right + 16
+        && event.clientY >= target.top - 16 && event.clientY <= target.bottom + 16;
+      if (accepted) {
+        tire.style.left = $("garageTargetSlot").style.left;
+        tire.style.top = $("garageTargetSlot").style.top;
+        submitFacilityPuzzle("garage.tire");
+      } else {
+        tire.style.left = `${puzzle.initial.x}%`;
+        tire.style.top = `${puzzle.initial.y}%`;
+        $("garageFacilityStatus").textContent = "맞는 자리와 다릅니다. 초록 표시된 바퀴에 놓아 주세요.";
+      }
+    };
+    tire.addEventListener("pointerup", finishDrag);
+    tire.addEventListener("pointercancel", finishDrag);
+  }
+  $("restaurantSoupTargets")?.addEventListener("click", (event) => {
+    const piece = event.target.closest("[data-tofu-piece]");
+    const puzzle = state.facilityPuzzles.restaurant;
+    if (!piece || !puzzle || puzzle.complete || state.facilityPuzzlePending || !facilityAppAvailable("restaurant")) return;
+    piece.disabled = true;
+    piece.classList.add("tofu-piece-eaten");
+    puzzle.remaining = Math.max(0, puzzle.remaining - 1);
+    $("restaurantFacilityStatus").textContent = puzzle.remaining ? `남은 순두부 조각 · ${puzzle.remaining}` : "모든 조각을 먹었습니다. 작업을 등록합니다.";
+    if (!puzzle.remaining) {
+      puzzle.complete = true;
+      submitFacilityPuzzle("restaurant.soup");
+    }
+  });
+  $("garagePlayAgain")?.addEventListener("click", initializeGaragePuzzle);
+  $("restaurantPlayAgain")?.addEventListener("click", initializeRestaurantPuzzle);
 }
 function placePhoneAppWindow(app, view) {
   if (!app) return;
@@ -1354,10 +1553,17 @@ function focusPhoneAppWindow(view) {
     renderAppNotificationBadges();
   }
   const app = $(spec.id);
+  if (["garage", "restaurant", "church"].includes(view) && !facilityAppAvailable(view)) {
+    toast("시설 10m 안에서만 이 앱을 열 수 있습니다.");
+    return;
+  }
   app.classList.remove("hidden");
   placePhoneAppWindow(app, view);
   raisePhoneAppWindow(view);
   document.body.classList.add("game-app-open");
+  if (view === "garage") initializeGaragePuzzle();
+  if (view === "restaurant") initializeRestaurantPuzzle();
+  if (view === "church") state.prayerUiOpen = true;
   if (view === "chat") renderLiveChatApp();
   if (view === "players") renderPlayersApp();
   if (view === "map") renderMapApp();
@@ -1368,6 +1574,7 @@ function focusPhoneAppWindow(view) {
   if (view === "vote") renderVoteApp();
   if (view === "voteResult") renderVoteResultApp();
   if (view === "rules") renderRulesApp();
+  if (["garage", "restaurant", "church"].includes(view)) renderGameActionPanel();
 }
 function renderAppNotificationBadges() {
   $("chatNotificationDot")?.classList.toggle("hidden", !state.appUnread.chat);
@@ -1375,6 +1582,8 @@ function renderAppNotificationBadges() {
   $("voteNotificationDot")?.classList.toggle("hidden", !state.appUnread.vote);
 }
 function minimizePhoneAppWindows() {
+  if (state.prayerLocalHolding) stopChurchPrayerHold();
+  state.prayerUiOpen = false;
   Object.values(GAME_APP_WINDOWS).forEach(({ id }) => $(id).classList.add("hidden"));
   state.quickActionsOpen = false;
   $("gameActionPanel")?.classList.add("hidden");
@@ -1385,6 +1594,10 @@ function minimizePhoneAppWindows() {
 }
 function closePhoneAppWindow(app) {
   if (!app) return;
+  if (app.id === "churchApp") {
+    state.prayerUiOpen = false;
+    if (state.prayerLocalHolding) stopChurchPrayerHold();
+  }
   if (app.id === "mapApp" && state.transitDestinationPickMode) {
     state.transitDestinationPickMode = false;
     renderMapApp();
@@ -1906,6 +2119,8 @@ function renderGame() {
   renderVoteApp();
   renderPlayersApp();
   renderBlockList();
+  syncFacilityAppShortcuts();
+  syncFacilityPuzzleProgress(game);
   renderGameActionPanel();
   restoreTutorialTargetHighlight();
 }
@@ -1987,6 +2202,8 @@ function renderGameActionPanel() {
     if (state.prayerLocalHolding) stopChurchPrayerHold();
     return;
   }
+  syncFacilityAppShortcuts();
+  syncFacilityPuzzleProgress(game);
   const remaining = (deadline) => Math.max(0, Math.ceil((Number(deadline || 0) - Date.now()) / 1000));
   const clocks = [];
   const transit = game.world?.transit;
@@ -2085,6 +2302,8 @@ function renderGameActionPanel() {
   const facilityTaskDeadline = Number(facilityTask?.clientCompletesAt || facilityTask?.completesAt || 0);
   const facilityTaskSeconds = facilityTaskDeadline ? remaining(facilityTaskDeadline) : 0;
   const facilityTaskLabel = facilityTask?.action === "restroom.clean" ? "혈흔 씻기 작업"
+    : facilityTask?.action === "garage.tire" ? "타이어 교체 작업"
+      : facilityTask?.action === "restaurant.soup" ? "순두부 먹기 작업"
     : facilityTask?.action === "power.repair" ? "전력 복구 작업"
       : facilityTask?.action === "water.shut" ? "상수도 차단 작업"
         : facilityTask?.action === "power.hack" ? "전력 해킹 작업" : "시설 작업";
@@ -2135,29 +2354,10 @@ function renderGameActionPanel() {
       addButton("restroom-clean", ownCleanTask ? "혈흔 씻는 중" : "혈흔 씻기", detail, cleanBusy, "restroom", restroom.id);
     }
   }
-  const garageFacility = facilities.garage;
-  const restaurantFacility = facilities.restaurant;
-  const churchFacility = facilities.church;
-  const nearGarage = distanceToFacility(garageFacility) <= 10;
-  const nearRestaurant = distanceToFacility(restaurantFacility) <= 10;
-  const nearChurch = distanceToFacility(churchFacility) <= 10;
-  const personalTaskBusy = Boolean(facilityTask && !["garage.tire", "restaurant.soup"].includes(facilityTask.action));
-  if (me.alive && me.role === "citizen" && nearGarage) {
-    const working = facilityTask?.action === "garage.tire";
-    addButton("garage-tire", working ? "바퀴 교체 중" : "바퀴 교체하기", working ? `작업 중 · ${formatTimer(facilityTaskSeconds)}` : "1km 이동 시간 0.2초 단축", working || personalTaskBusy, "wrench");
-  }
-  if (me.alive && me.role === "citizen" && nearRestaurant) {
-    const eating = facilityTask?.action === "restaurant.soup";
-    addButton("restaurant-soup", eating ? "한 숟갈 먹는 중" : "순두부찌개 한 숟갈", eating ? `먹는 중 · ${formatTimer(facilityTaskSeconds)}` : "자신을 암살한 마피아 혈흔 +1%", eating || personalTaskBusy, "soup");
-  }
-  if (me.alive && me.role === "citizen" && nearChurch) {
-    addButton("church-prayer-open", state.prayerUiOpen ? "기도 손 도구 닫기" : "기도 손 올리기", "30초 유지마다 위치 기록 간격 단축", false, "church");
-  } else if (!nearChurch) {
-    state.prayerUiOpen = false;
-    if (state.prayerLocalHolding) stopChurchPrayerHold();
-  }
+  const churchEligible = facilityAppAvailable("church") && appWindowIsOpen("church");
   const prayerGame = $("churchPrayerGame");
-  if (prayerGame) prayerGame.classList.toggle("hidden", !state.prayerUiOpen || !nearChurch || !me.alive || me.role !== "citizen");
+  if (prayerGame) prayerGame.classList.toggle("hidden", !churchEligible);
+  if (!churchEligible && state.prayerLocalHolding) stopChurchPrayerHold();
   if (transit && !quickButtons.some((html) => html.includes('data-game-quick-action="transport"'))) {
     addButton("transport", "대중교통 이동 현황", transit.destinationLocation ? `${transit.destinationLocation} · 도착까지 ${formatTimer(remaining(game.world.clientTransitArrivalAt))}` : "탑승 중 · 목적지를 지도에서 선택", !me.alive, "bus");
   }
@@ -3032,6 +3232,9 @@ function applyOnlineSnapshot(snapshot) {
     nextGame.agitatorClientReadyAt = Date.now() + Math.max(0, Number(nextGame.agitatorReadyAt) - serverNow);
     nextGame.socialDeleteClientReadyAt = Date.now() + Math.max(0, Number(nextGame.socialDeleteReadyAt) - serverNow);
     nextGame.transitStopClientReadyAt = Date.now() + Math.max(0, Number(nextGame.transitStopReadyAt) - serverNow);
+    if (nextGame.facilityTask?.completesAt) {
+      nextGame.facilityTask.clientCompletesAt = Date.now() + Math.max(0, Number(nextGame.facilityTask.completesAt) - serverNow);
+    }
     if (nextGame.world) {
       const restroomCacheKey = `blockout_map_restrooms_${nextGame.startedAt}`;
       if (Array.isArray(nextGame.world.restroomMapPoints)) storeWrite(restroomCacheKey, JSON.stringify(nextGame.world.restroomMapPoints));
@@ -3094,8 +3297,20 @@ function applyOnlineSnapshot(snapshot) {
       const priorSystemMessages = new Set((previousGame?.messages || []).filter((message) => message.system).map((message) => message.id));
       const newAssassinationNotice = (nextGame.messages || []).find((message) => message.system && !priorSystemMessages.has(message.id) && String(message.text || "").endsWith("님이 암살당했습니다."));
       if (newAssassinationNotice) speechToast(newAssassinationNotice.text, "assassinated");
-      const newTransitArrivalNotice = (nextGame.messages || []).find((message) => message.system && message.kind === "transit-arrival" && !priorSystemMessages.has(message.id));
-      if (newTransitArrivalNotice) speechToast(newTransitArrivalNotice.text, null, true);
+      const retainedTransitNotice = (previousGame?.messages || []).find((message) => message.localTransitArrival && Date.now() - Number(message.at || 0) < 90_000);
+      nextGame.messages = (nextGame.messages || []).filter((message) => message.kind !== "transit-arrival");
+      if (retainedTransitNotice) nextGame.messages.push(retainedTransitNotice);
+      const ownArrival = nextGame.world?.lastTransitArrival;
+      const previousOwnArrivalAt = Number(previousGame?.world?.lastTransitArrival?.at || 0);
+      if (previousGame && ownArrival?.at && Number(ownArrival.at) !== previousOwnArrivalAt) {
+        const arrivalText = `대중교통이 ${ownArrival.location || "목적지"}에 도착했습니다.`;
+        const arrivalNotice = {
+          id: `local-transit-arrival-${ownArrival.at}`, system: true, kind: "transit-arrival",
+          localTransitArrival: true, text: arrivalText, at: Number(ownArrival.at),
+        };
+        nextGame.messages.push(arrivalNotice);
+        speechToast(arrivalText, null, true);
+      }
       if (!nextGame.ended && !state.onlineGameAbandoned && (state.screen === "roomsScreen" || state.screen === "lobbyScreen")) showScreen("gameScreen");
       if (!state.onlineGameAbandoned || nextGame.ended) renderGame();
       if (!nextGame.ended && !state.onlineGameAbandoned) startOnlineTicker();
@@ -3234,6 +3449,7 @@ async function retryOnlineConnection() {
 function setupEvents() {
   ensureRoomPresetControls();
   setupGameAppWindowInteractions();
+  setupFacilityPuzzleInteractions();
   document.addEventListener("pointerdown", unlockGameAudio, true);
   document.addEventListener("keydown", unlockGameAudio, true);
   $("homeBrand").addEventListener("click", (event) => {
@@ -3322,6 +3538,9 @@ function setupEvents() {
   $("openMap").addEventListener("click", () => togglePhoneAppWindow("map"));
   $("openSNS").addEventListener("click", () => togglePhoneAppWindow("social"));
   $("openTransport").addEventListener("click", () => togglePhoneAppWindow("transport"));
+  $("openGarageApp").addEventListener("click", () => togglePhoneAppWindow("garage"));
+  $("openRestaurantApp").addEventListener("click", () => togglePhoneAppWindow("restaurant"));
+  $("openChurchApp").addEventListener("click", () => togglePhoneAppWindow("church"));
   $("gameQuickActionButtons").addEventListener("click", (event) => {
     const button = event.target.closest("[data-game-quick-action]");
     if (!button || button.disabled) return;
@@ -3336,12 +3555,6 @@ function setupEvents() {
     else if (action === "agitator") {
       setPhoneView("map");
       toast("지도에서 구역을 고른 다음 ‘선택 지역 최소 시야 +10m’를 누르세요.");
-    } else if (action === "garage-tire") onlineGameAction("facility.action", { action: "garage.tire" });
-    else if (action === "restaurant-soup") onlineGameAction("facility.action", { action: "restaurant.soup" });
-    else if (action === "church-prayer-open") {
-      state.prayerUiOpen = !state.prayerUiOpen;
-      if (!state.prayerUiOpen) stopChurchPrayerHold();
-      renderGameActionPanel();
     } else if (action === "power-repair") onlineGameAction("facility.action", { action: "power.repair" });
     else if (action === "power-hack") onlineGameAction("facility.action", { action: "power.hack" });
     else if (action === "water-shut") onlineGameAction("facility.action", { action: "water.shut" });
