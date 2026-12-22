@@ -871,16 +871,20 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
   }
   function queueBloodSightings(game, mafia, now) {
     const regionBoosted = activeAgitatorZones(game, now).some((region) => sameWorldRegion(mafia.position, region));
-    if (!mafia.bloodRisk || !mafia.transit || !regionBoosted) return;
+    if (!mafia.bloodRisk) return;
+    const sightingText = mafia.transit
+      ? `대중교통 ${mafia.transit.id}에서 옷에 혈흔이 묻은 사람을 봤습니다.`
+      : `${locationLabel(mafia.position)}에서 옷에 혈흔이 묻은 사람을 봤습니다.`;
     for (const observer of game.players) {
       if (!observer.alive || observer.role === "mafia" || observer.id === mafia.id) continue;
       if (!playerCanSee(observer, mafia.position, game, now)) continue;
-      if (mafia.lastCrimePosition && distanceBetween(mafia.lastCrimePosition, observer.position) <= 3) continue;
-      if (now - Number(observer.lastBloodNoticeAt || 0) < 20_000 || randomInt(1, 100) > mafia.bloodRisk) continue;
-      observer.lastBloodNoticeAt = now;
+      observer.lastBloodNoticeByMafia ||= Object.create(null);
+      if (now - Number(observer.lastBloodNoticeByMafia[mafia.id] || 0) < 20_000) continue;
+      observer.lastBloodNoticeByMafia[mafia.id] = now;
+      if (randomInt(1, 100) > mafia.bloodRisk) continue;
       queueSocialPost(game, {
         authorId: observer.id, author: observer.nickname,
-        text: `대중교통 ${mafia.transit.id}에서 옷에 혈흔이 묻은 사람을 봤습니다.`,
+        text: sightingText,
         ...mafia.position, kind: "blood",
       }, now);
     }
@@ -898,7 +902,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       queueSocialPost(game, {
         bystanderId: bystander.id,
         author: `행인 ${String(game.witnessSequence).padStart(4, "0")}`,
-        text: `대중교통 ${mafia.transit.id}에서 옷에 혈흔이 묻은 사람을 봤습니다.`,
+        text: sightingText,
         ...bystander.position, kind: "blood",
       }, now);
     }
@@ -943,8 +947,10 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       return;
     }
     if (game.facilityTask) actionError("다른 시설 작업이 진행 중입니다.");
-    if (action === "power.hack" || action === "water.shut") {
-      if (!isMafia) actionError("마피아만 이 시설 행동을 시작할 수 있습니다.");
+    if (action === "power.hack") {
+      if (!isMafia) actionError("마피아만 전력 해킹을 시작할 수 있습니다.");
+    } else if (action === "water.shut") {
+      if (isMafia) actionError("시민만 상수도 차단을 시작할 수 있습니다.");
     } else if (action === "power.repair") {
       if (isMafia) actionError("시민 또는 전력직원만 전력 시설을 복구할 수 있습니다.");
     } else actionError("시설 행동을 확인할 수 없습니다.");
@@ -1125,7 +1131,6 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       actor.transit = null;
       syncPossessedBody(game, actor);
       actor.teleportReadyAt = now + TELEPORT_COOLDOWN_MS;
-      queueSkillNotice(game, "\uC21C\uAC04\uC774\uB3D9 \uD754\uC801\uC774 \uAC10\uC9C0\uB410\uC2B5\uB2C8\uB2E4.", actor.position, now);
     } else if (action === "transport.direction") {
       if (!actor.alive) actionError("관전 중에는 대중교통을 이용할 수 없습니다.");
       const direction = String(data.direction || "stop");
@@ -1560,7 +1565,6 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     if (mafia.role !== "mafia" || !mafia.isBot || now < Number(mafia.botNextSabotageAt || 0) || game.facilityTask) return false;
     const options = [
       { id: "power", facility: game.facilities.power, action: "power.hack", readyAt: game.powerReadyAt, activeUntil: game.powerActiveUntil },
-      { id: "water", facility: game.facilities.water, action: "water.shut", readyAt: game.waterReadyAt, activeUntil: game.waterActiveUntil },
     ].filter((item) => Number(item.readyAt || 0) <= now && Number(item.activeUntil || 0) <= now);
     if (!options.length) { mafia.botFacilityTargetId = null; return false; }
     let target = options.find((item) => item.id === mafia.botFacilityTargetId);
@@ -1580,6 +1584,36 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
         id: mafia.transit?.id || `BUS-${String(++game.nextVehicleId).padStart(2, "0")}`,
         direction: "route", destination: { ...target.facility },
         nextMoveAt: mafia.transit?.direction === "route" ? mafia.transit.nextMoveAt : nextTransitMoveAt(game, mafia, now),
+      };
+    }
+    return true;
+  }
+  function botTryCitizenWaterFacility(room, bot, now) {
+    const game = room.game;
+    if (bot.role !== "citizen" || !bot.isBot || game.facilityTask || game.waterActiveUntil > now || game.waterReadyAt > now) return false;
+    if (!game.players.some((player) => player.alive && player.role === "mafia" && player.bloodRisk > 0)) {
+      if (game.waterDefenseBotId === bot.id) game.waterDefenseBotId = null;
+      return false;
+    }
+    let defender = gamePlayer(game, game.waterDefenseBotId);
+    if (!defender?.alive || defender.role !== "citizen" || !defender.isBot) {
+      defender = game.players.filter((player) => player.alive && player.role === "citizen" && player.isBot)
+        .sort((first, second) => distanceBetween(first.position, game.facilities.water) - distanceBetween(second.position, game.facilities.water))[0] || null;
+      game.waterDefenseBotId = defender?.id || null;
+    }
+    if (!defender || defender.id !== bot.id) return false;
+    const facility = game.facilities.water;
+    if (distanceBetween(bot.position, facility) <= 10) {
+      beginFacilityTask(room, bot, "water.shut", now);
+      game.waterDefenseBotId = null;
+      return true;
+    }
+    if (Number(game.transitPausedUntil || 0) > now) return false;
+    if (bot.transit?.direction !== "route" || distanceBetween(bot.transit.destination, facility) > 10) {
+      bot.transit = {
+        id: bot.transit?.id || `BUS-${String(++game.nextVehicleId).padStart(2, "0")}`,
+        direction: "route", destination: { ...facility },
+        nextMoveAt: bot.transit?.direction === "route" ? bot.transit.nextMoveAt : nextTransitMoveAt(game, bot, now),
       };
     }
     return true;
@@ -1654,6 +1688,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       }
       if (game.voteState.status === "idle" && botTryPropose(room, bot, now)) changed = true;
       if (game.ended) return true;
+      if (bot.role === "citizen" && botTryCitizenWaterFacility(room, bot, now)) changed = true;
       if (bot.role === "mafia") {
         const respondingToRisk = botRespondToCrimeRisk(room, bot, now);
         const sabotagingFacility = !respondingToRisk && botTryMafiaFacility(room, bot, now);
