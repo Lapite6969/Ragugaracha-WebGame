@@ -3724,3 +3724,267 @@ body.game-immersive .game-action-hint { line-height: 1.45; }
   body.game-immersive #gameTaskbarNotice { display: none; }
   body.game-immersive .phone-exit-button { min-width: 100px; }
 }
+
+/* Restore the earlier Win97 desktop layout: icons stay on the desktop, windows open beside them. */
+body.game-immersive .phone-status { display: none !important; }
+body.game-immersive .phone-home { inset: 0 0 42px !important; }
+body.game-immersive .phone-home-heading { top: 14px; }
+body.game-immersive .phone-app-grid {
+  inset: 12px auto auto 12px !important;
+  width: 148px !important;
+  max-width: 148px;
+  grid-template-columns: 1fr !important;
+  grid-auto-rows: 76px;
+  gap: 4px;
+}
+body.game-immersive .phone-app-icon {
+  min-height: 0 !important;
+  display: grid !important;
+  grid-template-columns: 1fr !important;
+  grid-template-rows: 46px 15px 12px;
+  align-content: center;
+  justify-items: center;
+  gap: 0;
+  padding: 1px 3px 2px;
+  border: 1px solid transparent !important;
+  background: transparent !important;
+  color: #fff !important;
+  text-align: center;
+  text-shadow: 1px 1px #004c4c;
+}
+body.game-immersive .phone-app-icon:hover,
+body.game-immersive .phone-app-icon:focus-visible {
+  border: 1px dotted #fff !important;
+  background: rgba(0, 0, 128, .32) !important;
+  outline: 0;
+}
+body.game-immersive .phone-app-icon img,
+body.game-immersive .phone-app-icon .system-app-icon {
+  grid-column: 1 !important;
+  grid-row: 1 !important;
+  justify-self: center;
+  width: 42px !important;
+  height: 42px !important;
+  border: 3px outset #eee !important;
+  border-radius: 0 !important;
+  background: #c0c0c0 !important;
+  color: #000080 !important;
+  box-shadow: 2px 2px 0 #333 !important;
+  filter: none;
+  font-size: 23px !important;
+  image-rendering: pixelated;
+}
+body.game-immersive .phone-app-icon .players-app-icon { background: #ffd34d !important; }
+body.game-immersive .phone-app-icon .map-app-icon { background: #58b4dc !important; }
+body.game-immersive .phone-app-icon .sns-app-icon { background: #79c563 !important; }
+body.game-immersive .phone-app-icon .transport-app-icon { background: #a889df !important; }
+body.game-immersive .phone-app-icon .vote-app-icon { background: #f49b4c !important; }
+body.game-immersive .phone-app-icon .profile-app-icon { background: #d0d0d0 !important; }
+body.game-immersive .phone-app-icon b,
+body.game-immersive .phone-app-icon small {
+  grid-column: 1 !important;
+  max-width: 142px;
+  overflow-wrap: anywhere;
+  color: #fff !important;
+  text-shadow: 1px 1px #004c4c;
+  line-height: 1.15;
+}
+body.game-immersive .phone-app-icon b { grid-row: 2 !important; align-self: end; font-size: 12px !important; }
+body.game-immersive .phone-app-icon small { grid-row: 3 !important; align-self: start; font-size: 9px !important; }
+body.game-immersive .phone-app {
+  display: flex;
+  flex-direction: column;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  resize: none !important;
+}
+body.game-immersive .phone-app-header {
+  position: relative !important;
+  z-index: 5;
+  flex: 0 0 40px !important;
+  min-height: 40px !important;
+  height: 40px !important;
+  display: flex !important;
+  align-items: center;
+  gap: 9px;
+  padding: 3px 5px 3px 9px !important;
+  border: 0 !important;
+  border-bottom: 2px solid #777 !important;
+  background: linear-gradient(90deg, #000080, #236fc0) !important;
+  cursor: move;
+  touch-action: none;
+  user-select: none;
+}
+body.game-immersive .phone-app-header > div { order: 2 !important; min-width: 0; flex: 1 1 auto; }
+body.game-immersive .phone-app-header > span { order: 3 !important; flex: 0 1 auto; min-width: 0; }
+body.game-immersive .phone-app-header .phone-back {
+  order: 4 !important;
+  position: relative !important;
+  z-index: 8;
+  flex: 0 0 32px !important;
+  width: 32px !important;
+  height: 30px !important;
+  min-width: 32px !important;
+  min-height: 30px !important;
+  margin: 0 0 0 auto !important;
+  display: inline-grid !important;
+  place-items: center;
+  padding: 0 !important;
+  border: 2px outset #fff !important;
+  background: #c0c0c0 !important;
+  color: #111 !important;
+  font: 700 21px/1 var(--sans) !important;
+  cursor: pointer;
+}
+body.game-immersive .phone-app-header .phone-back:hover { background: #f0d7d7 !important; }
+body.game-immersive .app-window-resize-handle { z-index: 9; touch-action: none; }
+@media (max-width: 760px) {
+  body.game-immersive .phone-app-grid {
+    inset: 8px auto auto 7px !important;
+    width: 112px !important;
+    max-width: 112px;
+    grid-auto-rows: 70px;
+    gap: 2px;
+  }
+  body.game-immersive .phone-app-icon { grid-template-rows: 42px 15px 11px; }
+  body.game-immersive .phone-app-icon img,
+  body.game-immersive .phone-app-icon .system-app-icon { width: 38px !important; height: 38px !important; }
+}
+
+/* Final Win97 desktop pass: no extra blue status strip; shortcuts and window chrome stay clear. */
+body.game-immersive .phone-screen > .phone-status,
+body.game-immersive .phone-status { display: none !important; }
+body.game-immersive .phone-home { inset: 0 0 42px !important; }
+body.game-immersive .phone-app-grid {
+  position: absolute !important;
+  inset: 12px auto auto 12px !important;
+  width: 148px !important;
+  height: min(556px, calc(100dvh - 60px)) !important;
+  max-width: 148px !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  grid-template-rows: repeat(7, minmax(0, 1fr)) !important;
+  grid-auto-rows: unset !important;
+  align-content: stretch !important;
+  gap: 3px !important;
+  margin: 0 !important;
+}
+body.game-immersive .phone-app-icon {
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  grid-template-rows: minmax(24px, 1fr) clamp(12px, 2.1vh, 16px) clamp(10px, 1.6vh, 12px) !important;
+  gap: 0 !important;
+  padding: 2px !important;
+  border: 1px solid transparent !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: #fff !important;
+  text-decoration: none;
+}
+body.game-immersive .phone-app-icon:hover,
+body.game-immersive .phone-app-icon:focus-visible {
+  border: 1px dotted #fff !important;
+  background: rgba(0, 0, 128, .32) !important;
+  outline: 0;
+}
+body.game-immersive .phone-app-icon img,
+body.game-immersive .phone-app-icon .system-app-icon {
+  align-self: end;
+  width: clamp(28px, 5.5vh, 42px) !important;
+  height: clamp(28px, 5.5vh, 42px) !important;
+  border: 3px outset #f5f5f5 !important;
+  background-color: #c0c0c0 !important;
+  box-shadow: 2px 2px 0 #333 !important;
+  image-rendering: pixelated;
+}
+body.game-immersive .phone-app-icon .players-app-icon { background-color: #ffd34d !important; }
+body.game-immersive .phone-app-icon .map-app-icon { background-color: #58b4dc !important; }
+body.game-immersive .phone-app-icon .sns-app-icon { background-color: #79c563 !important; }
+body.game-immersive .phone-app-icon .transport-app-icon { background-color: #a889df !important; }
+body.game-immersive .phone-app-icon .vote-app-icon { background-color: #f49b4c !important; }
+body.game-immersive .phone-app-icon .profile-app-icon { background-color: #d0d0d0 !important; }
+body.game-immersive .phone-app-icon b,
+body.game-immersive .phone-app-icon small {
+  align-self: center;
+  max-width: 140px;
+  line-height: 1.12 !important;
+  overflow: hidden;
+  color: #fff !important;
+  text-shadow: 1px 1px #004c4c;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+body.game-immersive .phone-app-icon b { font-size: clamp(10px, 1.55vh, 12px) !important; }
+body.game-immersive .phone-app-icon small { font-size: clamp(8px, 1.15vh, 9px) !important; }
+body.game-immersive .phone-app-header {
+  position: relative !important;
+  z-index: 10 !important;
+  flex: 0 0 40px !important;
+  min-height: 40px !important;
+  height: 40px !important;
+  padding: 3px 46px 3px 9px !important;
+  cursor: grab !important;
+  touch-action: none !important;
+  user-select: none !important;
+}
+body.game-immersive .phone-app-header:active { cursor: grabbing !important; }
+body.game-immersive .phone-app-header > div {
+  position: relative;
+  display: block !important;
+  min-width: 0 !important;
+  padding-left: 31px !important;
+  overflow: hidden;
+}
+body.game-immersive .phone-app-header > div::before {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  display: grid;
+  width: 23px;
+  height: 23px;
+  place-items: center;
+  transform: translateY(-50%);
+  border: 2px outset #eee;
+  background: #ffd34d;
+  color: #000080;
+  content: "▣";
+  font: 700 14px/1 var(--mono);
+  image-rendering: pixelated;
+}
+body.game-immersive #mapApp .phone-app-header > div::before { content: "▦"; background: #58b4dc; }
+body.game-immersive #chatApp .phone-app-header > div::before { content: "▤"; background: #83c5aa; }
+body.game-immersive #socialApp .phone-app-header > div::before { content: "@"; background: #79c563; }
+body.game-immersive #transportApp .phone-app-header > div::before { content: "▰"; background: #a889df; }
+body.game-immersive #voteApp .phone-app-header > div::before { content: "✓"; background: #f49b4c; }
+body.game-immersive #phoneProfileApp .phone-app-header > div::before { content: "☺"; background: #d0d0d0; }
+body.game-immersive .phone-app-header .phone-back {
+  position: absolute !important;
+  z-index: 20 !important;
+  top: 4px !important;
+  right: 5px !important;
+  order: 0 !important;
+  width: 31px !important;
+  height: 30px !important;
+  min-width: 31px !important;
+  min-height: 30px !important;
+  margin: 0 !important;
+  border: 2px outset #fff !important;
+  background: #c0c0c0 !important;
+  color: #111 !important;
+  font: 700 21px/1 var(--sans) !important;
+  cursor: pointer !important;
+}
+body.game-immersive .app-window-resize-handle { z-index: 20 !important; }
+@media (max-width: 760px) {
+  body.game-immersive .phone-app-grid {
+    inset: 8px auto auto 7px !important;
+    width: 112px !important;
+    max-width: 112px !important;
+    height: min(496px, calc(100dvh - 60px)) !important;
+  }
+  body.game-immersive .phone-app-icon img,
+  body.game-immersive .phone-app-icon .system-app-icon { width: clamp(25px, 6.3vh, 40px) !important; height: clamp(25px, 6.3vh, 40px) !important; }
+}

@@ -756,23 +756,30 @@ function renderAppWindowTaskbar() {
   ).join("");
 }
 function placePhoneAppWindow(app, view) {
-  if (!app || app.dataset.windowPlaced) return;
+  if (!app) return;
+  const layoutVersion = "win97-shortcuts-window-drag-20261222-c";
+  if (app.dataset.windowLayoutVersion !== layoutVersion) {
+    delete app.dataset.windowPlaced;
+    for (const property of ["left", "top", "right", "bottom", "width", "height", "inset", "transform"]) app.style.removeProperty(property);
+    app.dataset.windowLayoutVersion = layoutVersion;
+  }
+  if (app.dataset.windowPlaced) return;
   const parent = app.closest(".phone-screen");
   const width = parent?.clientWidth || window.innerWidth;
   const height = parent?.clientHeight || window.innerHeight;
   const smallScreen = window.innerWidth <= 760;
   const visibleCount = Object.values(GAME_APP_WINDOWS).filter((spec) => !$(spec.id).classList.contains("hidden")).length;
-  const desiredWidth = Math.min(smallScreen ? 520 : 960, width * (smallScreen ? .54 : width <= 1200 ? .55 : .62));
-  const desiredHeight = Math.min(smallScreen ? 470 : 660, height * (smallScreen ? .72 : .62));
-  const windowWidth = Math.max(Math.min(300, width - 16), Math.min(width - (smallScreen ? 16 : 310), desiredWidth));
+  const desiredWidth = Math.min(smallScreen ? 520 : 820, width * (smallScreen ? .54 : width <= 1200 ? .55 : .58));
+  const desiredHeight = Math.min(smallScreen ? 470 : 560, height * (smallScreen ? .72 : .68));
+  const windowWidth = Math.max(Math.min(300, width - 16), Math.min(width - (smallScreen ? 16 : 500), desiredWidth));
   const windowHeight = Math.max(Math.min(220, height - 72), Math.min(height - 72, desiredHeight));
   const cascade = (Math.max(0, visibleCount - 1) % 5) * (smallScreen ? 17 : 38);
   const left = smallScreen
     ? Math.max(8, Math.min(width - windowWidth - 8, (width - windowWidth) / 2 + cascade))
-    : Math.max(150, Math.min((width - windowWidth - 280) / 2 + cascade, width - windowWidth - 300));
+    : Math.max(205, Math.min((width - windowWidth - 360) / 2 + cascade, width - windowWidth - 300));
   const top = smallScreen
     ? Math.max(42, Math.min(58 + cascade, height - windowHeight - 8))
-    : Math.max(92, Math.min(170 + cascade, height - windowHeight - 56));
+    : Math.max(125, Math.min(156 + cascade, height - windowHeight - 56));
   app.style.inset = "auto";
   app.style.transform = "none";
   app.style.left = `${left}px`;
@@ -838,6 +845,7 @@ function ensureGameAppWindows() {
   Object.entries(GAME_APP_WINDOWS).forEach(([view, spec]) => {
     const app = $(spec.id);
     app.dataset.appView = view;
+    app.querySelectorAll(".phone-back").forEach((button) => button.setAttribute("aria-label", "창 닫기"));
     if (!app.querySelector("[data-app-window-resize]")) app.insertAdjacentHTML("beforeend", '<button type="button" class="app-window-resize-handle" data-app-window-resize aria-label="창 크기 조절"></button>');
   });
 }
@@ -864,12 +872,12 @@ function setupGameAppWindowInteractions() {
       state.appWindowGesture = type === "move"
         ? { type, app, captureTarget, pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, left: bounds.left - parentBounds.left, top: bounds.top - parentBounds.top }
         : { type, app, captureTarget, pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, width: bounds.width, height: bounds.height };
-      try { app.setPointerCapture(event.pointerId); } catch { /* document listeners still track the gesture */ }
+      try { captureTarget.setPointerCapture(event.pointerId); } catch { /* document listeners still track the gesture */ }
       event.stopPropagation();
       event.preventDefault();
     };
-    header?.addEventListener("pointerdown", (event) => beginGesture(event, "move", app));
-    handle?.addEventListener("pointerdown", (event) => beginGesture(event, "resize", app));
+    header?.addEventListener("pointerdown", (event) => beginGesture(event, "move", header));
+    handle?.addEventListener("pointerdown", (event) => beginGesture(event, "resize", handle));
     app.addEventListener("pointerdown", (event) => {
       if (event.target.closest(".phone-app-header, [data-app-window-resize]")) return;
       if (Number(app.style.zIndex || 0) < Number(state.appWindowZIndex || 0)) raisePhoneAppWindow(app.dataset.appView);
@@ -880,7 +888,8 @@ function setupGameAppWindowInteractions() {
     if (!gesture || gesture.pointerId !== event.pointerId) return;
     const parent = gesture.app.parentElement.getBoundingClientRect();
     if (gesture.type === "move") {
-      const left = Math.max(0, Math.min(parent.width - Math.min(gesture.app.offsetWidth, parent.width), gesture.left + event.clientX - gesture.startX));
+      const minimumLeft = window.innerWidth > 760 ? 190 : 0;
+      const left = Math.max(minimumLeft, Math.min(parent.width - Math.min(gesture.app.offsetWidth, parent.width), gesture.left + event.clientX - gesture.startX));
       const top = Math.max(34, Math.min(parent.height - Math.min(gesture.app.offsetHeight, parent.height), gesture.top + event.clientY - gesture.startY));
       gesture.app.style.left = `${left}px`;
       gesture.app.style.top = `${top}px`;
@@ -915,11 +924,13 @@ function setupGameAppWindowInteractions() {
       const parent = app.parentElement;
       const width = parent.clientWidth;
       const height = parent.clientHeight;
-      const left = Math.max(8, Math.min(width - 120, app.offsetLeft));
+      const desktop = window.innerWidth > 760;
+      const rightGutter = desktop ? 280 : 8;
+      const left = Math.max(desktop ? 190 : 8, Math.min(width - 120, app.offsetLeft));
       const top = Math.max(36, Math.min(height - 90, app.offsetTop));
       app.style.left = `${left}px`;
       app.style.top = `${top}px`;
-      app.style.width = `${Math.max(Math.min(300, width - 16), Math.min(app.offsetWidth, width - left - 8))}px`;
+      app.style.width = `${Math.max(Math.min(300, width - rightGutter - 8), Math.min(app.offsetWidth, width - left - rightGutter))}px`;
       app.style.height = `${Math.max(Math.min(220, height - 70), Math.min(app.offsetHeight, height - top - 48))}px`;
     }
   });
