@@ -70,6 +70,7 @@ const state = {
   voteChatDraft: "",
   localVoteDraft: null,
   transitDestinationPickMode: false,
+  selectedAgitatorRegions: [],
   mapCamera: { scale: 1, x: 0, y: 0 },
   mapGesture: null,
   mapSuppressClickUntil: 0,
@@ -1580,7 +1581,7 @@ function renderMapApp() {
     const roadColor = index % 3 === 0 ? "#707070" : "#a9a9a9";
     roads.push(`<path d="M${position} 0V600 M0 ${position}H600" stroke="${roadColor}" stroke-width="${index % 3 === 0 ? 4 : 2}" />`);
   }
-  const selectedAgitatorRegion = state.selectedAgitatorRegion;
+  const selectedAgitatorRegions = Array.isArray(state.selectedAgitatorRegions) ? state.selectedAgitatorRegions : [];
   const transitPaused = Number(world.transitPausedClientUntil || 0) > Date.now();
   if (transitPaused) state.transitDestinationPickMode = false;
   const destinationPicking = state.transitDestinationPickMode;
@@ -1598,15 +1599,16 @@ function renderMapApp() {
     const center = cells.reduce((sum, cell) => ({ x: sum.x + cell.x / cells.length, y: sum.y + cell.y / cells.length }), { x: 0, y: 0 });
     return `<text class="map-dong-label" x="${center.x}" y="${center.y}">${esc(name)}</text>`;
   }).join("");
-  const activeAgitatorRegion = Number(world.agitatorZoneClientUntil || 0) > Date.now() ? world.agitatorZone : null;
-  const activeRegionMarker = activeAgitatorRegion
-    ? `<rect class="map-agitator-active" x="${activeAgitatorRegion.x * 50}" y="${activeAgitatorRegion.y * 50}" width="50" height="50"><title>행인 시야 강화 지역</title></rect>`
-    : "";
+  const activeAgitatorRegions = (world.agitatorZones || (world.agitatorZone ? [world.agitatorZone] : []))
+    .filter((region) => Number(region?.clientActiveUntil || region?.activeUntil || 0) > Date.now());
+  const activeRegionMarker = activeAgitatorRegions.map((region) =>
+    `<rect class="map-agitator-active" x="${region.x * 50}" y="${region.y * 50}" width="50" height="50"><title>행인 시야 강화 지역</title></rect>`
+  ).join("");
   const regionHitTargets = !destinationPicking && me?.jobId === "agitator"
     ? Array.from({ length: 144 }, (_, index) => {
       const regionX = index % 12;
       const regionY = Math.floor(index / 12);
-      const selected = selectedAgitatorRegion?.x === regionX && selectedAgitatorRegion?.y === regionY;
+      const selected = selectedAgitatorRegions.some((region) => region.x === regionX && region.y === regionY);
       return `<rect class="map-region-selectable ${selected ? "selected" : ""}" data-map-region-x="${regionX}" data-map-region-y="${regionY}" x="${regionX * 50}" y="${regionY * 50}" width="50" height="50"><title>강남 구역 ${regionX + 1}-${regionY + 1}</title></rect>`;
     }).join("")
     : "";
@@ -1680,14 +1682,18 @@ function renderMapApp() {
   const agitatorPanel = $("agitatorPanel");
   agitatorPanel.classList.toggle("hidden", me?.jobId !== "agitator");
   if (me?.jobId === "agitator") {
-    const zoneRemaining = Math.max(0, Math.ceil(((world.agitatorZoneClientUntil || 0) - Date.now()) / 1000));
+    const activeAgitatorRegion = activeAgitatorRegions[0] || null;
+    const zoneRemaining = activeAgitatorRegion
+      ? Math.max(0, Math.ceil(((activeAgitatorRegion.clientActiveUntil || activeAgitatorRegion.activeUntil || 0) - Date.now()) / 1000))
+      : 0;
     const regionLabel = (region) => `구역 ${region.x + 1}-${region.y + 1}`;
     $("agitatorRegionStatus").textContent = zoneRemaining && activeAgitatorRegion
-      ? `${regionLabel(activeAgitatorRegion)} 활성 · ${formatTimer(zoneRemaining)} 남음`
-      : selectedAgitatorRegion ? `${regionLabel(selectedAgitatorRegion)} 선택됨 · 시야 최솟값 10→20m · 5분` : "지도에서 500m 구역을 선택하세요.";
+      ? `${activeAgitatorRegions.length}칸 활성 · ${formatTimer(zoneRemaining)} 남음${selectedAgitatorRegions.length ? ` · 선택 ${selectedAgitatorRegions.length}/4칸` : ""}`
+      : selectedAgitatorRegions.length ? `${selectedAgitatorRegions.length}/4칸 선택 · 시야 최솟값 +10m · 6분` : "지도에서 500m 구역을 최대 4칸 선택하세요.";
     const agitatorCooldown = Math.max(0, Math.ceil(((game.agitatorClientReadyAt || Date.now()) - Date.now()) / 1000));
-    $("agitatorCooldownStatus").textContent = agitatorCooldown ? `재사용 대기 ${formatTimer(agitatorCooldown)}` : "사용 가능 · 5분마다 한 구역";
-    $("activateAgitatorBoost").disabled = !selectedAgitatorRegion || agitatorCooldown > 0 || !me.alive || game.ended;
+    $("agitatorCooldownStatus").textContent = agitatorCooldown ? `재사용 대기 ${formatTimer(agitatorCooldown)}` : "사용 가능 · 최대 4칸 · 6분 지속";
+    $("activateAgitatorBoost").textContent = `선택 지역 적용 (${selectedAgitatorRegions.length}/4)`;
+    $("activateAgitatorBoost").disabled = !selectedAgitatorRegions.length || agitatorCooldown > 0 || !me.alive || game.ended;
   }
 }
 
@@ -1975,7 +1981,7 @@ function buildRulesMarkup() {
     </div></section>
     <section class="rules-section"><h3><span>02</span> 직업 능력</h3><p class="rules-section-note">직업은 비공개입니다. 일반인은 여러 명, 특수 직업은 한 명만 선택할 수 있습니다.</p><div class="rules-job-list">
       <div><b>일반인</b><span>고유 능력 없음</span></div><div><b>사칭</b><span>사망한 시민의 이름·사진·위치·채팅을 이어받음</span></div>
-      <div><b>전력직원</b><span>거리와 관계없이 전력 장애를 즉시 복구</span></div><div><b>선동가</b><span>5분마다 한 구역의 행인 시야 강화</span></div>
+      <div><b>전력직원</b><span>거리와 관계없이 전력 장애를 즉시 복구</span></div><div><b>선동가</b><span>5분마다 500m 구역 최대 4칸, 행인 시야 강화 6분</span></div>
       <div><b>SNS관리자</b><span>검색 가능, 게시물 1개 삭제 후 4분 대기</span></div><div><b>정치인</b><span>최대 3표를 대상과 건너뛰기에 나눠 투표할 수 있습니다.</span></div>
       <div><b>버스노조</b><span>7분마다 대중교통을 2분 30초 중단</span></div><div><b>레이서</b><span>대중교통으로 1km마다 10초 이동</span></div>
     </div></section>
@@ -2331,7 +2337,10 @@ function applyOnlineSnapshot(snapshot) {
         ? Date.now() + Math.max(0, Number(nextGame.world.transit.arrivesAt) - serverNow)
         : 0;
       nextGame.world.transitPausedClientUntil = Date.now() + Math.max(0, Number(nextGame.world.transitPausedUntil) - serverNow);
-      nextGame.world.agitatorZoneClientUntil = Date.now() + Math.max(0, Number(nextGame.world.agitatorZone?.activeUntil) - serverNow);
+      nextGame.world.agitatorZones = (nextGame.world.agitatorZones || (nextGame.world.agitatorZone ? [nextGame.world.agitatorZone] : []))
+        .map((region) => ({ ...region, clientActiveUntil: Date.now() + Math.max(0, Number(region.activeUntil) - serverNow) }));
+      nextGame.world.agitatorZone = nextGame.world.agitatorZones[0] || null;
+      nextGame.world.agitatorZoneClientUntil = nextGame.world.agitatorZone?.clientActiveUntil || 0;
       nextGame.world.facilityClientTimes = {
         powerActiveUntil: Date.now() + Math.max(0, Number(nextGame.world.facilities?.powerActiveUntil) - serverNow),
         waterActiveUntil: Date.now() + Math.max(0, Number(nextGame.world.facilities?.waterActiveUntil) - serverNow),
@@ -2344,7 +2353,7 @@ function applyOnlineSnapshot(snapshot) {
     }
     if (isNewGame) {
       state.localVoteDraft = null;
-      state.selectedAgitatorRegion = null;
+      state.selectedAgitatorRegions = [];
       state.quickActionsOpen = true;
     }
     if (nextGame.voteState?.status === "idle" && state.localVoteDraft) {
@@ -2687,9 +2696,28 @@ function setupEvents() {
     setMapCamera({ ...state.mapCamera, x: state.mapCamera.x - deltaX, y: state.mapCamera.y - deltaY });
     event.preventDefault();
   });
+  const selectAgitatorRegion = (region) => {
+    const selected = Array.isArray(state.selectedAgitatorRegions) ? [...state.selectedAgitatorRegions] : [];
+    const nextRegion = { x: Number(region.dataset.mapRegionX), y: Number(region.dataset.mapRegionY) };
+    const existingIndex = selected.findIndex((item) => item.x === nextRegion.x && item.y === nextRegion.y);
+    if (existingIndex >= 0) selected.splice(existingIndex, 1);
+    else if (selected.length < 4) selected.push(nextRegion);
+    else toast("선동 지역은 한 번에 최대 4칸까지 선택할 수 있습니다.");
+    state.selectedAgitatorRegions = selected;
+    renderMapApp();
+  };
   const finishMapGesture = (event) => {
     const gesture = state.mapGesture;
     if (!gesture || gesture.pointerId !== event.pointerId) return;
+    if (!gesture.moved && !state.transitDestinationPickMode && currentPlayer()?.jobId === "agitator") {
+      const hitTarget = document.elementFromPoint(event.clientX, event.clientY);
+      const region = hitTarget?.closest?.("[data-map-region-x]");
+      if (region && gangnamMap.contains(region)) {
+        selectAgitatorRegion(region);
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    }
     state.mapGesture = null;
     gangnamMap.classList.remove("is-panning");
     if (gesture.moved) {
@@ -2760,16 +2788,11 @@ function setupEvents() {
       }
       return;
     }
-    const mapRegion = event.target.closest("[data-map-region-x]");
-    if (mapRegion) {
-      state.selectedAgitatorRegion = { x: Number(mapRegion.dataset.mapRegionX), y: Number(mapRegion.dataset.mapRegionY) };
-      renderMapApp();
-      return;
-    }
     if (event.target.closest("#activateAgitatorBoost")) {
-      const region = state.selectedAgitatorRegion;
-      if (region && onlineGameAction("agitator.boost", { regionX: region.x, regionY: region.y })) {
-        state.selectedAgitatorRegion = null;
+      const regions = state.selectedAgitatorRegions || [];
+      if (regions.length && onlineGameAction("agitator.boost", { regions })) {
+        state.selectedAgitatorRegions = [];
+        renderMapApp();
       }
       return;
     }

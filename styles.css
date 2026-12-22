@@ -1852,7 +1852,7 @@ body.game-immersive { background-color: #008080; background-image: linear-gradie
 .map-vehicle-marker rect { fill: #058d79; stroke: #111; stroke-width: 2; }
 .map-vehicle-marker text { fill: #111; font: bold 9px var(--mono); paint-order: stroke; stroke: #fff; stroke-width: 3px; }
 .map-agitator-active { fill: rgba(255, 214, 50, .35); stroke: #b05b00; stroke-width: 2; stroke-dasharray: 5 3; pointer-events: none; }
-.map-region-selectable { fill: transparent; stroke: rgba(0, 0, 128, .28); stroke-width: 1; cursor: pointer; }
+.map-region-selectable { fill: rgba(0, 0, 0, 0); stroke: rgba(0, 0, 128, .28); stroke-width: 1; cursor: pointer; pointer-events: all; }
 .map-region-selectable:hover, .map-region-selectable.selected { fill: rgba(35, 100, 210, .16); stroke: #000080; stroke-width: 2; }
 .map-own-dot { background: #000080; }
 .map-bus-dot { background: #058d79; }

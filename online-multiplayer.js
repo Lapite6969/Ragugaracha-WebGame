@@ -95,6 +95,10 @@ function sameWorldRegion(first, second) {
   const b = worldRegion(second);
   return a.x === b.x && a.y === b.y;
 }
+function activeAgitatorZones(game, now = Date.now()) {
+  const zones = Array.isArray(game?.agitatorZones) ? game.agitatorZones : game?.agitatorZone ? [game.agitatorZone] : [];
+  return zones.filter((zone) => Number(zone?.activeUntil || 0) > now);
+}
 function poissonSample(lambda) {
   if (!(lambda > 0)) return 0;
   const limit = Math.exp(-Math.min(lambda, 30));
@@ -450,7 +454,8 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       },
       facilityTask: game.facilityTask ? { action: game.facilityTask.action, facilityId: game.facilityTask.facilityId, completesAt: game.facilityTask.completesAt, seconds: Math.max(0, Math.ceil((game.facilityTask.completesAt - now) / 1000)) } : null,
       transitPausedUntil: game.transitPausedUntil,
-      agitatorZone: game.agitatorZone && game.agitatorZone.activeUntil > now ? { x: game.agitatorZone.x, y: game.agitatorZone.y, activeUntil: game.agitatorZone.activeUntil } : null,
+      agitatorZones: activeAgitatorZones(game, now).map((zone) => ({ x: zone.x, y: zone.y, activeUntil: zone.activeUntil })),
+      agitatorZone: activeAgitatorZones(game, now)[0] ? { ...activeAgitatorZones(game, now)[0] } : null,
       population: game.bystanderCount,
     };
     const realtimeLocations = own?.role === "mafia" || ended;
@@ -744,7 +749,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       botInteractionSeenIds: new Set(), botInteractionQueue: [], botNextInteractionAt: now + randomInt(8_000, 14_000),
       lastHumanChatAt: 0, humanChatCount: 0,
       nextLocationSnapshotAt: now + LOCATION_SAMPLE_INTERVAL_MS,
-      agitatorZone: null, transitPausedUntil: 0,
+      agitatorZone: null, agitatorZones: [], transitPausedUntil: 0,
       phase: "live", startedAt: now, liveStartedAt: now, endsAt: now + totalDuration * 1000, duration,
       messages: [{ id: makeId("msg"), system: true, text: "게임이 시작되었습니다.", at: now }],
       deaths: [], profileChatConstraints: new Map(), voteChat: [],
@@ -834,7 +839,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       queueSocialPost(game, { authorId: observer.id, personaId: observer.id, author: observer.nickname, text: `이 좌표에서 ${victimLabel} 한 명이 암살당하는 장면을 목격했습니다.`, ...point, kind: "witness" }, now);
     }
     const density = game.bystanderCount / (WORLD_SIZE * WORLD_SIZE);
-    const regionBoosted = game.agitatorZone?.activeUntil > now && sameWorldRegion(point, game.agitatorZone);
+    const regionBoosted = activeAgitatorZones(game, now).some((region) => sameWorldRegion(point, region));
     const [minimumSight, maximumSight] = game.powerActiveUntil > now ? [5, 5] : regionBoosted ? [20, 30] : [10, 30];
     const expectedWitnesses = density * Math.PI * expectedSquaredVisionRadius(minimumSight, maximumSight) / 3;
     const witnessCount = Math.min(8, poissonSample(expectedWitnesses));
@@ -860,7 +865,8 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       .map((witness) => witness.id);
   }
   function queueBloodSightings(game, mafia, now) {
-    if (!mafia.bloodRisk || !mafia.transit) return;
+    const regionBoosted = activeAgitatorZones(game, now).some((region) => sameWorldRegion(mafia.position, region));
+    if (!mafia.bloodRisk || !mafia.transit || !regionBoosted) return;
     for (const observer of game.players) {
       if (!observer.alive || observer.role === "mafia" || observer.id === mafia.id) continue;
       if (!playerCanSee(observer, mafia.position, game, now)) continue;
@@ -876,7 +882,6 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     if (now - Number(mafia.lastBystanderBloodNoticeAt || 0) < 20_000) return;
     mafia.lastBystanderBloodNoticeAt = now;
     const density = game.bystanderCount / (WORLD_SIZE * WORLD_SIZE);
-    const regionBoosted = game.agitatorZone?.activeUntil > now && sameWorldRegion(mafia.position, game.agitatorZone);
     const [minimumSight, maximumSight] = game.powerActiveUntil > now ? [5, 5] : regionBoosted ? [20, 30] : [10, 30];
     const expectedSightings = density * Math.PI * expectedSquaredVisionRadius(minimumSight, maximumSight) / 3;
     const sightings = Math.min(8, poissonSample(expectedSightings));
@@ -1053,10 +1058,14 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       if (!actor.alive || actor.jobId !== "agitator") actionError("선동가만 지역 시야를 넓힐 수 있습니다.");
       const now = Date.now();
       if (now < Number(actor.agitatorReadyAt || 0)) actionError("지역 지정 대기 시간이 " + Math.ceil((actor.agitatorReadyAt - now) / 1000) + "초 남았습니다.");
-      const regionX = Number(data.regionX);
-      const regionY = Number(data.regionY);
-      if (!Number.isInteger(regionX) || !Number.isInteger(regionY) || regionX < 0 || regionX > 11 || regionY < 0 || regionY > 11) actionError("지도에서 유효한 지역을 선택해 주세요.");
-      game.agitatorZone = { x: regionX, y: regionY, ownerId: actor.id, activeUntil: now + 300_000 };
+      const requestedRegions = Array.isArray(data.regions) ? data.regions : [{ x: data.regionX, y: data.regionY }];
+      const regions = requestedRegions.map((region) => ({ x: Number(region?.x), y: Number(region?.y) }))
+        .filter((region) => Number.isInteger(region.x) && Number.isInteger(region.y) && region.x >= 0 && region.x <= 11 && region.y >= 0 && region.y <= 11);
+      const uniqueRegions = [...new Map(regions.map((region) => [`${region.x}:${region.y}`, region])).values()];
+      if (!uniqueRegions.length || uniqueRegions.length > 4 || uniqueRegions.length !== requestedRegions.length) actionError("지도에서 서로 다른 유효 구역을 1~4칸 선택해 주세요.");
+      const activeUntil = now + 360_000;
+      game.agitatorZones = uniqueRegions.map((region) => ({ ...region, ownerId: actor.id, activeUntil }));
+      game.agitatorZone = game.agitatorZones[0];
       actor.agitatorReadyAt = now + 300_000;
     } else if (action === "transit.pause") {
       if (!actor.alive || actor.jobId !== "bus_union") actionError("버스노조만 대중교통 운행을 멈출 수 있습니다.");
@@ -1447,7 +1456,8 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       if (!clues.length) return false;
       const focus = randomOf(clues);
       const region = worldRegion(focus);
-      game.agitatorZone = { x: region.x, y: region.y, ownerId: bot.id, activeUntil: now + 300_000 };
+      game.agitatorZones = [{ x: region.x, y: region.y, ownerId: bot.id, activeUntil: now + 360_000 }];
+      game.agitatorZone = game.agitatorZones[0];
       bot.agitatorReadyAt = now + 300_000;
       return true;
     }
@@ -1778,7 +1788,14 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     }
     if (game.powerActiveUntil && game.powerActiveUntil <= now) { game.powerActiveUntil = 0; changed = true; }
     if (game.waterActiveUntil && game.waterActiveUntil <= now) { game.waterActiveUntil = 0; changed = true; }
-    if (game.agitatorZone && game.agitatorZone.activeUntil <= now) { game.agitatorZone = null; changed = true; }
+    if (Array.isArray(game.agitatorZones)) {
+      const activeZones = activeAgitatorZones(game, now);
+      if (activeZones.length !== game.agitatorZones.length) {
+        game.agitatorZones = activeZones;
+        game.agitatorZone = activeZones[0] || null;
+        changed = true;
+      }
+    } else if (game.agitatorZone && game.agitatorZone.activeUntil <= now) { game.agitatorZone = null; changed = true; }
     for (const [id, witness] of game.bystanderWitnesses || []) {
       if (witness.expiresAt <= now) { game.bystanderWitnesses.delete(id); changed = true; }
     }
