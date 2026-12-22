@@ -31,7 +31,6 @@ if (storeRead("blockout_ranking_reset_version", "") !== RANKING_RESET_VERSION) {
 const VOICE = Object.freeze({
   gameStarted: "./assets/sfx/tts/game-started.wav",
   voteStarted: "./assets/sfx/tts/vote-start.wav",
-  voteEnded: "./assets/sfx/tts/vote-ended.wav?v=20261222-2",
   assassinated: "./assets/sfx/tts/assassinated.wav",
   mafiaVictory: "./assets/sfx/tts/mafia-victory.wav",
   citizenVictory: "./assets/sfx/tts/citizen-victory.wav",
@@ -77,12 +76,35 @@ const state = {
   selectedPlayerId: null,
   playerListScrollTop: 0,
   socialMapPins: new Set(),
-  appUnread: { social: false, vote: false },
+  appUnread: { chat: false, social: false, vote: false },
   appWindowZIndex: 12,
   appWindowGesture: null,
   quickActionsOpen: true,
+  pendingSecretRoomId: null,
   rooms: [],
+  tutorialStepIndex: -1,
 };
+const TUTORIAL_STEPS = Object.freeze([
+  { topic: "대중교통 이용", setup: "10인 연습 상황 · 시민이 현재 위치에서 1km 떨어진 장소로 이동합니다.", window: "대중교통", status: "미탑승 · 목적지를 먼저 고릅니다.", button: "대중교통 앱 열기", explanation: "대중교통 앱을 열어 목적지 선택을 시작합니다. 레이서가 아니라면 1km 이동에 20초가 걸리고, 빠른 행동에 도착 카운트다운이 표시됩니다." },
+  { topic: "대중교통 이용", setup: "목적지 선택 중 · 지도에 참가자와 시설 핀이 표시됩니다.", window: "강남 지도", status: "이동하려는 플레이어 또는 시설 핀을 선택합니다.", button: "지도에서 목적지 핑 선택", explanation: "지도에서 플레이어 또는 시설 핀을 누르면 그 지점으로 가는 경로가 설정됩니다. 지도 바깥을 눌러도 이동 대상은 바뀌지 않습니다." },
+  { topic: "대중교통 이용", setup: "탑승 중 · 목적지까지 경로가 설정되었습니다.", window: "빠른 행동", status: "현재 위치가 경로를 따라 이동합니다.", button: "도착 카운트다운 확인", explanation: "빠른 행동 창에서 남은 시간과 거리를 확인합니다. 지도에는 버스 위치와 목적지까지의 선이 실시간으로 갱신됩니다." },
+  { topic: "순간이동과 암살", setup: "10인 연습 상황 · 마피아의 순간이동 대기가 끝났고 생존 시민이 있습니다.", window: "참가자", status: "마피아는 시민 위치를 실시간으로 확인합니다.", button: "참가자 목록 열기", explanation: "참가자 앱에서 생존 시민의 위치를 확인합니다. 봇 마피아도 대상이 멀면 순간이동 대기를 확인하고, 대기 중에는 버스로 접근합니다." },
+  { topic: "순간이동과 암살", setup: "대상 선택 · 대상의 위치 기록과 실시간 위치가 보입니다.", window: "참가자 상세", status: "대상 프로필에서 위치 이동을 선택합니다.", button: "대상 위치로 순간이동", explanation: "대상 위치 이동을 누르면 마피아가 그 위치로 이동합니다. 암살은 대상과 3m 이내에 있을 때 가능하며, 순간이동은 사용 뒤 6분 대기합니다." },
+  { topic: "순간이동과 암살", setup: "도착 완료 · 마피아와 시민의 거리가 3m입니다.", window: "참가자 상세", status: "암살 버튼이 활성화되었습니다.", button: "암살하기", explanation: "암살 가능한 거리에서 대상의 암살 버튼을 누릅니다. 성공하면 생존자에게 피해 사실이 알려지고, 현장 목격 게시물이 생길 수 있습니다." },
+  { topic: "증거 인멸", setup: "10인 연습 상황 · 암살을 목격한 행인이 주변에 남아 있습니다.", window: "주변 확인", status: "목격 행인은 일반 참가자와 별도 목록에 나타납니다.", button: "목격 행인 목록 확인", explanation: "봇 마피아의 행동 우선순위는 확인된 목격자 대응입니다. 주변 행인 목록에서 목격자를 찾아 3m 안으로 접근합니다." },
+  { topic: "증거 인멸", setup: "목격 행인과 3m 이내 · 아직 게시 전 목격 정보가 남아 있습니다.", window: "참가자", status: "목격 행인 대상 버튼이 활성화되었습니다.", button: "목격 행인 암살", explanation: "목격 행인이 3m 안에 있으면 암살할 수 있습니다. 목격 후 SNS 게시까지 짧은 지연이 있으니, 게시가 올라오기 전에 현장을 정리할 수 있는지 판단합니다." },
+  { topic: "증거 인멸", setup: "암살 이후 · 혈흔이 남았고 가까운 화장실에 도착했습니다.", window: "빠른 행동", status: "수도 공급이 정상일 때 혈흔 씻기 버튼이 나타납니다.", button: "혈흔 씻기", explanation: "화장실에 도착하면 빠른 행동에서 혈흔 제거를 선택합니다. 상수도 공급이 차단됐거나 다른 시설 작업 중이면 제거를 시작할 수 없습니다." },
+  { topic: "전력시설복구와 상수도차단", setup: "10인 연습 상황 · 마피아가 전력 시설을 해킹해 시야가 줄었습니다.", window: "빠른 행동", status: "시민은 전력 시설에 도착해 복구할 수 있습니다.", button: "전력 시설에서 복구", explanation: "시민은 전력 시설에 도착하면 복구 버튼을 누릅니다. 복구가 끝나면 제한된 시야가 정상으로 돌아옵니다." },
+  { topic: "전력시설복구와 상수도차단", setup: "같은 장애 상황 · 전력직원 역할의 시민입니다.", window: "빠른 행동", status: "전력직원은 원거리 복구 버튼을 사용할 수 있습니다.", button: "전력 원거리 복구", explanation: "전력직원은 시설까지 이동하지 않고 빠른 행동에서 즉시 복구를 시작할 수 있습니다. 다른 시민은 시설에 도착해야 합니다." },
+  { topic: "전력시설복구와 상수도차단", setup: "10인 연습 상황 · 마피아가 상수도 관리소에 도착했고 사용 대기가 끝났습니다.", window: "빠른 행동", status: "물 공급을 잠시 중단하는 버튼이 활성화됩니다.", button: "상수도 차단", explanation: "마피아가 상수도 시설에 도착해 차단을 시작하면 모든 화장실에서 혈흔을 지울 수 없습니다. 차단은 잠시 유지된 뒤 자동 복구됩니다." },
+  { topic: "SNS와 위치특정", setup: "10인 연습 상황 · 최근 목격 게시물에 장소와 사건 시각이 적혔습니다.", window: "SNS", status: "게시물의 내용과 위치 핀을 함께 살펴봅니다.", button: "SNS 게시물 열기", explanation: "SNS에서 목격 글의 시간과 설명을 읽습니다. 봇 시민은 최근 목격·혈흔 글과 위치 기록을 함께 비교해 의심 대상을 좁힙니다." },
+  { topic: "SNS와 위치특정", setup: "게시물에 좌표가 있습니다 · 다른 기록과 대조할 수 있습니다.", window: "SNS", status: "게시물의 위치 핀을 지도에 표시합니다.", button: "게시물 위치 핀 표시", explanation: "게시물의 핀 버튼을 누르면 해당 위치가 지도에 표시됩니다. 게시물 시간, 참가자 위치 기록, 목격 내용을 나란히 비교해 이동 경로를 추리합니다." },
+  { topic: "SNS와 위치특정", setup: "위치 핀이 표시됨 · 참가자 위치 기록과 주변 시설이 보입니다.", window: "강남 지도", status: "지도 핀과 참가자 기록을 대조합니다.", button: "지도에서 위치 대조", explanation: "지도에서 핀 주변의 참가자·시설·대중교통 경로를 확인합니다. 한 개의 핀만으로 단정하지 말고 시각이 맞는 다른 기록을 함께 살펴보세요." },
+  { topic: "투표와 승리", setup: "10인 연습 상황 · 최근 목격 단서가 있고 한 명을 의심하고 있습니다.", window: "투표 채팅", status: "투표를 열어 의심 대상을 한 명 제안합니다.", button: "투표 앱 열기", explanation: "투표 앱에서 제안을 시작합니다. 참가자들이 동의 기준을 채우면 제한 시간 투표가 열립니다." },
+  { topic: "투표와 승리", setup: "제안 작성 · 후보는 한 명만 지목합니다.", window: "투표 제안", status: "근거와 함께 의심 대상을 선택합니다.", button: "마피아로 의심되는 사람 지목", explanation: "투표 제안 한 번에는 한 사람만 지목합니다. 게시물과 위치 기록에서 확인한 근거를 제안에 덧붙이면 다른 참가자가 판단하기 쉽습니다." },
+  { topic: "투표와 승리", setup: "제안 게시됨 · 생존 참가자의 동의가 모이면 투표가 시작됩니다.", window: "투표 채팅", status: "제안에 동의해 투표 개시 기준을 채웁니다.", button: "투표 개시 동의", explanation: "투표 개시에는 생존 참가자의 동의가 필요합니다. 개시되면 투표 채팅에 안내와 제한 시간이 표시됩니다." },
+  { topic: "투표와 승리", setup: "투표 진행 중 · 투표권이 남아 있습니다.", window: "투표", status: "시민은 의심 대상에게 투표합니다.", button: "의심 대상에게 투표", explanation: "생존 참가자 기준 과반이 한 명을 지목하면 그 사람은 관전자 모드가 됩니다. 과반으로 마피아가 지목되면 시민 팀이 승리합니다." },
+]);
 storeWrite("blockout_user_id", state.userId);
 
 function isOnlineRoom() { return Boolean(state.room?.online); }
@@ -287,20 +309,32 @@ function unlockGameAudio() {
 function speakSystemText(text) {
   if (!window.speechSynthesis || typeof window.SpeechSynthesisUtterance !== "function") return Promise.resolve();
   const playback = voiceQueueTail.then(() => new Promise((resolve) => {
+    let spoken = false;
+    const startSpeaking = () => {
+      if (spoken) return;
+      spoken = true;
+      window.speechSynthesis.removeEventListener?.("voiceschanged", startSpeaking);
+      clearTimeout(voiceLoadTimeout);
+      try {
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = "ko-KR";
+        utterance.rate = 0.92;
+        utterance.pitch = 0.88;
+        utterance.volume = 0.9;
+        const koreanVoices = window.speechSynthesis.getVoices().filter((voice) => voice.lang.toLowerCase().startsWith("ko"));
+        const preferredVoice = koreanVoices.find((voice) => /injoon|male|masculine|man/i.test(voice.name)) || koreanVoices[0];
+        if (preferredVoice) utterance.voice = preferredVoice;
+        utterance.onend = resolve;
+        utterance.onerror = resolve;
+        window.speechSynthesis.speak(utterance);
+      } catch { resolve(); }
+    };
+    const voiceLoadTimeout = setTimeout(startSpeaking, 600);
     try {
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = "ko-KR";
-      utterance.rate = 0.92;
-      utterance.pitch = 0.88;
-      utterance.volume = 0.9;
-      const koreanVoices = window.speechSynthesis.getVoices().filter((voice) => voice.lang.toLowerCase().startsWith("ko"));
-      const preferredVoice = koreanVoices.find((voice) => /male|남성|man/i.test(voice.name)) || koreanVoices[0];
-      if (preferredVoice) utterance.voice = preferredVoice;
-      utterance.onend = resolve;
-      utterance.onerror = resolve;
-      window.speechSynthesis.speak(utterance);
+      if (window.speechSynthesis.getVoices().some((voice) => voice.lang.toLowerCase().startsWith("ko"))) startSpeaking();
+      else window.speechSynthesis.addEventListener?.("voiceschanged", startSpeaking, { once: true });
       setTimeout(resolve, 6000);
-    } catch { resolve(); }
+    } catch { clearTimeout(voiceLoadTimeout); resolve(); }
   }));
   voiceQueueTail = playback.catch(() => {});
   return playback;
@@ -487,6 +521,55 @@ function showRankingWindow() {
   });
 }
 
+function renderTutorialStep() {
+  const topics = [...new Set(TUTORIAL_STEPS.map((step) => step.topic))];
+  const index = state.tutorialStepIndex;
+  const finished = index >= TUTORIAL_STEPS.length;
+  const step = finished
+    ? { topic: "튜토리얼 완료", setup: "실습을 마쳤습니다. 실제 게임에서는 역할과 위치에 따라 사용할 수 있는 버튼이 달라집니다.", window: "연습 완료", status: "시작 상황, 이동, 추리, 투표 흐름을 살펴봤습니다.", button: "튜토리얼 닫기", explanation: "메인 화면에서 튜토리얼을 다시 열 수 있습니다. 준비가 되면 온라인 대전에서 한 판을 시작하세요." }
+    : TUTORIAL_STEPS[index];
+  const topicIndex = topics.indexOf(step.topic);
+  const topicSteps = TUTORIAL_STEPS.filter((item) => item.topic === step.topic);
+  const topicStepIndex = finished ? topicSteps.length : TUTORIAL_STEPS.slice(0, index).filter((item) => item.topic === step.topic).length + 1;
+  $("tutorialProgressLabel").textContent = finished ? "완료" : `주제 ${topicIndex + 1} / ${topics.length} · ${topicStepIndex} / ${topicSteps.length}`;
+  $("tutorialProgressTopic").textContent = step.topic;
+  $("tutorialScenario").textContent = step.setup;
+  $("tutorialDemoTitle").textContent = step.window;
+  $("tutorialDemoStatus").textContent = step.status;
+  $("tutorialTarget").textContent = step.button;
+  $("tutorialInstructionStep").textContent = finished ? "튜토리얼 완료" : `${step.topic} · 버튼을 눌러 계속`;
+  $("tutorialExplanation").textContent = step.explanation;
+  $("tutorialTarget").focus();
+}
+
+function startTutorial() {
+  state.tutorialStepIndex = 0;
+  const overlay = $("tutorialOverlay");
+  overlay.classList.remove("hidden");
+  document.body.classList.add("tutorial-active");
+  const appShell = document.querySelector(".app-shell");
+  if (appShell) appShell.inert = true;
+  renderTutorialStep();
+}
+
+function advanceTutorial() {
+  if (state.tutorialStepIndex >= TUTORIAL_STEPS.length) {
+    closeTutorial();
+    return;
+  }
+  state.tutorialStepIndex += 1;
+  renderTutorialStep();
+}
+
+function closeTutorial() {
+  state.tutorialStepIndex = -1;
+  $("tutorialOverlay").classList.add("hidden");
+  document.body.classList.remove("tutorial-active");
+  const appShell = document.querySelector(".app-shell");
+  if (appShell) appShell.inert = false;
+  $("tutorialButton")?.focus();
+}
+
 function renderRoomList() {
   if (!state.rooms.length) {
     $("roomList").innerHTML = '<div class="room-list-empty"><b>열린 사설방이 없습니다.</b><span>새 방을 만들거나 초대 링크로 참가하세요.</span></div>';
@@ -503,12 +586,36 @@ function createUserMember() {
   return { id: state.userId, nickname: userNickname(), avatar: avatarLetter(userNickname()), avatarUrl: state.googleProfile?.picture || null, blocks: new Set() };
 }
 
-function joinRoom(seed) {
-  if (seed?.online && window.OnlineGame) { onlineSend("room.join", { roomId: seed.id }); return; }
+function joinRoom(seed, password = null) {
+  if (seed?.online && window.OnlineGame) { onlineSend("room.join", { roomId: seed.id, ...(password === null ? {} : { password }) }); return; }
   toast("온라인 서버에서 만든 방만 참가할 수 있습니다.");
 }
 
-async function newRoom(name) {
+function promptSecretRoomPassword(roomId) {
+  const normalizedRoomId = String(roomId || "").toUpperCase();
+  state.pendingSecretRoomId = normalizedRoomId;
+  openModal({
+    title: "비밀방 참가",
+    kicker: "PRIVATE ROOM / PASSWORD",
+    body: '<p>방장이 설정한 비밀번호를 입력하세요.</p><label class="section-kicker" for="joinSecretRoomPassword">비밀번호</label><input class="modal-input" id="joinSecretRoomPassword" type="password" maxlength="32" autocomplete="current-password" />',
+    confirmText: "참가",
+    onConfirm: () => {
+      const password = $("joinSecretRoomPassword")?.value || "";
+      if (password.length < 4 || password.length > 32) {
+        toast("비밀번호는 4~32자로 입력해 주세요.");
+        promptSecretRoomPassword(normalizedRoomId);
+        return;
+      }
+      onlineSend("room.join", { roomId: normalizedRoomId, password });
+    },
+    onCancel: () => {
+      if (state.pendingSecretRoomId === normalizedRoomId) state.pendingSecretRoomId = null;
+    },
+  });
+  $("joinSecretRoomPassword")?.focus();
+}
+
+async function newRoom(name, options = {}) {
   if (!window.OnlineGame) { toast("온라인 서버 설정을 확인해 주세요."); return; }
   if (state.roomCreating) return;
   state.roomCreating = true;
@@ -518,7 +625,7 @@ async function newRoom(name) {
       await window.OnlineGame.connect({ nickname: state.nickname, avatarUrl: state.googleProfile?.picture || null });
     }
     window.OnlineGame.updateProfile({ nickname: state.nickname, avatarUrl: state.googleProfile?.picture || null });
-    if (!window.OnlineGame.send("room.create", { name })) throw new Error("방을 만들지 못했습니다. 서버 연결을 확인해 주세요.");
+    if (!window.OnlineGame.send("room.create", { name, secret: Boolean(options.secret), password: options.password || "" })) throw new Error("방을 만들지 못했습니다. 서버 연결을 확인해 주세요.");
   } catch (error) {
     if (!window.OnlineGame.connected) setOnlineConnectionStatus("온라인 서버에 연결하지 못했습니다. 다시 시도해 주세요.");
     toast(error?.message || "온라인 방을 만들지 못했습니다. 잠시 후 다시 시도해 주세요.");
@@ -560,8 +667,8 @@ function renderLobby() {
   const botCount = room.members.filter((member) => member.isBot).length;
   const botButton = $("addBotButton");
   botButton.textContent = `봇 추가 (${botCount}/29)`;
-  botButton.title = "성격이 서로 다른 29종의 봇 중 한 명을 추가합니다.";
-  botButton.disabled = !isHost || !isOnlineRoom() || room.gameActive || room.members.length >= room.maxPlayers || botCount >= 29;
+  botButton.title = `서로 다른 봇 ${room.availableBotCount ?? Math.max(0, 29 - botCount)}종을 더 추가할 수 있습니다.`;
+  botButton.disabled = !isHost || !isOnlineRoom() || room.gameActive || room.members.length >= room.maxPlayers || botCount >= 29 || room.availableBotCount === 0;
   botButton.classList.toggle("hidden", !isHost || !isOnlineRoom());
   renderRoomPresetControls(room, isHost);
   $("lobbyPlayerList").innerHTML = room.members.map((member) => {
@@ -577,7 +684,10 @@ function renderLobby() {
     const jobControl = canEditJob
       ? `<label class="lobby-job-picker"><span>${member.id === state.userId ? `내 선택 · ${jobLabel(selectedJobId)} · 나만 표시` : `봇 선택 · ${jobLabel(selectedJobId)} · 방장만 표시`}</span><select data-job-select data-job-player-id="${esc(member.id)}" ${!isOnlineRoom() || room.gameActive ? "disabled" : ""}><option value="" selected disabled>${room.gameActive ? "게임 중 · 변경 불가" : "직업 선택 / 변경"}</option>${options}</select></label>`
       : '<span class="lobby-job-private">직업 선택 · 비공개</span>';
-    return `<div class="lobby-player-row">${avatarMarkup(member.nickname, member.avatarUrl, "avatar-block")}<span class="lobby-person"><b>${esc(member.nickname)}${member.id === state.userId ? " · 나" : ""}</b><small>${esc(status)}</small></span>${jobControl}${member.id === room.hostId ? "<i class=\"host-chip\">HOST</i>" : ""}</div>`;
+    const kickButton = isHost && member.id !== state.userId && !room.gameActive
+      ? `<button type="button" class="lobby-kick-button" data-kick-player="${esc(member.id)}">강퇴</button>`
+      : "";
+    return `<div class="lobby-player-row">${avatarMarkup(member.nickname, member.avatarUrl, "avatar-block")}<span class="lobby-person"><b>${esc(member.nickname)}${member.id === state.userId ? " · 나" : ""}</b><small>${esc(status)}</small></span>${jobControl}${member.id === room.hostId ? "<i class=\"host-chip\">HOST</i>" : ""}${kickButton}</div>`;
   }).join("");
   $("lobbyPlayerList").querySelectorAll("[data-job-select]").forEach((select) => {
     const member = room.members.find((candidate) => candidate.id === select.dataset.jobPlayerId);
@@ -637,7 +747,7 @@ function leaveLobby() {
 
 async function copyInvite() {
   if (!state.room) return;
-  const invite = `${location.origin}${location.pathname}?room=${encodeURIComponent(state.room.id)}`;
+  const invite = `${location.origin}${location.pathname}?room=${encodeURIComponent(state.room.id)}${state.room.secret ? "&secret=1" : ""}`;
   try {
     await navigator.clipboard.writeText(invite);
     toast("초대 링크를 복사했습니다.");
@@ -758,11 +868,11 @@ async function showGameCutin(kind, detail, after, resultSound = "win") {
     overlay.classList.add("message-visible");
     const voiceName = ending
       ? detail.includes("\uB9C8\uD53C\uC544") ? "mafiaVictory" : detail.includes("\uC2DC\uBBFC") ? "citizenVictory" : null
-      : kind === "voteEnd" ? "voteEnded" : kind === "vote" ? "voteStarted" : kind === "start" ? "gameStarted" : null;
+      : kind === "vote" ? "voteStarted" : kind === "start" ? "gameStarted" : null;
     const cutinSfx = kind === "voteEnd" ? Promise.resolve() : playSfxToEnd(ending ? resultSound : "start");
     const messageVisibleAt = performance.now();
     const audioPlayback = Promise.all([
-      Promise.resolve().then(() => playVoice(voiceName)).catch(() => {}),
+      Promise.resolve().then(() => kind === "voteEnd" ? speakSystemText(detail) : playVoice(voiceName)).catch(() => {}),
       Promise.resolve(cutinSfx).catch(() => {}),
     ]);
     let audioTimeout;
@@ -886,7 +996,7 @@ function raisePhoneAppWindow(view) {
 function focusPhoneAppWindow(view) {
   const spec = GAME_APP_WINDOWS[view];
   if (!spec) return;
-  if (view === "social" || view === "vote") {
+  if (view === "chat" || view === "social" || view === "vote") {
     state.appUnread[view] = false;
     renderAppNotificationBadges();
   }
@@ -907,6 +1017,7 @@ function focusPhoneAppWindow(view) {
   if (view === "rules") renderRulesApp();
 }
 function renderAppNotificationBadges() {
+  $("chatNotificationDot")?.classList.toggle("hidden", !state.appUnread.chat);
   $("socialNotificationDot")?.classList.toggle("hidden", !state.appUnread.social);
   $("voteNotificationDot")?.classList.toggle("hidden", !state.appUnread.vote);
 }
@@ -1130,7 +1241,7 @@ function renderPlayersApp() {
     const locationLabel = location ? `${location.location || "강남구 위치"} · ${location.live ? "실시간" : `${locationTime} 기록`}${location.live ? ` · ${location.distance}m` : ""}` : self ? "내 현재 위치" : "위치 기록 대기 중";
     if (detailMode) return `<button type="button" class="player-detail-back" data-player-list-back>← 참가자 목록</button><article class="game-player-app-row player-detail-card ${player.alive ? "alive" : "dead"}">${avatarMarkup(player.nickname, player.avatarUrl, "player-app-avatar")}<div class="player-app-copy"><b>${esc(player.nickname)}${self ? " · 나" : ""}</b><small>${player.alive ? "생존" : "관전 중"}</small><small class="player-location-latest">${esc(locationLabel)}</small></div><div class="player-detail-actions">${actionButtons}${blockControl}</div>${historyDetails}</article>`;
     const profileActions = actionButtons ? `<div class="player-list-actions">${actionButtons}</div>` : "";
-    return `<article class="game-player-app-row ${player.alive ? "alive" : "dead"}">${avatarMarkup(player.nickname, player.avatarUrl, "player-app-avatar")}<div class="player-app-copy"><button type="button" class="game-player-name" data-open-player-detail="${esc(player.id)}">${esc(player.nickname)}${self ? " · 나" : ""}</button><small>${player.alive ? "생존" : "관전 중"}</small><small class="player-location-latest">${esc(locationLabel)}</small></div>${profileActions}<span class="player-app-open-indicator">상세 보기 ›</span></article>`;
+    return `<article class="game-player-app-row ${player.alive ? "alive" : "dead"}">${avatarMarkup(player.nickname, player.avatarUrl, "player-app-avatar")}<div class="player-app-copy"><button type="button" class="game-player-name" data-open-player-detail="${esc(player.id)}">${esc(player.nickname)}${self ? " · 나" : ""}</button><small>${player.alive ? "생존" : "관전 중"}</small><small class="player-location-latest">${esc(locationLabel)}</small></div>${profileActions}</article>`;
   }).join("");
   if (detailMode) playerList.scrollTop = 0;
   else {
@@ -1895,13 +2006,37 @@ function endGame(winner, detail) {
   else showResult();
 }
 
-async function startNewRoomModal() {
-  openModal({ title: "사설방 만들기", kicker: "CREATE PRIVATE ROOM", body: '<p>방 이름을 정하고 친구를 초대하세요.</p><label class="section-kicker" for="newRoomName">방 이름</label><input class="modal-input" id="newRoomName" maxlength="28" value="막차 뒤 모임" autocomplete="off" />', confirmText: "방 만들고 대기실로", onConfirm: () => {
-    const input = $("newRoomName");
-    const name = input?.value.trim();
-    if (!name) { toast("방 이름을 입력해 주세요."); return; }
-    newRoom(name);
-  } });
+async function startNewRoomModal(values = {}) {
+  const initialName = values.name || "막차 뒤 모임";
+  const isSecretInitially = Boolean(values.secret);
+  openModal({
+    title: "사설방 만들기",
+    kicker: "CREATE PRIVATE ROOM",
+    body: `<p>방 이름을 정하고 친구를 초대하세요.</p><label class="section-kicker" for="newRoomName">방 이름</label><input class="modal-input" id="newRoomName" maxlength="28" value="${esc(initialName)}" autocomplete="off" /><label class="room-secret-toggle"><input type="checkbox" id="newRoomSecret" ${isSecretInitially ? "checked" : ""} /><span><b>비밀방</b><small>방 목록에 표시하지 않고 비밀번호로 보호합니다.</small></span></label><div id="newRoomPasswordField" class="room-secret-password ${isSecretInitially ? "" : "hidden"}"><label class="section-kicker" for="newRoomPassword">참가 비밀번호</label><input class="modal-input" id="newRoomPassword" type="password" minlength="4" maxlength="32" autocomplete="new-password" ${isSecretInitially ? "" : "disabled"} /><small>비밀방 링크를 받은 참가자에게 비밀번호를 알려주세요.</small></div>`,
+    confirmText: "방 만들고 대기실로",
+    onConfirm: () => {
+      const name = $("newRoomName")?.value.trim();
+      const secret = Boolean($("newRoomSecret")?.checked);
+      const password = $("newRoomPassword")?.value || "";
+      if (!name) { toast("방 이름을 입력해 주세요."); startNewRoomModal({ name: initialName, secret }); return; }
+      if (secret && (password.length < 4 || password.length > 32)) {
+        toast("비밀방 비밀번호는 4~32자로 입력해 주세요.");
+        startNewRoomModal({ name, secret });
+        return;
+      }
+      newRoom(name, { secret, password });
+    },
+  });
+  $("newRoomSecret")?.addEventListener("change", (event) => {
+    const enabled = event.currentTarget.checked;
+    $("newRoomPasswordField")?.classList.toggle("hidden", !enabled);
+    const password = $("newRoomPassword");
+    if (password) {
+      password.disabled = !enabled;
+      if (!enabled) password.value = "";
+      else password.focus();
+    }
+  });
   $("newRoomName")?.addEventListener("keydown", (event) => {
     if (event.key === "Enter") { event.preventDefault(); $("modalConfirm").click(); }
   });
@@ -1989,7 +2124,7 @@ function buildRulesMarkup() {
       <li><b>지도</b><span>6km × 6km이며 한 칸은 500m × 500m입니다. 시민은 3분 위치 기록과 500m 안 실시간 위치, 마피아는 전원의 실시간 위치를 봅니다.</span></li>
       <li><b>마피아</b><span>시작 후 6분이 지나면 순간이동할 수 있고, 이후 재사용 대기도 6분입니다. 3m 안의 시민이나 목격 행인을 1초 간격으로 암살할 수 있습니다.</span></li>
       <li><b>시설 행동</b><span>전력 해킹과 상수도 차단은 9초, 일반 전력 복구는 6초가 걸립니다. 마피아는 혈흔을 화장실에서 5초 동안 제거합니다.</span></li>
-      <li><b>투표</b><span>생존 인원의 40%가 승인하면 2분 투표가 열립니다. 생존자의 절반을 넘는 표가 대상이나 건너뛰기에 모이면 즉시 결과를 처리합니다.</span></li>
+      <li><b>투표</b><span>생존 인원의 40%가 승인하면 2분 투표가 열립니다. 게임 전체 투표 기회는 마피아 1명당 2회이며, 생존자의 절반 초과 표가 대상이나 건너뛰기에 모이면 즉시 결과를 처리합니다.</span></li>
     </ol></section>
     <div class="rules-score-strip"><b>마피아 승리 <strong>+100점</strong></b><b>시민 승리 <strong>+20점</strong></b></div>`;
 }
@@ -1999,7 +2134,7 @@ function showRules() {
 }
 
 function showCredits() {
-  openModal({ title: "에셋과 외부 자료 출처", kicker: "CREDITS / ATTRIBUTION", body: `<p><strong>픽셀 표시 글꼴:</strong> Neo둥근모 (NeoDunggeunmo), Dalgona (Eunbin Jeong), SIL Open Font License 1.1. 제목과 짧은 화면 이름에 사용하며, 라이선스 전문은 assets/fonts/LICENSE-NeoDunggeunmo.txt에 있습니다.</p><p><strong>픽셀 SVG:</strong> 이 프로젝트 안에서 직접 만든 임시 벡터 에셋입니다. Gemini 웹에서 생성한 이미지는 아직 포함되지 않았습니다.</p><p><strong>버튼 클릭·키 입력음:</strong> Kenney, <a href="https://kenney.nl/assets/ui-audio" target="_blank" rel="noopener noreferrer">UI Audio</a> (CC0 1.0). 클릭음은 click1.wav, 키 입력음은 click3.wav를 사용합니다.</p><p><strong>게임 시작·종료음:</strong> Kenney, <a href="https://kenney.nl/assets/music-jingles" target="_blank" rel="noopener noreferrer">Music Jingles</a> (CC0 1.0). 시작에는 jingles_NES07, 승리에는 jingles_NES03, 패배에는 jingles_NES00을 사용합니다.</p><p><strong>한국어 남성 음성 안내:</strong> Qwen3-TTS 12Hz 0.6B CustomVoice의 기본 Uncle_Fu 음색으로 생성했습니다. Qwen3-TTS는 <a href="https://huggingface.co/Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice" target="_blank" rel="noopener noreferrer">모델 카드</a>에 Apache 2.0 라이선스로 표시되어 있으며, 사람 음성 녹음의 복제 없이 생성했습니다.</p>`, confirmText: "닫기", hideCancel: true });
+  openModal({ title: "에셋과 외부 자료 출처", kicker: "CREDITS / ATTRIBUTION", body: `<p><strong>픽셀 표시 글꼴:</strong> Neo둥근모 (NeoDunggeunmo), Dalgona (Eunbin Jeong), SIL Open Font License 1.1. 제목과 짧은 화면 이름에 사용하며, 라이선스 전문은 assets/fonts/LICENSE-NeoDunggeunmo.txt에 있습니다.</p><p><strong>픽셀 SVG:</strong> 이 프로젝트 안에서 직접 만든 임시 벡터 에셋입니다. Gemini 웹에서 생성한 이미지는 아직 포함되지 않았습니다.</p><p><strong>버튼 클릭·키 입력음:</strong> Kenney, <a href="https://kenney.nl/assets/ui-audio" target="_blank" rel="noopener noreferrer">UI Audio</a> (CC0 1.0). 클릭음은 click1.wav, 키 입력음은 click3.wav를 사용합니다.</p><p><strong>게임 시작·종료음:</strong> Kenney, <a href="https://kenney.nl/assets/music-jingles" target="_blank" rel="noopener noreferrer">Music Jingles</a> (CC0 1.0). 시작에는 jingles_NES07, 승리에는 jingles_NES03, 패배에는 jingles_NES00을 사용합니다.</p><p><strong>한국어 음성 안내:</strong> 고정 안내 음성은 Qwen3-TTS로 생성했고, 투표 종료 컷인은 브라우저 한국어 음성으로 읽습니다. Qwen3-TTS는 <a href="https://huggingface.co/Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice" target="_blank" rel="noopener noreferrer">모델 카드</a>에 Apache 2.0 라이선스로 표시되어 있으며, 사람 음성 녹음의 복제 없이 생성했습니다.</p>`, confirmText: "닫기", hideCancel: true });
 }
 
 async function applyGoogleProfile(user) {
@@ -2251,9 +2386,13 @@ function applyOnlineSnapshot(snapshot) {
   const gameStarting = Boolean(nextGame && !nextGame.ended && (isNewGame || state.onlineStartCutinPending));
   const wasEnded = Boolean(previousGame?.ended);
   if (nextGame && isNewGame) {
+    state.appUnread.chat = false;
     state.appUnread.social = false;
     state.appUnread.vote = false;
   } else if (nextGame && previousGame?.startedAt === nextGame.startedAt) {
+    const previousMessageIds = new Set((previousGame.messages || []).map((message) => message.id));
+    const hasNewMessage = (nextGame.messages || []).some((message) => message.id && !message.own && !previousMessageIds.has(message.id));
+    if (hasNewMessage && !appWindowIsOpen("chat")) state.appUnread.chat = true;
     const previousPostIds = new Set((previousGame.socialFeed || []).map((post) => post.id));
     const hasNewPost = (nextGame.socialFeed || []).some((post) => post.id && !previousPostIds.has(post.id));
     if (hasNewPost && !appWindowIsOpen("social")) state.appUnread.social = true;
@@ -2271,6 +2410,7 @@ function applyOnlineSnapshot(snapshot) {
   state.nickname = snapshot.currentUser.nickname || state.nickname;
   nextRoom.online = true;
   state.room = nextRoom;
+  if (state.pendingSecretRoomId === nextRoom.id) state.pendingSecretRoomId = null;
   if (nextGame) {
     const voteStartedAt = Number(nextGame.voteState?.lastStartedAt || (nextGame.voteState?.status === "active" ? nextGame.voteState.startedAt : 0));
     if (!gameStarting && voteStartedAt && !state.onlineGameAbandoned) {
@@ -2425,9 +2565,12 @@ function initializeOnlinePlay() {
     state.accountId = player?.rankingId || player?.id || state.userId;
     storeWrite("blockout_account_id", state.accountId);
     window.OnlineGame.updateProfile({ nickname: state.nickname, avatarUrl: state.googleProfile?.picture || null });
-    const invite = new URLSearchParams(location.search).get("room");
-    if (invite && !state.room) window.OnlineGame.send("room.join", { roomId: invite });
-    else window.OnlineGame.send("rooms.list");
+    const inviteParams = new URLSearchParams(location.search);
+    const invite = inviteParams.get("room");
+    if (invite && !state.room) {
+      if (inviteParams.get("secret") === "1") promptSecretRoomPassword(invite);
+      else window.OnlineGame.send("room.join", { roomId: invite });
+    } else window.OnlineGame.send("rooms.list");
   });
   window.addEventListener("online:rooms", (event) => {
     state.rooms = (Array.isArray(event.detail) ? event.detail : []).map((room) => ({ ...room, online: true }));
@@ -2438,7 +2581,8 @@ function initializeOnlinePlay() {
     renderRanking();
   });
   window.addEventListener("online:snapshot", (event) => applyOnlineSnapshot(event.detail));
-  window.addEventListener("online:left", () => {
+  window.addEventListener("online:left", (event) => {
+    const wasKicked = Boolean(event.detail?.kicked);
     state.room = null;
     state.game = null;
     state.onlineLastStartedAt = 0;
@@ -2450,9 +2594,23 @@ function initializeOnlinePlay() {
     stopOnlineTicker();
     showScreen("roomsScreen");
     renderRoomList();
+    if (wasKicked) toast("방에서 강퇴되었습니다. 해당 방에는 다시 참가할 수 없습니다.");
   });
   window.addEventListener("online:error", (event) => {
     state.onlineStartCutinPending = false;
+    const message = String(event.detail?.message || "");
+    if (!state.pendingSecretRoomId && message.includes("비밀방 비밀번호를 입력해 주세요.")) {
+      const inviteRoomId = new URLSearchParams(location.search).get("room");
+      if (inviteRoomId) {
+        promptSecretRoomPassword(inviteRoomId);
+        return;
+      }
+    }
+    if (state.pendingSecretRoomId && message.includes("비밀번호가 올바르지 않습니다.")) {
+      toast(message);
+      promptSecretRoomPassword(state.pendingSecretRoomId);
+      return;
+    }
     if (state.screen === "lobbyScreen") renderLobby();
     toast(event.detail?.message || "온라인 요청을 처리하지 못했습니다.");
   });
@@ -2526,6 +2684,19 @@ function setupEvents() {
   $("onlineMatchButton").addEventListener("click", enterMatchmaking);
   $("rulesButton").addEventListener("click", showRules);
   $("creditsButton").addEventListener("click", showCredits);
+  $("tutorialButton").addEventListener("click", startTutorial);
+  $("tutorialTarget").addEventListener("click", advanceTutorial);
+  $("tutorialSkipButton").addEventListener("click", closeTutorial);
+  $("tutorialCloseButton").addEventListener("click", closeTutorial);
+  $("tutorialOverlay").addEventListener("keydown", (event) => {
+    if (event.key === "Escape") { event.preventDefault(); closeTutorial(); return; }
+    if (event.key !== "Tab") return;
+    const focusable = [$("tutorialTarget"), $("tutorialCloseButton"), $("tutorialSkipButton")];
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+    else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+  });
   $("createRoomButton").addEventListener("click", startNewRoomModal);
   $("refreshRooms").addEventListener("click", () => {
     if (!window.OnlineGame?.connected) {
@@ -2578,7 +2749,6 @@ function setupEvents() {
   $("phoneSkinShop").addEventListener("click", showSkinShop);
   $("saveNickname").addEventListener("click", () => setNickname($("profileNicknameInput").value));
   $("googleProfileConnect").addEventListener("click", connectGoogleProfile);
-  $("openPhoneProfile")?.addEventListener("click", () => togglePhoneAppWindow("profile"));
   $("openVote").addEventListener("click", () => togglePhoneAppWindow("vote"));
   $("openRulesApp").addEventListener("click", () => togglePhoneAppWindow("rules"));
   $("openPlayers").addEventListener("click", () => togglePhoneAppWindow("players"));
@@ -2661,6 +2831,19 @@ function setupEvents() {
     const select = event.target.closest("[data-job-select]");
     if (!select || !state.room || !select.value) return;
     if (isOnlineRoom()) onlineSend("room.job.select", { jobId: select.value, playerId: select.dataset.jobPlayerId });
+  });
+  $("lobbyPlayerList").addEventListener("click", (event) => {
+    const button = event.target.closest("[data-kick-player]");
+    const room = state.room;
+    if (!button || !room || room.hostId !== state.userId || room.gameActive) return;
+    const member = room.members.find((candidate) => candidate.id === button.dataset.kickPlayer);
+    if (!member || member.id === state.userId) return;
+    openModal({
+      title: "참가자 강퇴",
+      body: `${esc(member.nickname)}${member.isBot ? " 봇" : ""}을 방에서 강퇴할까요?<p>강퇴된 참가자는 이 방이 유지되는 동안 다시 참가할 수 없습니다.</p>`,
+      confirmText: "강퇴",
+      onConfirm: () => onlineSend("room.kick", { playerId: member.id }),
+    });
   });
   $("addBotButton").addEventListener("click", () => {
     if (state.room?.hostId === state.userId && !state.room.gameActive) onlineSend("room.bot.add");

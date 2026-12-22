@@ -7,7 +7,7 @@
     <meta name="description" content="마피아와 시민들의 끈질긴 추격전. 실시간 위치와 목격 기록을 따라 범인을 찾아내는 온라인 추리 게임 라꾸까라차." />
     <title>라꾸까라차 — 마피아와 시민들의 끈질긴 추격전</title>
     <link rel="preload" href="./assets/fonts/neodgm.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="./styles.css?v=app-window-workspace-resize-20261222" />
+    <link rel="stylesheet" href="./styles.css?v=guided-tutorial-20261222" />
     <script src="https://accounts.google.com/gsi/client" async defer></script>
   </head>
   <body class="home-active">
@@ -41,7 +41,8 @@
             <button class="start-menu-button start-menu-primary" id="onlineMatchButton"><span class="start-menu-index">01</span><b>온라인 대전</b><span class="start-menu-arrow">→</span></button>
             <button class="start-menu-button" id="rulesButton"><span class="start-menu-index">02</span><b>규칙 설명</b><span class="start-menu-arrow">→</span></button>
             <button class="start-menu-button" id="creditsButton"><span class="start-menu-index">03</span><b>에셋 출처</b><span class="start-menu-arrow">→</span></button>
-          </section>
+                      <button class="start-menu-button" id="tutorialButton"><span class="start-menu-index">04</span><b>튜토리얼</b><span class="start-menu-arrow">▶</span></button>
+</section>
           <p class="home-tagline">마피아와 시민들의 끈질긴 추격전</p>
           <div class="privacy-note"><b>접속 기록 안내</b><span>참여 시각·닉네임·방·IP는 분쟁 확인을 위해 비공개 기록으로 30일 보관됩니다. 채팅 내용은 기록하지 않습니다.</span></div>
         </section>
@@ -85,12 +86,11 @@
                       <div class="phone-app-grid">
                         <button class="phone-app-icon" id="openPlayers"><span class="system-app-icon players-app-icon">♟</span><b>참가자</b><small>생존 · 위치</small></button>
                         <button class="phone-app-icon" id="openMap"><span class="system-app-icon map-app-icon">▦</span><b>강남 지도</b><small>참가자 · 시설</small></button>
-                        <button class="phone-app-icon" id="openMessenger"><img src="./assets/app-chat.svg" alt="" /><b>전체 채팅</b><small>실시간 대화</small></button>
+                        <button class="phone-app-icon" id="openMessenger"><span class="chat-app-icon-wrap"><img src="./assets/app-chat.svg" alt="" /><i class="app-notification-dot hidden" id="chatNotificationDot" aria-label="새 전체 채팅"></i></span><b>전체 채팅</b><small>실시간 대화</small></button>
                         <button class="phone-app-icon" id="openSNS"><span class="system-app-icon sns-app-icon">@<i class="app-notification-dot hidden" id="socialNotificationDot" aria-label="새 SNS 게시글"></i></span><b>SNS</b><small>목격 · 게시물</small></button>
                         <button class="phone-app-icon" id="openTransport"><span class="system-app-icon transport-app-icon">▰</span><b>대중교통</b><small>1,000m · 20초</small></button>
                         <button class="phone-app-icon" id="openVote"><span class="system-app-icon vote-app-icon">✓<i class="app-notification-dot hidden" id="voteNotificationDot" aria-label="새 투표 제안"></i></span><b>투표 채팅</b><small>개시 · 토론 · 투표</small></button>
                         <button class="phone-app-icon" id="openRulesApp"><span class="system-app-icon rules-app-icon">?</span><b>게임 규칙</b><small>플레이 방법</small></button>
-                        <button class="phone-app-icon" id="openPhoneProfile"><span class="system-app-icon profile-app-icon">☺</span><b>내 프로필</b><small>닉네임 · Google</small></button>
                       </div>
                     </section>
 
@@ -177,6 +177,19 @@
     </div>
 
     <div class="game-cutin hidden" id="gameCutin" role="status" aria-live="assertive" aria-atomic="true"><div class="pixel-curtain" id="pixelCurtain" aria-hidden="true"></div><div class="cutin-stage"><span class="cutin-eyebrow" id="cutinEyebrow">LOCAL NET / ALERT</span><h2 id="cutinTitle">게임 시작</h2><p id="cutinSubtitle">게임이 시작되었습니다</p></div></div>
+    <div class="tutorial-overlay hidden" id="tutorialOverlay" role="dialog" aria-modal="true" aria-labelledby="tutorialWindowTitle">
+      <section class="tutorial-window">
+        <div class="window-titlebar tutorial-titlebar"><span><i class="window-app-glyph" aria-hidden="true">?</i><span id="tutorialWindowTitle">라꾸까라차 튜토리얼</span></span><button id="tutorialCloseButton" type="button" aria-label="튜토리얼 건너뛰기">×</button></div>
+        <div class="tutorial-progress"><span id="tutorialProgressLabel">1 / 6</span><b id="tutorialProgressTopic">대중교통 이용</b></div>
+        <div class="tutorial-scenario" id="tutorialScenario"></div>
+        <div class="tutorial-demo-screen">
+          <div class="tutorial-demo-desktop-icons" aria-hidden="true"><span>♟<small>참가자</small></span><span>▦<small>강남 지도</small></span><span>▰<small>대중교통</small></span><span>@<small>SNS</small></span></div>
+          <div class="tutorial-demo-window"><div class="tutorial-demo-titlebar"><i></i><span id="tutorialDemoTitle">연습 화면</span></div><div class="tutorial-demo-body"><p id="tutorialDemoStatus"></p><button id="tutorialTarget" class="tutorial-target" type="button"></button></div></div>
+          <span class="tutorial-demo-caption">10인 봇 행동 흐름을 본뜬 연습 상황 · 실제 게임에는 영향 없음</span>
+        </div>
+        <div class="tutorial-instruction-bar"><div><small id="tutorialInstructionStep">조작 안내</small><p id="tutorialExplanation"></p></div><button class="secondary-button" id="tutorialSkipButton" type="button">건너뛰기</button></div>
+      </section>
+    </div>
     <div class="desktop-taskbar" id="desktopTaskbar">
       <button class="taskbar-start" id="taskbarStartButton"><span class="taskbar-logo" aria-hidden="true">▦</span> 시작</button>
       <button class="taskbar-active-window" id="taskbarActiveWindow">라꾸까라차</button>
@@ -192,6 +205,6 @@
     </div>
     <div id="toast" class="toast" role="status"></div>
     <script src="./online-client.js?v=google-ranking-identity-20261222" defer></script>
-    <script src="./game.js?v=app-window-workspace-resize-20261222" defer></script>
+    <script src="./game.js?v=guided-tutorial-20261222" defer></script>
   </body>
 </html>
