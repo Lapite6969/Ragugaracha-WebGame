@@ -115,6 +115,12 @@
     }
   }
 
+  async function refreshIdentity() {
+    if (sessionPromise) await sessionPromise.catch(() => null);
+    sessionPromise = null;
+    return ensureSession({ nickname: player?.nickname || "게스트", avatarUrl: player?.avatarUrl || null });
+  }
+
   function send(type, payload = {}) {
     if (!socket || socket.readyState !== WebSocket.OPEN) return false;
     socket.send(JSON.stringify({ type, ...payload }));
@@ -126,5 +132,5 @@
     return send("profile.update", { nickname: profile.nickname || player?.nickname || "게스트", avatarUrl: profile.avatarUrl || player?.avatarUrl || null });
   }
 
-  window.OnlineGame = Object.freeze({ connect, send, updateProfile, get player() { return player; }, get connected() { return socket?.readyState === WebSocket.OPEN; } });
+  window.OnlineGame = Object.freeze({ connect, send, updateProfile, refreshIdentity, get player() { return player; }, get connected() { return socket?.readyState === WebSocket.OPEN; } });
 })();

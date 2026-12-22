@@ -7,7 +7,7 @@
     <meta name="description" content="강남구 동 이름이 붙은 가상 지도와 실시간 위치 핀, SNS 목격 글로 범인을 추리하는 온라인 게임 라꾸까라차" />
     <title>라꾸까라차 — 가상 강남 추리 게임</title>
     <link rel="preload" href="./assets/fonts/neodgm.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="./styles.css?v=player-target-layout-20261222" />
+    <link rel="stylesheet" href="./styles.css?v=transit-racer-private-social-20261222" />
     <script src="https://accounts.google.com/gsi/client" async defer></script>
   </head>
   <body class="home-active">
@@ -94,7 +94,7 @@
                         <button class="phone-app-icon" id="openMap"><span class="system-app-icon map-app-icon">▦</span><b>강남 지도</b><small>실시간 위치 핀</small></button>
                         <button class="phone-app-icon" id="openMessenger"><img src="./assets/app-chat.svg" alt="" /><b>전체 채팅</b><small>실시간 대화</small></button>
                         <button class="phone-app-icon" id="openSNS"><span class="system-app-icon sns-app-icon">@</span><b>SNS</b><small>목격 · 게시물</small></button>
-                        <button class="phone-app-icon" id="openTransport"><span class="system-app-icon transport-app-icon">▰</span><b>대중교통</b><small>10m · 5초</small></button>
+                        <button class="phone-app-icon" id="openTransport"><span class="system-app-icon transport-app-icon">▰</span><b>대중교통</b><small>1,000m · 20초</small></button>
                         <button class="phone-app-icon" id="openVote"><span class="system-app-icon vote-app-icon">✓</span><b>투표 채팅</b><small>개시 · 토론 · 투표</small></button>
                       </div>
                     </section>
@@ -121,14 +121,14 @@
 
                     <section id="transportApp" class="phone-app hidden">
                       <div class="phone-app-header"><button class="phone-back" data-phone-home aria-label="바탕 화면">×</button><div><small>PUBLIC TRANSIT</small><b>대중교통</b></div><span class="transit-step-clock" id="transitStepClock"></span></div>
-                      <div class="transport-app-content"><p>좌표를 입력하거나 지도에서 핀·건물을 눌러 목적지를 고르세요. 5초마다 10m 이동합니다.</p><form id="transitDestinationForm" class="transit-destination-form"><label for="transitDestinationX">목적지 좌표 (m)</label><div><input id="transitDestinationX" type="number" min="0" max="6000" placeholder="X" required /><input id="transitDestinationY" type="number" min="0" max="6000" placeholder="Y" required /><button type="submit" id="transitCoordinateGo">이동</button></div></form><button id="chooseTransitDestination" type="button" class="secondary-button">지도에서 핀·건물 선택</button><small id="transitDestinationStatus" class="transit-destination-status">목적지를 고르면 대중교통이 이동합니다.</small><button id="stopTransit" type="button" class="secondary-button">하차</button><div id="busUnionControls" class="bus-union-controls hidden"><b>버스노조</b><button id="activateTransitStop" type="button">운행 중단 · 2분 30초</button><small id="transitStopStatus"></small></div><div id="transitVehicleList" class="transit-vehicle-list"></div></div>
+                      <div class="transport-app-content"><p id="transitSpeedDescription">대중교통은 20초마다 1,000m 이동합니다.</p><form id="transitDestinationForm" class="transit-destination-form"><label for="transitDestinationX">목적지 좌표 (m)</label><div><input id="transitDestinationX" type="number" min="0" max="6000" placeholder="X" required /><input id="transitDestinationY" type="number" min="0" max="6000" placeholder="Y" required /><button type="submit" id="transitCoordinateGo">이동</button></div></form><button id="chooseTransitDestination" type="button" class="secondary-button">지도에서 핀·건물 선택</button><small id="transitDestinationStatus" class="transit-destination-status">목적지를 고르면 대중교통이 이동합니다.</small><button id="stopTransit" type="button" class="secondary-button">하차</button><div id="busUnionControls" class="bus-union-controls hidden"><b>버스노조</b><button id="activateTransitStop" type="button">운행 중단 · 2분 30초</button><small id="transitStopStatus"></small></div><div id="transitVehicleList" class="transit-vehicle-list"></div></div>
                     </section>
 
                     <section id="socialApp" class="phone-app hidden">
-                      <div class="phone-app-header"><button class="phone-back" data-phone-home aria-label="바탕 화면">×</button><div><small>GANGNAM SOCIAL / LIVE</small><b>SNS</b></div><label id="socialPersonaSwitcher" class="social-persona-switcher hidden"><span>프로필</span><select id="socialPersonaSelect" aria-label="SNS에 사용할 프로필"></select></label><span class="live-dot-label"><i></i> LIVE</span></div>
+                      <div class="phone-app-header"><button class="phone-back" data-phone-home aria-label="바탕 화면">×</button><div><small>GANGNAM SOCIAL / LIVE</small><b>SNS</b></div><span class="live-dot-label"><i></i> LIVE</span></div>
                       <div id="socialAdminTools" class="social-admin-tools hidden"><input id="socialSearchInput" type="search" maxlength="80" placeholder="게시글 검색" autocomplete="off" /><small id="socialAdminStatus"></small></div>
+                      <p class="social-posting-disabled">플레이어는 글을 작성할 수 없습니다. 목격 기록과 시스템 알림만 표시됩니다.</p>
                       <div class="social-feed" id="socialFeed" aria-live="polite"></div>
-                      <form id="socialForm" class="social-compose"><input id="socialInput" maxlength="240" placeholder="목격이나 상황을 공유하세요" autocomplete="off" required /><button type="submit">게시</button></form>
                     </section>
 
                     <section id="chatApp" class="phone-app hidden">
@@ -184,7 +184,7 @@
       </section>
     </div>
     <div id="toast" class="toast" role="status"></div>
-    <script src="./online-client.js?v=d3ced64" defer></script>
-    <script src="./game.js?v=player-target-layout-20261222" defer></script>
+    <script src="./online-client.js?v=google-ranking-identity-20261222" defer></script>
+    <script src="./game.js?v=transit-racer-private-social-20261222" defer></script>
   </body>
 </html>

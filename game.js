@@ -8,7 +8,7 @@ const makeId = (prefix = "id") => `${prefix}_${Math.random().toString(36).slice(
 const SKIP_BALLOT = "__skip__";
 const JOB_OPTIONS = Object.freeze([
   ["civilian", "일반인", false], ["impersonator", "사칭", true], ["power_worker", "전력직원", true],
-  ["agitator", "선동가", true], ["social_admin", "SNS관리자", true], ["politician", "정치인", true], ["bus_union", "버스노조", true],
+  ["agitator", "선동가", true], ["social_admin", "SNS관리자", true], ["politician", "정치인", true], ["bus_union", "버스노조", true], ["racer", "레이서", true],
 ]);
 const jobLabel = (jobId) => JOB_OPTIONS.find(([id]) => id === jobId)?.[1] || "일반인";
 const maxMafiaCountFor = (players) => Math.max(1, Math.min(5, Math.floor(players / 5)));
@@ -319,7 +319,7 @@ function renderRanking() {
       $("rankingList").innerHTML = '<div class="ranking-empty">온라인 승리 점수를 기록한 유저가 아직 없습니다.</div>';
       return;
     }
-    $("rankingList").innerHTML = ranking.map((item, index) => `<div class="rank-row"><span class="rank-no">${String(index + 1).padStart(2, "0")}</span><span class="rank-avatar">${esc(avatarLetter(item.nickname))}</span><span class="rank-name">${esc(item.nickname)}${item.id === state.userId ? " · 나" : ""}</span><span class="rank-score">${Number(item.score || 0).toLocaleString()} P</span></div>`).join("");
+    $("rankingList").innerHTML = ranking.map((item, index) => `<div class="rank-row"><span class="rank-no">${String(index + 1).padStart(2, "0")}</span><span class="rank-avatar">${esc(avatarLetter(item.nickname))}</span><span class="rank-name">${esc(item.nickname)}${item.isSelf || item.id === state.userId ? " · 나" : ""}</span><span class="rank-score">${Number(item.score || 0).toLocaleString()} P</span></div>`).join("");
     return;
   }
   const stored = (() => { try { return JSON.parse(storeRead("blockout_scores", "{}")); } catch { return {}; } })();
@@ -337,7 +337,7 @@ function showRankingWindow() {
   openModal({
     title: "이번 시즌 랭킹",
     kicker: "TOP 5",
-    body: `<div class="ranking-window-list">${rows}</div><div class="rank-note">마피아 팀 승리 <b>+100</b><br />시민 팀 승리 <b>+20</b></div>`,
+    body: `<p class="ranking-account-note">Google 연결 계정은 같은 계정끼리 점수를 합산합니다. 게스트 점수는 현재 세션에 연결됩니다.</p><div class="ranking-window-list">${rows}</div><div class="rank-note">마피아 팀 승리 <b>+100</b><br />시민 팀 승리 <b>+20</b></div>`,
     confirmText: "닫기",
     hideCancel: true,
   });
@@ -417,14 +417,13 @@ function renderLobby() {
   botButton.disabled = !isHost || !isOnlineRoom() || room.gameActive || room.members.length >= 30 || botCount >= 29;
   botButton.classList.toggle("hidden", !isHost || !isOnlineRoom());
   $("lobbyPlayerList").innerHTML = room.members.map((member) => {
-    const occupied = new Set(room.members.filter((other) => other.id !== member.id).map((other) => other.jobId));
-    const options = JOB_OPTIONS.map(([id, label, unique]) => {
-      const taken = unique && occupied.has(id) && member.jobId !== id;
-      return `<option value="${id}" ${member.jobId === id ? "selected" : ""} ${taken ? "disabled" : ""}>${label}${taken ? " · 선택됨" : ""}</option>`;
-    }).join("");
     const canEditJob = member.id === state.userId || (isHost && member.isBot);
+    const options = JOB_OPTIONS.map(([id, label]) => `<option value="${id}" ${member.jobId === id ? "selected" : ""}>${label}</option>`).join("");
     const status = member.isBot ? `봇 · ${member.botStyle || "참가자"}` : member.connected === false ? "오프라인" : "온라인 플레이어";
-    return `<div class="lobby-player-row">${avatarMarkup(member.nickname, member.avatarUrl, "avatar-block")}<span class="lobby-person"><b>${esc(member.nickname)}${member.id === state.userId ? " · 나" : ""}</b><small>${esc(status)}</small></span><label class="lobby-job-picker"><span>일반인 반복 · 능력직 1명</span><select data-job-select data-job-player-id="${esc(member.id)}" ${!canEditJob || !isOnlineRoom() || room.gameActive ? "disabled" : ""}>${options}</select></label>${member.id === room.hostId ? "<i class=\"host-chip\">HOST</i>" : ""}</div>`;
+    const jobControl = canEditJob
+      ? `<label class="lobby-job-picker"><span>내 직업 선택</span><select data-job-select data-job-player-id="${esc(member.id)}" ${!isOnlineRoom() || room.gameActive ? "disabled" : ""}>${options}</select></label>`
+      : '<span class="lobby-job-private">직업 선택 · 비공개</span>';
+    return `<div class="lobby-player-row">${avatarMarkup(member.nickname, member.avatarUrl, "avatar-block")}<span class="lobby-person"><b>${esc(member.nickname)}${member.id === state.userId ? " · 나" : ""}</b><small>${esc(status)}</small></span>${jobControl}${member.id === room.hostId ? "<i class=\"host-chip\">HOST</i>" : ""}</div>`;
   }).join("");
   const hostSelect = $("hostSelect");
   const previousHostSelection = hostSelect.value;
@@ -901,6 +900,7 @@ function renderGame() {
   $("phoneModeLabel").textContent = "실시간 대화";
   $("phoneParticipantCount").textContent = "생존 " + game.players.filter((player) => player.alive).length + " / " + game.players.length + "명";
   const jobName = jobLabel(me.jobId);
+  $("openTransport").querySelector("small").textContent = me.jobId === "racer" ? "1,000m · 10초" : "1,000m · 20초";
   $("phoneRoleBadge").textContent = (mafia ? "마피아" : "시민") + " · " + jobName;
   $("phoneRoleBadge").classList.toggle("role-mafia", mafia);
   $("phoneRoleBadge").classList.toggle("role-citizen", !mafia);
@@ -1092,6 +1092,11 @@ function renderTransportApp() {
   if (!game?.world) return;
   const transit = game.world.transit;
   const me = currentPlayer();
+  const isRacer = me?.jobId === "racer";
+  $("transitSpeedDescription").textContent = isRacer
+    ? "레이서 능력: 대중교통으로 10초마다 1,000m 이동합니다."
+    : "대중교통은 20초마다 1,000m 이동합니다.";
+  $("openTransport").querySelector("small").textContent = isRacer ? "1,000m · 10초" : "1,000m · 20초";
   const pausedSeconds = Math.max(0, Math.ceil(((game.world.transitPausedClientUntil || 0) - Date.now()) / 1000));
   $("transitStepClock").textContent = transit ? `${Math.max(0, Math.ceil(((game.world.clientTransitNextMoveAt || Date.now()) - Date.now()) / 1000))}초` : "대기";
   $("stopTransit").disabled = !transit || !me?.alive || game.ended;
@@ -1123,14 +1128,6 @@ function renderSocialApp() {
   const game = state.game;
   if (!game) return;
   const me = currentPlayer();
-  const personaSwitcher = $("socialPersonaSwitcher");
-  const personaSelect = $("socialPersonaSelect");
-  const isMafia = me?.role === "mafia";
-  personaSwitcher.classList.toggle("hidden", !isMafia);
-  if (isMafia) {
-    personaSelect.innerHTML = (game.ownedPersonas || []).map((persona) => `<option value="${esc(persona.id)}" ${persona.id === game.activePersonaId ? "selected" : ""}>${esc(persona.nickname)}</option>`).join("");
-    personaSelect.disabled = game.ended || !me.alive;
-  }
   const isSocialAdmin = me?.jobId === "social_admin";
   $("socialAdminTools").classList.toggle("hidden", !isSocialAdmin);
   const deleteCooldown = Math.max(0, Math.ceil(((game.socialDeleteClientReadyAt || Date.now()) - Date.now()) / 1000));
@@ -1141,11 +1138,6 @@ function renderSocialApp() {
   const posts = game.socialFeed || [];
   const visiblePosts = [...posts].reverse().filter((post) => !query || `${post.author || "행인"} ${post.text || ""} ${post.location || ""}`.toLocaleLowerCase("ko").includes(query));
   feed.innerHTML = visiblePosts.map((post) => `<article class="social-post-card ${esc(post.kind || "post")}"><header>${avatarMarkup(post.author, post.avatarUrl, "social-avatar")}<div><b>${esc(post.author || "행인")}</b><small>${new Date(post.at).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit", second: "2-digit" })} · ${esc(post.location || "가상 강남")}</small></div>${isSocialAdmin ? `<button type="button" class="social-post-delete" data-delete-social-post="${esc(post.id)}" ${game.ended || !me.alive || deleteCooldown > 0 ? "disabled" : ""}>삭제</button>` : ""}</header><p>${esc(post.text)}</p></article>`).join("") || `<div class="social-empty">${query ? "검색 결과가 없습니다." : "아직 게시물이 없습니다."}</div>`;
-  const input = $("socialInput");
-  const submit = $("socialForm").querySelector("button[type=submit]");
-  const canPost = Boolean(currentPlayer()?.alive && !game.ended);
-  input.disabled = !canPost;
-  submit.disabled = !canPost;
   if (wasAtBottom) feed.scrollTop = feed.scrollHeight;
 }
 
@@ -1320,11 +1312,11 @@ function showRules() {
   const body = `
     <div class="rules-lead"><b>가상 강남 지도와 실시간 행동으로 범인을 추리하세요.</b></div>
     <ol class="rules-simple">
-      <li><b>직업</b><span>일반인은 여러 명이 고를 수 있습니다. 시민 사칭은 사망한 시민의 몸을 빌려 그 위치에서 이동하고 활동합니다. 계정이나 로그인 정보는 바뀌지 않습니다. 전력직원은 해킹을 중단하거나 정전을 즉시 복구하고, 선동가는 선택 지역 행인의 시야를 넓힙니다.</span></li>
-      <li><b>능력</b><span>SNS관리자는 게시글 검색과 4분마다 글 1개 삭제, 정치인은 한 번에 1~3표, 버스노조는 7분마다 2분 30초 운행 중단을 할 수 있습니다.</span></li>
-      <li><b>이동</b><span>대중교통은 좌표를 입력하거나 지도에서 핀·건물을 눌러 목적지를 고르고 5초마다 10m 이동합니다. 마피아 지도에는 생존 플레이어 닉네임 핀이 보이고, 시민 지도에는 다른 플레이어 위치가 표시되지 않습니다.</span></li>
+      <li><b>직업</b><span>대기실에서 고른 직업은 본인에게만 보입니다. 일반인은 여러 명이 고를 수 있고, 시민 사칭은 사망한 시민의 몸을 빌려 활동합니다. 전력직원은 해킹을 복구하고 선동가는 선택 지역 행인의 시야를 넓힙니다.</span></li>
+      <li><b>능력</b><span>SNS관리자는 목격 게시물 검색과 4분마다 글 1개 삭제, 정치인은 한 번에 1~3표, 버스노조는 7분마다 2분 30초 운행 중단, 레이서는 대중교통을 10초마다 1,000m 이동시킵니다.</span></li>
+      <li><b>이동</b><span>대중교통은 좌표를 입력하거나 지도에서 핀·건물을 눌러 목적지를 고르고 20초마다 1,000m 이동합니다. 마피아 지도에는 생존 플레이어 닉네임 핀이 보이고, 시민 지도에는 다른 플레이어 위치가 표시되지 않습니다.</span></li>
       <li><b>암살</b><span>마피아는 시민이나 행인 3m 안에서 암살할 수 있습니다. 참가자 목록에서 대상 위치로 순간이동한 뒤 바로 암살할 수 있습니다. 행인 암살은 팀 인원수에 영향을 주지 않습니다.</span></li>
-      <li><b>추리</b><span>참가자 화면에는 2분 30초마다 위치 기록이 남습니다. 강남구 법정동 이름을 붙인 가상 구역이며 실제 주소나 GPS 좌표는 아닙니다. SNS 목격 글과 채팅도 확인하세요.</span></li>
+      <li><b>추리</b><span>플레이어는 SNS에 글을 쓸 수 없습니다. 행인 목격 기록과 시스템 알림, 전체 채팅을 확인하세요. 참가자 화면에는 2분 30초마다 가상 위치 기록이 남습니다.</span></li>
       <li><b>승리</b><span>마피아는 생존 시민 수 이상이면 승리합니다. 시민은 과반 투표로 마피아를 지목하거나 제한 시간을 버티면 승리합니다.</span></li>
     </ol>
     <p class="rules-points">마피아 승리 +100점 · 시민 승리 +20점 · 강남구 이름과 시설은 가상 격자에 배치됩니다.</p>`;
@@ -1335,7 +1327,10 @@ function showCredits() {
   openModal({ title: "에셋과 외부 자료 출처", kicker: "CREDITS / ATTRIBUTION", body: `<p><strong>픽셀 표시 글꼴:</strong> Neo둥근모 (NeoDunggeunmo), Dalgona (Eunbin Jeong), SIL Open Font License 1.1. 제목과 짧은 화면 이름에 사용하며, 라이선스 전문은 assets/fonts/LICENSE-NeoDunggeunmo.txt에 있습니다.</p><p><strong>픽셀 SVG:</strong> 이 프로젝트 안에서 직접 만든 임시 벡터 에셋입니다. Gemini 웹에서 생성한 이미지는 아직 포함되지 않았습니다.</p><p><strong>버튼 클릭·키 입력음:</strong> Kenney, <a href="https://kenney.nl/assets/ui-audio" target="_blank" rel="noopener noreferrer">UI Audio</a> (CC0 1.0). 클릭음은 click1.wav, 키 입력음은 click3.wav를 사용합니다.</p><p><strong>게임 시작·종료음:</strong> Kenney, <a href="https://kenney.nl/assets/music-jingles" target="_blank" rel="noopener noreferrer">Music Jingles</a> (CC0 1.0). 시작에는 jingles_NES07, 승리에는 jingles_NES03, 패배에는 jingles_NES00을 사용합니다.</p><p><strong>한국어 남성 음성 안내:</strong> Qwen3-TTS 12Hz 0.6B CustomVoice의 기본 Uncle_Fu 음색으로 생성했습니다. Qwen3-TTS는 <a href="https://huggingface.co/Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice" target="_blank" rel="noopener noreferrer">모델 카드</a>에 Apache 2.0 라이선스로 표시되어 있으며, 사람 음성 녹음의 복제 없이 생성했습니다.</p>`, confirmText: "닫기", hideCancel: true });
 }
 
-function applyGoogleProfile(user) {
+async function applyGoogleProfile(user) {
+  if (user && window.OnlineGame?.refreshIdentity) {
+    try { await window.OnlineGame.refreshIdentity(); } catch { /* Google profile may still be used if ranking refresh is temporarily offline. */ }
+  }
   state.googleProfile = user && typeof user.name === "string"
     ? { name: user.name.slice(0, 80), email: String(user.email || "").slice(0, 254), picture: typeof user.picture === "string" && /^https:\/\/[a-z0-9.-]+\.googleusercontent\.com\//i.test(user.picture) ? user.picture : null }
     : null;
@@ -1367,7 +1362,7 @@ async function loadGoogleAuthState() {
     const session = sessionResponse.ok ? await sessionResponse.json() : { user: null };
     state.googleClientId = config.enabled && typeof config.clientId === "string" ? config.clientId : "";
     state.googleConfigReady = true;
-    if (session.user) applyGoogleProfile(session.user);
+    if (session.user) await applyGoogleProfile(session.user);
     else updateProfileUI();
   } catch {
     state.googleClientId = "";
@@ -1415,7 +1410,7 @@ async function handleGoogleCredential(response) {
     });
     const payload = await result.json();
     if (!result.ok || !payload.user) { toast(payload.error || "Google 연결에 실패했습니다."); return; }
-    applyGoogleProfile(payload.user);
+    await applyGoogleProfile(payload.user);
     toast("Google 프로필을 연결했습니다.");
     openGoogleConnectModal();
   } catch {
@@ -1930,20 +1925,10 @@ function setupEvents() {
       $("transitDestinationStatus").textContent = "입력한 좌표로 이동합니다.";
     }
   });
-  $("socialForm").addEventListener("submit", (event) => {
-    event.preventDefault();
-    const input = $("socialInput");
-    const text = input.value.trim();
-    if (!text || !currentPlayer()?.alive || state.game?.ended) return;
-    if (onlineGameAction("social.post", { text })) input.value = "";
-  });
   $("socialSearchInput").addEventListener("input", renderSocialApp);
   $("socialApp").addEventListener("click", (event) => {
     const deleteButton = event.target.closest("[data-delete-social-post]");
     if (deleteButton && !deleteButton.disabled) onlineGameAction("social.delete", { postId: deleteButton.dataset.deleteSocialPost });
-  });
-  $("socialPersonaSelect").addEventListener("change", (event) => {
-    if (event.target.value) onlineGameAction("mafia.persona.select", { personaId: event.target.value });
   });
   $("gameChatForm").addEventListener("submit", (event) => {
     event.preventDefault();

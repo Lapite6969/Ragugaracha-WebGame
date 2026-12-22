@@ -2852,6 +2852,34 @@ body.game-immersive #gameScreen {
 .game-immersive .transit-destination-form button { min-width: 66px; min-height: 36px; }
 .map-bystander-pin path { fill: #e5a52f; stroke: #755116; stroke-width: 1.5; }
 .map-bystander-pin circle { fill: #fff8dc; stroke: #755116; stroke-width: 1; }
+.lobby-job-private {
+  flex: 0 0 auto;
+  justify-self: end;
+  padding: 5px 9px;
+  border: 1px dashed #777;
+  background: #ececec;
+  color: #555;
+  font-size: 12px;
+}
+.social-posting-disabled {
+  flex: 0 0 auto;
+  margin: 8px 10px 0;
+  padding: 7px 9px;
+  border: 1px solid #999;
+  background: #fff2bf;
+  color: #39331e;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.ranking-account-note {
+  margin: 0 0 8px;
+  padding: 7px 9px;
+  border: 1px solid #8a8a8a;
+  background: #fff2bf;
+  color: #39331e;
+  font-size: 12px;
+  line-height: 1.4;
+}
 @media (max-width: 760px) {
   .game-immersive .players-app-summary { grid-template-columns: 1fr; }
   .game-immersive .players-app-summary > span { text-align: left; }

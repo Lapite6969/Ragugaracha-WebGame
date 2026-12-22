@@ -35,7 +35,7 @@ const catalog = Object.freeze([
   ["조용한연필", "quiet", "civilian"],
   ["남쪽출구", "observer", "civilian"],
   ["낡은키", "curious", "civilian"],
-  ["택시정류장", "bold", "civilian"],
+  ["택시정류장", "bold", "racer"],
   ["작은신호등", "helper", "civilian"],
   ["물결무늬", "cautious", "civilian"],
   ["보도블록", "skeptic", "civilian"],

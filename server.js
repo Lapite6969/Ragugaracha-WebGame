@@ -335,6 +335,7 @@ function recordOnlineAudit(record) {
 const onlineMultiplayer = createOnlineMultiplayer({
   secureCookies: GOOGLE_COOKIE_SECURE,
   getClientIp: remoteIp,
+  getGoogleSubject: (req) => currentGoogleSession(req)?.subject || null,
   recordAudit: recordOnlineAudit,
 });
 
