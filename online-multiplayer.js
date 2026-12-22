@@ -150,7 +150,7 @@ async function readBody(req, limit = 8 * 1024) {
   catch { throw Object.assign(new Error("JSON 형식이 올바르지 않습니다."), { status: 400 }); }
 }
 
-function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "unknown", getGoogleSubject = () => null, recordAudit = () => {} } = {}) {
+function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "unknown", getGoogleSubject = () => null, recordAudit = () => {}, testHooks = null } = {}) {
   const sessions = new Map();
   const rooms = new Map();
   const sockets = new Map();
@@ -731,6 +731,12 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       botNextAssassinationAt: 0,
       botNextSabotageAt: 0,
       botFacilityTargetId: null,
+      botUpgradeTargetId: null,
+      botUpgradeRequestedBy: null,
+      botUpgradeNextAt: member.isBot ? now + randomInt(90_000, 180_000) : 0,
+      botUpgradeHelpNextAt: member.isBot ? now + randomInt(150_000, 300_000) : 0,
+      botUpgradeHelpPending: false,
+      botPrayerTargetCycles: 0,
       botNextChatAt: member.isBot ? now + randomInt(24_000, 48_000) : 0,
       botNextProposalAt: member.isBot ? now + randomInt(150_000, 300_000) : 0,
       botNextVoteChatAt: member.isBot ? now + randomInt(18_000, 36_000) : 0,
@@ -769,6 +775,8 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       botIncidentLocations: [], bystanderWitnesses: new Map(), botNextVoteProposalAt: now + BOT_MIN_VOTE_AGE_MS,
       botNextAmbientChatAt: now + randomInt(24_000, 42_000), botNextVoteChatAt: now + randomInt(18_000, 36_000),
       botInteractionSeenIds: new Set(), botInteractionQueue: [], botNextInteractionAt: now + randomInt(8_000, 14_000),
+      botFacilityRequests: new Map(),
+      botNextFacilityRequestAt: now + randomInt(45_000, 90_000),
       lastHumanChatAt: 0, humanChatCount: 0,
       nextLocationSnapshotAt: now + LOCATION_SAMPLE_INTERVAL_MS,
       agitatorZone: null, agitatorZones: [], transitPausedUntil: 0,
@@ -1411,8 +1419,10 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       if (constraints.length) game.profileChatConstraints.set(personaId, constraints);
       else game.profileChatConstraints.delete(personaId);
     }
-    game.messages.push({ id: makeId("msg"), controllerId: bot.id, personaId, displayNickname: body?.nickname || null, displayAvatarUrl: body?.avatarUrl || null, text: cleanText(text, 240), at: now });
+    const message = { id: makeId("msg"), controllerId: bot.id, personaId, displayNickname: body?.nickname || null, displayAvatarUrl: body?.avatarUrl || null, text: cleanText(text, 240), at: now };
+    game.messages.push(message);
     if (game.messages.length > 500) game.messages.splice(0, game.messages.length - 500);
+    return message.id;
   }
   function botReplyText(game, bot, sender, prompt, now) {
     const profile = botProfile(bot);
@@ -1491,11 +1501,130 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     const mentionedBot = bots.find((bot) => bot.nickname && prompt.text.includes(bot.nickname));
     const bot = mentionedBot || bots.sort((a, b) => Number(a.botLastInteractionAt || 0) - Number(b.botLastInteractionAt || 0))[0];
     queue.shift();
-    botChat(game, bot, botReplyText(game, bot, sender, prompt.text, now), now);
+    const requestedFacility = BotEngine.facilityRequestFromText(prompt.text);
+    const isFacilityRequest = requestedFacility && /부탁|가 ?주|해 ?주|도와|대신|강화|교체|먹어|기도/.test(prompt.text);
+    let facilityReply = "";
+    if (isFacilityRequest && bot.role === "citizen" && !bot.botUpgradeTargetId
+      && BotEngine.acceptsFacilityRequest(bot, requestedFacility, { remainingMs: game.endsAt - now }, Math.random)) {
+      bot.botUpgradeTargetId = requestedFacility;
+      bot.botUpgradeRequestedBy = sender.id;
+      bot.botUpgradeNextAt = 0;
+      facilityReply = `${sender.nickname}, 알겠어. ${game.facilities[requestedFacility].name}로 가서 준비할게.`;
+    }
+    botChat(game, bot, facilityReply || botReplyText(game, bot, sender, prompt.text, now), now);
     bot.botLastInteractionAt = now;
     game.botNextInteractionAt = now + randomInt(10_000, 18_000);
     changed = true;
     return changed;
+  }
+  function botFacilityContext(game, bot, now) {
+    return {
+      remainingMs: Math.max(0, Number(game.endsAt || now) - now),
+      distances: Object.fromEntries(["garage", "restaurant", "church"].map((id) => [id, distanceBetween(bot.position, game.facilities[id])])),
+      tireChanges: bot.tireChanges,
+      soupBloodBonus: bot.soupBloodBonus,
+      locationSampleIntervalMs: bot.locationSampleIntervalMs,
+      mafiaNearby: game.players.some((player) => player.alive && player.role === "mafia" && distanceBetween(player.position, bot.position) <= 1_000),
+    };
+  }
+  function botFacilityTaskFinish(bot, facilityId, now) {
+    bot.botUpgradeTargetId = null;
+    bot.botUpgradeRequestedBy = null;
+    bot.botUpgradeHelpPending = false;
+    bot.botUpgradeNextAt = now + randomInt(120_000, 240_000);
+    if (facilityId === "church") {
+      bot.prayerHoldStartedAt = 0;
+      bot.prayerLastHeartbeatAt = 0;
+      bot.prayerLastRewardAt = 0;
+      bot.prayerRewardCycles = 0;
+      bot.botPrayerTargetCycles = 0;
+    }
+  }
+  function botAskForFacilityHelp(room, requester, now) {
+    const game = room.game;
+    if (requester.role !== "citizen" || requester.botUpgradeTargetId || now < Number(requester.botUpgradeHelpNextAt || 0)
+      || now < Number(game.botNextFacilityRequestAt || 0)) return false;
+    const context = botFacilityContext(game, requester, now);
+    if (!BotEngine.shouldRequestFacilityHelp(requester, { ...context, recentlyAsked: false }, Math.random)) return false;
+    const facilityId = BotEngine.chooseFacilityPlan(requester, context, Math.random);
+    if (!facilityId) return false;
+    const helpers = game.players.filter((player) => player.isBot && player.id !== requester.id && player.alive
+      && player.role === "citizen" && !player.botUpgradeTargetId && !player.botUpgradeHelpPending && !game.civicFacilityTasks.has(player.id)
+      && BotEngine.acceptsFacilityRequest(player, facilityId, context, Math.random))
+      .sort((a, b) => distanceBetween(a.position, game.facilities[facilityId]) - distanceBetween(b.position, game.facilities[facilityId]));
+    const helper = helpers[0];
+    if (!helper) return false;
+    const facilityName = game.facilities[facilityId].name;
+    const text = `${helper.nickname}, ${facilityName}에 가서 ${facilityId === "garage" ? "바퀴를 점검" : facilityId === "restaurant" ? "순두부를 먹고" : "기도를 이어서"} 이동·추적 준비를 해줄래? 내가 상황을 볼게.`;
+    const messageId = botChat(game, requester, text, now);
+    const requests = game.botFacilityRequests || (game.botFacilityRequests = new Map());
+    requests.set(messageId, { requesterId: requester.id, helperId: helper.id, facilityId, replyAt: now + randomInt(6_000, 12_000), expiresAt: now + 45_000 });
+    requester.botUpgradeHelpNextAt = now + randomInt(240_000, 360_000);
+    requester.botUpgradeNextAt = Math.max(Number(requester.botUpgradeNextAt || 0), now + 180_000);
+    helper.botUpgradeHelpPending = true;
+    game.botNextFacilityRequestAt = now + randomInt(45_000, 90_000);
+    return true;
+  }
+  function botProcessFacilityRequests(room, now) {
+    const game = room.game;
+    const requests = game.botFacilityRequests;
+    if (!requests?.size) return false;
+    let changed = false;
+    for (const [messageId, request] of requests) {
+      if (now < request.replyAt && now < request.expiresAt) continue;
+      const requester = gamePlayer(game, request.requesterId);
+      const helper = gamePlayer(game, request.helperId);
+      if (now <= request.expiresAt && requester?.alive && helper?.alive && helper.role === "citizen"
+        && !helper.botUpgradeTargetId && !game.civicFacilityTasks.has(helper.id)) {
+        helper.botUpgradeTargetId = request.facilityId;
+        helper.botUpgradeRequestedBy = requester.id;
+        helper.botUpgradeNextAt = 0;
+        botChat(game, helper, `${requester.nickname}, 알겠어. ${game.facilities[request.facilityId].name}로 가서 준비할게.`, now);
+      } else if (helper?.alive) {
+        helper.botUpgradeHelpPending = false;
+        botChat(game, helper, `${requester?.nickname || "부탁한 사람"}, 지금은 맡기 어려워. 가까운 시설부터 확인해 볼게.`, now);
+      }
+      requests.delete(messageId);
+      changed = true;
+    }
+    return changed;
+  }
+  function botFacilityPlanTick(room, bot, now) {
+    const game = room.game;
+    if (bot.role !== "citizen" || !bot.isBot || game.ended) return false;
+    if (!bot.botUpgradeTargetId && now >= Number(bot.botUpgradeNextAt || 0)) {
+      const target = BotEngine.chooseFacilityPlan(bot, botFacilityContext(game, bot, now), Math.random);
+      if (target) bot.botUpgradeTargetId = target;
+    }
+    const facilityId = bot.botUpgradeTargetId;
+    if (!facilityId || !game.facilities[facilityId]) return false;
+    if (facilityId === "church" && bot.prayerHoldStartedAt) return true;
+    const facility = game.facilities[facilityId];
+    if (distanceBetween(bot.position, facility) > 10) {
+      if (Number(game.transitPausedUntil || 0) <= now
+        && (bot.transit?.direction !== "route" || distanceBetween(bot.transit.destination, facility) > 10)) {
+        bot.transit = {
+          id: bot.transit?.id || `BUS-${String(++game.nextVehicleId).padStart(2, "0")}`,
+          direction: "route", destination: { ...facility },
+          nextMoveAt: bot.transit?.direction === "route" ? bot.transit.nextMoveAt : nextTransitMoveAt(game, bot, now),
+          lastProgressAt: now,
+        };
+      }
+      return true;
+    }
+    if (facilityId === "church") {
+      bot.transit = null;
+      bot.prayerHoldStartedAt = now;
+      bot.prayerLastHeartbeatAt = now;
+      bot.prayerLastRewardAt = now;
+      bot.prayerRewardCycles = 0;
+      bot.botPrayerTargetCycles = bot.botPersonality === "helper" || bot.botPersonality === "cautious" ? 2 : 1;
+      return true;
+    }
+    if (game.civicFacilityTasks.has(bot.id)) return true;
+    beginCitizenFacilityTask(room, bot, facilityId === "garage" ? "garage.tire" : "restaurant.soup", now);
+    if (facilityId === "restaurant") botFacilityTaskFinish(bot, facilityId, now);
+    return true;
   }
   function botEvidenceScore(game, player, now = Date.now()) {
     let score = 0;
@@ -1728,7 +1857,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
   function botTick(room, now) {
     const game = room.game;
     if (!game || game.ended) return false;
-    let changed = false;
+    let changed = botProcessFacilityRequests(room, now);
     const bots = game.players.filter((player) => player.isBot && player.alive);
     for (const bot of bots) {
       if (bot.botNextActionAt > now) continue;
@@ -1768,7 +1897,17 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       }
       if (game.voteState.status === "idle" && botTryPropose(room, bot, now)) changed = true;
       if (game.ended) return true;
-      if (bot.role === "citizen" && botTryCitizenWaterFacility(room, bot, now)) changed = true;
+      let strategicCitizenRoute = false;
+      if (bot.role === "citizen") {
+        strategicCitizenRoute = botTryCitizenWaterFacility(room, bot, now);
+        if (strategicCitizenRoute) changed = true;
+        else {
+          if (!bot.botUpgradeTargetId && now >= Number(bot.botUpgradeNextAt || 0)
+            && botAskForFacilityHelp(room, bot, now)) changed = true;
+          strategicCitizenRoute = botFacilityPlanTick(room, bot, now);
+          if (strategicCitizenRoute) changed = true;
+        }
+      }
       if (bot.role === "mafia") {
         const respondingToRisk = botRespondToCrimeRisk(room, bot, now);
         const sabotagingFacility = !respondingToRisk && botTryMafiaFacility(room, bot, now);
@@ -1809,7 +1948,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
             }
           }
         }
-      } else if (Number(game.transitPausedUntil || 0) <= now && (!bot.transit || now >= Number(bot.botNextTransitChangeAt || 0))) {
+      } else if (!strategicCitizenRoute && Number(game.transitPausedUntil || 0) <= now && (!bot.transit || now >= Number(bot.botNextTransitChangeAt || 0))) {
         assignBotTransitDestination(game, bot, now);
         bot.botNextTransitChangeAt = now + randomInt(90_000, 210_000);
         changed = true;
@@ -1882,6 +2021,8 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     }
     for (const player of game.players) {
       if (player.prayerHoldStartedAt) {
+        if (player.isBot && player.botUpgradeTargetId === "church"
+          && distanceBetween(player.position, game.facilities.church) <= 10) player.prayerLastHeartbeatAt = now;
         const holdingIsFresh = now - Number(player.prayerLastHeartbeatAt || 0) <= 6_000;
         const atChurch = distanceBetween(player.position, game.facilities.church) <= 10;
         if (!player.alive || player.role !== "citizen" || !holdingIsFresh || !atChurch) {
@@ -1900,6 +2041,11 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
             player.prayerRewardCycles = elapsedCycles;
             player.prayerLastRewardAt = Number(player.prayerHoldStartedAt) + elapsedCycles * 30_000;
             changed = true;
+            if (player.isBot && Number(player.botPrayerTargetCycles || 0) > 0
+              && player.prayerRewardCycles >= player.botPrayerTargetCycles) {
+              botFacilityTaskFinish(player, "church", now);
+              changed = true;
+            }
           }
         }
       }
@@ -1943,6 +2089,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
         if (task.action === "garage.tire") actor.tireChanges = Math.max(0, Number(actor.tireChanges || 0)) + 1;
         else if (task.action === "restaurant.soup") actor.soupBloodBonus = Math.min(100, Math.max(0, Number(actor.soupBloodBonus || 0)) + 1);
         actor.lastCivicFacilityCompletion = { action: task.action, at: now };
+        if (actor.isBot && actor.botUpgradeTargetId === task.facilityId) botFacilityTaskFinish(actor, task.facilityId, now);
       }
       game.civicFacilityTasks.delete(playerId);
       changed = true;
@@ -2098,6 +2245,9 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
   }
   const timer = setInterval(tick, 1000);
   timer.unref();
+  if (process.env.NODE_ENV === "test" && typeof testHooks === "function") {
+    testHooks({ newGame, botTick, advanceWorld, botInteractionTick, botUseJobAbility, transitInterval, botFacilityPlanTick, botAskForFacilityHelp, botProcessFacilityRequests });
+  }
 
   function handleMessage(socket, input) {
     if (!input || typeof input !== "object" || typeof input.type !== "string") return;

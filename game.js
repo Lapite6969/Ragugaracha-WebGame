@@ -151,7 +151,7 @@ const TUTORIAL_STEPS = Object.freeze([
  {topic:"정비소 · 빠른 이동",scene:"garage",situation:"정비소 가까이에 도착하면 바탕 화면에 정비소 앱이 나타납니다.",target:"#openGarageApp",home:true,text:"시설 반경 10m 안에서만 전용 앱이 보입니다. 앱을 열어 타이어 교체 작업을 시작하세요."},
  {topic:"정비소 · 빠른 이동",scene:"garage",situation:"타이어를 차의 초록 표시가 있는 바퀴 자리로 옮깁니다.",target:"#garageTirePiece",app:"garage",waitForTask:"garage.tire",waitForMiniGame:"garage.tire",text:"타이어를 드래그해 표시된 바퀴에 놓으세요. 작업이 끝날 때마다 버스 1km 이동 시간이 0.2초 줄어듭니다. 누적 수치는 화면에 표시되지 않습니다."},
  {topic:"식당 · 혈흔 강화",scene:"restaurant",situation:"식당 가까이에 도착하면 바탕 화면에 식당 앱이 나타납니다.",target:"#openRestaurantApp",home:true,text:"시설 반경 10m 안에서 전용 앱이 보입니다. 식당 앱을 열어 순두부찌개를 먹는 작업을 시작하세요."},
- {topic:"식당 · 혈흔 강화",scene:"restaurant",situation:"그릇 안의 순두부 조각을 모두 누릅니다.",target:"#restaurantSoupTargets [data-tofu-piece]",app:"restaurant",waitForTask:"restaurant.soup",waitForMiniGame:"restaurant.soup",text:"크기가 다른 순두부 조각을 전부 누르세요. 한 그릇을 마칠 때마다 나중에 자신을 암살한 마피아의 혈흔 노출 확률이 1% 높아집니다. 누적 수치는 표시되지 않습니다."},
+ {topic:"식당 · 혈흔 강화",scene:"restaurant",situation:"그릇 안에서 원하는 순두부 조각을 하나 골라 누릅니다.",target:"#restaurantSoupTargets [data-tofu-piece]",app:"restaurant",waitForMiniGame:"restaurant.soup",text:"초록 테두리가 있는 조각 중 아무거나 하나 누르면 튜토리얼은 바로 넘어갑니다. 실제 게임에서는 모든 조각을 눌러야 강화가 적용되고, 한 그릇마다 나중에 자신을 암살한 마피아의 혈흔 노출 확률이 1% 높아집니다."},
  {topic:"교회 · 빠른 위치 기록",scene:"church",situation:"교회 가까이에 도착하면 바탕 화면에 교회 앱이 나타납니다.",target:"#openChurchApp",home:true,text:"교회 반경 10m 안에서 전용 앱을 열 수 있습니다. 손을 초록 구역에 올린 뒤 놓지 않고 유지하세요."},
  {topic:"교회 · 빠른 위치 기록",scene:"church",situation:"내려오는 손을 초록 구역으로 끌어 올린 뒤 계속 유지합니다.",target:"#churchPrayerHand",app:"church",waitForPrayer:true,text:"손이 초록 구역에 들어온 순간부터 시간이 흐릅니다. 손을 놓거나 구역 밖으로 내려가면 진행 시간이 초기화됩니다. 실제 게임에서는 연속 30초마다 위치 기록 간격이 5초 짧아집니다."},
 ]);
@@ -628,10 +628,13 @@ function restoreTutorialTargetHighlight() {
   const selector = state.tutorialTargetSelector;
   if (!selector) return;
   document.querySelectorAll(".tutorial-step-target").forEach((element) => element.classList.remove("tutorial-step-target"));
-  const target = document.querySelector(selector);
-  if (!target) return;
-  target.classList.add("tutorial-step-target");
-  positionTutorialBarAwayFrom(target);
+  const step = TUTORIAL_STEPS[state.tutorialStepIndex];
+  const targets = step?.waitForMiniGame === "restaurant.soup"
+    ? [...document.querySelectorAll(selector)]
+    : [document.querySelector(selector)].filter(Boolean);
+  if (!targets.length) return;
+  targets.forEach((target) => target.classList.add("tutorial-step-target"));
+  positionTutorialBarAwayFrom(targets[0]);
 }
 function positionTutorialBarAwayFrom(target) {
   const bar = $("tutorialInstructionBar");
@@ -685,7 +688,10 @@ function renderTutorialStep() {
   $("tutorialProgressTopic").textContent = step.topic;
   $("tutorialScenario").textContent = step.situation;
   $("tutorialExplanation").textContent = step.text;
-  const target = document.querySelector(step.target);
+  const targets = step.waitForMiniGame === "restaurant.soup"
+    ? [...document.querySelectorAll(step.target)]
+    : [document.querySelector(step.target)].filter(Boolean);
+  const target = targets[0];
   if (target) {
     state.tutorialTargetRetryStep = -1;
     target.scrollIntoView({ block: "center", inline: "nearest", behavior: "auto" });
@@ -1381,53 +1387,31 @@ function initializeRestaurantPuzzle() {
   const existing = state.facilityPuzzles.restaurant;
   if (state.facilityPuzzlePending?.action === "restaurant.soup") return;
   if (existing?.complete && Number(existing.refreshAt || 0) > Date.now()) return;
-  if (existing && !existing.complete) return;
+  if (existing && !existing.complete && existing.layoutVersion === 3
+    && container.querySelectorAll("[data-tofu-piece]").length === existing.pieceCount) return;
   const bounds = container.getBoundingClientRect();
   const width = bounds.width || 280;
   const height = bounds.height || 150;
-  const sizes = [18, 22, 25, 29, 33, 37, 41].sort(() => Math.random() - 0.5);
-  const placed = [];
-  for (const size of sizes) {
-    const pieceWidth = size;
-    const pieceHeight = Math.round(size * 0.76);
-    let candidate = null;
-    for (let attempt = 0; attempt < 240 && !candidate; attempt += 1) {
-      const x = 6 + Math.random() * Math.max(1, width - pieceWidth - 12);
-      const y = 6 + Math.random() * Math.max(1, height - pieceHeight - 12);
-      const radiusX = Math.max(1, width / 2 - pieceWidth / 2 - 7);
-      const radiusY = Math.max(1, height / 2 - pieceHeight / 2 - 7);
-      const ellipseDistance = ((x + pieceWidth / 2 - width / 2) / radiusX) ** 2
-        + ((y + pieceHeight / 2 - height / 2) / radiusY) ** 2;
-      const overlaps = placed.some((item) =>
-        x < item.x + item.width + 7 && x + pieceWidth + 7 > item.x
-        && y < item.y + item.height + 7 && y + pieceHeight + 7 > item.y);
-      if (!overlaps && ellipseDistance < 0.82) candidate = { x, y, width: pieceWidth, height: pieceHeight };
-    }
-    if (!candidate) {
-      for (let row = 0; row < 5 && !candidate; row += 1) {
-        for (let column = 0; column < 7 && !candidate; column += 1) {
-          const x = 8 + column * Math.max(24, (width - pieceWidth - 16) / 6);
-          const y = 8 + row * Math.max(24, (height - pieceHeight - 16) / 4);
-          const radiusX = Math.max(1, width / 2 - pieceWidth / 2 - 7);
-          const radiusY = Math.max(1, height / 2 - pieceHeight / 2 - 7);
-          const ellipseDistance = ((x + pieceWidth / 2 - width / 2) / radiusX) ** 2
-            + ((y + pieceHeight / 2 - height / 2) / radiusY) ** 2;
-          const overlaps = placed.some((item) =>
-            x < item.x + item.width + 7 && x + pieceWidth + 7 > item.x
-            && y < item.y + item.height + 7 && y + pieceHeight + 7 > item.y);
-          if (!overlaps && ellipseDistance < 0.82 && x + pieceWidth <= width - 4 && y + pieceHeight <= height - 4) {
-            candidate = { x, y, width: pieceWidth, height: pieceHeight };
-          }
-        }
-      }
-    }
-    placed.push(candidate || { x: Math.max(8, width / 2 - pieceWidth / 2), y: Math.max(8, height / 2 - pieceHeight / 2), width: pieceWidth, height: pieceHeight });
-  }
-  state.facilityPuzzles.restaurant = { remaining: placed.length, complete: false };
+  const pieceCount = 2 + Math.floor(Math.random() * 3);
+  const sizes = shuffle([17, 19, 21, 23, 25, 27, 29, 31]).slice(0, pieceCount);
+  const slots = shuffle(Array.from({ length: 8 }, (_, index) => ({ column: index % 4, row: Math.floor(index / 4) }))).slice(0, pieceCount);
+  const maxJitterX = Math.max(0, Math.min(width * 0.055, (width / 4 - 31 - 4) / 2));
+  const maxJitterY = Math.max(0, Math.min(height * 0.10, (height * 0.40 - 24 - 4) / 2));
+  const placed = slots.map((slot, index) => {
+    const pieceWidth = sizes[index];
+    const pieceHeight = Math.round(pieceWidth * 0.76);
+    const centerX = width * ((slot.column + 0.5) / 4) + (Math.random() - 0.5) * 2 * maxJitterX;
+    const centerY = height * (slot.row === 0 ? 0.30 : 0.70) + (Math.random() - 0.5) * 2 * maxJitterY;
+    const x = Math.max(2, Math.min(width - pieceWidth - 2, centerX - pieceWidth / 2));
+    const y = Math.max(2, Math.min(height - pieceHeight - 2, centerY - pieceHeight / 2));
+    const rotation = Math.round((Math.random() - 0.5) * 24);
+    return { x, y, width: pieceWidth, rotation };
+  });
+  state.facilityPuzzles.restaurant = { remaining: placed.length, pieceCount, complete: false, layoutVersion: 3 };
   container.innerHTML = placed.map((piece, index) =>
-    `<button type="button" class="tofu-piece" data-tofu-piece="${index}" aria-label="순두부 조각 ${index + 1}" style="left:${piece.x / width * 100}%;top:${piece.y / height * 100}%;--tofu-size:${piece.width}px"><i></i></button>`
+    `<button type="button" class="tofu-piece" data-tofu-piece="${index}" aria-label="순두부 조각 ${index + 1}" style="left:${piece.x / width * 100}%;top:${piece.y / height * 100}%;--tofu-size:${piece.width}px;transform:rotate(${piece.rotation}deg)"><i></i></button>`
   ).join("");
-  $("restaurantFacilityStatus").textContent = "그릇 안의 순두부 조각을 모두 눌러 주세요.";
+  $("restaurantFacilityStatus").textContent = `순두부 조각 ${pieceCount}개를 하나씩 모두 눌러 주세요.`;
   $("restaurantPlayAgain")?.classList.add("hidden");
 }
 function scheduleFacilityPuzzleRefresh(view) {
@@ -1558,6 +1542,15 @@ function setupFacilityPuzzleInteractions() {
     piece.setAttribute("aria-disabled", "true");
     piece.classList.add("tofu-piece-eaten");
     puzzle.remaining = Math.max(0, puzzle.remaining - 1);
+    const tutorialSelection = state.tutorialMode && TUTORIAL_STEPS[state.tutorialStepIndex]?.waitForMiniGame === "restaurant.soup";
+    if (tutorialSelection) {
+      $("restaurantSoupTargets").querySelectorAll("[data-tofu-piece]").forEach((target) => {
+        target.dataset.eaten = "true";
+        target.setAttribute("aria-disabled", "true");
+        target.classList.add("tofu-piece-eaten");
+      });
+      puzzle.remaining = 0;
+    }
     $("restaurantFacilityStatus").textContent = puzzle.remaining ? `남은 순두부 조각 · ${puzzle.remaining}` : "모든 조각을 먹었습니다. 작업을 등록합니다.";
     if (!puzzle.remaining) {
       puzzle.complete = true;
