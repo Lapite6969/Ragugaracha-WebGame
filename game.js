@@ -392,7 +392,7 @@ function showScreen(id) {
   $("profileMenu").classList.add("hidden");
   $("profileButton").setAttribute("aria-expanded", "false");
   const activeWindow = $("taskbarActiveWindow");
-  if (activeWindow) activeWindow.textContent = id === "roomsScreen" ? "온라인 대전" : id === "lobbyScreen" ? (state.room?.name || "대기실") : id === "gameScreen" ? "게임" : "라꾸까라차";
+  if (activeWindow) activeWindow.textContent = id === "roomsScreen" ? "온라인 대전" : id === "lobbyScreen" ? (state.room?.name || "대기실") : id === "gameScreen" ? "게임" : id === "tutorialChapterPicker" ? "튜토리얼 챕터" : "라꾸까라차";
   window.scrollTo({ top: 0, behavior: id === "gameScreen" ? "auto" : "smooth" });
 }
 
@@ -649,14 +649,22 @@ function renderTutorialStep() {
 
 function openTutorialChapterPicker() {
   state.tutorialPickerFromTutorial = state.tutorialMode;
-  $("tutorialChapterPicker").classList.remove("hidden");
+  if (state.tutorialMode) $("tutorialOverlay").classList.add("hidden");
+  showScreen("tutorialChapterPicker");
   ($("tutorialPickerClose")).focus();
 }
 function closeTutorialChapterPicker() {
-  $("tutorialChapterPicker").classList.add("hidden");
-  const focusTarget = state.tutorialPickerFromTutorial ? $("tutorialChapterButton") : $("tutorialButton");
+  const resumeTutorial = state.tutorialPickerFromTutorial;
   state.tutorialPickerFromTutorial = false;
-  focusTarget?.focus();
+  if (resumeTutorial) {
+    showScreen("gameScreen");
+    $("tutorialOverlay").classList.remove("hidden");
+    renderTutorialStep();
+    $("tutorialChapterButton")?.focus();
+  } else {
+    showScreen("homeScreen");
+    $("tutorialButton")?.focus();
+  }
 }
 function startTutorial(chapterIndex) {
   const topic = TUTORIAL_CHAPTERS[chapterIndex];
@@ -664,7 +672,7 @@ function startTutorial(chapterIndex) {
   const first = TUTORIAL_STEPS.findIndex((step) => step.topic === topic);
   const nextChapter = TUTORIAL_STEPS.findIndex((step, index) => index > first && step.topic !== topic);
   if (!state.tutorialMode || !state.tutorialPrevious) {
-    state.tutorialPrevious = { room: state.room, game: state.game, screen: state.screen, quickActionsOpen: state.quickActionsOpen, socialMapPins: state.socialMapPins, selectedPlayerId: state.selectedPlayerId };
+    state.tutorialPrevious = { room: state.room, game: state.game, screen: state.screen === "tutorialChapterPicker" ? "homeScreen" : state.screen, quickActionsOpen: state.quickActionsOpen, socialMapPins: state.socialMapPins, selectedPlayerId: state.selectedPlayerId };
   }
   state.tutorialMode = true;
   state.tutorialScene = "";
@@ -677,7 +685,6 @@ function startTutorial(chapterIndex) {
   state.quickActionsOpen = true;
   state.socialMapPins = new Set();
   closeTutorialApps();
-  $("tutorialChapterPicker").classList.add("hidden");
   state.tutorialPickerFromTutorial = false;
   $("tutorialOverlay").classList.remove("hidden");
   document.body.classList.add("tutorial-active");
@@ -1441,7 +1448,9 @@ function renderPlayersApp() {
       : "";
     const blockControl = blockButton ? `<div class="player-app-block-slot">${blockButton}</div>` : "";
     const locationTime = Number(location?.updatedAt) ? new Date(location.updatedAt).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit", second: "2-digit" }) : "";
-    const locationLabel = location ? `${location.location || "강남구 위치"} · ${location.live ? "실시간" : `${locationTime} 기록`}${location.live ? ` · ${location.distance}m` : ""}` : self ? "내 현재 위치" : "위치 기록 대기 중";
+    const riderVehicle = (game.world?.vehicles || []).find((vehicle) => vehicle.playerId === player.id);
+    const routeLabel = me?.role === "mafia" && !self && riderVehicle?.destinationLocation ? ` · 버스 목적지 ${riderVehicle.destinationLocation}` : "";
+    const locationLabel = (location ? `${location.location || "강남구 위치"} · ${location.live ? "실시간" : `${locationTime} 기록`}${location.live ? ` · ${location.distance}m` : ""}` : self ? "내 현재 위치" : "위치 기록 대기 중") + routeLabel;
     if (detailMode) return `<button type="button" class="player-detail-back" data-player-list-back>← 참가자 목록</button><article class="game-player-app-row player-detail-card ${player.alive ? "alive" : "dead"}">${avatarMarkup(player.nickname, player.avatarUrl, "player-app-avatar")}<div class="player-app-copy"><b>${esc(player.nickname)}${self ? " · 나" : ""}</b><small>${player.alive ? "생존" : "관전 중"}</small><small class="player-location-latest">${esc(locationLabel)}</small></div><div class="player-detail-actions">${actionButtons}${blockControl}</div>${historyDetails}</article>`;
     const profileActions = actionButtons ? `<div class="player-list-actions">${actionButtons}</div>` : "";
     return `<article class="game-player-app-row ${player.alive ? "alive" : "dead"}">${avatarMarkup(player.nickname, player.avatarUrl, "player-app-avatar")}<div class="player-app-copy"><button type="button" class="game-player-name" data-open-player-detail="${esc(player.id)}">${esc(player.nickname)}${self ? " · 나" : ""}</button><small>${player.alive ? "생존" : "관전 중"}</small><small class="player-location-latest">${esc(locationLabel)}</small></div>${profileActions}</article>`;
@@ -1946,7 +1955,8 @@ function renderMapApp() {
         const remotePinTransform = vehicle.playerId !== state.userId
           ? ` transform="translate(${destinationX} ${destinationY}) scale(.72) translate(${-Number(destinationX)} ${-Number(destinationY)})"`
           : "";
-        return `<path class="map-route-line" style="--player-pin-color:${color}" d="M${x} ${y} L${destinationX} ${destinationY}"><title>${esc(riderName)} · ${esc(vehicle.destinationLocation || "목적지")}</title></path><g class="map-route-pin${vehicle.playerId !== state.userId ? " map-remote-route-pin" : ""}" style="--player-pin-color:${color}"${remotePinTransform} data-transit-destination="true" data-map-point-x="${vehicle.destination.x}" data-map-point-y="${vehicle.destination.y}"><circle class="map-destination-hit" cx="${destinationX}" cy="${destinationY}" r="14"/><path d="M${destinationX} ${Number(destinationY) - 7} C${Number(destinationX) - 5} ${Number(destinationY) - 7}, ${Number(destinationX) - 6} ${Number(destinationY) - 1}, ${destinationX} ${Number(destinationY) + 5} C${Number(destinationX) + 6} ${Number(destinationY) - 1}, ${Number(destinationX) + 5} ${Number(destinationY) - 7}, ${destinationX} ${Number(destinationY) - 7} Z"/><circle cx="${destinationX}" cy="${Number(destinationY) - 3}" r="1.6"/><text x="${Number(destinationX) + 7}" y="${Number(destinationY) - 5}">목적지</text><title>${esc(riderName)} · 목적지 ${esc(vehicle.destinationLocation || "")}</title></g>`;
+        const destinationLabel = String(vehicle.destinationLocation || "목적지").replace(/^강남구\s*/, "");
+        return `<path class="map-route-line" style="--player-pin-color:${color}" d="M${x} ${y} L${destinationX} ${destinationY}"><title>${esc(riderName)} · ${esc(vehicle.destinationLocation || "목적지")}</title></path><g class="map-route-pin${vehicle.playerId !== state.userId ? " map-remote-route-pin" : ""}" style="--player-pin-color:${color}"${remotePinTransform} data-transit-destination="true" data-map-point-x="${vehicle.destination.x}" data-map-point-y="${vehicle.destination.y}"><circle class="map-destination-hit" cx="${destinationX}" cy="${destinationY}" r="14"/><path d="M${destinationX} ${Number(destinationY) - 7} C${Number(destinationX) - 5} ${Number(destinationY) - 7} ${Number(destinationX) - 6} ${Number(destinationY) - 1} ${destinationX} ${Number(destinationY) + 5} C${Number(destinationX) + 6} ${Number(destinationY) - 1} ${Number(destinationX) + 5} ${Number(destinationY) - 7} ${destinationX} ${Number(destinationY) - 7} Z"/><circle cx="${destinationX}" cy="${Number(destinationY) - 3}" r="1.6"/><text x="${Number(destinationX) + 7}" y="${Number(destinationY) - 5}">${esc(destinationLabel)}</text><title>${esc(riderName)} · 목적지 ${esc(vehicle.destinationLocation || "")}</title></g>`;
       })()
       : "";
     return `${route}<g class="map-vehicle-marker" style="--player-pin-color:${color}" data-transit-destination="true" data-map-point-x="${vehicle.x}" data-map-point-y="${vehicle.y}"><circle class="map-destination-hit" cx="${x}" cy="${y}" r="14"/><rect class="map-bus-body" x="${Number(x) - 6}" y="${Number(y) - 4}" width="12" height="8" rx="1"/><rect class="map-bus-window" x="${Number(x) - 4}" y="${Number(y) - 2.5}" width="8" height="3"/><circle class="map-bus-wheel" cx="${Number(x) - 3.5}" cy="${Number(y) + 4}" r="1.5"/><circle class="map-bus-wheel" cx="${Number(x) + 3.5}" cy="${Number(y) + 4}" r="1.5"/><text x="${Number(x) + 9}" y="${Number(y) - 3}">${esc(riderName)}</text><title>${esc(riderName)} · 대중교통 ${esc(vehicle.id)}${vehicle.destinationLocation ? ` · 목적지 ${esc(vehicle.destinationLocation)}` : ""}</title></g>`;
@@ -1984,7 +1994,7 @@ function renderMapApp() {
   const ownColor = playerColor(state.userId);
   const ownMarker = riders.has(state.userId) ? ""
     : `<g class="map-player-pin map-own-pin" style="--player-pin-color:${ownColor}"><circle class="map-person-head" cx="${ownX}" cy="${Number(ownY) - 4}" r="2.6"/><path class="map-person-body" d="M${Number(ownX) - 4} ${Number(ownY) + 5} L${Number(ownX) - 3} ${Number(ownY) - 1} Q${ownX} ${Number(ownY) - 4} ${Number(ownX) + 3} ${Number(ownY) - 1} L${Number(ownX) + 4} ${Number(ownY) + 5} L${Number(ownX) + 1.5} ${Number(ownY) + 5} L${ownX} ${Number(ownY) + 1} L${Number(ownX) - 1.5} ${Number(ownY) + 5} Z"/><text x="${Number(ownX) + 7}" y="${Number(ownY) - 4}">${esc(me?.nickname || "나")}</text><title>${esc(me?.nickname || "나")}</title></g>`;
-  $("gangnamMap").innerHTML = `<svg class="gangnam-map-svg" viewBox="0 0 600 600" preserveAspectRatio="xMidYMid meet" role="presentation"><rect width="600" height="600" class="map-land"/>${dongTiles}<path d="M0 110H600 M0 310H600 M0 500H600 M110 0V600 M310 0V600 M500 0V600" class="map-main-roads"/>${roads.join("")}<path d="M40 40L560 560 M570 30L30 570" class="map-cross-streets"/>${dongLabels}${activeRegionMarker}${restroomMarkers}${facilities}${vehicleMarkers}${bystanderMarkers}${playerMarkers}${socialPinMarkers}${ownMarker}${regionHitTargets}</svg>`;
+  $("gangnamMap").innerHTML = `<svg class="gangnam-map-svg" viewBox="0 0 600 600" preserveAspectRatio="xMidYMid meet" role="presentation"><rect width="600" height="600" class="map-land"/><g class="map-safe-margin" transform="translate(0 12) scale(1 .96)">${dongTiles}<path d="M0 110H600 M0 310H600 M0 500H600 M110 0V600 M310 0V600 M500 0V600" class="map-main-roads"/>${roads.join("")}<path d="M40 40L560 560 M570 30L30 570" class="map-cross-streets"/>${dongLabels}${activeRegionMarker}${restroomMarkers}${facilities}${vehicleMarkers}${bystanderMarkers}${playerMarkers}${socialPinMarkers}${ownMarker}${regionHitTargets}</g></svg>`;
   $("gangnamMap").classList.toggle("is-destination-picking", destinationPicking);
   applyMapCamera();
   $("transitMapPicker").classList.toggle("hidden", !destinationPicking);

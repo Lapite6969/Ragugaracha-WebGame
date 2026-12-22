@@ -15,7 +15,7 @@
     <meta name="twitter:description" content="강남의 지도 위에서 펼쳐지는 실시간 추격전. 마피아의 흔적을 좇고 시민과 함께 범인을 찾아보세요." />
     <link rel="icon" href="./assets/site-icon.svg?v=roach-20261222" type="image/svg+xml" />
     <link rel="preload" href="./assets/fonts/neodgm.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="./styles.css?v=chapter-tutorial-20261222f" />
+    <link rel="stylesheet" href="./styles.css?v=map-label-spacing-20261223a" />
     <script src="https://accounts.google.com/gsi/client" async defer></script>
   </head>
   <body class="home-active">
@@ -185,7 +185,7 @@
     </div>
 
     <div class="game-cutin hidden" id="gameCutin" role="status" aria-live="assertive" aria-atomic="true"><div class="pixel-curtain" id="pixelCurtain" aria-hidden="true"></div><div class="cutin-stage"><span class="cutin-eyebrow" id="cutinEyebrow">LOCAL NET / ALERT</span><h2 id="cutinTitle">게임 시작</h2><p id="cutinSubtitle">게임이 시작되었습니다</p></div></div>
-    <div class="tutorial-chapter-picker hidden" id="tutorialChapterPicker" role="dialog" aria-modal="true" aria-labelledby="tutorialPickerTitle">
+    <section class="screen tutorial-chapter-picker hidden" id="tutorialChapterPicker" role="region" aria-labelledby="tutorialPickerTitle">
       <section class="tutorial-chapter-window">
         <div class="window-titlebar"><span><i class="window-app-glyph" aria-hidden="true">?</i><span id="tutorialPickerTitle">튜토리얼 챕터 선택</span></span><button id="tutorialPickerClose" type="button" aria-label="닫기">×</button></div>
         <p class="tutorial-picker-intro">연습할 챕터 하나를 고르세요.</p>
@@ -198,7 +198,7 @@
           <button type="button" data-tutorial-chapter="5"><span>06</span><b>투표와 승리</b><i>→</i></button>
         </div>
       </section>
-    </div>
+    </section>
     <div class="tutorial-overlay hidden" id="tutorialOverlay" role="region" aria-label="게임 조작 튜토리얼">
       <section class="tutorial-instruction-bar" id="tutorialInstructionBar" aria-live="polite">
         <div class="tutorial-guidance-copy">
@@ -223,6 +223,6 @@
     </div>
     <div id="toast" class="toast" role="status"></div>
     <script src="./online-client.js?v=google-ranking-identity-20261222" defer></script>
-    <script src="./game.js?v=chapter-tutorial-20261223i" defer></script>
+    <script src="./game.js?v=chapter-tutorial-20261223j" defer></script>
   </body>
 </html>

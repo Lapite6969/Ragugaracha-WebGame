@@ -437,7 +437,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       } : null,
       lastTransitArrival: own?.lastTransitArrival || null,
       vehicles: game.players.filter((player) => player.alive && player.transit && (
-        player.id === viewerId || (own?.role === "mafia" ? player.role === "citizen" : distanceBetween(viewerPosition, player.position) <= 500)
+        player.id === viewerId || (own?.role === "mafia" || distanceBetween(viewerPosition, player.position) <= 500)
       )).map((player) => ({
         id: player.transit.id, playerId: player.id, x: player.position.x, y: player.position.y,
         driverId: own?.role === "mafia" ? player.id : null,

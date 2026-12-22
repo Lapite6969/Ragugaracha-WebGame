@@ -2761,7 +2761,7 @@ body.game-immersive #gameScreen {
 .player-location-history li span { color: #22365c; font-weight: 700; }
 
 /* Live Gangnam grid pins, map destination selection, and body possession. */
-.map-dong-label { fill: #52624f; font: 700 11px var(--sans); text-anchor: middle; paint-order: stroke; stroke: #f8f7e9; stroke-width: 3px; pointer-events: none; }
+.map-dong-label { fill: #52624f; font: 700 11px var(--sans); text-anchor: middle; paint-order: stroke; stroke: #f8f7e9; stroke-width: 5px; stroke-linejoin: round; pointer-events: none; }
 .map-dong-tile { stroke: rgba(89, 101, 82, .18); stroke-width: .7; }
 .map-player-pin, .map-vehicle-marker, .map-facility-marker { overflow: visible; }
 .map-player-pin path { fill: #c83d32; stroke: #641d18; stroke-width: 2; }
@@ -2769,11 +2769,11 @@ body.game-immersive #gameScreen {
 .map-social-pin { overflow: visible; pointer-events: none; }
 .map-social-pin path { fill: #f0b52a; stroke: #664500; stroke-width: 2; }
 .map-social-pin circle { fill: #fff; stroke: #664500; stroke-width: 1.5; }
-.map-social-pin text { fill: #111; font: 700 9px var(--sans); paint-order: stroke; stroke: #fff; stroke-width: 3.5px; stroke-linejoin: round; }
+.map-social-pin text { fill: #111; font: 700 9px var(--sans); paint-order: stroke; stroke: #fff; stroke-width: 5px; stroke-linejoin: round; }
 .map-own-pin path { fill: #000080; stroke: #fff; stroke-width: 2; }
 .map-own-pin circle { fill: #fff; stroke: #000; stroke-width: 1; }
-.map-own-pin text { fill: #111; font: 700 10px var(--sans); paint-order: stroke; stroke: #fff; stroke-width: 3.5px; stroke-linejoin: round; }
-.map-player-pin text, .map-vehicle-marker text, .map-facility-marker text { fill: #111; font: 700 9px var(--sans); paint-order: stroke; stroke: #fff; stroke-width: 3.5px; stroke-linejoin: round; }
+.map-own-pin text { fill: #111; font: 700 10px var(--sans); paint-order: stroke; stroke: #fff; stroke-width: 5px; stroke-linejoin: round; }
+.map-player-pin text, .map-vehicle-marker text, .map-facility-marker text { fill: #111; font: 700 9px var(--sans); paint-order: stroke; stroke: #fff; stroke-width: 5px; stroke-linejoin: round; }
 .map-player-pin text { font-size: 10px; }
 .map-vehicle-marker path { fill: #148878; stroke: #064e48; stroke-width: 2; }
 .map-vehicle-marker circle { fill: #fff; stroke: #064e48; stroke-width: 1; }
@@ -4216,7 +4216,7 @@ body.game-immersive .map-vehicle-marker .map-bus-wheel { fill: #202020; stroke: 
 body.game-immersive .map-route-line { fill: none; stroke: var(--player-pin-color, #315f9d); stroke-width: 2.8; stroke-dasharray: 5 3; stroke-linecap: round; opacity: .85; pointer-events: none; }
 body.game-immersive .map-route-pin path { fill: var(--player-pin-color, #315f9d); stroke: #202020; stroke-width: 1.5; }
 body.game-immersive .map-route-pin circle { fill: #fff; stroke: #202020; stroke-width: .6; }
-body.game-immersive .map-route-pin text { fill: #111; font: 700 8px var(--sans); paint-order: stroke; stroke: #fff; stroke-width: 3px; stroke-linejoin: round; }
+body.game-immersive .map-route-pin text { fill: #111; font: 700 8px var(--sans); paint-order: stroke; stroke: #fff; stroke-width: 5px; stroke-linejoin: round; }
 .map-restroom-dot { background: #2867c7; }
 .map-person-dot { background: linear-gradient(90deg, #bc3864 0 32%, #285fa9 32% 66%, #388d69 66%); }
 .map-destination-dot { background: #f5c64d; border-radius: 50%; }
@@ -4535,8 +4535,8 @@ body.game-immersive #mapApp .agitator-panel { top: 10px; right: 10px; }
 .start-menu-frame { width: min(392px, calc(100vw - 190px)); min-width: 256px; padding: 0 8px 8px; gap: 4px; }
 .start-menu-frame .window-titlebar { min-height: 26px; margin: 0 -8px 4px; }
 .start-menu-button { min-height: 39px; grid-template-columns: 34px minmax(0,1fr) 20px; gap: 10px; padding: 6px 9px; font-size: clamp(12px,2.24cqi,18px); }
-.tutorial-chapter-picker { position: fixed; z-index: 10001; inset: 0; display: grid; place-items: center; padding: 16px; background: rgba(0,0,0,.68); }
-.tutorial-chapter-window { width: min(560px, calc(100vw - 24px)); padding: 0 12px 12px; border: 3px outset #eee; background: #c0c0c0; color: #111; box-shadow: 6px 6px 0 rgba(0,0,0,.5); }
+.tutorial-chapter-picker { position: fixed; z-index: 70; inset: 0 0 42px; display: grid; place-items: center; overflow: auto; padding: 20px; background: #008080; }
+.tutorial-chapter-window { width: min(720px, calc(100vw - 32px)); max-height: calc(100% - 12px); overflow: auto; padding: 0 14px 14px; border: 3px outset #eee; background: #c0c0c0; color: #111; box-shadow: 6px 6px 0 rgba(0,0,0,.5); }
 .tutorial-chapter-window .window-titlebar { margin: 0 -12px 10px; }
 .tutorial-picker-intro { margin: 8px 2px 12px; color: #30372f; font-size: 13px; }
 .tutorial-chapter-list { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
@@ -4548,6 +4548,8 @@ body.game-immersive #mapApp .agitator-panel { top: 10px; right: 10px; }
 @media (max-width:760px) {
   .start-menu-frame { width: min(384px, calc(80vw - 74px)); min-width: 0; }
   .start-menu-button { min-height: 34px; grid-template-columns: 28px minmax(0,1fr) 16px; gap: 7px; }
+  .tutorial-chapter-picker { padding: 12px; }
+  .tutorial-chapter-window { width: min(560px, calc(100vw - 24px)); }
   .tutorial-chapter-list { grid-template-columns: 1fr; gap: 6px; max-height: min(66vh, 470px); overflow: auto; }
   .tutorial-chapter-list button { min-height: 42px; }
 }
