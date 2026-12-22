@@ -1387,16 +1387,17 @@ function initializeRestaurantPuzzle(force = false) {
   const existing = state.facilityPuzzles.restaurant;
   if (state.facilityPuzzlePending?.action === "restaurant.soup") return;
   if (existing?.complete && Number(existing.refreshAt || 0) > Date.now()) return;
-  if (!force && existing && !existing.complete && existing.layoutVersion === 10
+  if (!force && existing && !existing.complete && existing.layoutVersion === 11
     && container.querySelectorAll("[data-tofu-piece]").length === existing.pieceCount) return;
   const pieceCount = 2 + Math.floor(Math.random() * 3);
   const sizes = shuffle([20, 22, 24, 26]).slice(0, pieceCount);
   const columns = shuffle([2, 3, 4, 5]).slice(0, pieceCount);
+  const upperFirst = Math.random() < 0.5;
   const placed = columns.map((column, index) => {
-    const row = Math.random() < 0.5 ? 2 : 3;
+    const row = ((index % 2 === 0) === upperFirst) ? 2 : 5;
     return { column, row, width: sizes[index] };
   });
-  state.facilityPuzzles.restaurant = { remaining: placed.length, pieceCount, complete: false, layoutVersion: 10 };
+  state.facilityPuzzles.restaurant = { remaining: placed.length, pieceCount, complete: false, layoutVersion: 11 };
   container.innerHTML = placed.map((piece, index) =>
     `<button type="button" class="tofu-piece" data-tofu-piece="${index}" aria-label="순두부 조각 ${index + 1}" style="grid-column:${piece.column};grid-row:${piece.row};--tofu-size:${piece.width}px"><i></i></button>`
   ).join("");
