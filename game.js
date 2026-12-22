@@ -1387,20 +1387,22 @@ function initializeRestaurantPuzzle(force = false) {
   const existing = state.facilityPuzzles.restaurant;
   if (state.facilityPuzzlePending?.action === "restaurant.soup") return;
   if (existing?.complete && Number(existing.refreshAt || 0) > Date.now()) return;
-  if (!force && existing && !existing.complete && existing.layoutVersion === 8
+  if (!force && existing && !existing.complete && existing.layoutVersion === 9
     && container.querySelectorAll("[data-tofu-piece]").length === existing.pieceCount) return;
   const pieceCount = 2 + Math.floor(Math.random() * 3);
   const sizes = shuffle([20, 22, 24, 26]).slice(0, pieceCount);
   const columns = shuffle([24, 41, 59, 76]).slice(0, pieceCount);
+  const width = container.clientWidth || 280;
+  const height = container.clientHeight || 150;
   const placed = columns.map((column, index) => {
     const pieceWidth = sizes[index];
-    const left = column + (Math.random() - 0.5) * 0.8;
-    const top = (Math.random() < 0.5 ? 37 : 63) + (Math.random() - 0.5) * 1.6;
+    const left = width * (column + (Math.random() - 0.5) * 0.8) / 100;
+    const top = height * ((Math.random() < 0.5 ? 37 : 63) + (Math.random() - 0.5) * 1.6) / 100;
     return { left, top, width: pieceWidth };
   });
-  state.facilityPuzzles.restaurant = { remaining: placed.length, pieceCount, complete: false, layoutVersion: 8 };
+  state.facilityPuzzles.restaurant = { remaining: placed.length, pieceCount, complete: false, layoutVersion: 9 };
   container.innerHTML = placed.map((piece, index) =>
-    `<button type="button" class="tofu-piece" data-tofu-piece="${index}" aria-label="순두부 조각 ${index + 1}" style="left:${piece.left}%;top:${piece.top}%;--tofu-size:${piece.width}px"><i></i></button>`
+    `<button type="button" class="tofu-piece" data-tofu-piece="${index}" aria-label="순두부 조각 ${index + 1}" style="left:${piece.left}px;top:${piece.top}px;--tofu-size:${piece.width}px"><i></i></button>`
   ).join("");
   $("restaurantFacilityStatus").textContent = `순두부 조각 ${pieceCount}개를 하나씩 모두 눌러 주세요.`;
   $("restaurantPlayAgain")?.classList.add("hidden");
