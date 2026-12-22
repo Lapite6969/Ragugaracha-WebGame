@@ -4201,6 +4201,88 @@ body.game-immersive .game-action-clock { min-height: 38px; padding: 6px 8px; bor
 body.game-immersive .game-action-clock b { color: #000080; font-size: 13px; white-space: nowrap; }
 body.game-immersive .game-quick-action-buttons { margin-top: 6px; }
 body.game-immersive .game-quick-action small { overflow-wrap: anywhere; }
+
+.map-facility-marker-garage rect { fill: #64b8e8; stroke: #17456a; stroke-width: 2.5; }
+.map-facility-marker-restaurant rect { fill: #f2a34d; stroke: #7d4415; stroke-width: 2.5; }
+.map-facility-marker-church rect { fill: #b9a4e8; stroke: #493775; stroke-width: 2.5; }
+.quick-action-icon-wrench { background: #d5eaff; color: #174e77; }
+.quick-action-icon-soup { background: #ffe1a8; color: #9a4b20; }
+.quick-action-icon-church { background: #e7ddff; color: #514280; }
+.church-prayer-game {
+  display: grid;
+  gap: 7px;
+  margin-top: 9px;
+  padding: 8px;
+  border: 3px ridge #f4f4f4;
+  background: linear-gradient(145deg, #f4f1e4, #d5d7c8);
+  box-shadow: 2px 2px 0 #777;
+}
+.church-prayer-title { color: #273527; font: 700 12px var(--font-display); }
+.church-prayer-game p { margin: 0; color: #435042; font-size: 10px; line-height: 1.45; }
+.church-prayer-track {
+  position: relative;
+  height: 132px;
+  overflow: hidden;
+  border: 3px inset #ddd;
+  background: repeating-linear-gradient(0deg, #e6e2d5 0 11px, #ded9c9 11px 12px), repeating-linear-gradient(90deg, transparent 0 11px, rgba(55,72,55,.08) 11px 12px);
+  touch-action: none;
+}
+.church-prayer-safe-zone {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 43%;
+  border-bottom: 3px dashed #147548;
+  background: repeating-linear-gradient(135deg, rgba(68,188,112,.33) 0 8px, rgba(129,220,150,.42) 8px 16px);
+  box-shadow: inset 0 0 18px rgba(44,132,76,.16);
+}
+.church-prayer-safe-zone::after {
+  content: "유지 구역";
+  position: absolute;
+  top: 5px;
+  right: 6px;
+  color: #155536;
+  font: 700 9px var(--mono);
+}
+.church-prayer-fall-line {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  top: 0;
+  width: 2px;
+  height: 100%;
+  background: repeating-linear-gradient(to bottom, #987f46 0 5px, transparent 5px 10px);
+  opacity: .48;
+}
+.church-prayer-hand {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  top: 78%;
+  display: grid;
+  width: 47px;
+  height: 47px;
+  padding: 5px;
+  place-items: center;
+  transform: translate(-50%, -50%);
+  border: 3px outset #fff;
+  background: linear-gradient(#fff7d7, #d1b673);
+  color: #285d39;
+  box-shadow: 3px 3px 0 #4c4434;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.church-prayer-hand:active { cursor: grabbing; }
+.church-prayer-hand svg { width: 30px; height: 30px; fill: currentColor; filter: drop-shadow(1px 1px 0 #eee); }
+.church-prayer-progress { height: 13px; overflow: hidden; border: 2px inset #ddd; background: #f6f4e9; }
+.church-prayer-progress i { display: block; width: 0; height: 100%; background: repeating-linear-gradient(90deg, #37a767 0 7px, #56ca7c 7px 12px); transition: width .12s linear; }
+.church-prayer-game > small { color: #405544; font: 700 9px var(--mono); line-height: 1.4; }
+@media (max-width: 620px) {
+  .church-prayer-game { padding: 5px; gap: 5px; }
+  .church-prayer-track { height: 112px; }
+  .church-prayer-hand { width: 40px; height: 40px; }
+  .church-prayer-hand svg { width: 26px; height: 26px; }
+}
 body.game-immersive .map-restroom-marker { cursor: crosshair; }
 body.game-immersive .map-restroom-marker path,
 body.game-immersive .map-restroom-marker > rect:not(.map-restroom-door) { fill: #2867c7; stroke: #fff; stroke-width: 1.2; paint-order: stroke; }
@@ -4554,4 +4636,10 @@ body.game-immersive #mapApp .agitator-panel { top: 10px; right: 10px; }
   .tutorial-chapter-window { width: min(560px, calc(100vw - 24px)); }
   .tutorial-chapter-list { grid-template-columns: 1fr; gap: 6px; max-height: min(66vh, 470px); overflow: auto; }
   .tutorial-chapter-list button { min-height: 42px; }
+}
+
+@media (max-width:620px) {
+  body.game-immersive #gameTaskbarNotice { display: block; flex: 1 1 auto; min-width: 0; max-height: 30px; padding: 4px 5px; overflow: hidden; font-size: 9px; }
+  body.game-immersive #phoneAppName { display: none; }
+  body.game-immersive .phone-bottom { gap: 3px; }
 }
