@@ -31,7 +31,7 @@ if (storeRead("blockout_ranking_reset_version", "") !== RANKING_RESET_VERSION) {
 const VOICE = Object.freeze({
   gameStarted: "./assets/sfx/tts/game-started.wav",
   voteStarted: "./assets/sfx/tts/vote-start.wav",
-  voteEnded: "./assets/sfx/tts/vote-ended.wav",
+  voteEnded: "./assets/sfx/tts/vote-ended.wav?v=20261222-2",
   assassinated: "./assets/sfx/tts/assassinated.wav",
   mafiaVictory: "./assets/sfx/tts/mafia-victory.wav",
   citizenVictory: "./assets/sfx/tts/citizen-victory.wav",
@@ -991,7 +991,7 @@ function setupGameAppWindowInteractions() {
       const parentBounds = app.parentElement.getBoundingClientRect();
       state.appWindowGesture = type === "move"
         ? { type, app, captureTarget, pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, left: bounds.left - parentBounds.left, top: bounds.top - parentBounds.top }
-        : { type, app, captureTarget, pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, width: bounds.width, height: bounds.height };
+        : { type, app, captureTarget, pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, left: bounds.left - parentBounds.left, top: bounds.top - parentBounds.top, width: bounds.width, height: bounds.height };
       try { captureTarget.setPointerCapture(event.pointerId); } catch { /* document listeners still track the gesture */ }
       event.stopPropagation();
       event.preventDefault();
@@ -1019,12 +1019,16 @@ function setupGameAppWindowInteractions() {
     } else {
       const taskbar = gesture.app.closest(".phone-frame")?.querySelector(".phone-bottom");
       const taskbarTop = taskbar ? Math.max(0, taskbar.getBoundingClientRect().top - parent.top) : parent.height;
-      const maximumWidth = Math.max(160, parent.width - gesture.app.offsetLeft - 8);
-      const maximumHeight = Math.max(100, taskbarTop - gesture.app.offsetTop - 8);
+      const maximumWidth = Math.max(160, parent.width - 16);
+      const maximumHeight = Math.max(0, taskbarTop - gesture.top - 8);
       const minimumWidth = Math.min(330, maximumWidth);
       const minimumHeight = Math.min(250, maximumHeight);
-      gesture.app.style.width = `${Math.max(minimumWidth, Math.min(maximumWidth, gesture.width + event.clientX - gesture.startX))}px`;
-      gesture.app.style.height = `${Math.max(minimumHeight, Math.min(maximumHeight, gesture.height + event.clientY - gesture.startY))}px`;
+      const nextWidth = Math.max(minimumWidth, Math.min(maximumWidth, gesture.width + event.clientX - gesture.startX));
+      const nextHeight = Math.max(minimumHeight, Math.min(maximumHeight, gesture.height + event.clientY - gesture.startY));
+      const nextLeft = Math.max(8, Math.min(gesture.left, parent.width - nextWidth - 8));
+      gesture.app.style.left = `${nextLeft}px`;
+      gesture.app.style.width = `${nextWidth}px`;
+      gesture.app.style.height = `${nextHeight}px`;
       updatePhoneAppWindowScale(gesture.app);
     }
   }, true);
@@ -1049,17 +1053,18 @@ function setupGameAppWindowInteractions() {
       const parent = app.parentElement;
       const width = parent.clientWidth;
       const height = parent.clientHeight;
-      const desktop = window.innerWidth > 760;
       const taskbar = app.closest(".phone-frame")?.querySelector(".phone-bottom");
       const taskbarTop = taskbar ? Math.max(0, taskbar.offsetTop) : height;
-      const left = Math.max(0, Math.min(width - Math.min(app.offsetWidth, width), app.offsetLeft));
-      const appHeight = Math.min(app.offsetHeight, taskbarTop);
-      const top = Math.max(0, Math.min(taskbarTop - appHeight, app.offsetTop));
+      const minimumWidth = Math.min(300, Math.max(120, width - 16));
+      const left = Math.max(8, Math.min(width - minimumWidth - 8, app.offsetLeft));
+      const availableWidth = Math.max(160, width - left - 8);
+      const top = Math.max(0, Math.min(Math.max(0, taskbarTop - 108), app.offsetTop));
+      const appHeight = Math.min(app.offsetHeight, Math.max(0, taskbarTop - top - 8));
       app.style.left = `${left}px`;
       app.style.top = `${top}px`;
-      app.style.width = `${Math.max(Math.min(300, width - 8), Math.min(app.offsetWidth, width - left - 8))}px`;
-      const availableHeight = Math.max(100, taskbarTop - top - 8);
-      app.style.height = `${Math.max(Math.min(220, availableHeight), Math.min(app.offsetHeight, availableHeight))}px`;
+      app.style.width = `${Math.min(app.offsetWidth, availableWidth)}px`;
+      app.style.height = `${appHeight}px`;
+      updatePhoneAppWindowScale(app);
     }
   });
 }
@@ -1070,6 +1075,7 @@ function renderPlayersApp() {
   const alive = game.players.filter((player) => player.alive).length;
   const me = currentPlayer();
   const targets = new Map((me?.role === "mafia" ? game.assassinationTargets || [] : []).map((target) => [target.id, target]));
+  const impersonationTargets = new Map((me?.role === "citizen" && me?.jobId === "impersonator" ? game.impersonationTargets || [] : []).map((target) => [target.id, target]));
   const positions = new Map((game.nearbyCoordinates || game.mafiaCoordinates || []).map((target) => [target.id, target]));
   const teleportCooldown = Math.max(0, Math.ceil(((game.teleportClientReadyAt || Date.now()) - Date.now()) / 1000));
   const assassinationCooldown = Math.max(0, Math.ceil(((game.assassinationClientReadyAt || 0) - Date.now()) / 1000));
@@ -1110,9 +1116,13 @@ function renderPlayersApp() {
     const assassinationButton = eligible
       ? `<button class="mafia-assassinate-button" data-assassinate-target="${esc(player.id)}" ${!canAssassinate || assassinationCooldown > 0 || !closeEnough ? "disabled" : ""}>${assassinationCooldown ? `암살 대기 ${formatTimer(assassinationCooldown)}` : closeEnough ? "암살하기" : "3m 이내 암살"}</button>`
       : "";
+    const canImpersonate = me?.alive && me?.role === "citizen" && me?.jobId === "impersonator" && !game.ended && impersonationTargets.has(player.id);
+    const impersonationButton = canImpersonate
+      ? `<button class="player-possess-button" type="button" data-possess-body="${esc(player.id)}">사칭</button>`
+      : "";
     const blockButton = self ? "" : `<button class="player-block-button" data-block-user="${esc(player.id)}" ${game.ended ? "disabled" : ""}>${me?.blocks.has(player.id) ? "차단 해제" : "차단"}</button>`;
-    const actionButtons = moveButton || assassinationButton
-      ? `<div class="player-app-actions">${moveButton}${assassinationButton}</div>`
+    const actionButtons = moveButton || assassinationButton || impersonationButton
+      ? `<div class="player-app-actions">${moveButton}${assassinationButton}${impersonationButton}</div>`
       : "";
     const blockControl = blockButton ? `<div class="player-app-block-slot">${blockButton}</div>` : "";
     const locationTime = Number(location?.updatedAt) ? new Date(location.updatedAt).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit", second: "2-digit" }) : "";
@@ -1141,28 +1151,33 @@ function renderPlayersApp() {
       return `<article class="mafia-bystander-row"><div><b>${witnessLabel}</b><small>${esc(target.location)} · ${target.distance}m</small></div><div class="player-app-actions"><button class="mafia-assassinate-button" type="button" data-assassinate-target="${esc(target.id)}" ${!canAssassinate || assassinationCooldown > 0 || !closeEnough ? "disabled" : ""}>${assassinationCooldown ? `암살 대기 ${formatTimer(assassinationCooldown)}` : closeEnough ? "암살하기" : "3m 이내 암살"}</button></div></article>`;
     }).join("") || '<small class="mafia-target-empty">20m 안에 암살·혈흔을 목격한 행인이 없습니다.</small>';
   }
-  const impersonatorPanel = $("impersonatorPanel");
-  const canImpersonate = me?.alive && me?.role === "citizen" && me?.jobId === "impersonator" && !game.ended;
-  impersonatorPanel.classList.toggle("hidden", me?.jobId !== "impersonator" || me?.role !== "citizen" || detailMode);
-  if (me?.jobId === "impersonator") {
-    const possessedName = game.possessedBodyNickname || "대상";
-    $("impersonatorStatus").textContent = game.possessedBodyId
-      ? "현재 " + possessedName + "의 게임 내 정체성을 이어받았습니다. 이름·사진·위치·채팅 표시가 대상과 같습니다. Google 계정과 직업 능력은 그대로입니다."
-      : "사망한 시민의 몸을 선택하면 게임 안의 이름·사진·위치·채팅 표시를 이어받습니다. Google 계정과 직업 능력은 바뀌지 않습니다.";
-    $("impersonatorBodyList").innerHTML = (game.impersonationTargets || []).map((target) =>
-      `<button type="button" class="impersonator-body-button" data-possess-body="${esc(target.id)}" ${canImpersonate ? "" : "disabled"}><b>${esc(target.nickname)}</b><small>${esc(target.location)}</small></button>`
-    ).join("") || '<small class="impersonator-no-bodies">빙의할 수 있는 사망한 시민이 없습니다.</small>';
-    $("releaseImpersonation").classList.toggle("hidden", !game.possessedBodyId);
-    $("releaseImpersonation").disabled = !canImpersonate;
-  }
   $("openBlockedFromPlayers").classList.toggle("hidden", detailMode);
 }
 
 function voteThreshold() {
   return state.game?.voteQuorum || Math.ceil((state.game?.players.filter((player) => player.alive).length || 0) * 0.4);
 }
-function ballotChoice(ballot) { return typeof ballot === "string" ? ballot : ballot?.choice; }
-function ballotWeight(ballot) { return typeof ballot === "string" ? 1 : Math.max(1, Math.min(3, Number(ballot?.weight) || 1)); }
+function ballotChoices(ballot) {
+  if (Array.isArray(ballot)) return ballot.filter((choice) => typeof choice === "string");
+  if (Array.isArray(ballot?.choices)) return ballot.choices.filter((choice) => typeof choice === "string");
+  if (typeof ballot === "string") return [ballot];
+  if (typeof ballot?.choice === "string") return Array(Math.max(1, Math.min(3, Number(ballot.weight) || 1))).fill(ballot.choice);
+  return [];
+}
+function ballotChoice(ballot) { return ballotChoices(ballot)[0]; }
+function ballotWeight(ballot) { return Math.max(1, ballotChoices(ballot).length); }
+function ballotDone(ballot) {
+  if (typeof ballot?.done === "boolean") return ballot.done;
+  return ballotChoices(ballot).length > 0;
+}
+function ballotTally(ballots, choice) {
+  let total = 0;
+  for (const ballot of ballots.values()) total += ballotChoices(ballot).filter((selected) => selected === choice).length;
+  return total;
+}
+function ballotDoneCount(vote, eligibleVoters) {
+  return eligibleVoters.filter((id) => ballotDone(vote.ballots.get(id))).length;
+}
 
 function renderVoteApp() {
   const game = state.game;
@@ -1276,10 +1291,26 @@ function cancelVoteProposal() {
 function castVote(playerId) {
   const game = state.game;
   const vote = game?.voteState;
-  if (!vote || game.ended || !currentPlayer()?.alive || vote.status !== "active" || vote.ballots.has(state.userId) || (playerId !== SKIP_BALLOT && (!vote.draft.nominees.includes(playerId) || !findPlayer(playerId)?.alive))) return;
-  const weight = currentPlayer()?.jobId === "politician" ? Number($("politicianVoteWeight")?.value || 3) : 1;
-  if (isOnlineRoom()) { onlineGameAction("vote.ballot", { playerId, weight }); return; }
-  vote.ballots.set(state.userId, { choice: playerId, weight });
+  const me = currentPlayer();
+  const existing = vote?.ballots.get(state.userId);
+  const choices = ballotChoices(existing);
+  const maxBallots = me?.jobId === "politician" ? 3 : 1;
+  if (!vote || game.ended || !me?.alive || vote.status !== "active" || ballotDone(existing) || choices.length >= maxBallots || (playerId !== SKIP_BALLOT && (!vote.draft.nominees.includes(playerId) || !findPlayer(playerId)?.alive))) return;
+  if (isOnlineRoom()) { onlineGameAction("vote.ballot", { playerId }); return; }
+  choices.push(playerId);
+  vote.ballots.set(state.userId, { choices, done: me.jobId !== "politician" || choices.length >= maxBallots });
+  resolveActiveVote();
+  renderVoteApp();
+}
+
+function finishVoteBallot() {
+  const game = state.game;
+  const vote = game?.voteState;
+  const me = currentPlayer();
+  const existing = vote?.ballots.get(state.userId);
+  if (!vote || game.ended || !me?.alive || me.jobId !== "politician" || vote.status !== "active" || ballotDone(existing) || !ballotChoices(existing).length) return;
+  if (isOnlineRoom()) { onlineGameAction("vote.finish"); return; }
+  vote.ballots.set(state.userId, { choices: ballotChoices(existing), done: true });
   resolveActiveVote();
   renderVoteApp();
 }
@@ -1289,18 +1320,18 @@ function resolveActiveVote(force = false) {
   const vote = game?.voteState;
   if (!vote || vote.status !== "active") return;
   const eligibleVoters = (vote.eligibleVoterIds || game.players.filter((player) => player.alive).map((player) => player.id)).filter((id) => findPlayer(id)?.alive);
-  const voterCount = eligibleVoters.length;
+  const livingCount = game.players.filter((player) => player.alive).length;
   const counts = new Map(vote.draft.nominees.filter((id) => findPlayer(id)?.alive).map((id) => [id, 0]));
   counts.set(SKIP_BALLOT, 0);
   for (const [voterId, ballot] of vote.ballots) {
-    const candidateId = ballotChoice(ballot);
-    if (eligibleVoters.includes(voterId) && counts.has(candidateId)) counts.set(candidateId, counts.get(candidateId) + ballotWeight(ballot));
+    if (!eligibleVoters.includes(voterId)) continue;
+    for (const candidateId of ballotChoices(ballot)) if (counts.has(candidateId)) counts.set(candidateId, counts.get(candidateId) + 1);
   }
   const skipCount = counts.get(SKIP_BALLOT) || 0;
   const ranked = [...counts.entries()].filter(([id]) => id !== SKIP_BALLOT).sort((a, b) => b[1] - a[1]);
   const selected = ranked[0];
   const tied = selected && ranked[1] && selected[1] === ranked[1][1];
-  if (voterCount && skipCount > voterCount / 2) {
+  if (livingCount && skipCount > livingCount / 2) {
     vote.status = "idle";
     vote.draft = null;
     vote.eligibleVoterIds = [];
@@ -1310,7 +1341,7 @@ function resolveActiveVote(force = false) {
     renderVoteApp();
     return;
   }
-  if (voterCount && selected?.[1] > voterCount / 2 && !tied) {
+  if (livingCount && selected?.[1] > livingCount / 2 && !tied) {
     const elected = findPlayer(selected[0]);
     elected.alive = false;
     elected.spectating = true;
@@ -1323,7 +1354,8 @@ function resolveActiveVote(force = false) {
     renderGame();
     return;
   }
-  if (!force && vote.ballots.size < voterCount) return;
+  const doneCount = ballotDoneCount(vote, eligibleVoters);
+  if (!force && doneCount < eligibleVoters.length) return;
   const reason = !selected || !selected[1]
     ? "과반 지목이 없어 투표가 무효 처리되었습니다."
     : tied ? "동률로 투표가 무효 처리되었습니다."
@@ -1421,9 +1453,10 @@ function renderGameActionPanel() {
   } else {
     const impersonator = me.jobId === "impersonator" && me.role === "citizen";
     const bodyStatus = game.possessedBodyId
-      ? `쿨타임 없음 · ${game.possessedBodyNickname || "피해자"} 사칭 중`
-      : impersonator ? `쿨타임 없음 · 사망자 ${game.impersonationTargets?.length || 0}명 중 선택` : "생존자와 최근 위치 기록 확인";
-    addButton("players", impersonator ? "피해자 사칭" : "참가자 확인", impersonator ? bodyStatus : "생존자와 최근 위치 기록 확인", !me.alive, impersonator ? "impersonate" : "players");
+      ? `${game.possessedBodyNickname || "피해자"} 사칭 중`
+      : impersonator ? `사망자 ${game.impersonationTargets?.length || 0}명` : "";
+    if (impersonator && game.possessedBodyId) addButton("impersonator-release", "사칭 해제", bodyStatus, !me.alive, "impersonate");
+    else addButton("players", impersonator ? "사칭 대상 선택" : "참가자 확인", bodyStatus, !me.alive, impersonator ? "impersonate" : "players");
     const transitDetail = transit?.destinationLocation
       ? `${transit.destinationLocation} · 도착까지 ${formatTimer(remaining(game.world.clientTransitArrivalAt))}${me.jobId === "racer" ? " · 레이서 1km/10초" : ""}`
       : me.jobId === "racer" ? "쿨타임 없음 · 대중교통 1km당 10초" : "지도에서 목적지 핑 선택";
@@ -1446,8 +1479,10 @@ function renderGameActionPanel() {
     addButton("social", "SNS 검색 · 삭제", seconds ? `게시글 삭제 대기 ${formatTimer(seconds)} · 검색 가능` : "게시글 검색 후 1개 삭제 가능", !me.alive, "search");
   }
   if (me.jobId === "politician") {
-    const hasVoted = game.voteState?.status === "active" && game.voteState.ballots?.has?.(me.id);
-    const detail = hasVoted ? "이번 투표 완료 · 결과 대기 중" : "쿨타임 없음 · 투표 중 최대 3표";
+    const politicalBallot = game.voteState?.ballots?.get?.(me.id);
+    const politicalChoices = ballotChoices(politicalBallot);
+    const politicalDone = ballotDone(politicalBallot);
+    const detail = politicalDone ? "투표 완료 · 결과 대기 중" : `남은 표 ${Math.max(0, 3 - politicalChoices.length)} · 건너뛰기 가능`;
     addButton("vote", "정치인 투표", detail, !me.alive, "vote");
   }
   if (me.jobId === "bus_union") {
@@ -1660,7 +1695,6 @@ function renderMapApp() {
     const offset = (index % 3) * 5;
     return `<g class="map-social-pin" data-map-point-x="${Number(post.x)}" data-map-point-y="${Number(post.y)}"><path d="M${x} ${Number(y) - 13 - offset} C${Number(x) - 9} ${Number(y) - 13 - offset}, ${Number(x) - 10} ${Number(y) - 2 - offset}, ${x} ${Number(y) + 7 - offset} C${Number(x) + 10} ${Number(y) - 2 - offset}, ${Number(x) + 9} ${Number(y) - 13 - offset}, ${x} ${Number(y) - 13 - offset} Z" /><circle cx="${x}" cy="${Number(y) - 6 - offset}" r="3" /><text x="${Number(x) + 9}" y="${Number(y) - 10 - offset}">SNS · ${esc(post.author || "행인")}</text><title>${esc(post.location || "목격 위치")} · ${esc(post.text || "SNS 게시글 핀")}</title></g>`;
   }).join("");
-  $("mapSocialPinLegend").classList.toggle("hidden", !socialPinMarkers);
   const restroomPoints = me?.role === "mafia"
     ? (world.restroomMapPoints || world.restrooms || []).filter((restroom) => Math.hypot(Number(restroom.x) - Number(coordinate.x), Number(restroom.y) - Number(coordinate.y)) <= 10_000)
     : [];
@@ -1668,7 +1702,6 @@ function renderMapApp() {
     const [x, y] = point(restroom.x, restroom.y).split(",");
     return `<g class="map-restroom-marker" data-transit-destination="true" data-map-point-x="${restroom.x}" data-map-point-y="${restroom.y}"><circle class="map-destination-hit" cx="${x}" cy="${y}" r="14"/><path d="M${Number(x) - 4} ${Number(y) - 1} L${x} ${Number(y) - 5} L${Number(x) + 4} ${Number(y) - 1} Z"/><rect x="${Number(x) - 3}" y="${Number(y) - 1}" width="6" height="5"/><rect class="map-restroom-door" x="${Number(x) - 1}" y="${Number(y) + 1}" width="2" height="3"/><title>${esc(restroom.id || "화장실")} · 반경 10km</title></g>`;
   }).join("");
-  $("mapRestroomLegend")?.classList.toggle("hidden", me?.role !== "mafia");
   const [ownX, ownY] = point(coordinate.x, coordinate.y).split(",");
   const power = world.facilities?.power;
   const water = world.facilities?.water;
@@ -1702,7 +1735,6 @@ function renderMapApp() {
     $("agitatorCooldownStatus").textContent = agitatorCooldown ? `재사용 대기 ${formatTimer(agitatorCooldown)}` : "사용 가능 · 5분마다 한 구역";
     $("activateAgitatorBoost").disabled = !selectedAgitatorRegion || agitatorCooldown > 0 || !me.alive || game.ended;
   }
-  $("mapNearbyPlayersLegend")?.classList.toggle("hidden", tracked.every((player) => player.id === state.userId));
 }
 
 function renderTransportApp() {
@@ -1806,23 +1838,35 @@ function renderVoteApp() {
     return;
   }
   if (vote.status === "active") {
-    const politicianControls = me.jobId === "politician"
-      ? `<label class="politician-vote-power" for="politicianVoteWeight"><span>선택 대상에게</span><select id="politicianVoteWeight" ${vote.ballots.has(me.id) || !me.alive ? "disabled" : ""}><option value="3" selected>3표</option><option value="2">2표</option><option value="1">1표</option></select></label>`
+    const isPolitician = me.jobId === "politician";
+    const maxBallots = isPolitician ? 3 : 1;
+    const ownBallot = vote.ballots.get(me.id);
+    const ownChoices = ballotChoices(ownBallot);
+    const ownDone = ballotDone(ownBallot);
+    const remainingBallots = Math.max(0, maxBallots - ownChoices.length);
+    const politicianControls = isPolitician
+      ? `<div class="politician-vote-power"><b>정치인 투표권</b><span>${ownChoices.length} / ${maxBallots}표 사용 · ${ownDone ? "투표 완료" : `남은 ${remainingBallots}표`}</span>${!ownDone && ownChoices.length > 0 ? '<button type="button" class="vote-secondary-button" data-vote-finish>선택 완료</button>' : ""}</div>`
       : "";
     const candidates = vote.draft.nominees.filter((id) => findPlayer(id)?.alive).map((id) => {
       const player = findPlayer(id);
-      const tally = [...vote.ballots.values()].reduce((total, ballot) => total + (ballotChoice(ballot) === id ? ballotWeight(ballot) : 0), 0);
-      const voted = vote.ballots.get(me.id);
-      return `<button type="button" class="vote-candidate-button ${ballotChoice(voted) === id ? "selected" : ""}" data-vote-ballot="${esc(id)}" ${voted !== undefined || !me.alive || game.ended ? "disabled" : ""}><span>${esc(player?.nickname || "참가자")}</span><b>${tally}표</b></button>`;
+      const tally = ballotTally(vote.ballots, id);
+      const mine = ownChoices.filter((choice) => choice === id).length;
+      const canChoose = me.alive && !ownDone && remainingBallots > 0 && !game.ended;
+      return `<button type="button" class="vote-candidate-button ${mine ? "selected" : ""}" data-vote-ballot="${esc(id)}" ${canChoose ? "" : "disabled"}><span>${esc(player?.nickname || "참가자")}${mine ? ` · 내 표 ${mine}` : ""}</span><b>${tally}표</b></button>`;
     }).join("");
-    const skipTally = [...vote.ballots.values()].reduce((total, ballot) => total + (ballotChoice(ballot) === SKIP_BALLOT ? ballotWeight(ballot) : 0), 0);
-    const voted = vote.ballots.get(me.id);
-    const skipButton = `<button type="button" class="vote-candidate-button vote-skip-button ${ballotChoice(voted) === SKIP_BALLOT ? "selected" : ""}" data-vote-ballot="${SKIP_BALLOT}" ${voted !== undefined || !me.alive || game.ended ? "disabled" : ""}><span>투표 건너뛰기</span><b>${skipTally}표</b></button>`;
+    const skipTally = ballotTally(vote.ballots, SKIP_BALLOT);
+    const mySkipCount = ownChoices.filter((choice) => choice === SKIP_BALLOT).length;
+    const canChoose = me.alive && !ownDone && remainingBallots > 0 && !game.ended;
+    const skipButton = `<button type="button" class="vote-candidate-button vote-skip-button ${mySkipCount ? "selected" : ""}" data-vote-ballot="${SKIP_BALLOT}" ${canChoose ? "" : "disabled"}><span>투표 건너뛰기${mySkipCount ? ` · 내 표 ${mySkipCount}` : ""}</span><b>${skipTally}표</b></button>`;
+    const livingCount = game.players.filter((player) => player.alive).length;
+    const doneCount = Number.isFinite(vote.voterDoneCount)
+      ? vote.voterDoneCount
+      : ballotDoneCount(vote, (vote.eligibleVoterIds || game.players.filter((player) => player.alive).map((player) => player.id)).filter((id) => findPlayer(id)?.alive));
     const messages = (game.voteChat || []).map((message) => {
       const identity = message.authorId === "system" ? "" : avatarMarkup(message.nickname, message.avatarUrl, "vote-chat-avatar");
       return `<article class="vote-chat-message">${identity}<div class="vote-chat-message-copy"><b>${esc(message.nickname)}</b><p>${esc(message.text)}</p></div></article>`;
     }).join("");
-    body.innerHTML = `<div class="vote-intro vote-active-intro"><b>투표 진행 중</b><p>남은 시간 ${formatTimer(vote.seconds)} · ${vote.ballots.size} / ${(vote.voterCount || game.players.filter((player) => player.alive).length)}명 투표</p><small>한 사람 지목 또는 건너뛰기가 과반이면 즉시 종료됩니다.</small></div><div class="vote-evidence-card"><b>지목 대상</b><p>${esc(vote.draft.nominees.filter((id) => findPlayer(id)?.alive).map((id) => findPlayer(id)?.nickname || "참가자").join(" · ") || "없음")}</p>${vote.draft.evidenceText ? `<p>${esc(vote.draft.evidenceText)}</p>` : ""}</div>${politicianControls}<div class="vote-candidate-list">${candidates}${skipButton}</div><div class="vote-chat-box"><b>투표 토론</b><div class="vote-chat-feed">${messages || '<small>아직 메시지가 없습니다.</small>'}</div>${me.alive ? `<form id="voteChatForm"><input id="voteChatInput" maxlength="240" placeholder="투표 중에만 대화할 수 있어요" value="${esc(state.voteChatDraft)}" /><button type="submit">전송</button></form>` : '<small>관전 중에는 투표 채팅에 참여할 수 없습니다.</small>'}</div>${voted !== undefined ? `<div class="vote-approved-note">내 투표가 ${ballotWeight(voted)}표로 접수되었습니다.</div>` : me.alive ? '<small class="vote-hint">한 사람을 지목하거나 투표를 건너뛰세요.</small>' : '<div class="vote-empty-card">관전 중입니다. 투표 결과를 지켜보세요.</div>'}`;
+    body.innerHTML = `<div class="vote-intro vote-active-intro"><b>투표 진행 중</b><p>남은 시간 ${formatTimer(vote.seconds)} · 투표 완료 ${doneCount} / ${livingCount}명</p><small>생존자 과반의 표가 모이면 바로 종료됩니다.</small></div><div class="vote-evidence-card"><b>지목 대상</b><p>${esc(vote.draft.nominees.filter((id) => findPlayer(id)?.alive).map((id) => findPlayer(id)?.nickname || "참가자").join(" · ") || "없음")}</p>${vote.draft.evidenceText ? `<p>${esc(vote.draft.evidenceText)}</p>` : ""}</div>${politicianControls}<div class="vote-candidate-list">${candidates}${skipButton}</div><div class="vote-chat-box"><b>투표 토론</b><div class="vote-chat-feed">${messages || '<small>아직 메시지가 없습니다.</small>'}</div>${me.alive ? `<form id="voteChatForm"><input id="voteChatInput" maxlength="240" placeholder="투표 중에만 대화할 수 있어요" value="${esc(state.voteChatDraft)}" /><button type="submit">전송</button></form>` : '<small>관전 중에는 투표 채팅에 참여할 수 없습니다.</small>'}</div>${ownDone ? `<div class="vote-approved-note">내 투표 ${ownChoices.length}표가 반영되었습니다.</div>` : me.alive ? `<small class="vote-hint">${isPolitician ? "남은 표를 같은 대상이나 건너뛰기에 나눠 투표할 수 있습니다." : "한 사람을 지목하거나 투표를 건너뛰세요."}</small>` : '<div class="vote-empty-card">관전 중입니다. 투표 결과를 지켜보세요.</div>'}`;
     return;
   }
   const retry = vote.attemptsUsed < (vote.maxAttempts || 2);
@@ -1978,14 +2022,14 @@ function buildRulesMarkup() {
     <section class="rules-section"><h3><span>02</span> 직업 능력</h3><p class="rules-section-note">직업은 비공개입니다. 일반인은 여러 명, 특수 직업은 한 명만 선택할 수 있습니다.</p><div class="rules-job-list">
       <div><b>일반인</b><span>고유 능력 없음</span></div><div><b>사칭</b><span>사망한 시민의 이름·사진·위치·채팅을 이어받음</span></div>
       <div><b>전력직원</b><span>거리와 관계없이 전력 장애를 즉시 복구</span></div><div><b>선동가</b><span>5분마다 한 구역의 행인 시야 강화</span></div>
-      <div><b>SNS관리자</b><span>검색 가능, 게시물 1개 삭제 후 4분 대기</span></div><div><b>정치인</b><span>투표에서 한 대상에게 최대 3표</span></div>
+      <div><b>SNS관리자</b><span>검색 가능, 게시물 1개 삭제 후 4분 대기</span></div><div><b>정치인</b><span>최대 3표를 대상과 건너뛰기에 나눠 투표할 수 있습니다.</span></div>
       <div><b>버스노조</b><span>7분마다 대중교통을 2분 30초 중단</span></div><div><b>레이서</b><span>대중교통으로 1km마다 10초 이동</span></div>
     </div></section>
     <section class="rules-section"><h3><span>03</span> 이동과 추리</h3><ol class="rules-flow">
       <li><b>지도</b><span>6km × 6km이며 한 칸은 500m × 500m입니다. 시민은 3분 위치 기록과 500m 안 실시간 위치, 마피아는 전원의 실시간 위치를 봅니다.</span></li>
       <li><b>마피아</b><span>시작 후 6분이 지나면 순간이동할 수 있고, 이후 재사용 대기도 6분입니다. 3m 안의 시민이나 목격 행인을 1초 간격으로 암살할 수 있습니다.</span></li>
       <li><b>시설 행동</b><span>전력 해킹과 상수도 차단은 9초, 일반 전력 복구는 6초가 걸립니다. 마피아는 혈흔을 화장실에서 5초 동안 제거합니다.</span></li>
-      <li><b>투표</b><span>생존 인원의 40%가 승인하면 2분 투표가 열립니다. 한 사람 지목 또는 건너뛰기가 과반이면 즉시 결과를 처리합니다.</span></li>
+      <li><b>투표</b><span>생존 인원의 40%가 승인하면 2분 투표가 열립니다. 생존자의 절반을 넘는 표가 대상이나 건너뛰기에 모이면 즉시 결과를 처리합니다.</span></li>
     </ol></section>
     <div class="rules-score-strip"><b>마피아 승리 <strong>+100점</strong></b><b>시민 승리 <strong>+20점</strong></b></div>`;
 }
@@ -2177,7 +2221,7 @@ function startOnlineTicker() {
         if (clock.dataset.voteAnnouncement === vote.id) clock.textContent = formatTimer(vote.seconds);
       });
       document.querySelectorAll(".vote-active-intro p").forEach((line) => {
-        line.textContent = `남은 시간 ${formatTimer(vote.seconds)} · ${vote.ballots.size} / ${state.game.players.filter((player) => player.alive).length}명 투표`;
+        line.textContent = `남은 시간 ${formatTimer(vote.seconds)} · 투표 완료 ${Number(vote.voterDoneCount || 0)} / ${state.game.players.filter((player) => player.alive).length}명`;
       });
     } else if (vote.status === "proposal" && Number.isFinite(vote.proposalClientEndsAt)) {
       vote.proposalSeconds = Math.max(0, Math.ceil((vote.proposalClientEndsAt - Date.now()) / 1000));
@@ -2596,6 +2640,7 @@ function setupEvents() {
     else if (action === "power-hack") onlineGameAction("facility.action", { action: "power.hack" });
     else if (action === "water-shut") onlineGameAction("facility.action", { action: "water.shut" });
     else if (action === "restroom-clean") onlineGameAction("restroom.clean", { restroomId: button.dataset.gameQuickTarget });
+    else if (action === "impersonator-release") onlineGameAction("impersonator.release");
     else if (action === "bus-stop") onlineGameAction("transit.pause");
   });
   $("openBlockedFromPlayers").addEventListener("click", () => setPhoneView("blocked"));
@@ -2632,17 +2677,12 @@ function setupEvents() {
     const button = event.target.closest("[data-block-user]");
     if (button) blockPlayer(button.dataset.blockUser);
   });
-  $("impersonatorBodyList").addEventListener("click", (event) => {
-    const bodyButton = event.target.closest("[data-possess-body]");
-    if (bodyButton && !bodyButton.disabled) onlineGameAction("impersonator.possess", { targetId: bodyButton.dataset.possessBody });
-  });
   $("mafiaBystanderList").addEventListener("click", (event) => {
     const assassination = event.target.closest("[data-assassinate-target]");
     if (assassination && !assassination.disabled) {
       onlineGameAction("mafia.assassinate", { targetId: assassination.dataset.assassinateTarget });
     }
   });
-  $("releaseImpersonation").addEventListener("click", () => onlineGameAction("impersonator.release"));
   $("onlineMatchButton").addEventListener("focus", () => $("profileMenu").classList.add("hidden"));
   $("exitGameButton").addEventListener("click", exitGameToLobby);
   $("openMessenger").addEventListener("click", () => togglePhoneAppWindow("chat"));
@@ -2826,6 +2866,7 @@ function setupEvents() {
     else if (button.matches("[data-vote-approve]")) approveVoteProposal();
     else if (button.matches("[data-vote-cancel]")) cancelVoteProposal();
     else if (button.matches("[data-vote-ballot]")) castVote(button.dataset.voteBallot);
+    else if (button.matches("[data-vote-finish]")) finishVoteBallot();
   });
   $("voteAppBody").addEventListener("change", (event) => {
     if (event.target.matches('input[name="voteNominee"]') && state.game?.voteState.status === "draft") {

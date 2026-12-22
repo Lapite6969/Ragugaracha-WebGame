@@ -343,6 +343,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       ballots: maskedMap(vote.ballots, viewerId),
       approvals: maskedSet(vote.approvals, viewerId),
       voterCount: (vote.eligibleVoterIds || []).filter((id) => gamePlayer(game, id)?.alive).length,
+      voterDoneCount: (vote.eligibleVoterIds || []).filter((id) => gamePlayer(game, id)?.alive && voteBallotDone(vote.ballots.get(id))).length,
       seconds: vote.status === "active" ? Math.max(0, Math.ceil((vote.endsAt - Date.now()) / 1000)) : 0,
       proposalSeconds: vote.status === "proposal" ? Math.max(0, Math.ceil((vote.proposalEndsAt - Date.now()) / 1000)) : 0,
     };
@@ -618,10 +619,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     vote.eligibleVoterIds = (vote.eligibleVoterIds || []).filter((id) => id !== actor.id);
     if (vote.draft?.nominees) {
       vote.draft.nominees = vote.draft.nominees.filter((id) => id !== actor.id);
-      for (const [voterId, ballot] of vote.ballots) {
-        const nomineeId = typeof ballot === "string" ? ballot : ballot?.choice;
-        if (nomineeId === actor.id) vote.ballots.delete(voterId);
-      }
+      removeNomineeBallots(vote, actor.id);
     }
 
     room.members.delete(actor.id);
@@ -651,7 +649,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     }
     if (checkTeamVictory(room, wasMafia ? "마피아가 모두 게임에서 나가 시민 팀이 승리했습니다." : "인원 비율이 바뀌어 마피아 팀이 승리했습니다.")) return;
     addSystemChat(room, `${actor.nickname}님이 게임에서 나갔습니다.`);
-    if (vote.status === "active" && vote.ballots.size >= livingPlayers(game).length) resolveVote(room);
+    if (vote.status === "active") resolveVote(room);
     broadcastRoom(room);
   }
 
@@ -979,6 +977,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     if (game.voteState.status === "active") {
       game.voteState.ballots.delete(target.id);
       game.voteState.eligibleVoterIds = game.voteState.eligibleVoterIds.filter((id) => id !== target.id);
+      removeNomineeBallots(game.voteState, target.id);
       resolveVote(room);
     } else if (game.voteState.status === "proposal") {
       game.voteState.approvals.delete(target.id);
@@ -1189,10 +1188,18 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       const vote = game.voteState;
       const choice = String(data.playerId || "");
       const isSkip = choice === SKIP_BALLOT;
-      if (!actor.alive || (actor.role === "mafia" && actor.activePersonaId !== actor.id) || vote.status !== "active" || vote.ballots.has(actor.id) || (!isSkip && (!vote.draft.nominees.includes(choice) || !gamePlayer(game, choice)?.alive))) actionError("본인 프로필로만 투표할 수 있습니다.");
-      const requestedWeight = Number(data.weight || 1);
-      if (actor.jobId === "politician" && (!Number.isInteger(requestedWeight) || requestedWeight < 1 || requestedWeight > 3)) actionError("정치인은 1~3표를 선택할 수 있습니다.");
-      vote.ballots.set(actor.id, { choice, weight: actor.jobId === "politician" ? requestedWeight : 1 });
+      const existing = vote.ballots.get(actor.id);
+      const choices = voteBallotChoices(existing);
+      const maxBallots = actor.jobId === "politician" ? 3 : 1;
+      if (!actor.alive || (actor.role === "mafia" && actor.activePersonaId !== actor.id) || vote.status !== "active" || voteBallotDone(existing) || choices.length >= maxBallots || (!isSkip && (!vote.draft.nominees.includes(choice) || !gamePlayer(game, choice)?.alive))) actionError("남은 투표권이 없거나 선택할 수 없는 대상입니다.");
+      choices.push(choice);
+      vote.ballots.set(actor.id, { choices, done: actor.jobId !== "politician" || choices.length >= maxBallots });
+      resolveVote(room);
+    } else if (action === "vote.finish") {
+      const vote = game.voteState;
+      const existing = vote.ballots.get(actor.id);
+      if (!actor.alive || actor.jobId !== "politician" || (actor.role === "mafia" && actor.activePersonaId !== actor.id) || vote.status !== "active" || voteBallotDone(existing) || !voteBallotChoices(existing).length) actionError("정치인의 남은 투표권이 있을 때만 선택을 마칠 수 있습니다.");
+      vote.ballots.set(actor.id, { choices: voteBallotChoices(existing), done: true });
       resolveVote(room);
     } else if (action === "vote.chat") {
       if (!actor.alive || (actor.role === "mafia" && actor.activePersonaId !== actor.id) || game.voteState.status !== "active") actionError("본인 프로필로 투표 채팅을 사용할 수 있습니다.");
@@ -1205,17 +1212,33 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     broadcastRoom(room);
   }
   function gamePlayer(game, playerId) { return game.players.find((player) => player.id === playerId); }
+  function voteBallotChoices(ballot) {
+    if (Array.isArray(ballot)) return ballot.filter((choice) => typeof choice === "string");
+    if (Array.isArray(ballot?.choices)) return ballot.choices.filter((choice) => typeof choice === "string");
+    if (typeof ballot === "string") return [ballot];
+    if (typeof ballot?.choice === "string") return Array(Math.max(1, Math.min(3, Number(ballot.weight) || 1))).fill(ballot.choice);
+    return [];
+  }
+  function voteBallotDone(ballot) {
+    if (typeof ballot?.done === "boolean") return ballot.done;
+    return voteBallotChoices(ballot).length > 0;
+  }
+  function removeNomineeBallots(vote, nomineeId) {
+    for (const [voterId, ballot] of vote.ballots) {
+      const choices = voteBallotChoices(ballot).filter((choice) => choice !== nomineeId);
+      if (choices.length !== voteBallotChoices(ballot).length) vote.ballots.set(voterId, { choices, done: voteBallotDone(ballot) });
+    }
+  }
   function resolveVote(room) {
     const game = room.game;
     const vote = game?.voteState;
     if (!vote || vote.status !== "active") return;
     const eligibleVoters = (vote.eligibleVoterIds || livingPlayers(game).map((player) => player.id)).filter((id) => gamePlayer(game, id)?.alive);
-    const voterCount = eligibleVoters.length;
+    const livingCount = livingPlayers(game).length;
     const counts = new Map([...vote.draft.nominees.filter((id) => gamePlayer(game, id)?.alive).map((id) => [id, 0]), [SKIP_BALLOT, 0]]);
     for (const [voterId, ballot] of vote.ballots) {
-      const nominee = typeof ballot === "string" ? ballot : ballot?.choice;
-      const weight = typeof ballot === "string" ? 1 : Math.min(3, Math.max(1, Number(ballot?.weight) || 1));
-      if (eligibleVoters.includes(voterId) && counts.has(nominee)) counts.set(nominee, counts.get(nominee) + weight);
+      if (!eligibleVoters.includes(voterId)) continue;
+      for (const nominee of voteBallotChoices(ballot)) if (counts.has(nominee)) counts.set(nominee, counts.get(nominee) + 1);
     }
     const skipCount = counts.get(SKIP_BALLOT) || 0;
     const elected = [...counts.entries()].filter(([id]) => id !== SKIP_BALLOT).sort((a, b) => b[1] - a[1])[0];
@@ -1226,11 +1249,11 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       if (Date.now() >= vote.endsAt) finishVoteAttempt(room, "실제 참가자의 투표가 없어 이번 투표는 무효 처리되었습니다.");
       return;
     }
-    if (voterCount && skipCount > voterCount / 2) {
+    if (livingCount && skipCount > livingCount / 2) {
       finishVoteAttempt(room, `투표 인원의 과반이 건너뛰기를 선택했습니다. ${vote.attemptsUsed < vote.maxAttempts ? "재투표할 수 있습니다." : "투표 기회를 모두 사용했습니다."}`);
       return;
     }
-    if (voterCount && topCount > voterCount / 2 && !hasTie) {
+    if (livingCount && topCount > livingCount / 2 && !hasTie) {
       const target = gamePlayer(game, elected[0]);
       const wasMafia = target.role === "mafia";
       clearPossession(game, target);
@@ -1243,7 +1266,8 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       else checkTeamVictory(room, "생존 마피아 수가 시민 수 이상이 되어 마피아 팀이 승리했습니다.");
       return;
     }
-    if (vote.ballots.size < voterCount && Date.now() < vote.endsAt) return;
+    const completedVoters = eligibleVoters.filter((id) => voteBallotDone(vote.ballots.get(id))).length;
+    if (completedVoters < eligibleVoters.length && Date.now() < vote.endsAt) return;
     const reason = !topCount ? "과반 지목이 없어 투표가 무효 처리되었습니다."
       : hasTie ? "동률로 투표가 무효 처리되었습니다."
         : "한 사람에게 과반 표가 모이지 않아 투표가 무효 처리되었습니다.";
@@ -1590,7 +1614,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
         const choice = skip ? SKIP_BALLOT : target.id;
         const confidence = target ? botEvidenceScore(game, target, now) : 0;
         const weight = bot.jobId === "politician" ? confidence >= 1.2 ? 3 : confidence >= .45 ? 2 : 1 : 1;
-        game.voteState.ballots.set(bot.id, { choice, weight });
+        game.voteState.ballots.set(bot.id, { choices: Array(weight).fill(choice), done: true });
         changed = true;
         resolveVote(room);
         if (game.ended) return true;

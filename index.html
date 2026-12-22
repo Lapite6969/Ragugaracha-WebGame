@@ -7,7 +7,7 @@
     <meta name="description" content="마피아와 시민들의 끈질긴 추격전. 실시간 위치와 목격 기록을 따라 범인을 찾아내는 온라인 추리 게임 라꾸까라차." />
     <title>라꾸까라차 — 마피아와 시민들의 끈질긴 추격전</title>
     <link rel="preload" href="./assets/fonts/neodgm.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="./styles.css?v=map-preserve-transit-stop-20261222" />
+    <link rel="stylesheet" href="./styles.css?v=app-window-workspace-resize-20261222" />
     <script src="https://accounts.google.com/gsi/client" async defer></script>
   </head>
   <body class="home-active">
@@ -96,14 +96,14 @@
 
                     <section id="playersApp" class="phone-app hidden">
                       <div class="phone-app-header"><button class="phone-back" data-phone-home aria-label="바탕 화면">×</button><div><small>PLAYER LIST</small><b>참가자</b></div></div>
-                      <div class="desktop-app-content"><div class="players-app-summary" id="playersAppSummary"></div><section id="mafiaTargetPanel" class="mafia-target-panel hidden"><h3>주변 행인</h3><p id="mafiaTargetStatus">행인은 3m 안에서만 암살할 수 있습니다.</p><div id="mafiaBystanderList"></div></section><h3 class="player-list-heading" id="playersListHeading">참가자</h3><div id="gamePlayersAppList" class="game-players-app-list"></div><section id="impersonatorPanel" class="impersonator-panel hidden"><h3>사칭 · 몸 빌리기</h3><p id="impersonatorStatus">사망한 시민의 몸에 들어가 그 위치에서 계속 활동합니다. 계정은 전환되지 않습니다.</p><div id="impersonatorBodyList"></div><button id="releaseImpersonation" type="button" class="secondary-button hidden">현재 몸에서 나오기</button></section><button class="secondary-button wide-button" id="openBlockedFromPlayers">차단 관리</button></div>
+                      <div class="desktop-app-content"><div class="players-app-summary" id="playersAppSummary"></div><section id="mafiaTargetPanel" class="mafia-target-panel hidden"><h3>주변 행인</h3><p id="mafiaTargetStatus">행인은 3m 안에서만 암살할 수 있습니다.</p><div id="mafiaBystanderList"></div></section><h3 class="player-list-heading" id="playersListHeading">참가자</h3><div id="gamePlayersAppList" class="game-players-app-list"></div><button class="secondary-button wide-button" id="openBlockedFromPlayers">차단 관리</button></div>
                     </section>
 
                     <section id="mapApp" class="phone-app hidden">
                       <div class="phone-app-header"><button class="phone-back" data-phone-home aria-label="바탕 화면">×</button><div><small>GANGNAM DONG / MAP</small><b>강남구 지도</b></div></div>
                       <div id="transitMapPicker" class="transit-map-picker hidden"><b>목적지 핑 선택</b><span>지도에 표시된 플레이어·시설·차량 핑을 누르세요.</span><button id="cancelTransitMapPick" type="button">취소</button></div>
                       <div class="map-app-content">
-                        <div class="gangnam-map-wrap"><div id="gangnamMap" class="gangnam-map" role="img" aria-label="강남구 지도와 참가자·시설·대중교통 위치"></div><div class="map-legend"><span><i class="map-person-dot"></i>플레이어</span><span><i class="map-bus-dot"></i>버스</span><span><i class="map-destination-dot"></i>목적지</span><span class="hidden" id="mapNearbyPlayersLegend"><i class="map-target-dot"></i>참가자 위치</span><span class="hidden" id="mapSocialPinLegend"><i class="map-social-dot"></i>SNS 게시글 핀</span><span class="hidden" id="mapRestroomLegend"><i class="map-restroom-dot"></i>화장실</span></div><div class="map-status-card"><b id="mapTransitStatus">대중교통 미탑승</b><small id="mapWorldStatus">참가자 위치 안내</small></div><div id="agitatorPanel" class="agitator-panel hidden"><h3>선동가 · 지역 시야</h3><small id="agitatorRegionStatus">지도에서 500m 구역을 선택하세요.</small><button id="activateAgitatorBoost" type="button">선택 지역 최소 시야 +10m</button><small id="agitatorCooldownStatus"></small></div></div>
+                        <div class="gangnam-map-wrap"><div id="gangnamMap" class="gangnam-map" role="img" aria-label="강남구 지도와 참가자·시설·대중교통 위치"></div><div class="map-status-card"><b id="mapTransitStatus">대중교통 미탑승</b><small id="mapWorldStatus">참가자 위치 안내</small></div><div id="agitatorPanel" class="agitator-panel hidden"><h3>선동가 · 지역 시야</h3><small id="agitatorRegionStatus">지도에서 500m 구역을 선택하세요.</small><button id="activateAgitatorBoost" type="button">선택 지역 최소 시야 +10m</button><small id="agitatorCooldownStatus"></small></div></div>
                       </div>
                     </section>
 
@@ -192,6 +192,6 @@
     </div>
     <div id="toast" class="toast" role="status"></div>
     <script src="./online-client.js?v=google-ranking-identity-20261222" defer></script>
-    <script src="./game.js?v=map-preserve-transit-stop-20261222" defer></script>
+    <script src="./game.js?v=app-window-workspace-resize-20261222" defer></script>
   </body>
 </html>
