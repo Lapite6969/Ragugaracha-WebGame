@@ -94,7 +94,7 @@
                         <button class="phone-app-icon" id="openMap"><span class="system-app-icon map-app-icon">▦</span><b>강남 지도</b><small>실시간 위치 핀</small></button>
                         <button class="phone-app-icon" id="openMessenger"><img src="./assets/app-chat.svg" alt="" /><b>전체 채팅</b><small>실시간 대화</small></button>
                         <button class="phone-app-icon" id="openSNS"><span class="system-app-icon sns-app-icon">@</span><b>SNS</b><small>목격 · 게시물</small></button>
-                        <button class="phone-app-icon" id="openTransport"><span class="system-app-icon transport-app-icon">▰</span><b>대중교통</b><small>1,000m · 3초</small></button>
+                        <button class="phone-app-icon" id="openTransport"><span class="system-app-icon transport-app-icon">▰</span><b>대중교통</b><small>1,000m · 20초</small></button>
                         <button class="phone-app-icon" id="openVote"><span class="system-app-icon vote-app-icon">✓</span><b>투표 채팅</b><small>개시 · 토론 · 투표</small></button>
                       </div>
                     </section>
@@ -121,7 +121,7 @@
 
                     <section id="transportApp" class="phone-app hidden">
                       <div class="phone-app-header"><button class="phone-back" data-phone-home aria-label="바탕 화면">×</button><div><small>PUBLIC TRANSIT</small><b>대중교통</b></div><span class="transit-step-clock" id="transitStepClock"></span></div>
-                      <div class="transport-app-content"><p id="transitSpeedDescription">대중교통은 3초마다 1,000m 이동합니다.</p><form id="transitDestinationForm" class="transit-destination-form"><label for="transitDestinationX">목적지 좌표 (m)</label><div><input id="transitDestinationX" type="number" min="0" max="6000" placeholder="X" required /><input id="transitDestinationY" type="number" min="0" max="6000" placeholder="Y" required /><button type="submit" id="transitCoordinateGo">이동</button></div></form><button id="chooseTransitDestination" type="button" class="secondary-button">지도에서 핀·건물 선택</button><small id="transitDestinationStatus" class="transit-destination-status">목적지를 고르면 대중교통이 이동합니다.</small><div id="transitArrivalStatus" class="transit-arrival-status" aria-live="polite"><b id="transitArrivalEta">미탑승 · 목적지를 선택하세요</b><small id="transitNextStepEta">좌표를 입력하거나 지도에서 목적지를 고르세요.</small></div><button id="stopTransit" type="button" class="secondary-button">하차</button><div id="busUnionControls" class="bus-union-controls hidden"><b>버스노조</b><button id="activateTransitStop" type="button">운행 중단 · 2분 30초</button><small id="transitStopStatus"></small></div><div id="transitVehicleList" class="transit-vehicle-list"></div></div>
+                      <div class="transport-app-content"><p id="transitSpeedDescription">대중교통은 20초마다 1,000m 이동합니다.</p><form id="transitDestinationForm" class="transit-destination-form"><label for="transitDestinationX">목적지 좌표 (m)</label><div><input id="transitDestinationX" type="number" min="0" max="6000" placeholder="X" required /><input id="transitDestinationY" type="number" min="0" max="6000" placeholder="Y" required /><button type="submit" id="transitCoordinateGo">이동</button></div></form><button id="chooseTransitDestination" type="button" class="secondary-button">지도에서 핀·건물 선택</button><small id="transitDestinationStatus" class="transit-destination-status">목적지를 고르면 대중교통이 이동합니다.</small><div id="transitArrivalStatus" class="transit-arrival-status" aria-live="polite"><b id="transitArrivalEta">미탑승 · 목적지를 선택하세요</b><small id="transitNextStepEta">좌표를 입력하거나 지도에서 목적지를 고르세요.</small></div><button id="stopTransit" type="button" class="secondary-button">하차</button><div id="busUnionControls" class="bus-union-controls hidden"><b>버스노조</b><button id="activateTransitStop" type="button">운행 중단 · 2분 30초</button><small id="transitStopStatus"></small></div><div id="transitVehicleList" class="transit-vehicle-list"></div></div>
                     </section>
 
                     <section id="socialApp" class="phone-app hidden">
@@ -161,6 +161,12 @@
                   <div class="phone-bottom"><button class="phone-exit-button" id="exitGameButton">나가기</button><span id="phoneAppName">바탕 화면</span><span id="gameTaskbarNotice">역할 정보는 본인에게만 표시됩니다.</span><span class="game-taskbar-clock" id="gameClock">--:--</span></div>
                 </div>
               </div>
+              <aside id="gameActionPanel" class="game-action-panel" aria-label="행동 실행과 대기 시간">
+                <header><small>FIELD CONTROLS</small><b>빠른 행동</b></header>
+                <div id="gameActionClocks" class="game-action-clocks"></div>
+                <div id="gameQuickActionButtons" class="game-quick-action-buttons"></div>
+                <small class="game-action-hint">능력 사용 뒤 결과와 주변 단서는 휴대폰 앱에서 확인하세요.</small>
+              </aside>
               </div>
             </section>
           </div>

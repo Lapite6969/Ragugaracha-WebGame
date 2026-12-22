@@ -2845,6 +2845,8 @@ body.game-immersive #gameScreen {
   line-height: 1.25;
 }
 .game-immersive .player-teleport-button { border-color: #344f7c !important; background: #d7e5fa !important; color: #102b59 !important; font-weight: 700; }
+.game-immersive .player-route-button { border-color: #386048 !important; background: #d8eedc !important; color: #17452a !important; font-weight: 700; }
+.game-immersive .player-teleport-hint { flex: 0 1 auto; align-self: center; color: #555; }
 .game-immersive .mafia-assassinate-button { border: 2px outset #eee !important; background: #b52222 !important; color: #fff !important; font-weight: 700; }
 .game-immersive .mafia-assassinate-button:disabled,
 .game-immersive .player-teleport-button:disabled { opacity: .55; cursor: not-allowed; }
@@ -3139,4 +3141,79 @@ body.game-immersive #gameScreen {
   background: #f5f5f5;
   color: #111;
   font-size: clamp(14px, 1.5cqi, 18px);
+}
+.game-immersive .phone-app {
+  --app-window-scale: 1;
+  --app-font-size: 14px;
+  --app-small-size: 11px;
+  --app-title-size: 20px;
+  --app-heading-size: 18px;
+  --app-control-height: 38px;
+  --app-space: 8px;
+  --app-padding: 12px;
+  --app-row-gap: 10px;
+  --app-row-padding: 12px;
+  --app-avatar-size: 38px;
+  --app-block-width: 72px;
+  font-size: var(--app-font-size);
+}
+.game-immersive .phone-app :is(p, label, b, span, button, input, select, textarea, time) {
+  font-size: var(--app-font-size) !important;
+}
+.game-immersive .phone-app :is(small, .player-location-history summary) {
+  font-size: var(--app-small-size) !important;
+}
+.game-immersive .phone-app :is(button, input, select, textarea) {
+  min-height: var(--app-control-height);
+  padding: 5px var(--app-space);
+}
+.game-immersive .phone-app .phone-app-header {
+  min-height: var(--app-control-height);
+  flex-basis: var(--app-control-height);
+  gap: var(--app-space);
+  padding: 5px var(--app-space);
+}
+.game-immersive .phone-app .phone-app-header b { font-size: var(--app-title-size) !important; }
+.game-immersive .phone-app :is(h1, h2, h3, .player-list-heading) { font-size: var(--app-heading-size) !important; }
+.game-immersive .phone-app .phone-app-header .phone-back {
+  width: var(--app-control-height);
+  min-height: var(--app-control-height);
+  padding: 0;
+}
+.game-immersive .phone-app .desktop-app-content {
+  gap: var(--app-space);
+  padding: var(--app-padding);
+}
+.game-immersive .players-app-summary {
+  gap: var(--app-space) var(--app-row-gap);
+  padding: var(--app-space) var(--app-row-padding);
+}
+.game-immersive .game-players-app-list { gap: var(--app-space); }
+.game-immersive .mafia-target-panel {
+  gap: var(--app-space);
+  padding: var(--app-space) var(--app-row-padding);
+}
+.game-immersive .game-player-app-row {
+  grid-template-columns: var(--app-avatar-size) minmax(0, 1fr) var(--app-block-width) !important;
+  gap: var(--app-space) var(--app-row-gap);
+  padding: var(--app-space) var(--app-row-padding);
+}
+.game-immersive .game-player-app-row .player-app-avatar {
+  width: var(--app-avatar-size);
+  height: var(--app-avatar-size);
+}
+.game-immersive .game-player-app-row .player-app-actions button,
+.game-immersive .player-app-block-slot .player-block-button {
+  min-height: var(--app-control-height);
+  padding: 5px var(--app-space);
+}
+.game-immersive .player-app-block-slot .player-block-button {
+  width: var(--app-block-width);
+  min-width: var(--app-block-width) !important;
+}
+.game-immersive .game-player-app-row .player-app-actions {
+  gap: var(--app-space);
+}
+.game-immersive .game-player-app-row .player-app-actions button {
+  min-width: min(140px, 100%);
 }

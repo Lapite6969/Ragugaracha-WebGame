@@ -731,6 +731,23 @@ function appWindowIsOpen(view) {
   const spec = GAME_APP_WINDOWS[view];
   return Boolean(spec && !$(spec.id)?.classList.contains("hidden"));
 }
+function updatePhoneAppWindowScale(app) {
+  if (!app) return;
+  if (!app.clientWidth || !app.clientHeight) return;
+  const scale = Math.min(1.8, Math.max(.75, Math.sqrt((app.clientWidth / 900) * (app.clientHeight / 600))));
+  app.style.setProperty("--app-window-scale", scale.toFixed(2));
+  app.style.setProperty("--app-font-size", `${Math.max(12, 14 * scale).toFixed(1)}px`);
+  app.style.setProperty("--app-small-size", `${Math.max(10, 11 * scale).toFixed(1)}px`);
+  app.style.setProperty("--app-title-size", `${Math.max(15, 20 * scale).toFixed(1)}px`);
+  app.style.setProperty("--app-heading-size", `${Math.max(15, 18 * scale).toFixed(1)}px`);
+  app.style.setProperty("--app-control-height", `${Math.max(32, 38 * scale).toFixed(1)}px`);
+  app.style.setProperty("--app-space", `${Math.max(5, 8 * scale).toFixed(1)}px`);
+  app.style.setProperty("--app-padding", `${Math.max(8, 12 * scale).toFixed(1)}px`);
+  app.style.setProperty("--app-row-gap", `${Math.max(7, 10 * scale).toFixed(1)}px`);
+  app.style.setProperty("--app-row-padding", `${Math.max(8, 12 * scale).toFixed(1)}px`);
+  app.style.setProperty("--app-avatar-size", `${Math.max(30, 38 * scale).toFixed(1)}px`);
+  app.style.setProperty("--app-block-width", `${Math.max(64, 72 * scale).toFixed(1)}px`);
+}
 function renderAppWindowTaskbar() {
   const taskbar = $("gameWindowTaskbar");
   if (!taskbar) return;
@@ -762,6 +779,7 @@ function placePhoneAppWindow(app, view) {
   app.style.height = `${windowHeight}px`;
   app.dataset.windowPlaced = "true";
   app.dataset.appView = view;
+  updatePhoneAppWindowScale(app);
 }
 function raisePhoneAppWindow(view) {
   const spec = GAME_APP_WINDOWS[view];
@@ -826,26 +844,28 @@ function setPhoneView(view) {
 }
 function setupGameAppWindowInteractions() {
   ensureGameAppWindows();
-  for (const app of Object.values(GAME_APP_WINDOWS).map((spec) => $(spec.id))) {
+  if (state.appWindowInteractionsReady) return;
+  state.appWindowInteractionsReady = true;
+  const apps = Object.values(GAME_APP_WINDOWS).map((spec) => $(spec.id));
+  for (const app of apps) {
     const header = app.querySelector(".phone-app-header");
     const handle = app.querySelector("[data-app-window-resize]");
-    header?.addEventListener("pointerdown", (event) => {
-      if (event.button !== 0 || event.target.closest("button, input, select, textarea, a")) return;
+    const beginGesture = (event, type, captureTarget) => {
+      if (event.button !== 0 || (type === "move" && event.target.closest("button, input, select, textarea, a"))) return;
+      if (type === "resize" && event.target !== handle) return;
       const view = app.dataset.appView;
-      focusPhoneAppWindow(view);
+      raisePhoneAppWindow(view);
       const bounds = app.getBoundingClientRect();
       const parentBounds = app.parentElement.getBoundingClientRect();
-      state.appWindowGesture = { type: "move", app, pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, left: bounds.left - parentBounds.left, top: bounds.top - parentBounds.top };
+      state.appWindowGesture = type === "move"
+        ? { type, app, captureTarget, pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, left: bounds.left - parentBounds.left, top: bounds.top - parentBounds.top }
+        : { type, app, captureTarget, pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, width: bounds.width, height: bounds.height };
+      try { captureTarget.setPointerCapture(event.pointerId); } catch { /* document listeners still track the gesture */ }
       event.stopPropagation();
       event.preventDefault();
-    });
-    handle?.addEventListener("pointerdown", (event) => {
-      if (event.button !== 0) return;
-      focusPhoneAppWindow(app.dataset.appView);
-      state.appWindowGesture = { type: "resize", app, pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, width: app.offsetWidth, height: app.offsetHeight };
-      event.preventDefault();
-      event.stopPropagation();
-    });
+    };
+    header?.addEventListener("pointerdown", (event) => beginGesture(event, "move", header));
+    handle?.addEventListener("pointerdown", (event) => beginGesture(event, "resize", handle));
     app.addEventListener("pointerdown", (event) => {
       if (event.target.closest(".phone-app-header, [data-app-window-resize]")) return;
       if (Number(app.style.zIndex || 0) < Number(state.appWindowZIndex || 0)) raisePhoneAppWindow(app.dataset.appView);
@@ -861,14 +881,29 @@ function setupGameAppWindowInteractions() {
       gesture.app.style.left = `${left}px`;
       gesture.app.style.top = `${top}px`;
     } else {
-      const minimumWidth = Math.min(330, parent.width - 16);
-      const minimumHeight = Math.min(250, parent.height - 80);
-      gesture.app.style.width = `${Math.max(minimumWidth, Math.min(parent.width - gesture.app.offsetLeft - 8, gesture.width + event.clientX - gesture.startX))}px`;
-      gesture.app.style.height = `${Math.max(minimumHeight, Math.min(parent.height - gesture.app.offsetTop - 52, gesture.height + event.clientY - gesture.startY))}px`;
+      const maximumWidth = Math.max(160, parent.width - gesture.app.offsetLeft - 8);
+      const maximumHeight = Math.max(140, parent.height - gesture.app.offsetTop - 48);
+      const minimumWidth = Math.min(330, maximumWidth);
+      const minimumHeight = Math.min(250, maximumHeight);
+      gesture.app.style.width = `${Math.max(minimumWidth, Math.min(maximumWidth, gesture.width + event.clientX - gesture.startX))}px`;
+      gesture.app.style.height = `${Math.max(minimumHeight, Math.min(maximumHeight, gesture.height + event.clientY - gesture.startY))}px`;
+      updatePhoneAppWindowScale(gesture.app);
     }
-  });
-  document.addEventListener("pointerup", (event) => { if (state.appWindowGesture?.pointerId === event.pointerId) state.appWindowGesture = null; }, true);
-  document.addEventListener("pointercancel", (event) => { if (state.appWindowGesture?.pointerId === event.pointerId) state.appWindowGesture = null; }, true);
+  }, true);
+  const finishGesture = (event) => {
+    const gesture = state.appWindowGesture;
+    if (gesture?.pointerId !== event.pointerId) return;
+    try { if (gesture.captureTarget.hasPointerCapture(event.pointerId)) gesture.captureTarget.releasePointerCapture(event.pointerId); } catch { /* capture may already have ended */ }
+    state.appWindowGesture = null;
+  };
+  document.addEventListener("pointerup", finishGesture, true);
+  document.addEventListener("pointercancel", finishGesture, true);
+  document.addEventListener("lostpointercapture", finishGesture, true);
+  window.addEventListener("blur", () => { state.appWindowGesture = null; });
+  if (typeof ResizeObserver === "function") {
+    const observer = new ResizeObserver((entries) => entries.forEach((entry) => updatePhoneAppWindowScale(entry.target)));
+    apps.forEach((app) => observer.observe(app));
+  }
   window.addEventListener("resize", () => {
     for (const { id } of Object.values(GAME_APP_WINDOWS)) {
       const app = $(id);
@@ -921,7 +956,9 @@ function renderPlayersApp() {
       ? `<details class="player-location-history" data-location-history="${esc(player.id)}"><summary>위치 기록 ${locationHistory.length}건</summary><ol>${historyRows}</ol></details>`
       : "";
     const moveButton = eligible && location
-      ? `<button class="player-teleport-button" type="button" data-teleport-x="${location.x}" data-teleport-y="${location.y}" ${teleportCooldown || game.ended ? "disabled" : ""}>${teleportCooldown ? `이동 대기 ${teleportCooldown}초` : "이 위치로 순간이동"}</button>`
+      ? teleportCooldown
+        ? `<button class="player-route-button" type="button" data-transit-target-x="${location.x}" data-transit-target-y="${location.y}">대중교통 추적</button><small class="player-teleport-hint">순간이동 ${formatTimer(teleportCooldown)} 대기</small>`
+        : `<button class="player-teleport-button" type="button" data-teleport-x="${location.x}" data-teleport-y="${location.y}" ${game.ended ? "disabled" : ""}>이 위치로 순간이동</button>`
       : "";
     const assassinationButton = eligible
       ? `<button class="mafia-assassinate-button" data-assassinate-target="${esc(player.id)}" ${!canAssassinate || assassinationCooldown > 0 || !closeEnough ? "disabled" : ""}>${assassinationCooldown ? `암살 대기 ${formatTimer(assassinationCooldown)}` : closeEnough ? "암살하기" : "3m 이내 암살"}</button>`
@@ -1159,7 +1196,7 @@ function renderGame() {
   $("phoneModeLabel").textContent = "실시간 대화";
   $("phoneParticipantCount").textContent = "생존 " + game.players.filter((player) => player.alive).length + " / " + game.players.length + "명";
   const jobName = jobLabel(me.jobId);
-  const transitRate = me.jobId === "racer" ? "1,000m · 2초" : "1,000m · 3초";
+  const transitRate = me.jobId === "racer" ? "1,000m · 10초" : "1,000m · 20초";
   $("openTransport").querySelector("small").textContent = game.world?.transit ? `탑승 중 · ${transitRate}` : transitRate;
   $("phoneRoleBadge").textContent = (mafia ? "마피아" : "시민") + " · " + jobName;
   $("phoneRoleBadge").classList.toggle("role-mafia", mafia);
@@ -1361,9 +1398,9 @@ function renderTransportApp() {
   const me = currentPlayer();
   const isRacer = me?.jobId === "racer";
   $("transitSpeedDescription").textContent = isRacer
-    ? "레이서 능력: 대중교통으로 2초마다 1,000m 이동합니다."
-    : "대중교통은 3초마다 1,000m 이동합니다.";
-  const transitRate = isRacer ? "1,000m · 2초" : "1,000m · 3초";
+    ? "레이서 능력: 대중교통으로 10초마다 1,000m 이동합니다."
+    : "대중교통은 20초마다 1,000m 이동합니다.";
+  const transitRate = isRacer ? "1,000m · 10초" : "1,000m · 20초";
   $("openTransport").querySelector("small").textContent = transit ? `탑승 중 · ${transitRate}` : transitRate;
   const pausedSeconds = Math.max(0, Math.ceil(((game.world.transitPausedClientUntil || 0) - Date.now()) / 1000));
   const nextMoveSeconds = Math.max(0, Math.ceil(((game.world.clientTransitNextMoveAt || Date.now()) - Date.now()) / 1000));
@@ -1451,7 +1488,8 @@ function renderVoteApp() {
   }
   if (vote.status === "proposal") {
     const nominees = vote.draft.nominees.map((id) => findPlayer(id)?.nickname || "참가자").join(" · ");
-    body.innerHTML = `<div class="vote-intro"><b>투표 제안 승인 대기</b><p>승인 ${vote.approvals.size} / ${game.voteQuorum || voteThreshold()}명</p></div><div class="vote-evidence-card"><b>지목 대상</b><p>${esc(nominees)}</p>${vote.draft.evidenceText ? `<p>${esc(vote.draft.evidenceText)}</p>` : ""}</div>${vote.approvals.has(me.id) ? '<div class="vote-approved-note">내 승인이 반영되었습니다.</div>' : me.alive ? '<button type="button" class="vote-primary-button" data-vote-approve>제안 승인</button>' : '<div class="vote-empty-card">관전 중에는 투표 제안을 승인할 수 없습니다.</div>'}`;
+    const botNote = vote.draft.botInitiated ? "봇 제안 · 실제 참가자 승인도 있어야 투표가 열립니다." : "생존 인원의 40%가 승인하면 투표가 열립니다.";
+    body.innerHTML = `<div class="vote-intro vote-proposal-intro"><b>투표 제안 승인 대기</b><p>${vote.draft.botInitiated ? "봇 제안 · " : ""}승인 ${vote.approvals.size} / ${game.voteQuorum || voteThreshold()}명 · ${formatTimer(vote.proposalSeconds || 0)} 남음</p><small>${botNote}</small></div><div class="vote-evidence-card"><b>지목 대상</b><p>${esc(nominees)}</p>${vote.draft.evidenceText ? `<p>${esc(vote.draft.evidenceText)}</p>` : ""}</div>${vote.approvals.has(me.id) ? '<div class="vote-approved-note">내 승인이 반영되었습니다.</div>' : me.alive ? '<button type="button" class="vote-primary-button" data-vote-approve>제안 승인</button>' : '<div class="vote-empty-card">관전 중에는 투표 제안을 승인할 수 없습니다.</div>'}`;
     return;
   }
   if (vote.status === "active") {
@@ -1601,11 +1639,11 @@ function showRules() {
   const body = `
     <div class="rules-lead"><b>마피아와 시민들의 끈질긴 추격전</b><span>이동하며 단서를 찾고, 정체를 밝혀내세요.</span></div>
     <div class="rules-grid rules-outcome-grid">
-      <article class="rule-card rule-mafia"><small class="rule-number">MAFIA</small><h3>마피아</h3><p>순간이동은 6분마다 사용할 수 있고, 시민이나 행인을 3m 안에서 암살합니다. 암살 재사용 대기는 1초입니다. 생존 마피아 수가 시민 수 이상이면 승리합니다.</p></article>
+      <article class="rule-card rule-mafia"><small class="rule-number">MAFIA</small><h3>마피아</h3><p>순간이동은 게임 시작 후 6분이 지나야 쓸 수 있고, 사용할 때마다 다시 6분 대기합니다. 시민이나 행인을 3m 안에서 암살합니다. 생존 마피아 수가 시민 수 이상이면 승리합니다.</p></article>
       <article class="rule-card rule-citizen"><small class="rule-number">CITIZEN</small><h3>시민</h3><p>단서를 모아 마피아를 찾아내세요. 마피아 전원 탈락, 과반 투표로 마피아 지목, 제한 시간 종료 중 하나면 승리합니다.</p></article>
     </div>
     <section class="rules-section"><h3><span>01</span> 한 판 진행</h3><ol class="rules-flow">
-      <li><b>이동</b><span>좌표나 지도를 골라 이동합니다. 대중교통은 1,000m당 3초, 레이서는 2초입니다.</span></li>
+      <li><b>이동</b><span>좌표나 지도를 골라 이동합니다. 대중교통은 1,000m당 20초, 레이서는 10초입니다.</span></li>
       <li><b>추적</b><span>SNS 목격 글과 전체 채팅을 확인합니다. 플레이어는 SNS에 글을 쓸 수 없습니다.</span></li>
       <li><b>투표</b><span>동의가 모이면 시작됩니다. 한 명에게 과반이 모이면 관전 처리되고, 마피아 지목이면 시민 승리입니다.</span></li>
     </ol></section>
@@ -1613,7 +1651,7 @@ function showRules() {
       <div><b>일반인</b><span>고유 능력 없음</span></div><div><b>사칭</b><span>사망한 시민의 몸을 빌려 활동</span></div>
       <div><b>전력직원</b><span>전력 장애를 즉시 복구</span></div><div><b>선동가</b><span>5분마다 한 구역·5분간 행인 최소 시야 +10m</span></div>
       <div><b>SNS관리자</b><span>게시물 검색 · 4분마다 1개 삭제</span></div><div><b>정치인</b><span>투표 때 1~3표 선택</span></div>
-      <div><b>버스노조</b><span>7분마다 대중교통 2분 30초 중단</span></div><div><b>레이서</b><span>대중교통 1,000m 이동에 2초</span></div>
+      <div><b>버스노조</b><span>7분마다 대중교통 2분 30초 중단</span></div><div><b>레이서</b><span>대중교통 1,000m 이동에 10초</span></div>
     </div></section>
     <section class="rules-section rules-evidence"><h3><span>03</span> 암살과 단서</h3><p>시민 참가자가 암살되면 닉네임이 전체 알림으로 공개됩니다. 행인 암살은 시스템 알림이 없습니다. 행인이 암살이나 혈흔을 목격하면 0.8~4초 뒤 SNS에 글을 올립니다. 암살할 때마다 마피아의 혈흔 노출 확률이 5~50%로 정해지며, 대중교통에서 목격되면 교통편 번호가 포함된 SNS 글이 올라올 수 있습니다. 화장실에서 혈흔을 지울 수 있습니다.</p><small>지도는 가상 좌표를 사용합니다. 마피아는 생존 플레이어 위치를, 시민은 대중교통 위치를 확인합니다.</small></section>
     <div class="rules-score-strip"><b>마피아 승리 <strong>+100점</strong></b><b>시민 승리 <strong>+20점</strong></b></div>`;
@@ -1805,6 +1843,11 @@ function startOnlineTicker() {
       document.querySelectorAll(".vote-active-intro p").forEach((line) => {
         line.textContent = `남은 시간 ${formatTimer(vote.seconds)} · ${vote.ballots.size} / ${state.game.players.filter((player) => player.alive).length}명 투표`;
       });
+    } else if (vote.status === "proposal" && Number.isFinite(vote.proposalClientEndsAt)) {
+      vote.proposalSeconds = Math.max(0, Math.ceil((vote.proposalClientEndsAt - Date.now()) / 1000));
+      document.querySelectorAll(".vote-proposal-intro p").forEach((line) => {
+        line.textContent = `${vote.draft?.botInitiated ? "봇 제안 · " : ""}승인 ${vote.approvals.size} / ${state.game.voteQuorum || voteThreshold()}명 · ${formatTimer(vote.proposalSeconds)} 남음`;
+      });
     }
     const currentApp = state.game.currentApp;
     if (currentApp === "players" && currentPlayer()?.role === "mafia") renderPlayersApp();
@@ -1896,6 +1939,15 @@ function applyOnlineSnapshot(snapshot) {
         ? Math.min(previousGame.voteState.clientEndsAt, reportedVoteDeadline)
         : reportedVoteDeadline;
       nextGame.voteState.seconds = Math.max(0, Math.ceil((nextGame.voteState.clientEndsAt - Date.now()) / 1000));
+    } else if (nextGame.voteState?.status === "proposal") {
+      const reportedProposalDeadline = Date.now() + Math.max(0, Number(nextGame.voteState.proposalEndsAt) - serverNow);
+      const sameProposal = previousGame?.startedAt === nextGame.startedAt
+        && previousGame.voteState?.status === "proposal"
+        && previousGame.voteState?.proposalEndsAt === nextGame.voteState.proposalEndsAt;
+      nextGame.voteState.proposalClientEndsAt = sameProposal && Number.isFinite(previousGame.voteState.proposalClientEndsAt)
+        ? Math.min(previousGame.voteState.proposalClientEndsAt, reportedProposalDeadline)
+        : reportedProposalDeadline;
+      nextGame.voteState.proposalSeconds = Math.max(0, Math.ceil((nextGame.voteState.proposalClientEndsAt - Date.now()) / 1000));
     }
     nextGame.teleportClientReadyAt = Date.now() + Math.max(0, Number(nextGame.teleportReadyAt) - serverNow);
     nextGame.assassinationClientReadyAt = Date.now() + Math.max(0, Number(nextGame.assassinationReadyAt) - serverNow);
@@ -2153,6 +2205,14 @@ function setupEvents() {
   $("gamePlayersAppList").addEventListener("click", (event) => {
     const assassination = event.target.closest("[data-assassinate-target]");
     if (assassination && !assassination.disabled) { onlineGameAction("mafia.assassinate", { targetId: assassination.dataset.assassinateTarget }); return; }
+    const routeTarget = event.target.closest("[data-transit-target-x]");
+    if (routeTarget && !routeTarget.disabled) {
+      if (onlineGameAction("transport.destination", { x: Number(routeTarget.dataset.transitTargetX), y: Number(routeTarget.dataset.transitTargetY) })) {
+        focusPhoneAppWindow("transport");
+        toast("참가자 현재 위치를 대중교통 목적지로 설정했습니다.");
+      }
+      return;
+    }
     const bodyButton = event.target.closest("[data-possess-body]");
     if (bodyButton && !bodyButton.disabled) { onlineGameAction("impersonator.possess", { targetId: bodyButton.dataset.possessBody }); return; }
     const teleport = event.target.closest("[data-teleport-x]");
