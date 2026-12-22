@@ -7,7 +7,7 @@
     <meta name="description" content="강남구 동 이름이 붙은 가상 지도와 실시간 위치 핀, SNS 목격 글로 범인을 추리하는 온라인 게임 라꾸까라차" />
     <title>라꾸까라차 — 가상 강남 추리 게임</title>
     <link rel="preload" href="./assets/fonts/neodgm.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="./styles.css?v=live-map-impersonation-20261222" />
+    <link rel="stylesheet" href="./styles.css?v=player-target-layout-20261222" />
     <script src="https://accounts.google.com/gsi/client" async defer></script>
   </head>
   <body class="home-active">
@@ -101,12 +101,12 @@
 
                     <section id="playersApp" class="phone-app hidden">
                       <div class="phone-app-header"><button class="phone-back" data-phone-home aria-label="바탕 화면">×</button><div><small>PLAYER LIST</small><b>참가자</b></div></div>
-                      <div class="desktop-app-content"><div class="players-app-summary" id="playersAppSummary"></div><div id="gamePlayersAppList" class="game-players-app-list"></div><section id="impersonatorPanel" class="impersonator-panel hidden"><h3>사칭 · 몸 빌리기</h3><p id="impersonatorStatus">사망한 시민의 몸에 들어가 그 위치에서 계속 활동합니다. 계정은 전환되지 않습니다.</p><div id="impersonatorBodyList"></div><button id="releaseImpersonation" type="button" class="secondary-button hidden">현재 몸에서 나오기</button></section><button class="secondary-button wide-button" id="openBlockedFromPlayers">차단 관리</button></div>
+                      <div class="desktop-app-content"><div class="players-app-summary" id="playersAppSummary"></div><section id="mafiaTargetPanel" class="mafia-target-panel hidden"><h3>주변 암살 대상</h3><p id="mafiaTargetStatus">행인과 시민은 3m 안에서 암살할 수 있습니다.</p><div id="mafiaBystanderList"></div></section><div id="gamePlayersAppList" class="game-players-app-list"></div><section id="impersonatorPanel" class="impersonator-panel hidden"><h3>사칭 · 몸 빌리기</h3><p id="impersonatorStatus">사망한 시민의 몸에 들어가 그 위치에서 계속 활동합니다. 계정은 전환되지 않습니다.</p><div id="impersonatorBodyList"></div><button id="releaseImpersonation" type="button" class="secondary-button hidden">현재 몸에서 나오기</button></section><button class="secondary-button wide-button" id="openBlockedFromPlayers">차단 관리</button></div>
                     </section>
 
                     <section id="mapApp" class="phone-app hidden">
                       <div class="phone-app-header"><button class="phone-back" data-phone-home aria-label="바탕 화면">×</button><div><small>GANGNAM DONG / VIRTUAL GRID</small><b>강남구 가상 지도</b></div><span class="map-coordinate-readout" id="mapCoordinateReadout">0, 0m</span></div>
-                      <div id="transitMapPicker" class="transit-map-picker hidden"><b>목적지 선택</b><span>지도의 500m 구역을 누르세요.</span><button id="cancelTransitMapPick" type="button">취소</button></div>
+                      <div id="transitMapPicker" class="transit-map-picker hidden"><b>목적지 선택</b><span>지도 핀·건물을 누르거나 지도를 직접 클릭하세요.</span><button id="cancelTransitMapPick" type="button">취소</button></div>
                       <div class="map-app-content">
                         <div class="gangnam-map-wrap"><div id="gangnamMap" class="gangnam-map" role="img" aria-label="강남구 법정동 이름으로 표시한 가상 격자 지도"></div><div class="map-legend"><span><i class="map-own-dot"></i>내 위치</span><span><i class="map-bus-dot"></i>대중교통</span><span class="hidden" id="mapMafiaLegend"><i class="map-target-dot"></i>마피아 실시간 플레이어 핀</span></div></div>
                         <aside class="map-tools">
@@ -121,7 +121,7 @@
 
                     <section id="transportApp" class="phone-app hidden">
                       <div class="phone-app-header"><button class="phone-back" data-phone-home aria-label="바탕 화면">×</button><div><small>PUBLIC TRANSIT</small><b>대중교통</b></div><span class="transit-step-clock" id="transitStepClock"></span></div>
-                      <div class="transport-app-content"><p>방향을 고르거나 지도에서 목적지를 선택하세요. 5초마다 10m 이동합니다.</p><div class="transport-directions"><button type="button" data-transit-direction="north">↑ 북쪽</button><button type="button" data-transit-direction="west">← 서쪽</button><button type="button" data-transit-direction="east">동쪽 →</button><button type="button" data-transit-direction="south">↓ 남쪽</button></div><button id="chooseTransitDestination" type="button" class="secondary-button">지도에서 목적지 선택</button><small id="transitDestinationStatus" class="transit-destination-status">목적지를 고르면 대중교통이 이동합니다.</small><button id="stopTransit" type="button" class="secondary-button">하차</button><div id="busUnionControls" class="bus-union-controls hidden"><b>버스노조</b><button id="activateTransitStop" type="button">운행 중단 · 2분 30초</button><small id="transitStopStatus"></small></div><div id="transitVehicleList" class="transit-vehicle-list"></div></div>
+                      <div class="transport-app-content"><p>좌표를 입력하거나 지도에서 핀·건물을 눌러 목적지를 고르세요. 5초마다 10m 이동합니다.</p><form id="transitDestinationForm" class="transit-destination-form"><label for="transitDestinationX">목적지 좌표 (m)</label><div><input id="transitDestinationX" type="number" min="0" max="6000" placeholder="X" required /><input id="transitDestinationY" type="number" min="0" max="6000" placeholder="Y" required /><button type="submit" id="transitCoordinateGo">이동</button></div></form><button id="chooseTransitDestination" type="button" class="secondary-button">지도에서 핀·건물 선택</button><small id="transitDestinationStatus" class="transit-destination-status">목적지를 고르면 대중교통이 이동합니다.</small><button id="stopTransit" type="button" class="secondary-button">하차</button><div id="busUnionControls" class="bus-union-controls hidden"><b>버스노조</b><button id="activateTransitStop" type="button">운행 중단 · 2분 30초</button><small id="transitStopStatus"></small></div><div id="transitVehicleList" class="transit-vehicle-list"></div></div>
                     </section>
 
                     <section id="socialApp" class="phone-app hidden">
@@ -185,6 +185,6 @@
     </div>
     <div id="toast" class="toast" role="status"></div>
     <script src="./online-client.js?v=d3ced64" defer></script>
-    <script src="./game.js?v=live-map-impersonation-20261222" defer></script>
+    <script src="./game.js?v=player-target-layout-20261222" defer></script>
   </body>
 </html>

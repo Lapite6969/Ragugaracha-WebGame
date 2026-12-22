@@ -58,6 +58,18 @@ function randomWorldPoint(used = new Set()) {
   }
   throw new Error("가상 좌표를 배정하지 못했습니다.");
 }
+function hash32(text) {
+  let value = 2166136261;
+  for (const character of String(text)) value = Math.imul(value ^ character.charCodeAt(0), 16777619);
+  return value >>> 0;
+}
+function seededRandom(seed) {
+  let value = seed >>> 0;
+  return () => {
+    value = (Math.imul(value, 1664525) + 1013904223) >>> 0;
+    return value / 0x1_0000_0000;
+  };
+}
 function worldRegion(point) {
   return {
     x: Math.max(0, Math.min(11, Math.floor(Number(point?.x || 0) / 500))),
@@ -374,6 +386,13 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
         lastMovedAt: player.lastMovedAt,
       }))
       : [];
+    const mafiaBystanders = own?.role === "mafia"
+      ? nearbyBystanders(game, viewerPosition, 20, 24).map((bystander) => ({
+        id: bystander.id, nickname: bystander.nickname,
+        x: bystander.position.x, y: bystander.position.y,
+        distance: bystander.distance, location: locationLabel(bystander.position),
+      }))
+      : [];
     snapshot.game = {
       players: safePlayers,
       mafiaId: own?.role === "mafia" || ended ? game.mafiaId : null,
@@ -387,7 +406,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
         : [],
       possessedBodyId: own?.possessedBodyId || null,
       possessedBodyNickname: own?.possessedBodyId ? gamePlayer(game, own.possessedBodyId)?.nickname || "" : "",
-      world, mafiaCoordinates,
+      world, mafiaCoordinates, mafiaBystanders,
       socialFeed: safeSocialFeed,
       teleportReadyAt: own?.role === "mafia" ? Number(own.teleportReadyAt || 0) : 0,
       agitatorReadyAt: own?.jobId === "agitator" ? Number(own.agitatorReadyAt || 0) : 0,
@@ -608,7 +627,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     room.mafiaCount = mafiaCount;
     const game = {
       players, mafiaId: mafiaIds[0], mafiaIds, mafiaCount,
-      bystanderCount: 150_000, restrooms, mapPointsSentTo: new Set(),
+      bystanderCount: 150_000, bystanderSeed: hash32(`${room.id}:${now}`), bystanderDeaths: new Set(), restrooms, mapPointsSentTo: new Set(),
       facilities: { power: { id: "power", name: "가상 전력 관리소", x: 1350, y: 1650 }, water: { id: "water", name: "가상 물 관리소", x: 4650, y: 4350 } },
       powerActiveUntil: 0, powerReadyAt: now, waterActiveUntil: 0, waterReadyAt: now,
       facilityTask: null, socialFeed: [], socialPending: [], witnessSequence: 0, nextVehicleId: 0,
@@ -638,6 +657,34 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     const dong = GANGNAM_LEGAL_DONGS[dongIndex] || GANGNAM_LEGAL_DONGS[0];
     return `강남구 ${dong} 가상 구역 ${String(region.x + 1).padStart(2, "0")}-${String(region.y + 1).padStart(2, "0")}`;
   }
+  function nearbyBystanders(game, point, radius = 20, limit = 24) {
+    const cellSize = 50;
+    const minimumCellX = Math.max(0, Math.floor((point.x - radius) / cellSize));
+    const maximumCellX = Math.min(WORLD_SIZE / cellSize - 1, Math.floor((point.x + radius) / cellSize));
+    const minimumCellY = Math.max(0, Math.floor((point.y - radius) / cellSize));
+    const maximumCellY = Math.min(WORLD_SIZE / cellSize - 1, Math.floor((point.y + radius) / cellSize));
+    const results = [];
+    for (let cellY = minimumCellY; cellY <= maximumCellY; cellY += 1) {
+      for (let cellX = minimumCellX; cellX <= maximumCellX; cellX += 1) {
+        const random = seededRandom((game.bystanderSeed ^ Math.imul(cellX + 1, 0x9e3779b1) ^ Math.imul(cellY + 1, 0x85ebca77)) >>> 0);
+        const count = 10 + (random() < .4167 ? 1 : 0);
+        for (let index = 0; index < count; index += 1) {
+          const position = {
+            x: cellX * cellSize + 1 + random() * (cellSize - 2),
+            y: cellY * cellSize + 1 + random() * (cellSize - 2),
+          };
+          const id = `npc_${game.startedAt}_${cellX}_${cellY}_${index}`;
+          if (game.bystanderDeaths.has(id)) continue;
+          const distance = distanceBetween(point, position);
+          if (distance <= radius) results.push({ id, nickname: "행인", position, distance: Math.round(distance * 10) / 10 });
+        }
+      }
+    }
+    return results.sort((a, b) => a.distance - b.distance).slice(0, limit);
+  }
+  function findBystander(game, id, point, radius = 3) {
+    return nearbyBystanders(game, point, radius, 64).find((bystander) => bystander.id === id) || null;
+  }
   function queueSocialPost(game, { authorId = null, controllerId = null, personaId = authorId, author = "행인", displayAuthor = null, displayAvatarUrl = null, text, x, y, kind = "post" }, now = Date.now()) {
     const delay = randomInt(200, 1000);
     game.socialPending.push({
@@ -656,9 +703,10 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
   }
   function queueAssassinationWitnesses(game, mafia, target, now) {
     const point = { ...target.position };
+    const victimLabel = target.isBystander ? "행인" : "참가자";
     for (const observer of game.players) {
       if (observer.id === mafia.id || observer.id === target.id || !playerCanSee(observer, point, game, now)) continue;
-      queueSocialPost(game, { authorId: observer.id, personaId: observer.id, author: observer.nickname, text: `이 좌표에서 한 참가자가 암살당하는 장면을 목격했습니다.`, ...point, kind: "witness" }, now);
+      queueSocialPost(game, { authorId: observer.id, personaId: observer.id, author: observer.nickname, text: `이 좌표에서 ${victimLabel} 한 명이 암살당하는 장면을 목격했습니다.`, ...point, kind: "witness" }, now);
     }
     const density = game.bystanderCount / (WORLD_SIZE * WORLD_SIZE);
     const regionBoosted = game.agitatorZone?.activeUntil > now && sameWorldRegion(point, game.agitatorZone);
@@ -669,7 +717,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       game.witnessSequence += 1;
       queueSocialPost(game, {
         author: `행인 ${String(game.witnessSequence).padStart(4, "0")}`,
-        text: "이 근처에서 한 참가자가 암살당하는 장면을 목격했습니다.",
+        text: `이 근처에서 ${victimLabel} 한 명이 암살당하는 장면을 목격했습니다.`,
         x: point.x + randomInt(-8, 8), y: point.y + randomInt(-8, 8), kind: "witness",
       }, now);
     }
@@ -787,6 +835,24 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       if (game.voteState.approvals.size >= game.voteQuorum) beginVote(room);
     }
     checkTeamVictory(room, "생존 마피아 수가 시민 수 이상이 되어 마피아 팀이 승리했습니다.");
+    return true;
+  }
+  function applyBystanderAssassination(room, mafia, target, personaId, now = Date.now()) {
+    const game = room.game;
+    if (!game || game.ended || game.phase !== "live" || !mafia?.alive || mafia.role !== "mafia" || !target?.isBystander) return false;
+    if (game.bystanderDeaths.has(target.id) || distanceBetween(mafia.position, target.position) > 3) return false;
+    game.bystanderDeaths.add(target.id);
+    game.deaths.push({ at: now, targetKind: "bystander" });
+    game.botIncidentLocations.push({ at: now, position: { ...target.position } });
+    if (game.botIncidentLocations.length > 30) game.botIncidentLocations.splice(0, game.botIncidentLocations.length - 30);
+    const constraints = game.profileChatConstraints.get(personaId) || [];
+    constraints.push(crypto.randomInt(2, 11));
+    game.profileChatConstraints.set(personaId, constraints);
+    mafia.bloodRisk = randomInt(5, 50);
+    mafia.lastCrimePosition = { ...target.position };
+    queueAssassinationWitnesses(game, mafia, target, now);
+    game.messages.push({ id: makeId("msg"), system: true, text: "행인 한 명이 암살당했습니다.", at: now });
+    if (game.messages.length > 500) game.messages.splice(0, game.messages.length - 500);
     return true;
   }
   function handleGameAction(socket, room, payload) {
@@ -919,7 +985,13 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     } else if (action === "mafia.assassinate") {
       if (actor.role !== "mafia" || !actor.alive) actionError("지금 암살할 수 없습니다.");
       const now = Date.now();
-      const target = gamePlayer(game, String(data.targetId || ""));
+      const targetId = String(data.targetId || "");
+      if (targetId.startsWith("npc_")) {
+        const bystander = findBystander(game, targetId, actor.position, 3);
+        if (!bystander || !applyBystanderAssassination(room, actor, { ...bystander, isBystander: true }, actor.activePersonaId || actor.id, now)) actionError("행인이 3m 안에 없거나 이미 현장을 떠났습니다.");
+        return;
+      }
+      const target = gamePlayer(game, targetId);
       if (!target || !target.alive || target.role !== "citizen") actionError("암살 대상을 찾을 수 없습니다.");
       const distance = distanceBetween(actor.position, target.position);
       if (distance > 3) actionError("대상과 3m 안에 있어야 암살할 수 있습니다. 현재 " + Math.round(distance) + "m 떨어져 있습니다.");
