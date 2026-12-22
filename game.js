@@ -94,44 +94,44 @@ const state = {
   tutorialTickerId: null,
 };
 const TUTORIAL_STEPS = Object.freeze([
- {topic:"대중교통 이용",scene:"transit",situation:"시민은 지도를 열고 다른 참가자나 시설 핑을 목적지로 고릅니다.",target:"#openTransport",text:"대중교통 앱을 여세요. 목적지를 고르면 이동 경로와 도착까지 남은 시간이 표시됩니다."},
- {topic:"대중교통 이용",scene:"transit",situation:"시민은 지도를 열고 다른 참가자나 시설 핑을 목적지로 고릅니다.",target:"#chooseTransitDestination",app:"transport",text:"지도에서 목적지를 고르려면 이 버튼을 누르세요."},
- {topic:"대중교통 이용",scene:"transit",situation:"시민은 지도를 열고 다른 참가자나 시설 핑을 목적지로 고릅니다.",target:"#gangnamMap .map-facility-marker[data-transit-destination='true']",app:"map",text:"전력 관리소 핑을 누르세요. 버스가 그곳을 목적지로 삼고 경로를 표시합니다."},
- {topic:"순간이동과 암살",scene:"mafia",situation:"마피아는 참가자 위치를 추적해 가까이 이동한 뒤 암살을 시도합니다.",target:"#openPlayers",home:true,text:"참가자 목록을 여세요. 각 사람의 위치와 최근 기록에서 이동 경로를 살펴볼 수 있습니다."},
- {topic:"순간이동과 암살",scene:"mafia",situation:"마피아는 참가자 위치를 추적해 가까이 이동한 뒤 암살을 시도합니다.",target:"#gamePlayersAppList [data-teleport-x]",app:"players",text:"시민의 위치로 순간이동하세요. 순간이동 후에는 암살 가능 거리인지 확인합니다."},
- {topic:"순간이동과 암살",scene:"mafia",situation:"마피아는 참가자 위치를 추적해 가까이 이동한 뒤 암살을 시도합니다.",target:"#gamePlayersAppList [data-assassinate-target]",app:"players",text:"3m 안에 들어오면 암살 버튼이 활성화됩니다. 버튼을 눌러 암살하세요."},
- {topic:"암살과 은폐",scene:"evidence",situation:"목격 행인을 제거한 뒤 혈흔도 지워야 추적 단서를 줄일 수 있습니다.",target:"#mafiaBystanderList [data-assassinate-target]",app:"players",text:"주변 목격 행인 한 명을 암살하세요. 암살 뒤 옷에 혈흔이 남습니다."},
- {topic:"암살과 은폐",scene:"evidence",situation:"혈흔을 지우려면 먼저 화장실까지 이동해야 합니다.",target:"#openTransport",home:true,text:"대중교통 앱을 여세요. 이 연습에서는 화장실까지 1km입니다."},
- {topic:"암살과 은폐",scene:"evidence",situation:"지도에서 화장실 핑을 목적지로 선택합니다.",target:"#chooseTransitDestination",app:"transport",text:"목적지 핑 선택 버튼을 누르세요. 일반 대중교통은 1km 이동에 20초가 걸립니다."},
- {topic:"암살과 은폐",scene:"evidence",situation:"지도에 가까운 화장실 핑이 표시됩니다.",target:"#gangnamMap .map-restroom-marker[data-transit-destination='true']",app:"map",text:"화장실 핑을 눌러 목적지를 정하세요."},
- {topic:"암살과 은폐",scene:"evidence",situation:"버스 위치와 도착 카운트다운이 갱신됩니다.",target:"#transitArrivalEta",app:"transport",waitForArrival:true,text:"도착까지 남은 초를 확인하세요. 1km당 20초이며, 도착하면 다음 단계로 넘어갑니다."},
- {topic:"암살과 은폐",scene:"evidence",situation:"화장실에 도착했습니다. 혈흔 제거에는 5초가 걸립니다.",target:"#gameQuickActionButtons [data-game-quick-action='restroom-clean']",home:true,text:"빠른 행동에서 ‘혈흔 씻기’를 누르세요. 제거 작업은 5초 동안 진행됩니다."},
- {topic:"암살과 은폐",scene:"evidence",situation:"혈흔 제거 작업의 남은 시간이 표시됩니다.",target:"#gameActionClocks [data-action-clock='restroom.clean']",home:true,waitForTask:"restroom.clean",text:"‘혈흔 씻기 작업’의 남은 초를 확인하세요. 5초가 지나면 흔적이 지워집니다."},
- {topic:"전력시설 복구와 상수도 차단",scene:"power",situation:"마피아가 전력 관리소에서 정전을 일으키려 합니다.",target:"#gameQuickActionButtons [data-game-quick-action='power-hack']",home:true,text:"마피아가 전력 해킹을 시작합니다. 작업이 끝나면 시민 지도에서 전력 관리소 외 좌표가 숨겨집니다."},
- {topic:"전력시설 복구와 상수도 차단",scene:"power",situation:"전력 해킹 작업이 진행 중입니다.",target:"#gameActionClocks [data-action-clock='power.hack']",home:true,waitForTask:"power.hack",text:"‘전력 해킹 작업’의 남은 초를 확인하세요. 9초 뒤 정전이 됩니다."},
- {topic:"전력시설 복구와 상수도 차단",scene:"power",situation:"정전 중 시민의 지도에는 전력 관리소 외 좌표가 보이지 않습니다.",target:"#openMap",home:true,text:"이제 시민 시점입니다. 지도를 열어 전력 관리소 외의 좌표가 숨겨진 것을 확인하세요."},
- {topic:"전력시설 복구와 상수도 차단",scene:"power",situation:"정전 중 시민 지도에는 전력 관리소 핑만 표시됩니다.",target:"#gangnamMap .map-facility-marker[data-facility-id='power']",app:"map",text:"지도에 전력 관리소만 남은 것을 확인하세요. 복구 전까지 다른 좌표는 보이지 않습니다."},
- {topic:"전력시설 복구와 상수도 차단",scene:"power",situation:"시민은 대중교통으로 전력 관리소까지 이동해야 합니다.",target:"#openTransport",home:true,text:"대중교통 앱을 열고 전력 관리소를 목적지로 선택하세요."},
- {topic:"전력시설 복구와 상수도 차단",scene:"power",situation:"전력 관리소 핑을 목적지로 지정합니다.",target:"#chooseTransitDestination",app:"transport",text:"목적지 핑 선택을 누르세요. 일반 대중교통은 1km당 20초 걸립니다."},
- {topic:"전력시설 복구와 상수도 차단",scene:"power",situation:"지도에서 전력 관리소를 선택합니다.",target:"#gangnamMap .map-facility-marker[data-facility-id='power']",app:"map",text:"전력 관리소 핑을 눌러 이동을 시작하세요."},
- {topic:"전력시설 복구와 상수도 차단",scene:"power",situation:"버스가 전력 관리소로 이동하며 도착 시간을 표시합니다.",target:"#transitArrivalEta",app:"transport",waitForArrival:true,text:"도착까지 남은 초를 확인하세요. 도착하면 시민의 복구 버튼을 사용할 수 있습니다."},
- {topic:"전력시설 복구와 상수도 차단",scene:"power",situation:"전력 관리소에 도착했습니다. 복구 작업은 6초가 걸립니다.",target:"#gameQuickActionButtons [data-game-quick-action='power-repair']",home:true,text:"빠른 행동의 전력 복구를 누르세요. 작업은 6초 동안 진행됩니다."},
- {topic:"전력시설 복구와 상수도 차단",scene:"power",situation:"전력 복구 카운트다운이 끝나면 시민 지도 좌표가 다시 표시됩니다.",target:"#gameActionClocks [data-action-clock='power.repair']",home:true,waitForTask:"power.repair",text:"‘전력 복구 작업’의 남은 초를 확인하세요. 6초 뒤 지도 좌표가 돌아옵니다."},
- {topic:"전력시설 복구와 상수도 차단",scene:"water",situation:"시민이 상수도시설로 이동해 혈흔 제거를 막습니다.",target:"#openTransport",home:true,text:"시민 역할로 대중교통 앱을 열고 상수도시설로 이동하세요."},
- {topic:"전력시설 복구와 상수도 차단",scene:"water",situation:"상수도시설까지 대중교통으로 이동합니다.",target:"#chooseTransitDestination",app:"transport",text:"목적지 핑 선택을 누르고 상수도시설을 고르세요."},
- {topic:"전력시설 복구와 상수도 차단",scene:"water",situation:"지도에서 상수도시설을 선택합니다.",target:"#gangnamMap .map-facility-marker[data-facility-id='water']",app:"map",text:"상수도 관리소 핑을 눌러 목적지를 정하세요."},
- {topic:"전력시설 복구와 상수도 차단",scene:"water",situation:"버스가 상수도시설로 이동하며 도착 시간을 표시합니다.",target:"#transitArrivalEta",app:"transport",waitForArrival:true,text:"도착까지 남은 초를 확인하세요. 도착하면 시민의 상수도 차단 버튼이 나타납니다."},
- {topic:"전력시설 복구와 상수도 차단",scene:"water",situation:"시민이 상수도 차단을 시작합니다.",target:"#gameQuickActionButtons [data-game-quick-action='water-shut']",home:true,text:"빠른 행동에서 상수도 차단을 누르세요. 차단 작업에는 9초가 걸립니다."},
- {topic:"전력시설 복구와 상수도 차단",scene:"water",situation:"상수도 차단 작업의 남은 시간이 표시됩니다.",target:"#gameActionClocks [data-action-clock='water.shut']",home:true,waitForTask:"water.shut",text:"‘상수도 차단 작업’의 남은 초를 확인하세요. 완료되면 화장실 물 공급이 1분 30초 동안 멈춥니다."},
- {topic:"SNS와 위치 특정",scene:"social",situation:"목격 게시글에는 사건을 본 위치가 표시될 수 있습니다.",target:"#openSNS",home:true,text:"SNS를 열어 목격 게시글을 확인하세요. 게시글의 핀으로 위치를 지도에 표시할 수 있습니다."},
- {topic:"SNS와 위치 특정",scene:"social",situation:"목격 게시글에는 사건을 본 위치가 표시될 수 있습니다.",target:"#socialFeed [data-social-pin]",app:"social",text:"게시글의 지도 핀 버튼을 누르세요. 게시글 위치가 지도에 표시됩니다."},
- {topic:"SNS와 위치 특정",scene:"social",situation:"목격 게시글에는 사건을 본 위치가 표시될 수 있습니다.",target:"#openMap",home:true,text:"지도를 열어 게시글 핑을 확인하세요. 목격 위치와 참가자 위치를 비교해 추리할 수 있습니다."},
- {topic:"투표와 승리",scene:"vote",situation:"시민은 단서를 바탕으로 용의자를 제안하고, 투표로 마피아를 지목합니다.",target:"#openVote",home:true,text:"투표 앱을 여세요. 제안에서 용의자 한 명과 근거를 선택해 투표를 시작합니다."},
- {topic:"투표와 승리",scene:"vote",situation:"시민은 단서를 바탕으로 용의자를 제안하고, 투표로 마피아를 지목합니다.",target:"#voteAppBody [data-vote-open]",app:"vote",text:"투표 제안하기를 눌러 용의자를 지목하고 근거를 작성하세요."},
- {topic:"투표와 승리",scene:"vote",situation:"시민은 단서를 바탕으로 용의자를 제안하고, 투표로 마피아를 지목합니다.",target:"#voteAppBody [data-vote-nominee='tutorial_mafia']",app:"vote",text:"의심되는 마피아를 선택하세요. 화면 아래에 있으면 목록이 자동으로 스크롤됩니다."},
- {topic:"투표와 승리",scene:"vote",situation:"시민은 단서를 바탕으로 용의자를 제안하고, 투표로 마피아를 지목합니다.",target:"#voteAppBody [data-vote-submit]",app:"vote",text:"근거를 적고 투표 제안을 올리세요. 다른 생존자의 동의가 모이면 투표가 시작됩니다."},
- {topic:"투표와 승리",scene:"vote",situation:"시민은 단서를 바탕으로 용의자를 제안하고, 투표로 마피아를 지목합니다.",target:"#voteAppBody [data-vote-approve]",app:"vote",text:"투표 개시에 동의하세요. 동의 기준을 채우면 투표 화면이 열립니다."},
- {topic:"투표와 승리",scene:"vote",situation:"시민은 단서를 바탕으로 용의자를 제안하고, 투표로 마피아를 지목합니다.",target:"#voteAppBody [data-vote-ballot='tutorial_mafia']",app:"vote",text:"마피아에게 투표해 시민 승리를 확인하세요."},
+ {topic:"대중교통 이용",scene:"transit",situation:"시민은 지도를 열고 다른 참가자나 시설 핑을 목적지로 고릅니다.",target:"#openTransport",text:"목적지를 지정해야 버스가 출발하고 경로와 도착 시간이 표시됩니다. 참가자나 시설 핀을 골라 이동하세요."},
+ {topic:"대중교통 이용",scene:"transit",situation:"시민은 지도를 열고 다른 참가자나 시설 핑을 목적지로 고릅니다.",target:"#chooseTransitDestination",app:"transport",text:"이 버튼은 목적지 선택 지도를 엽니다. 지도에서 핀을 직접 눌러야 이동 경로가 정해집니다."},
+ {topic:"대중교통 이용",scene:"transit",situation:"시민은 지도를 열고 다른 참가자나 시설 핑을 목적지로 고릅니다.",target:"#gangnamMap .map-facility-marker[data-transit-destination='true']",app:"map",text:"시설 핀을 누르면 버스가 그곳까지 이동합니다. 목적지와 경로가 맞는지 확인하세요."},
+ {topic:"순간이동과 암살",scene:"mafia",situation:"마피아는 참가자 위치를 추적해 가까이 이동한 뒤 암살을 시도합니다.",target:"#openPlayers",home:true,text:"위치 정보는 추리 단서입니다. 마피아는 실시간 위치, 시민은 3분 기록과 500m 안의 실시간 위치를 확인합니다."},
+ {topic:"순간이동과 암살",scene:"mafia",situation:"마피아는 참가자 위치를 추적해 가까이 이동한 뒤 암살을 시도합니다.",target:"#gamePlayersAppList [data-teleport-x]",app:"players",text:"마피아는 시민 가까이 가야 암살할 수 있습니다. 실전에서는 순간이동 대기시간이 있으니 대상 위치와 거리를 먼저 확인하세요."},
+ {topic:"순간이동과 암살",scene:"mafia",situation:"마피아는 참가자 위치를 추적해 가까이 이동한 뒤 암살을 시도합니다.",target:"#gamePlayersAppList [data-assassinate-target]",app:"players",text:"암살은 대상 3m 안에서만 됩니다. 성공하면 피해자는 관전자가 되므로 가까이 이동한 뒤 실행하세요."},
+ {topic:"암살과 은폐",scene:"evidence",situation:"행인은 암살 현장이나 혈흔을 보면 SNS에 위치 제보를 올릴 수 있습니다. 목격자를 남기면 추적 단서가 생기고, 암살 뒤에는 옷에 혈흔이 남습니다.",target:"#mafiaBystanderList [data-assassinate-target]",app:"players",text:"행인은 현장을 보면 SNS에 제보할 수 있습니다. 목격자를 남기면 위치 단서가 퍼질 수 있고, 암살 뒤에는 혈흔도 남습니다."},
+ {topic:"암살과 은폐",scene:"evidence",situation:"혈흔을 본 행인도 SNS에 위치 제보를 올릴 수 있습니다. 혈흔을 지우려면 화장실까지 이동해야 합니다.",target:"#openTransport",home:true,text:"혈흔을 본 행인도 SNS에 제보할 수 있어 위치가 드러날 수 있습니다. 화장실로 가서 혈흔 노출 시간을 줄이세요."},
+ {topic:"암살과 은폐",scene:"evidence",situation:"지도에서 화장실 핑을 목적지로 선택합니다.",target:"#chooseTransitDestination",app:"transport",text:"화장실까지의 경로를 정하세요. 혈흔이 오래 노출될수록 행인에게 발견될 위험이 커집니다."},
+ {topic:"암살과 은폐",scene:"evidence",situation:"지도에 가까운 화장실 핑이 표시됩니다.",target:"#gangnamMap .map-restroom-marker[data-transit-destination='true']",app:"map",text:"화장실 핀을 누르면 버스 목적지가 됩니다. 목적지를 지정해야 이동이 시작됩니다."},
+ {topic:"암살과 은폐",scene:"evidence",situation:"버스 위치와 도착 카운트다운이 갱신됩니다.",target:"#transitArrivalEta",app:"transport",waitForArrival:true,text:"이동 중에는 혈흔이 계속 노출됩니다. 도착 시간을 확인하고 도착하면 바로 세척하세요."},
+ {topic:"암살과 은폐",scene:"evidence",situation:"화장실에 도착했습니다. 혈흔 제거에는 5초가 걸립니다.",target:"#gameQuickActionButtons [data-game-quick-action='restroom-clean']",home:true,text:"‘혈흔 씻기’를 시작하세요. 5초 작업을 마쳐야 옷의 흔적이 지워집니다."},
+ {topic:"암살과 은폐",scene:"evidence",situation:"혈흔 제거 작업의 남은 시간이 표시됩니다.",target:"#gameActionClocks [data-action-clock='restroom.clean']",home:true,waitForTask:"restroom.clean",text:"이 카운트다운 동안 혈흔은 아직 남아 있습니다. 작업이 끝나야 흔적이 지워집니다."},
+ {topic:"전력시설 복구와 상수도 차단",scene:"power",situation:"마피아는 전력 관리소를 해킹해 시민의 위치 추리를 방해할 수 있습니다.",target:"#gameQuickActionButtons [data-game-quick-action='power-hack']",home:true,text:"마피아는 전력 관리소를 해킹해 시민 지도에서 위치 좌표를 숨깁니다. 시민의 추리를 방해하는 행동입니다."},
+ {topic:"전력시설 복구와 상수도 차단",scene:"power",situation:"전력 해킹 작업이 진행 중입니다.",target:"#gameActionClocks [data-action-clock='power.hack']",home:true,waitForTask:"power.hack",text:"해킹은 9초 후 완료됩니다. 정전되면 시민 지도에는 전력 관리소만 남아 복구 목표가 됩니다."},
+ {topic:"전력시설 복구와 상수도 차단",scene:"power",situation:"정전 중 시민의 지도에는 전력 관리소 외 좌표가 보이지 않습니다.",target:"#openMap",home:true,text:"정전 때문에 시민은 위치 단서를 보기 어렵습니다. 전력 관리소에 도착해 복구하면 지도가 다시 보입니다."},
+ {topic:"전력시설 복구와 상수도 차단",scene:"power",situation:"정전 중 시민 지도에는 전력 관리소 핑만 표시됩니다.",target:"#gangnamMap .map-facility-marker[data-facility-id='power']",app:"map",text:"전력 관리소 핀이 복구 목적지입니다. 정전 중에도 이 위치는 확인할 수 있습니다."},
+ {topic:"전력시설 복구와 상수도 차단",scene:"power",situation:"시민은 대중교통으로 전력 관리소까지 이동해야 합니다.",target:"#openTransport",home:true,text:"정전을 풀려면 전력 관리소로 이동해야 합니다. 시설에 도착해야 복구 행동이 활성화됩니다."},
+ {topic:"전력시설 복구와 상수도 차단",scene:"power",situation:"전력 관리소 핑을 목적지로 지정합니다.",target:"#chooseTransitDestination",app:"transport",text:"목적지 선택 지도를 열고 전력 관리소를 지정하세요. 위치를 선택해야 버스가 출발합니다."},
+ {topic:"전력시설 복구와 상수도 차단",scene:"power",situation:"지도에서 전력 관리소를 선택합니다.",target:"#gangnamMap .map-facility-marker[data-facility-id='power']",app:"map",text:"전력 관리소 핀을 눌러 이동하세요. 경로와 도착 시간을 확인해 이동 상황을 파악합니다."},
+ {topic:"전력시설 복구와 상수도 차단",scene:"power",situation:"버스가 전력 관리소로 이동하며 도착 시간을 표시합니다.",target:"#transitArrivalEta",app:"transport",waitForArrival:true,text:"복구 행동은 도착한 뒤 쓸 수 있습니다. 도착 시간을 확인하고 기다린 뒤 빠른 행동을 여세요."},
+ {topic:"전력시설 복구와 상수도 차단",scene:"power",situation:"전력 관리소에 도착했습니다. 복구 작업은 6초가 걸립니다.",target:"#gameQuickActionButtons [data-game-quick-action='power-repair']",home:true,text:"전력 복구를 시작하세요. 작업이 끝나면 시민 지도에 숨겨졌던 좌표가 다시 나타납니다."},
+ {topic:"전력시설 복구와 상수도 차단",scene:"power",situation:"전력 복구 카운트다운이 끝나면 시민 지도 좌표가 다시 표시됩니다.",target:"#gameActionClocks [data-action-clock='power.repair']",home:true,waitForTask:"power.repair",text:"복구는 6초가 걸립니다. 카운트다운이 끝난 뒤 지도를 확인해 좌표가 돌아왔는지 보세요."},
+ {topic:"전력시설 복구와 상수도 차단",scene:"water",situation:"시민은 상수도를 차단해 마피아의 혈흔 은폐를 막을 수 있습니다.",target:"#openTransport",home:true,text:"시민은 상수도를 차단해 마피아가 혈흔을 씻지 못하게 합니다. 시설까지 이동해 차단하세요."},
+ {topic:"전력시설 복구와 상수도 차단",scene:"water",situation:"상수도시설까지 대중교통으로 이동합니다.",target:"#chooseTransitDestination",app:"transport",text:"상수도 차단은 시민 전용 행동입니다. 목적지 지도를 열어 상수도시설을 선택하세요."},
+ {topic:"전력시설 복구와 상수도 차단",scene:"water",situation:"지도에서 상수도시설을 선택합니다.",target:"#gangnamMap .map-facility-marker[data-facility-id='water']",app:"map",text:"상수도 관리소 핀을 누르면 이동 경로가 설정됩니다. 핀을 선택해 버스를 출발시키세요."},
+ {topic:"전력시설 복구와 상수도 차단",scene:"water",situation:"버스가 상수도시설로 이동하며 도착 시간을 표시합니다.",target:"#transitArrivalEta",app:"transport",waitForArrival:true,text:"상수도시설에 도착해야 차단 버튼이 나타납니다. 도착 시간을 확인하고 이동을 마치세요."},
+ {topic:"전력시설 복구와 상수도 차단",scene:"water",situation:"시민이 상수도 차단을 시작합니다.",target:"#gameQuickActionButtons [data-game-quick-action='water-shut']",home:true,text:"시민이 상수도를 차단하면 마피아의 혈흔 은폐를 막을 수 있습니다. 작업은 9초 걸립니다."},
+ {topic:"전력시설 복구와 상수도 차단",scene:"water",situation:"상수도 차단 작업의 남은 시간이 표시됩니다.",target:"#gameActionClocks [data-action-clock='water.shut']",home:true,waitForTask:"water.shut",text:"차단이 끝나면 물 공급이 1분 30초 멈춥니다. 그동안 화장실에서 혈흔을 씻을 수 없습니다."},
+ {topic:"SNS와 위치 특정",scene:"social",situation:"목격 게시글에는 사건을 본 위치가 표시될 수 있습니다.",target:"#openSNS",home:true,text:"SNS 목격 글은 사건의 시간과 장소 단서가 됩니다. 위치 기록과 함께 비교해 의심 대상을 좁히세요."},
+ {topic:"SNS와 위치 특정",scene:"social",situation:"목격 게시글에는 사건을 본 위치가 표시될 수 있습니다.",target:"#socialFeed [data-social-pin]",app:"social",text:"게시글 핀을 누르면 목격 위치가 지도에 표시됩니다. 글의 내용과 위치를 지도에 연결하세요."},
+ {topic:"SNS와 위치 특정",scene:"social",situation:"목격 게시글에는 사건을 본 위치가 표시될 수 있습니다.",target:"#openMap",home:true,text:"그 장소에 있었다고 바로 범인인 건 아닙니다. 다른 참가자의 위치 기록과 시간도 함께 비교하세요."},
+ {topic:"투표와 승리",scene:"vote",situation:"시민은 단서를 바탕으로 용의자를 제안하고, 투표로 마피아를 지목합니다.",target:"#openVote",home:true,text:"투표는 추리를 결과로 확인하는 단계입니다. 게시글과 위치 기록처럼 설명할 수 있는 근거로 용의자를 제안하세요."},
+ {topic:"투표와 승리",scene:"vote",situation:"시민은 단서를 바탕으로 용의자를 제안하고, 투표로 마피아를 지목합니다.",target:"#voteAppBody [data-vote-open]",app:"vote",text:"용의자 한 명과 근거를 붙여 제안을 올리세요. 다른 생존자들이 동의해야 투표가 열립니다."},
+ {topic:"투표와 승리",scene:"vote",situation:"시민은 단서를 바탕으로 용의자를 제안하고, 투표로 마피아를 지목합니다.",target:"#voteAppBody [data-vote-nominee='tutorial_mafia']",app:"vote",text:"용의자의 위치와 단서를 비교하세요. 근거가 약하면 잘못 지목해 시민에게 불리할 수 있습니다."},
+ {topic:"투표와 승리",scene:"vote",situation:"시민은 단서를 바탕으로 용의자를 제안하고, 투표로 마피아를 지목합니다.",target:"#voteAppBody [data-vote-submit]",app:"vote",text:"제안된 근거는 다른 사람도 검토합니다. 내용을 확인하고 제출한 뒤 생존자들의 동의를 기다리세요."},
+ {topic:"투표와 승리",scene:"vote",situation:"시민은 단서를 바탕으로 용의자를 제안하고, 투표로 마피아를 지목합니다.",target:"#voteAppBody [data-vote-approve]",app:"vote",text:"동의 기준이 차면 투표가 시작됩니다. 의심 근거가 충분한지 확인한 뒤 동의하세요."},
+ {topic:"투표와 승리",scene:"vote",situation:"시민은 단서를 바탕으로 용의자를 제안하고, 투표로 마피아를 지목합니다.",target:"#voteAppBody [data-vote-ballot='tutorial_mafia']",app:"vote",text:"마피아라고 의심하는 참가자에게 표를 주세요. 다수결 결과로 정체를 가려 시민 팀 승리를 노립니다."},
 ]);
 const TUTORIAL_CHAPTERS = Object.freeze([...new Set(TUTORIAL_STEPS.map((step) => step.topic))]);
 storeWrite("blockout_user_id", state.userId);
@@ -674,13 +674,16 @@ function openTutorialChapterPicker() {
   ($("tutorialPickerClose")).focus();
 }
 function closeTutorialChapterPicker() {
-  const resumeTutorial = state.tutorialPickerFromTutorial;
+  const tutorialFinished = state.tutorialPickerFromTutorial && state.tutorialStepIndex >= state.tutorialEndIndex;
+  const resumeTutorial = state.tutorialPickerFromTutorial && !tutorialFinished;
   state.tutorialPickerFromTutorial = false;
   if (resumeTutorial) {
     showScreen("gameScreen");
     $("tutorialOverlay").classList.remove("hidden");
     renderTutorialStep();
     $("tutorialChapterButton")?.focus();
+  } else if (tutorialFinished) {
+    closeTutorial();
   } else {
     showScreen("homeScreen");
     $("tutorialButton")?.focus();
