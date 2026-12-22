@@ -1388,7 +1388,7 @@ function renderRestaurantSoupStage(level) {
   const image = $("restaurantSoupStageImage");
   if (!image) return;
   const stage = Math.max(0, Math.min(15, Math.floor(Number(level) || 0)));
-  image.src = "./assets/soup-stages/soup-" + String(stage).padStart(2, "0") + ".svg?v=soup-refill-timing-20261223p";
+  image.src = "./assets/soup-stages/soup-" + String(stage).padStart(2, "0") + ".svg?v=soup-empty-click-clock-20261223q";
   image.alt = stage === 0 ? "\uAD6D\uBB3C\uC774 \uBE44\uC6CC\uC9C4 \uADF8\uB987" : "\uAD6D\uBB3C\uC774 " + stage + "\uB2E8\uACC4 \uB0A8\uC740 \uC21C\uB450\uBD80\uCC0C\uAC1C";
 }
 function randomRestaurantSoupLevel() {
@@ -1428,7 +1428,6 @@ function initializeRestaurantPuzzle(force = false, reason = "") {
   renderRestaurantSoupStage(initial);
   const prefix = reason ? reason + " " : "";
   $("restaurantFacilityStatus").textContent = prefix + "\uAD6D\uBB3C " + initial + "/15 \u00B7 0.7\uCD08 \uC548\uC5D0 \uC5F0\uC18D \uD074\uB9AD\uD574 \uBE44\uC6B0\uC138\uC694.";
-  $("restaurantPlayAgain")?.classList.add("hidden");
   scheduleRestaurantSoupIdleReset(puzzle);
 }
 function scheduleFacilityPuzzleRefresh(view) {
@@ -1467,22 +1466,31 @@ function scheduleFacilityPuzzleRefresh(view) {
       return;
     }
     state.facilityPuzzles[view] = null;
-    if (appWindowIsOpen(view) && facilityAppAvailable(view)) {
-      if (view === "garage") initializeGaragePuzzle();
-      else initializeRestaurantPuzzle();
-    }
+    if (view === "restaurant" && facilityAppAvailable(view)) initializeRestaurantPuzzle();
+    else if (view === "garage" && appWindowIsOpen(view) && facilityAppAvailable(view)) initializeGaragePuzzle();
   }, view === "restaurant" ? 200 : 1_000);
 }
 function facilityPuzzleActionComplete(action) {
   const view = action === "garage.tire" ? "garage" : action === "restaurant.soup" ? "restaurant" : null;
   if (!view) return;
+  const status = $(view === "garage" ? "garageFacilityStatus" : "restaurantFacilityStatus");
   const puzzle = state.facilityPuzzles[view];
   if (puzzle) puzzle.complete = true;
   state.facilityPuzzlePending = null;
-  const status = $(view === "garage" ? "garageFacilityStatus" : "restaurantFacilityStatus");
-  const retry = $(view === "garage" ? "garagePlayAgain" : "restaurantPlayAgain");
+  if (view === "restaurant" && puzzle?.refillClickedWhilePending) {
+    puzzle.complete = false;
+    puzzle.phase = "eating";
+    puzzle.refillClickedWhilePending = false;
+    puzzle.refreshAt = 0;
+    puzzle.lastClickAt = Date.now();
+    $("restaurantSoupClick").disabled = false;
+    if (status) status.textContent = "\uAC15\uD654 \uC644\uB8CC \u00B7 \uC0C8 \uAD6D\uBB3C " + puzzle.remaining + "/" + puzzle.initial + "\uC744 0.7\uCD08 \uC548\uC5D0 \uBE44\uC6B0\uC138\uC694.";
+    scheduleRestaurantSoupIdleReset(puzzle);
+    return;
+  }
+  const retry = view === "garage" ? $("garagePlayAgain") : null;
   if (status) status.textContent = view === "garage" ? "타이어 교체 완료! 강화가 적용되었습니다." : "한 그릇 완료! 강화가 적용되었습니다.";
-  if (retry) retry.classList.add("hidden");
+  retry?.classList.add("hidden");
   if (view === "garage") $("garageTirePiece").disabled = true;
   scheduleFacilityPuzzleRefresh(view);
 }
@@ -1497,7 +1505,7 @@ function submitFacilityPuzzle(action) {
   const status = $(view === "garage" ? "garageFacilityStatus" : "restaurantFacilityStatus");
   if (status) status.textContent = "작업을 등록했습니다. 잠시 기다려 주세요.";
   if (view === "garage") $("garageTirePiece").disabled = true;
-  if (view === "restaurant") $("restaurantSoupClick").disabled = true;
+  if (view === "restaurant") $("restaurantSoupClick").disabled = false;
   if (state.tutorialMode) state.tutorialMiniGameActions.add(action);
   if (!onlineGameAction("facility.action", { action })) {
     state.facilityPuzzlePending = null;
@@ -1505,8 +1513,9 @@ function submitFacilityPuzzle(action) {
     if (puzzle) puzzle.complete = false;
     if (view === "garage") $("garageTirePiece").disabled = false;
     if (view === "restaurant") $("restaurantSoupClick").disabled = true;
-    $(view === "garage" ? "garagePlayAgain" : "restaurantPlayAgain")?.classList.remove("hidden");
-    if (status) status.textContent = "\uC791\uC5C5\uC744 \uC11C\uBC84\uC5D0 \uB4F1\uB85D\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4. \uC7AC\uC2DC\uB3C4\uB97C \uB20C\uB7EC \uC0C8 \uC791\uC5C5\uC744 \uC2DC\uC791\uD558\uC138\uC694.";
+    if (view === "garage") $("garagePlayAgain")?.classList.remove("hidden");
+    if (status) status.textContent = "\uC791\uC5C5 \uB4F1\uB85D\uC774 \uC2E4\uD328\uD574 \uC0C8 \uAD6D\uBB3C\uB7C9\uC73C\uB85C \uC7AC\uC2DC\uC791\uD569\uB2C8\uB2E4.";
+    if (view === "restaurant") initializeRestaurantPuzzle(true);
   }
 }
 function syncFacilityPuzzleProgress(game) {
@@ -1531,9 +1540,13 @@ function syncFacilityPuzzleProgress(game) {
     const view = action === "garage.tire" ? "garage" : "restaurant";
     if (state.facilityPuzzles[view]) state.facilityPuzzles[view].complete = false;
     const status = $(view === "garage" ? "garageFacilityStatus" : "restaurantFacilityStatus");
-    if (status) status.textContent = "작업이 접수되지 않았습니다. 다시 시도해 주세요.";
-    if (view === "garage") $("garageTirePiece").disabled = false;
-    $(view === "garage" ? "garagePlayAgain" : "restaurantPlayAgain")?.classList.remove("hidden");
+    if (view === "restaurant") {
+      initializeRestaurantPuzzle(true, "\uC791\uC5C5 \uC751\uB2F5\uC774 \uC5C6\uC5B4 \uC0C8 \uAD6D\uBB3C\uB7C9\uC73C\uB85C \uB3CC\uC544\uAC11\uB2C8\uB2E4.");
+      return;
+    }
+    if (status) status.textContent = "\uC791\uC5C5\uC774 \uC811\uC218\uB418\uC9C0 \uC54A\uC558\uC2B5\uB2C8\uB2E4. \uB2E4\uC2DC \uC2DC\uB3C4\uD574 \uC8FC\uC138\uC694.";
+    $("garageTirePiece").disabled = false;
+    $("garagePlayAgain")?.classList.remove("hidden");
   }
 }
 function setupFacilityPuzzleInteractions() {
@@ -1578,7 +1591,20 @@ function setupFacilityPuzzleInteractions() {
   const soupClick = $("restaurantSoupClick");
   soupClick?.addEventListener("click", () => {
     const puzzle = state.facilityPuzzles.restaurant;
-    if (!puzzle || state.facilityPuzzlePending || !facilityAppAvailable("restaurant")) return;
+    if (!puzzle || !facilityAppAvailable("restaurant")) return;
+    if (puzzle.phase === "submitting" && state.facilityPuzzlePending?.action === "restaurant.soup") {
+      if (!puzzle.refillClickedWhilePending) {
+        const next = randomRestaurantSoupLevel();
+        puzzle.refillClickedWhilePending = true;
+        puzzle.initial = next;
+        puzzle.remaining = next;
+        renderRestaurantSoupStage(next);
+        soupClick.disabled = true;
+        $("restaurantFacilityStatus").textContent = "\uB9AC\uD544 \uC804 \uD074\uB9AD\uC73C\uB85C \uC0C8 \uAD6D\uBB3C " + next + "/15\uC73C\uB85C \uCD08\uAE30\uD654\uD588\uC2B5\uB2C8\uB2E4. \uAC15\uD654 \uB4F1\uB85D \uC751\uB2F5\uC744 \uAE30\uB2E4\uB9BD\uB2C8\uB2E4.";
+      }
+      return;
+    }
+    if (state.facilityPuzzlePending) return;
     if (puzzle.phase === "refill") {
       const timer = state.facilityPuzzleRefreshTimers.restaurant;
       if (timer) clearInterval(timer);
@@ -1614,7 +1640,6 @@ function setupFacilityPuzzleInteractions() {
     submitFacilityPuzzle("restaurant.soup");
   });
   $("garagePlayAgain")?.addEventListener("click", initializeGaragePuzzle);
-  $("restaurantPlayAgain")?.addEventListener("click", () => initializeRestaurantPuzzle(true));
 }
 function placePhoneAppWindow(app, view) {
   if (!app) return;
@@ -3007,7 +3032,7 @@ function buildRulesMarkup() {
       <article><b>지도와 대중교통</b><p>대중교통 앱에서 목적지 선택을 누른 뒤 지도에 표시된 플레이어·시설·차량 핑을 선택하세요. 도착 시간은 대중교통 앱과 빠른 행동 창에 표시됩니다.</p></article>
       <article><b>창 사용</b><p>앱 아이콘을 눌러 창을 엽니다. 제목 표시줄을 끌어 이동하고 오른쪽 아래 모서리를 끌어 크기를 조절하세요. ×는 닫기, 아래 작업표시줄은 열린 창 전환입니다.</p></article>
       <article><b>빠른 행동</b><p>직업 능력과 시설 버튼이 조건을 만족할 때 나타납니다. 버튼 아래에 재사용 대기시간과 진행 상태가 표시됩니다.</p></article>
-      <article><b>\uC2DC\uC124</b><p>\uC804\uB825\u00B7\uC0C1\uC218\uB3C4 \uC791\uC5C5\uACFC \uD608\uD754 \uC138\uCC99 \uC678\uC5D0 \uC2DC\uBBFC\uC740 \uC815\uBE44\uC18C\uC5D0\uC11C \uBC14\uD034\uB97C \uAD50\uCCB4\uD574 1km \uC774\uB3D9 \uC2DC\uAC04\uC744 0.2\uCD08 \uC904\uC774\uACE0, \uC2DD\uB2F9\uC5D0\uC11C \uC21C\uB450\uBD80\uCC0C\uAC1C\uB97C \uBA39\uC5B4 \uC790\uC2E0\uC744 \uC554\uC0B4\uD55C \uB9C8\uD53C\uC544\uC758 \uD608\uD754 \uBC1C\uC0DD \uD655\uB960\uC744 \uD55C \uC22F\uAC00\uB77D\uB9C8\uB2E4 1%p \uB192\uC77C \uC218 \uC788\uC2B5\uB2C8\uB2E4. \uAD50\uD68C\uC5D0\uC11C \uAE30\uB3C4 \uC190\uC744 \uC720\uC9C0\uD558\uBA74 30\uCD08\uB9C8\uB2E4 \uC704\uCE58 \uAE30\uB85D \uAC04\uACA9\uC774 5\uCD08 \uC904\uC5B4\uB4ED\uB2C8\uB2E4. \uAC15\uD654 \uC218\uCE58\uB294 \uD654\uBA74\uC5D0 \uD45C\uC2DC\uB418\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4.</p></article>
+      <article><b>\uC2DC\uC124</b><p>\uC2DC\uC124\uC5D0 \uB3C4\uCC29\uD558\uBA74 \uBE60\uB978 \uD589\uB3D9 \uCC3D\uC5D0 \uC0AC\uC6A9\uD560 \uC218 \uC788\uB294 \uD589\uB3D9\uC774 \uB098\uD0C0\uB0A9\uB2C8\uB2E4. \uC804\uB825\u00B7\uC0C1\uC218\uB3C4\uB294 \uCD94\uB9AC\uC5D0 \uC601\uD5A5\uC744 \uC8FC\uACE0, \uC815\uBE44\uC18C\u00B7\uC2DD\uB2F9\u00B7\uAD50\uD68C\uB294 \uC2DC\uBBFC \uAC15\uD654\uC5D0 \uC4F0\uC785\uB2C8\uB2E4.</p></article>
     </div></section>
     <section class="rules-section"><h3><span>02</span> 직업 능력</h3><p class="rules-section-note">직업은 비공개입니다. 일반인은 여러 명, 특수 직업은 한 명만 선택할 수 있습니다.</p><div class="rules-job-list">
       <div><b>일반인</b><span>고유 능력 없음</span></div><div><b>사칭</b><span>사망한 시민의 이름·사진·위치·채팅을 이어받음</span></div>
@@ -3018,7 +3043,7 @@ function buildRulesMarkup() {
     <section class="rules-section"><h3><span>03</span> 이동과 추리</h3><ol class="rules-flow">
       <li><b>지도</b><span>6km × 6km이며 한 칸은 500m × 500m입니다. 시민은 1분 30초 위치 기록과 500m 안 실시간 위치, 마피아는 전원의 실시간 위치를 봅니다. 정전 중에도 500m 안 실시간 위치는 유지되며, 그 밖의 좌표는 전력 관리소 외 숨겨집니다.</span></li>
       <li><b>마피아</b><span>시작 후 6분이 지나면 순간이동할 수 있고, 이후 재사용 대기도 6분입니다. 20m 안의 시민이나 목격 행인을 1초 간격으로 암살할 수 있습니다.</span></li>
-      <li><b>시설 행동</b><span>마피아는 전력을 해킹하고 시민은 상수도를 차단합니다. 두 작업은 9초, 일반 전력 복구는 6초가 걸립니다. 혈흔 세척은 혈흔 1%당 1.2초가 걸립니다. 예를 들어 75%면 1분 30초입니다.</span></li>
+      <li><b>\uC2DC\uC124 \uD589\uB3D9</b><span>\uC2DC\uC124\uC5D0 \uB3C4\uCC29\uD55C \uB4A4 \uBE60\uB978 \uD589\uB3D9 \uCC3D\uC5D0\uC11C \uD574\uB2F9 \uD589\uB3D9\uC744 \uC120\uD0DD\uD558\uC138\uC694. \uC9C4\uD589 \uC0C1\uD669\uACFC \uD6A8\uACFC\uB294 \uCC3D\uC5D0\uC11C \uD655\uC778\uD560 \uC218 \uC788\uC2B5\uB2C8\uB2E4.</span></li>
       <li><b>투표</b><span>생존 인원의 40%가 승인하면 2분 투표가 열립니다. 게임 전체 투표 기회는 마피아 1명당 2회이며, 생존자의 절반 초과 표가 대상이나 건너뛰기에 모이면 즉시 결과를 처리합니다.</span></li>
     </ol></section>
     <div class="rules-score-strip"><b>마피아 승리 <strong>+100점</strong></b><b>시민 승리 <strong>+20점</strong></b></div>`;
@@ -4034,8 +4059,9 @@ function updateClock() {
   const gameSeconds = state.game?.ended ? 0 : Number.isFinite(state.game?.clientEndsAt)
     ? Math.max(0, Math.ceil((state.game.clientEndsAt - Date.now()) / 1000))
     : Math.max(0, Number(state.game?.seconds || 0));
-  $("desktopClock").textContent = activeGame ? formatTimer(gameSeconds) : now;
-  $("gameClock").textContent = now;
+  const visibleClock = activeGame ? formatTimer(gameSeconds) : now;
+  $("desktopClock").textContent = visibleClock;
+  $("gameClock").textContent = visibleClock;
 }
 
 setupEvents();
