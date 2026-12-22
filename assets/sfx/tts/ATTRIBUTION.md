@@ -6,4 +6,4 @@ Generated with Qwen3-TTS-12Hz-0.6B-CustomVoice by QwenLM, using the built-in `Un
 - Project and Apache 2.0 license: https://github.com/QwenLM/Qwen3-TTS
 - No reference recording or voice cloning was used.
 
-Files used in the current game: `game-started.wav`, `vote-start.wav`, `assassinated.wav`, `mafia-victory.wav`, and `citizen-victory.wav`.
+Files used in the current game: `game-started.wav`, `vote-start.wav`, `vote-ended.wav`, `assassinated.wav`, `mafia-victory.wav`, and `citizen-victory.wav`.

@@ -1112,19 +1112,20 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       if (!actor.alive) actionError("관전 중에는 대중교통을 이용할 수 없습니다.");
       const direction = String(data.direction || "stop");
       if (direction !== "stop" && !["north", "east", "south", "west"].includes(direction)) actionError("이동 방향을 확인할 수 없습니다.");
+      if (direction !== "stop" && Number(game.transitPausedUntil || 0) > Date.now()) actionError("대중교통 운행이 중단되어 있습니다.");
       assignTransitDirection(game, actor, direction);
     } else if (action === "transport.destination") {
       if (!actor.alive) actionError("관전 중에는 대중교통을 이용할 수 없습니다.");
+      const now = Date.now();
+      if (Number(game.transitPausedUntil || 0) > now) actionError("대중교통 운행 중단이 끝난 뒤 이용할 수 있습니다.");
       const x = Math.trunc(Number(data.x));
       const y = Math.trunc(Number(data.y));
       if (!Number.isFinite(x) || !Number.isFinite(y) || x < 0 || x > WORLD_SIZE || y < 0 || y > WORLD_SIZE) actionError("지도에서 유효한 목적지를 골라 주세요.");
-      const now = Date.now();
-      const startsAt = Math.max(now, Number(game.transitPausedUntil || 0));
       actor.transit = {
         id: actor.transit?.id || `BUS-${String(++game.nextVehicleId).padStart(2, "0")}`,
         direction: "route", destination: { x, y },
-        nextMoveAt: startsAt + transitInterval(actor),
-        lastProgressAt: startsAt,
+        nextMoveAt: now + transitInterval(actor),
+        lastProgressAt: now,
       };
       actor.lastTransitArrival = null;
     } else if (action === "facility.action") {
@@ -1477,7 +1478,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
         mafia.teleportReadyAt = now + TELEPORT_COOLDOWN_MS;
         applyBystanderAssassination(room, mafia, { ...witness, isBystander: true }, mafia.activePersonaId || mafia.id, now);
         mafia.botWitnessPursuitIds = mafia.botWitnessPursuitIds.filter((id) => id !== witness.id);
-      } else if (mafia.transit?.direction !== "route" || distanceBetween(mafia.transit.destination, witness.position) > 10) {
+      } else if (Number(game.transitPausedUntil || 0) <= now && (mafia.transit?.direction !== "route" || distanceBetween(mafia.transit.destination, witness.position) > 10)) {
         mafia.transit = {
           id: mafia.transit?.id || `BUS-${String(++game.nextVehicleId).padStart(2, "0")}`,
           direction: "route", destination: { ...witness.position },
@@ -1491,7 +1492,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     const restroom = [...game.restrooms].sort((first, second) => distanceBetween(mafia.position, first) - distanceBetween(mafia.position, second))[0];
     if (!restroom) return false;
     if (distanceBetween(mafia.position, restroom) > 10) {
-      if (mafia.transit?.direction !== "route" || distanceBetween(mafia.transit.destination, restroom) > 10) {
+      if (Number(game.transitPausedUntil || 0) <= now && (mafia.transit?.direction !== "route" || distanceBetween(mafia.transit.destination, restroom) > 10)) {
         mafia.transit = {
           id: mafia.transit?.id || `BUS-${String(++game.nextVehicleId).padStart(2, "0")}`,
           direction: "route", destination: { x: restroom.x, y: restroom.y },
@@ -1525,6 +1526,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       mafia.botNextSabotageAt = now + randomInt(420_000, 600_000);
       return true;
     }
+    if (Number(game.transitPausedUntil || 0) > now) return false;
     if (mafia.transit?.direction !== "route" || distanceBetween(mafia.transit.destination, target.facility) > 10) {
       mafia.transit = {
         id: mafia.transit?.id || `BUS-${String(++game.nextVehicleId).padStart(2, "0")}`,
@@ -1632,7 +1634,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
                 changed = true;
                 if (game.ended) return true;
               }
-            } else if (bot.transit?.direction !== "route" || distanceBetween(bot.transit.destination, target.position) > 25) {
+            } else if (Number(game.transitPausedUntil || 0) <= now && (bot.transit?.direction !== "route" || distanceBetween(bot.transit.destination, target.position) > 25)) {
               const keepScheduledStep = bot.transit?.direction === "route";
               bot.transit = {
                 id: bot.transit?.id || `BUS-${String(++game.nextVehicleId).padStart(2, "0")}`,
@@ -1643,7 +1645,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
             }
           }
         }
-      } else if (!bot.transit || now >= Number(bot.botNextTransitChangeAt || 0)) {
+      } else if (Number(game.transitPausedUntil || 0) <= now && (!bot.transit || now >= Number(bot.botNextTransitChangeAt || 0))) {
         assignTransitDirection(game, bot, randomOf(["north", "east", "south", "west"]), now);
         bot.botNextTransitChangeAt = now + randomInt(90_000, 210_000);
         changed = true;

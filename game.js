@@ -31,6 +31,7 @@ if (storeRead("blockout_ranking_reset_version", "") !== RANKING_RESET_VERSION) {
 const VOICE = Object.freeze({
   gameStarted: "./assets/sfx/tts/game-started.wav",
   voteStarted: "./assets/sfx/tts/vote-start.wav",
+  voteEnded: "./assets/sfx/tts/vote-ended.wav",
   assassinated: "./assets/sfx/tts/assassinated.wav",
   mafiaVictory: "./assets/sfx/tts/mafia-victory.wav",
   citizenVictory: "./assets/sfx/tts/citizen-victory.wav",
@@ -282,18 +283,6 @@ function unlockGameAudio() {
   }).catch(() => { gameAudioUnlocked = false; });
 }
 
-function toast(message) {
-  const element = $("toast");
-  element.textContent = message;
-  element.classList.add("visible");
-  const notice = $("taskbarNotice");
-  if (notice) notice.textContent = message;
-  const gameNotice = $("gameTaskbarNotice");
-  if (gameNotice) gameNotice.textContent = message;
-  clearTimeout(state.toastTimer);
-  state.toastTimer = setTimeout(() => element.classList.remove("visible"), 2400);
-}
-
 function speakSystemText(text) {
   if (!window.speechSynthesis || typeof window.SpeechSynthesisUtterance !== "function") return Promise.resolve();
   const playback = voiceQueueTail.then(() => new Promise((resolve) => {
@@ -314,6 +303,18 @@ function speakSystemText(text) {
   }));
   voiceQueueTail = playback.catch(() => {});
   return playback;
+}
+
+function toast(message) {
+  const element = $("toast");
+  element.textContent = message;
+  element.classList.add("visible");
+  const notice = $("taskbarNotice");
+  if (notice) notice.textContent = message;
+  const gameNotice = $("gameTaskbarNotice");
+  if (gameNotice) gameNotice.textContent = message;
+  clearTimeout(state.toastTimer);
+  state.toastTimer = setTimeout(() => element.classList.remove("visible"), 2400);
 }
 
 function speechToast(message, voiceName, useBrowserSpeech = false) {
@@ -756,12 +757,12 @@ async function showGameCutin(kind, detail, after, resultSound = "win") {
     overlay.classList.add("message-visible");
     const voiceName = ending
       ? detail.includes("\uB9C8\uD53C\uC544") ? "mafiaVictory" : detail.includes("\uC2DC\uBBFC") ? "citizenVictory" : null
-      : kind === "vote" ? "voteStarted" : kind === "start" ? "gameStarted" : null;
+      : kind === "voteEnd" ? "voteEnded" : kind === "vote" ? "voteStarted" : kind === "start" ? "gameStarted" : null;
+    const cutinSfx = kind === "voteEnd" ? Promise.resolve() : playSfxToEnd(ending ? resultSound : "start");
     const messageVisibleAt = performance.now();
     const audioPlayback = Promise.all([
       Promise.resolve().then(() => playVoice(voiceName)).catch(() => {}),
-      Promise.resolve().then(() => kind === "voteEnd" ? speakSystemText(detail) : undefined).catch(() => {}),
-      Promise.resolve().then(() => playSfxToEnd(ending ? resultSound : "start")).catch(() => {}),
+      Promise.resolve(cutinSfx).catch(() => {}),
     ]);
     let audioTimeout;
     try {
@@ -1374,31 +1375,13 @@ function renderGameActionPanel() {
   const game = state.game;
   const me = currentPlayer();
   const panel = $("gameActionPanel");
-  const desktopTransitStatus = $("desktopTransitStatus");
   if (!panel) return;
   panel.classList.toggle("hidden", !game || !me || game.ended || !state.quickActionsOpen);
   renderAppWindowTaskbar();
-  desktopTransitStatus?.classList.toggle("hidden", !game || !me || game.ended || !game.world?.transit);
   if (!game || !me || game.ended) return;
   const remaining = (deadline) => Math.max(0, Math.ceil((Number(deadline || 0) - Date.now()) / 1000));
   const clocks = [];
   const transit = game.world?.transit;
-  if (transit && desktopTransitStatus) {
-    const current = game.world.position || { x: 0, y: 0 };
-    const destination = transit.destination;
-    const distanceLeft = destination ? Math.round(Math.hypot(destination.x - current.x, destination.y - current.y)) : null;
-    const regionX = Math.max(0, Math.min(11, Math.floor(current.x / 500)));
-    const regionY = Math.max(0, Math.min(11, Math.floor(current.y / 500)));
-    const dongIndex = game.world.dongGrid?.[regionY]?.[regionX];
-    const currentDong = game.world.legalDongs?.[dongIndex] || "강남구";
-    $("desktopTransitRoute").textContent = transit.destinationLocation ? `목적지 · ${transit.destinationLocation}` : "탑승 중 · 지도에서 핑을 골라 목적지를 정하세요.";
-    $("desktopTransitPosition").textContent = transit.destinationLocation
-      ? `현재 ${currentDong} · 남은 거리 ${distanceLeft}m`
-      : `현재 ${currentDong} · ${Math.round(current.x)}, ${Math.round(current.y)}m`;
-    $("desktopTransitEta").textContent = transit.destinationLocation && game.world.clientTransitArrivalAt
-      ? `도착까지 ${formatTimer(remaining(game.world.clientTransitArrivalAt))}`
-      : "목적지 선택 대기";
-  }
   if (me.role === "mafia") {
     const teleportSeconds = remaining(game.teleportClientReadyAt);
     const assassinationSeconds = remaining(game.assassinationClientReadyAt);
@@ -1609,6 +1592,8 @@ function renderMapApp() {
     roads.push(`<path d="M${position} 0V600 M0 ${position}H600" stroke="${roadColor}" stroke-width="${index % 3 === 0 ? 4 : 2}" />`);
   }
   const selectedAgitatorRegion = state.selectedAgitatorRegion;
+  const transitPaused = Number(world.transitPausedClientUntil || 0) > Date.now();
+  if (transitPaused) state.transitDestinationPickMode = false;
   const destinationPicking = state.transitDestinationPickMode;
   const dongGrid = world.dongGrid || [];
   const dongColors = ["#dbe4d4", "#e3dfcc", "#d7e2d8", "#e8ddca", "#d7dfeb", "#e5dfd0", "#d8e5df", "#e5d8d0", "#dce3d0", "#d8e0e7", "#e4dfd3", "#d5e0d8", "#e6e0ca", "#d8e3dc"];
@@ -1695,7 +1680,7 @@ function renderMapApp() {
   const ownColor = playerColor(state.userId);
   const ownMarker = riders.has(state.userId) ? ""
     : `<g class="map-player-pin map-own-pin" style="--player-pin-color:${ownColor}"><circle class="map-person-head" cx="${ownX}" cy="${Number(ownY) - 4}" r="2.6"/><path class="map-person-body" d="M${Number(ownX) - 4} ${Number(ownY) + 5} L${Number(ownX) - 3} ${Number(ownY) - 1} Q${ownX} ${Number(ownY) - 4} ${Number(ownX) + 3} ${Number(ownY) - 1} L${Number(ownX) + 4} ${Number(ownY) + 5} L${Number(ownX) + 1.5} ${Number(ownY) + 5} L${ownX} ${Number(ownY) + 1} L${Number(ownX) - 1.5} ${Number(ownY) + 5} Z"/><text x="${Number(ownX) + 7}" y="${Number(ownY) - 4}">${esc(me?.nickname || "나")}</text><title>${esc(me?.nickname || "나")}</title></g>`;
-  $("gangnamMap").innerHTML = `<svg class="gangnam-map-svg" viewBox="0 0 600 600" preserveAspectRatio="none" role="presentation"><rect width="600" height="600" class="map-land"/>${dongTiles}<path d="M0 110H600 M0 310H600 M0 500H600 M110 0V600 M310 0V600 M500 0V600" class="map-main-roads"/>${roads.join("")}<path d="M40 40L560 560 M570 30L30 570" class="map-cross-streets"/>${dongLabels}${activeRegionMarker}${restroomMarkers}${facilities}${vehicleMarkers}${bystanderMarkers}${playerMarkers}${socialPinMarkers}${ownMarker}${regionHitTargets}</svg>`;
+  $("gangnamMap").innerHTML = `<svg class="gangnam-map-svg" viewBox="0 0 600 600" preserveAspectRatio="xMidYMid meet" role="presentation"><rect width="600" height="600" class="map-land"/>${dongTiles}<path d="M0 110H600 M0 310H600 M0 500H600 M110 0V600 M310 0V600 M500 0V600" class="map-main-roads"/>${roads.join("")}<path d="M40 40L560 560 M570 30L30 570" class="map-cross-streets"/>${dongLabels}${activeRegionMarker}${restroomMarkers}${facilities}${vehicleMarkers}${bystanderMarkers}${playerMarkers}${socialPinMarkers}${ownMarker}${regionHitTargets}</svg>`;
   $("gangnamMap").classList.toggle("is-destination-picking", destinationPicking);
   applyMapCamera();
   $("transitMapPicker").classList.toggle("hidden", !destinationPicking);
@@ -1732,7 +1717,7 @@ function renderTransportApp() {
   const transitRate = isRacer ? "1,000m · 10초" : "1,000m · 20초";
   $("openTransport").querySelector("small").textContent = transit ? `탑승 중 · ${transitRate}` : transitRate;
   const pausedSeconds = Math.max(0, Math.ceil(((game.world.transitPausedClientUntil || 0) - Date.now()) / 1000));
-  $("transitStepClock").textContent = transit ? "탑승 중" : "미탑승";
+  $("transitStepClock").textContent = pausedSeconds ? `운행 중단 ${formatTimer(pausedSeconds)}` : transit ? "탑승 중" : "미탑승";
   $("transitStepClock").classList.toggle("is-riding", Boolean(transit));
   $("transitArrivalStatus").classList.toggle("is-riding", Boolean(transit));
   const hasRouteDestination = transit?.direction === "route" && transit.destinationLocation;
@@ -1742,12 +1727,14 @@ function renderTransportApp() {
     : !transit && game.world.lastTransitArrival ? `도착 완료 · ${game.world.lastTransitArrival.location}`
       : transit ? "탑승 중 · 목적지 미정" : "미탑승 · 목적지를 선택하세요";
   $("transitNextStepEta").textContent = hasRouteDestination
-    ? `목적지 ${transit.destinationLocation} · 현재 위치 실시간 갱신 중`
+    ? pausedSeconds ? `운행 중단 · ${formatTimer(pausedSeconds)} 남음 · 목적지 ${transit.destinationLocation}` : `목적지 ${transit.destinationLocation} · 현재 위치 실시간 갱신 중`
     : transit ? "목적지는 지도 핑을 선택해 정하세요." : "지도에 표시된 핑을 선택해 이동하세요.";
   $("stopTransit").disabled = !transit || !me?.alive || game.ended;
-  $("chooseTransitDestination").disabled = !me?.alive || game.ended;
-  $("chooseTransitDestination").textContent = transit?.destinationLocation ? "지도에서 목적지 변경" : "지도에서 목적지 핑 선택";
-  $("transitDestinationStatus").textContent = transit?.destinationLocation
+  $("chooseTransitDestination").disabled = !me?.alive || game.ended || pausedSeconds > 0;
+  $("chooseTransitDestination").textContent = pausedSeconds ? `운행 중단 · ${formatTimer(pausedSeconds)}` : transit?.destinationLocation ? "지도에서 목적지 변경" : "지도에서 목적지 핑 선택";
+  $("transitDestinationStatus").textContent = pausedSeconds
+    ? `대중교통 운행이 중단되었습니다 · ${formatTimer(pausedSeconds)} 남음`
+    : transit?.destinationLocation
     ? `목적지 · ${transit.destinationLocation}`
     : transit?.direction === "route" ? "목적지까지 이동 중입니다."
       : "지도에 표시된 핑을 선택하면 이동합니다.";
@@ -2591,7 +2578,6 @@ function setupEvents() {
   $("openMap").addEventListener("click", () => togglePhoneAppWindow("map"));
   $("openSNS").addEventListener("click", () => togglePhoneAppWindow("social"));
   $("openTransport").addEventListener("click", () => togglePhoneAppWindow("transport"));
-  $("openTransitFromDesktop").addEventListener("click", () => togglePhoneAppWindow("transport"));
   $("gameQuickActionButtons").addEventListener("click", (event) => {
     const button = event.target.closest("[data-game-quick-action]");
     if (!button || button.disabled) return;
