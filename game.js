@@ -97,7 +97,7 @@ const TUTORIAL_STEPS = Object.freeze([
  {topic:"대중교통 이용",scene:"transit",situation:"시민은 지도를 열고 다른 참가자나 시설 핑을 목적지로 고릅니다.",target:"#openTransport",text:"목적지를 지정해야 버스가 출발하고 경로와 도착 시간이 표시됩니다. 참가자나 시설 핀을 골라 이동하세요."},
  {topic:"대중교통 이용",scene:"transit",situation:"시민은 지도를 열고 다른 참가자나 시설 핑을 목적지로 고릅니다.",target:"#chooseTransitDestination",app:"transport",text:"이 버튼은 목적지 선택 지도를 엽니다. 지도에서 핀을 직접 눌러야 이동 경로가 정해집니다."},
  {topic:"대중교통 이용",scene:"transit",situation:"시민은 지도를 열고 다른 참가자나 시설 핑을 목적지로 고릅니다.",target:"#gangnamMap .map-facility-marker[data-transit-destination='true']",app:"map",text:"시설 핀을 누르면 버스가 그곳까지 이동합니다. 목적지와 경로가 맞는지 확인하세요."},
- {topic:"순간이동과 암살",scene:"mafia",situation:"마피아는 참가자 위치를 추적해 가까이 이동한 뒤 암살을 시도합니다.",target:"#openPlayers",home:true,text:"위치 정보는 추리 단서입니다. 마피아는 실시간 위치, 시민은 3분 기록과 500m 안의 실시간 위치를 확인합니다."},
+ {topic:"순간이동과 암살",scene:"mafia",situation:"마피아는 참가자 위치를 추적해 가까이 이동한 뒤 암살을 시도합니다.",target:"#openPlayers",home:true,text:"위치 정보는 추리 단서입니다. 마피아는 실시간 위치, 시민은 1분 30초 간격 기록과 500m 안의 실시간 위치를 확인합니다."},
  {topic:"순간이동과 암살",scene:"mafia",situation:"마피아는 참가자 위치를 추적해 가까이 이동한 뒤 암살을 시도합니다.",target:"#gamePlayersAppList [data-teleport-x]",app:"players",text:"마피아는 시민 가까이 가야 암살할 수 있습니다. 실전에서는 순간이동 대기시간이 있으니 대상 위치와 거리를 먼저 확인하세요."},
  {topic:"순간이동과 암살",scene:"mafia",situation:"마피아는 참가자 위치를 추적해 가까이 이동한 뒤 암살을 시도합니다.",target:"#gamePlayersAppList [data-assassinate-target]",app:"players",text:"암살은 대상 3m 안에서만 됩니다. 성공하면 피해자는 관전자가 되므로 가까이 이동한 뒤 실행하세요."},
  {topic:"암살과 은폐",scene:"evidence",situation:"행인은 암살 현장이나 혈흔을 보면 SNS에 위치 제보를 올릴 수 있습니다. 목격자를 남기면 추적 단서가 생기고, 암살 뒤에는 옷에 혈흔이 남습니다.",target:"#mafiaBystanderList [data-assassinate-target]",app:"players",text:"행인은 현장을 보면 SNS에 제보할 수 있습니다. 목격자를 남기면 위치 단서가 퍼질 수 있고, 암살 뒤에는 혈흔도 남습니다."},
@@ -1529,7 +1529,7 @@ function renderPlayersApp() {
     const eligible = !self && player.alive && targets.has(player.id) && me?.role === "mafia" && me.alive && !game.ended;
     const canViewHistory = Boolean(player.locationVisible || location || self || locationHistory.length);
     const historyContents = locationHistory.length
-      ? `<b>3분 간격 위치 기록 · ${locationHistory.length}건</b><ol>${historyRows}</ol>`
+      ? `<b>1분 30초 간격 위치 기록 · ${locationHistory.length}건</b><ol>${historyRows}</ol>`
       : `<small>${canViewHistory ? "게임 시작 후 위치 기록을 모으고 있습니다." : "현재 500m 밖이라 위치와 이력이 비공개입니다."}</small>`;
     const historyDetails = `<section class="player-location-history" data-location-history="${esc(player.id)}">${historyContents}</section>`;
     const moveButton = eligible && location
@@ -2125,7 +2125,7 @@ function renderMapApp() {
     ? `운행 중단 · ${formatTimer(transitPauseSeconds)}`
     : world.transit?.direction === "route" ? `${world.transit.id} · 목적지 ${world.transit.destinationLocation || "이동 중"}`
       : world.transit ? `${world.transit.id} 탑승 · ${({ north: "북쪽", east: "동쪽", south: "남쪽", west: "서쪽" })[world.transit.direction] || "대기"}` : "대중교통 미탑승";
-  $("mapWorldStatus").textContent = blackout ? "정전 · 전력 관리소 외 좌표 비공개" : me?.role === "mafia" ? "마피아 · 전원 실시간 위치" : "시민 · 3분 위치 기록, 500m 안 실시간";
+  $("mapWorldStatus").textContent = blackout ? "정전 · 전력 관리소 외 좌표 비공개" : me?.role === "mafia" ? "마피아 · 전원 실시간 위치" : "시민 · 1분 30초 위치 기록, 500m 안 실시간";
   const agitatorPanel = $("agitatorPanel");
   agitatorPanel.classList.toggle("hidden", me?.jobId !== "agitator");
   if (me?.jobId === "agitator") {
@@ -2457,7 +2457,7 @@ function buildRulesMarkup() {
       <div><b>버스노조</b><span>7분마다 대중교통을 2분 30초 중단</span></div><div><b>레이서</b><span>대중교통으로 1km마다 10초 이동</span></div>
     </div></section>
     <section class="rules-section"><h3><span>03</span> 이동과 추리</h3><ol class="rules-flow">
-      <li><b>지도</b><span>6km × 6km이며 한 칸은 500m × 500m입니다. 시민은 3분 위치 기록과 500m 안 실시간 위치, 마피아는 전원의 실시간 위치를 봅니다.</span></li>
+      <li><b>지도</b><span>6km × 6km이며 한 칸은 500m × 500m입니다. 시민은 1분 30초 위치 기록과 500m 안 실시간 위치, 마피아는 전원의 실시간 위치를 봅니다.</span></li>
       <li><b>마피아</b><span>시작 후 6분이 지나면 순간이동할 수 있고, 이후 재사용 대기도 6분입니다. 3m 안의 시민이나 목격 행인을 1초 간격으로 암살할 수 있습니다.</span></li>
       <li><b>시설 행동</b><span>마피아는 전력을 해킹하고 시민은 상수도를 차단합니다. 두 작업은 9초, 일반 전력 복구는 6초가 걸립니다. 마피아는 혈흔을 화장실에서 5초 동안 제거합니다.</span></li>
       <li><b>투표</b><span>생존 인원의 40%가 승인하면 2분 투표가 열립니다. 게임 전체 투표 기회는 마피아 1명당 2회이며, 생존자의 절반 초과 표가 대상이나 건너뛰기에 모이면 즉시 결과를 처리합니다.</span></li>
