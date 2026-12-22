@@ -68,6 +68,10 @@ const state = {
   voteChatDraft: "",
   localVoteDraft: null,
   transitDestinationPickMode: false,
+  mapCamera: { scale: 1, x: 0, y: 0 },
+  mapGesture: null,
+  mapSuppressClickUntil: 0,
+  selectedPlayerId: null,
   socialMapPins: new Set(),
   appWindowZIndex: 12,
   appWindowGesture: null,
@@ -354,22 +358,30 @@ function audit(event, roomId = state.room?.id || null, nickname = userNickname()
 }
 
 function updateProfileUI() {
+  const profileLocked = Boolean(state.game && !state.game.ended);
+  const self = currentPlayer();
+  const possessedBodyId = state.game?.possessedBodyId || self?.possessedBodyId;
+  const possessedBody = possessedBodyId ? state.game?.players.find((player) => player.id === possessedBodyId) : null;
+  const gameIdentityName = state.game?.possessedBodyNickname || possessedBody?.nickname || userNickname();
+  const gameIdentityPicture = possessedBody?.avatarUrl || state.googleProfile?.picture || null;
   $("headerNickname").textContent = userNickname();
   $("headerAvatarInitial").textContent = avatarLetter(userNickname());
   $("headerAvatarInitial").hidden = Boolean(state.googleProfile?.picture);
   $("headerAvatarImage").hidden = !state.googleProfile?.picture;
   if (state.googleProfile?.picture) $("headerAvatarImage").src = state.googleProfile.picture;
   else $("headerAvatarImage").removeAttribute("src");
-  $("phoneProfileName").textContent = userNickname();
-  $("phoneProfileInitial").textContent = avatarLetter(userNickname());
-  $("phoneProfileInitial").hidden = Boolean(state.googleProfile?.picture);
-  $("phoneProfileImage").hidden = !state.googleProfile?.picture;
-  if (state.googleProfile?.picture) $("phoneProfileImage").src = state.googleProfile.picture;
+  $("phoneProfileName").textContent = gameIdentityName;
+  $("phoneProfileInitial").textContent = avatarLetter(gameIdentityName);
+  $("phoneProfileInitial").hidden = Boolean(gameIdentityPicture);
+  $("phoneProfileImage").hidden = !gameIdentityPicture;
+  if (gameIdentityPicture) $("phoneProfileImage").src = gameIdentityPicture;
   else $("phoneProfileImage").removeAttribute("src");
   $("profileMenuStatus").textContent = state.googleProfile
     ? "Google 연결 · " + state.googleProfile.email
     : "Google 계정을 연결하면 프로필 사진을 사용할 수 있어요.";
-  $("phoneProfileStatus").textContent = state.googleProfile
+  $("phoneProfileStatus").textContent = possessedBody
+    ? "사칭 중 · 피해자의 게임 내 이름과 사진을 이어받았습니다. Google 계정은 그대로입니다."
+    : state.googleProfile
     ? "Google 연결됨 · " + state.googleProfile.email
     : "Google 계정을 연결해 프로필 사진을 가져올 수 있어요.";
   const connectState = state.googleProfile ? "연결됨" : state.googleClientId ? "연결하기" : state.googleConfigReady ? "서버 설정 필요" : "설정 확인 중";
@@ -377,9 +389,19 @@ function updateProfileUI() {
   $("googlePhoneConnectState").textContent = state.googleProfile ? "연결 상태와 해제 관리" : state.googleClientId ? "프로필 사진과 이름 연결" : "서버 Google 설정 필요";
   $("googleProfileConnect").querySelector("b").textContent = state.googleProfile ? "Google 연결 관리" : "Google 계정 연결";
   $("profileNicknameInput").value = userNickname();
+  $("profileNicknameInput").disabled = profileLocked;
+  $("saveNickname").disabled = profileLocked;
+  $("googleProfileConnect").disabled = profileLocked;
+  $("gameProfileLockNotice").classList.toggle("hidden", !profileLocked);
+  $("phoneProfileApp").classList.toggle("is-game-locked", profileLocked);
 }
 
 function setNickname(nextName) {
+  if (state.game && !state.game.ended) {
+    updateProfileUI();
+    toast("게임 중에는 프로필을 수정할 수 없습니다. 사칭은 대상의 게임 내 정체성을 자동으로 이어받습니다.");
+    return false;
+  }
   const safeName = String(nextName || "").trim().replace(/[\r\n\t]/g, " ").slice(0, 18);
   if (!safeName) { toast("닉네임을 입력해 주세요."); return false; }
   const changed = safeName !== state.nickname;
@@ -516,12 +538,17 @@ function renderLobby() {
   $("lobbyPlayerList").innerHTML = room.members.map((member) => {
     const canEditJob = member.id === state.userId || (isHost && member.isBot);
     const options = JOB_OPTIONS.map(([id, label]) => `<option value="${id}" ${room.bannedJobs.includes(id) ? "disabled" : ""}>${label}${room.bannedJobs.includes(id) ? " · 금지" : ""}</option>`).join("");
+    const selectedJobId = member.jobId || "";
     const status = member.isBot ? `봇 · ${member.botStyle || "참가자"}` : member.connected === false ? "오프라인" : "온라인 플레이어";
     const jobControl = canEditJob
-      ? `<label class="lobby-job-picker"><span>${member.id === state.userId ? "내 직업 · 비공개" : "봇 직업 · 비공개"}</span><select data-job-select data-job-player-id="${esc(member.id)}" ${!isOnlineRoom() || room.gameActive ? "disabled" : ""}><option value="" selected disabled>직업 선택 / 변경</option>${options}</select></label>`
+      ? `<label class="lobby-job-picker"><span>${member.id === state.userId ? `내 선택 · ${jobLabel(selectedJobId)} · 나만 표시` : `봇 선택 · ${jobLabel(selectedJobId)} · 방장만 표시`}</span><select data-job-select data-job-player-id="${esc(member.id)}" ${!isOnlineRoom() || room.gameActive ? "disabled" : ""}><option value="" selected disabled>직업 선택 / 변경</option>${options}</select></label>`
       : '<span class="lobby-job-private">직업 선택 · 비공개</span>';
     return `<div class="lobby-player-row">${avatarMarkup(member.nickname, member.avatarUrl, "avatar-block")}<span class="lobby-person"><b>${esc(member.nickname)}${member.id === state.userId ? " · 나" : ""}</b><small>${esc(status)}</small></span>${jobControl}${member.id === room.hostId ? "<i class=\"host-chip\">HOST</i>" : ""}</div>`;
   }).join("");
+  $("lobbyPlayerList").querySelectorAll("[data-job-select]").forEach((select) => {
+    const member = room.members.find((candidate) => candidate.id === select.dataset.jobPlayerId);
+    if (member?.jobId) select.value = member.jobId;
+  });
   const hostSelect = $("hostSelect");
   const previousHostSelection = hostSelect.value;
   const hostCandidates = room.members.filter((member) => !member.isBot && member.id !== state.userId && (!room.online || member.connected));
@@ -757,7 +784,7 @@ function renderAppWindowTaskbar() {
 }
 function placePhoneAppWindow(app, view) {
   if (!app) return;
-  const layoutVersion = "win97-shortcuts-window-drag-20261222-c";
+  const layoutVersion = "win97-shortcuts-window-drag-20261222-d";
   if (app.dataset.windowLayoutVersion !== layoutVersion) {
     delete app.dataset.windowPlaced;
     for (const property of ["left", "top", "right", "bottom", "width", "height", "inset", "transform"]) app.style.removeProperty(property);
@@ -863,7 +890,7 @@ function setupGameAppWindowInteractions() {
     const header = app.querySelector(".phone-app-header");
     const handle = app.querySelector("[data-app-window-resize]");
     const beginGesture = (event, type, captureTarget) => {
-      if (event.button !== 0 || (type === "move" && event.target.closest("button, input, select, textarea, a"))) return;
+      if (event.isPrimary === false || (event.pointerType === "mouse" && event.button !== 0) || (type === "move" && event.target.closest("button, input, select, textarea, a"))) return;
       if (type === "resize" && event.target !== handle) return;
       const view = app.dataset.appView;
       raisePhoneAppWindow(view);
@@ -947,14 +974,17 @@ function renderPlayersApp() {
   const assassinationCooldown = Math.max(0, Math.ceil(((game.assassinationClientReadyAt || 0) - Date.now()) / 1000));
   const canAssassinate = me?.role === "mafia" && me.alive && !game.ended;
   const ownPersona = me?.role !== "mafia" || game.activePersonaId === me.id;
-  const openLocationHistories = new Set([...$("gamePlayersAppList").querySelectorAll(".player-location-history:not([hidden])")].map((panel) => panel.dataset.locationHistory));
   const nearbyCount = [...positions.keys()].filter((id) => id !== state.userId).length;
   const locationAccessLabel = me?.role === "mafia" ? "전원 실시간 위치" : "전원 3분 간격 기록 · 500m 안 실시간";
   $("playersAppSummary").innerHTML = `<b>${alive} / ${game.players.length}명 생존</b><span>내 역할: ${me?.role === "mafia" ? "마피아" : "시민"} · 직업: ${jobLabel(me?.jobId)}${me?.role === "mafia" && !ownPersona ? " · 투표는 본인 프로필에서 가능" : ""}<small>${locationAccessLabel} · ${nearbyCount}명</small></span>`;
   const listedPlayers = [...game.players].sort((first, second) =>
     Number(positions.get(first.id)?.distance ?? Infinity) - Number(positions.get(second.id)?.distance ?? Infinity));
-  $("playersListHeading").textContent = `참가자 · ${me?.role === "mafia" ? "전원 실시간" : "3분 기록 · 500m 안 실시간"}`;
+  const detailMode = Boolean(state.selectedPlayerId && game.players.some((player) => player.id === state.selectedPlayerId));
+  const playersToRender = detailMode ? listedPlayers.filter((player) => player.id === state.selectedPlayerId) : listedPlayers;
+  $("playersAppSummary").classList.toggle("hidden", detailMode);
+  $("playersListHeading").textContent = detailMode ? "참가자 상세" : `참가자 · ${me?.role === "mafia" ? "전원 실시간" : "3분 기록 · 500m 안 실시간"}`;
   $("gamePlayersAppList").innerHTML = listedPlayers.map((player) => {
+    if (!playersToRender.some((item) => item.id === player.id)) return "";
     const self = player.id === state.userId;
     const location = positions.get(player.id);
     const locationHistory = player.locationHistory || [];
@@ -968,7 +998,7 @@ function renderPlayersApp() {
     const historyContents = locationHistory.length
       ? `<b>3분 간격 위치 기록 · ${locationHistory.length}건</b><ol>${historyRows}</ol>`
       : `<small>${canViewHistory ? "게임 시작 후 위치 기록을 모으고 있습니다." : "현재 500m 밖이라 위치와 이력이 비공개입니다."}</small>`;
-    const historyDetails = `<div class="player-location-history" data-location-history="${esc(player.id)}" hidden>${historyContents}</div>`;
+    const historyDetails = `<section class="player-location-history" data-location-history="${esc(player.id)}">${historyContents}</section>`;
     const moveButton = eligible && location
       ? teleportCooldown
         ? `<button class="player-route-button" type="button" data-transit-target-x="${location.x}" data-transit-target-y="${location.y}">대중교통 추적</button><small class="player-teleport-hint">순간이동 ${formatTimer(teleportCooldown)} 대기</small>`
@@ -984,10 +1014,11 @@ function renderPlayersApp() {
     const blockControl = blockButton ? `<div class="player-app-block-slot">${blockButton}</div>` : "";
     const locationTime = Number(location?.updatedAt) ? new Date(location.updatedAt).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit", second: "2-digit" }) : "";
     const locationLabel = location ? `${location.location || "강남구 위치"} · ${location.live ? "실시간" : `${locationTime} 기록`}${location.live ? ` · ${location.distance}m` : ""}` : self ? "내 현재 위치" : "위치 기록 대기 중";
-    return `<article class="game-player-app-row ${player.alive ? "alive" : "dead"}"><span class="player-app-avatar">${esc(avatarLetter(player.nickname))}</span><div class="player-app-copy"><button type="button" class="game-player-name" data-toggle-location-history="${esc(player.id)}" aria-expanded="${openLocationHistories.has(player.id) ? "true" : "false"}">${esc(player.nickname)}${self ? " · 나" : ""}</button><small>${player.alive ? "생존" : "관전 중"}</small><small class="player-location-latest">${esc(locationLabel)}</small></div>${actionButtons}${blockControl}${historyDetails}</article>`;
+    if (detailMode) return `<button type="button" class="player-detail-back" data-player-list-back>← 참가자 목록</button><article class="game-player-app-row player-detail-card ${player.alive ? "alive" : "dead"}">${avatarMarkup(player.nickname, player.avatarUrl, "player-app-avatar")}<div class="player-app-copy"><b>${esc(player.nickname)}${self ? " · 나" : ""}</b><small>${player.alive ? "생존" : "관전 중"}</small><small class="player-location-latest">${esc(locationLabel)}</small></div><div class="player-detail-actions">${actionButtons}${blockControl}</div>${historyDetails}</article>`;
+    return `<article class="game-player-app-row ${player.alive ? "alive" : "dead"}">${avatarMarkup(player.nickname, player.avatarUrl, "player-app-avatar")}<div class="player-app-copy"><button type="button" class="game-player-name" data-open-player-detail="${esc(player.id)}">${esc(player.nickname)}${self ? " · 나" : ""}</button><small>${player.alive ? "생존" : "관전 중"}</small><small class="player-location-latest">${esc(locationLabel)}</small></div><span class="player-app-open-indicator">상세 보기 ›</span></article>`;
   }).join("");
   const mafiaTargetPanel = $("mafiaTargetPanel");
-  mafiaTargetPanel.classList.toggle("hidden", me?.role !== "mafia");
+  mafiaTargetPanel.classList.toggle("hidden", me?.role !== "mafia" || detailMode);
   if (me?.role === "mafia") {
     const bystanders = game.mafiaBystanders || [];
     $("mafiaTargetStatus").textContent = assassinationCooldown
@@ -1003,21 +1034,19 @@ function renderPlayersApp() {
   }
   const impersonatorPanel = $("impersonatorPanel");
   const canImpersonate = me?.alive && me?.role === "citizen" && me?.jobId === "impersonator" && !game.ended;
-  impersonatorPanel.classList.toggle("hidden", me?.jobId !== "impersonator" || me?.role !== "citizen");
+  impersonatorPanel.classList.toggle("hidden", me?.jobId !== "impersonator" || me?.role !== "citizen" || detailMode);
   if (me?.jobId === "impersonator") {
     const possessedName = game.possessedBodyNickname || "대상";
     $("impersonatorStatus").textContent = game.possessedBodyId
-      ? `현재 ${possessedName}의 몸을 사용 중입니다. 계정은 바뀌지 않고, 몸의 위치에서 이동하고 활동합니다.`
-      : "사망한 시민의 몸을 골라 그 위치에서 활동합니다. 계정은 전환되지 않습니다.";
+      ? "현재 " + possessedName + "의 게임 내 정체성을 이어받았습니다. 이름·사진·위치·채팅 표시가 대상과 같습니다. Google 계정과 직업 능력은 그대로입니다."
+      : "사망한 시민의 몸을 선택하면 게임 안의 이름·사진·위치·채팅 표시를 이어받습니다. Google 계정과 직업 능력은 바뀌지 않습니다.";
     $("impersonatorBodyList").innerHTML = (game.impersonationTargets || []).map((target) =>
       `<button type="button" class="impersonator-body-button" data-possess-body="${esc(target.id)}" ${canImpersonate ? "" : "disabled"}><b>${esc(target.nickname)}</b><small>${esc(target.location)}</small></button>`
     ).join("") || '<small class="impersonator-no-bodies">빙의할 수 있는 사망한 시민이 없습니다.</small>';
     $("releaseImpersonation").classList.toggle("hidden", !game.possessedBodyId);
     $("releaseImpersonation").disabled = !canImpersonate;
   }
-  for (const panel of $("gamePlayersAppList").querySelectorAll(".player-location-history[data-location-history]")) {
-    if (openLocationHistories.has(panel.dataset.locationHistory)) panel.hidden = false;
-  }
+  $("openBlockedFromPlayers").classList.toggle("hidden", detailMode);
 }
 
 function voteThreshold() {
@@ -1208,6 +1237,7 @@ function renderGame() {
   const game = state.game;
   const me = currentPlayer();
   if (!game || !me) return;
+  updateProfileUI();
   const mafia = me.role === "mafia";
   const activeVote = game.voteState?.status === "active";
   $("phoneModeLabel").textContent = game.ended ? "게임 종료" : activeVote ? "투표 중" : "추리 중";
@@ -1335,6 +1365,37 @@ function renderLiveChatApp() {
   feed.scrollTop = feed.scrollHeight;
 }
 
+function normalizeMapCamera(camera = state.mapCamera) {
+  const scale = Math.max(1, Math.min(5, Number(camera?.scale) || 1));
+  const visibleSize = 600 / scale;
+  return {
+    scale,
+    x: Math.max(0, Math.min(600 - visibleSize, Number(camera?.x) || 0)),
+    y: Math.max(0, Math.min(600 - visibleSize, Number(camera?.y) || 0)),
+  };
+}
+function applyMapCamera() {
+  const svg = $("gangnamMap")?.querySelector(".gangnam-map-svg");
+  if (!svg) return;
+  state.mapCamera = normalizeMapCamera();
+  const { x, y, scale } = state.mapCamera;
+  const visibleSize = 600 / scale;
+  svg.setAttribute("viewBox", `${x} ${y} ${visibleSize} ${visibleSize}`);
+  const zoomLabel = $("mapZoomLevel");
+  if (zoomLabel) zoomLabel.textContent = `${Math.round(scale * 100)}%`;
+}
+function setMapCamera(camera) {
+  state.mapCamera = normalizeMapCamera(camera);
+  applyMapCamera();
+}
+function mapPointFromClient(svg, clientX, clientY) {
+  const screenMatrix = svg?.getScreenCTM();
+  if (!screenMatrix) return { x: 0, y: 0 };
+  const point = svg.createSVGPoint();
+  point.x = clientX;
+  point.y = clientY;
+  return point.matrixTransform(screenMatrix.inverse());
+}
 function renderMapApp() {
   const game = state.game;
   if (!game?.world) return;
@@ -1414,7 +1475,8 @@ function renderMapApp() {
   const ownMarker = me?.role === "mafia"
     ? `<g class="map-own-pin" data-map-point-x="${coordinate.x}" data-map-point-y="${coordinate.y}"><path d="M${ownX} ${Number(ownY) - 10} C${Number(ownX) - 9} ${Number(ownY) - 10}, ${Number(ownX) - 10} ${Number(ownY) + 1}, ${ownX} ${Number(ownY) + 11} C${Number(ownX) + 10} ${Number(ownY) + 1}, ${Number(ownX) + 9} ${Number(ownY) - 10}, ${ownX} ${Number(ownY) - 10} Z" /><circle cx="${ownX}" cy="${Number(ownY) - 2}" r="3" /><text x="${Number(ownX) + 9}" y="${Number(ownY) - 6}">${esc(me.nickname)}</text><title>내 위치 · ${esc(me.nickname)}</title></g>`
     : `<circle class="map-own-marker" data-map-point-x="${coordinate.x}" data-map-point-y="${coordinate.y}" cx="${ownX}" cy="${ownY}" r="7"><title>내 위치</title></circle>`;
-  $("gangnamMap").innerHTML = `<svg class="gangnam-map-svg" viewBox="0 0 600 600" role="presentation"><rect width="600" height="600" class="map-land"/>${dongTiles}<path d="M0 110H600 M0 310H600 M0 500H600 M110 0V600 M310 0V600 M500 0V600" class="map-main-roads"/>${roads.join("")}<path d="M40 40L560 560 M570 30L30 570" class="map-cross-streets"/>${dongLabels}${activeRegionMarker}${restroomMarkers}${facilities}${vehicleMarkers}${bystanderMarkers}${playerMarkers}${socialPinMarkers}${ownMarker}${regionHitTargets}</svg><span class="map-axis-label map-axis-x">X 0—${size}</span><span class="map-axis-label map-axis-y">Y 0—${size}</span>`;
+  $("gangnamMap").innerHTML = `<svg class="gangnam-map-svg" viewBox="0 0 600 600" role="presentation"><rect width="600" height="600" class="map-land"/>${dongTiles}<path d="M0 110H600 M0 310H600 M0 500H600 M110 0V600 M310 0V600 M500 0V600" class="map-main-roads"/>${roads.join("")}<path d="M40 40L560 560 M570 30L30 570" class="map-cross-streets"/>${dongLabels}${activeRegionMarker}${restroomMarkers}${facilities}${vehicleMarkers}${bystanderMarkers}${playerMarkers}${socialPinMarkers}${ownMarker}${regionHitTargets}</svg><span class="map-axis-label map-axis-x">X 0—${size}</span><span class="map-axis-label map-axis-y">Y 0—${size}</span><span class="map-navigation-hint">휠 확대/축소 · 확대 후 드래그 이동</span><span class="map-zoom-label" id="mapZoomLevel">100%</span>`;
+  applyMapCamera();
   $("transitMapPicker").classList.toggle("hidden", !destinationPicking);
   $("mapCoordinateReadout").textContent = `${Math.round(coordinate.x)}, ${Math.round(coordinate.y)}m`;
   const transitPauseSeconds = Math.max(0, Math.ceil(((world.transitPausedClientUntil || 0) - Date.now()) / 1000));
@@ -1587,7 +1649,10 @@ function renderVoteApp() {
     const skipTally = [...vote.ballots.values()].reduce((total, ballot) => total + (ballotChoice(ballot) === SKIP_BALLOT ? ballotWeight(ballot) : 0), 0);
     const voted = vote.ballots.get(me.id);
     const skipButton = `<button type="button" class="vote-candidate-button vote-skip-button ${ballotChoice(voted) === SKIP_BALLOT ? "selected" : ""}" data-vote-ballot="${SKIP_BALLOT}" ${voted !== undefined || !me.alive || game.ended ? "disabled" : ""}><span>투표 건너뛰기</span><b>${skipTally}표</b></button>`;
-    const messages = (game.voteChat || []).map((message) => `<article class="vote-chat-message"><b>${esc(message.nickname)}</b><p>${esc(message.text)}</p></article>`).join("");
+    const messages = (game.voteChat || []).map((message) => {
+      const identity = message.authorId === "system" ? "" : avatarMarkup(message.nickname, message.avatarUrl, "vote-chat-avatar");
+      return `<article class="vote-chat-message">${identity}<div class="vote-chat-message-copy"><b>${esc(message.nickname)}</b><p>${esc(message.text)}</p></div></article>`;
+    }).join("");
     body.innerHTML = `<div class="vote-intro vote-active-intro"><b>투표 진행 중</b><p>남은 시간 ${formatTimer(vote.seconds)} · ${vote.ballots.size} / ${(vote.voterCount || game.players.filter((player) => player.alive).length)}명 투표</p><small>한 사람 지목 또는 건너뛰기가 과반이면 즉시 종료됩니다.</small></div><div class="vote-evidence-card"><b>지목 대상</b><p>${esc(vote.draft.nominees.filter((id) => findPlayer(id)?.alive).map((id) => findPlayer(id)?.nickname || "참가자").join(" · ") || "없음")}</p>${vote.draft.evidenceText ? `<p>${esc(vote.draft.evidenceText)}</p>` : ""}</div>${politicianControls}<div class="vote-candidate-list">${candidates}${skipButton}</div><div class="vote-chat-box"><b>투표 토론</b><div class="vote-chat-feed">${messages || '<small>아직 메시지가 없습니다.</small>'}</div>${me.alive ? `<form id="voteChatForm"><input id="voteChatInput" maxlength="240" placeholder="투표 중에만 대화할 수 있어요" value="${esc(state.voteChatDraft)}" /><button type="submit">전송</button></form>` : '<small>관전 중에는 투표 채팅에 참여할 수 없습니다.</small>'}</div>${voted !== undefined ? `<div class="vote-approved-note">내 투표가 ${ballotWeight(voted)}표로 접수되었습니다.</div>` : me.alive ? '<small class="vote-hint">한 사람을 지목하거나 투표를 건너뛰세요.</small>' : '<div class="vote-empty-card">관전 중입니다. 투표 결과를 지켜보세요.</div>'}`;
     return;
   }
@@ -2311,13 +2376,16 @@ function setupEvents() {
   });
   $("openBlockedFromPlayers").addEventListener("click", () => setPhoneView("blocked"));
   $("gamePlayersAppList").addEventListener("click", (event) => {
-    const historyToggle = event.target.closest("[data-toggle-location-history]");
-    if (historyToggle) {
-      const panel = historyToggle.closest(".game-player-app-row")?.querySelector(".player-location-history");
-      if (panel) {
-        panel.hidden = !panel.hidden;
-        historyToggle.setAttribute("aria-expanded", panel.hidden ? "false" : "true");
-      }
+    const backToPlayers = event.target.closest("[data-player-list-back]");
+    if (backToPlayers) {
+      state.selectedPlayerId = null;
+      renderPlayersApp();
+      return;
+    }
+    const openPlayerDetail = event.target.closest("[data-open-player-detail]");
+    if (openPlayerDetail) {
+      state.selectedPlayerId = openPlayerDetail.dataset.openPlayerDetail;
+      renderPlayersApp();
       return;
     }
     const assassination = event.target.closest("[data-assassinate-target]");
@@ -2369,21 +2437,90 @@ function setupEvents() {
   $("addBotButton").addEventListener("click", () => {
     if (state.room?.hostId === state.userId && !state.room.gameActive) onlineSend("room.bot.add");
   });
+  const gangnamMap = $("gangnamMap");
+  gangnamMap.addEventListener("pointerdown", (event) => {
+    if (event.button !== 0 || state.mapGesture) return;
+    state.mapGesture = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      lastX: event.clientX,
+      lastY: event.clientY,
+      moved: false,
+    };
+    try { gangnamMap.setPointerCapture(event.pointerId); } catch { /* the map still works without pointer capture */ }
+  });
+  gangnamMap.addEventListener("pointermove", (event) => {
+    const gesture = state.mapGesture;
+    if (!gesture || gesture.pointerId !== event.pointerId) return;
+    const deltaFromStart = Math.hypot(event.clientX - gesture.startX, event.clientY - gesture.startY);
+    if (!gesture.moved && deltaFromStart < 4) return;
+    gesture.moved = true;
+    gangnamMap.classList.add("is-panning");
+    const svg = gangnamMap.querySelector(".gangnam-map-svg");
+    const bounds = svg?.getBoundingClientRect();
+    if (!svg || !bounds?.width || !bounds?.height) return;
+    const visibleSize = 600 / state.mapCamera.scale;
+    const deltaX = (event.clientX - gesture.lastX) * visibleSize / bounds.width;
+    const deltaY = (event.clientY - gesture.lastY) * visibleSize / bounds.height;
+    gesture.lastX = event.clientX;
+    gesture.lastY = event.clientY;
+    setMapCamera({ ...state.mapCamera, x: state.mapCamera.x - deltaX, y: state.mapCamera.y - deltaY });
+    event.preventDefault();
+  });
+  const finishMapGesture = (event) => {
+    const gesture = state.mapGesture;
+    if (!gesture || gesture.pointerId !== event.pointerId) return;
+    state.mapGesture = null;
+    gangnamMap.classList.remove("is-panning");
+    if (gesture.moved) {
+      const expiresAt = Date.now() + 300;
+      state.mapSuppressClickUntil = expiresAt;
+      setTimeout(() => {
+        if (state.mapSuppressClickUntil === expiresAt) state.mapSuppressClickUntil = 0;
+      }, 320);
+    }
+    try { if (gangnamMap.hasPointerCapture(event.pointerId)) gangnamMap.releasePointerCapture(event.pointerId); } catch { /* capture may already be released */ }
+  };
+  gangnamMap.addEventListener("pointerup", finishMapGesture);
+  gangnamMap.addEventListener("pointercancel", finishMapGesture);
+  gangnamMap.addEventListener("lostpointercapture", finishMapGesture);
+  gangnamMap.addEventListener("wheel", (event) => {
+    event.preventDefault();
+    const svg = gangnamMap.querySelector(".gangnam-map-svg");
+    if (!svg) return;
+    const anchor = mapPointFromClient(svg, event.clientX, event.clientY);
+    const bounds = svg.getBoundingClientRect();
+    const horizontalRatio = (event.clientX - bounds.left) / bounds.width;
+    const verticalRatio = (event.clientY - bounds.top) / bounds.height;
+    const nextScale = Math.max(1, Math.min(5, state.mapCamera.scale * (event.deltaY < 0 ? 1.16 : 1 / 1.16)));
+    const nextVisibleSize = 600 / nextScale;
+    setMapCamera({
+      scale: nextScale,
+      x: anchor.x - horizontalRatio * nextVisibleSize,
+      y: anchor.y - verticalRatio * nextVisibleSize,
+    });
+  }, { passive: false });
   $("mapApp").addEventListener("click", (event) => {
+    if (event.target.closest("#gangnamMap") && state.mapSuppressClickUntil > Date.now()) {
+      state.mapSuppressClickUntil = 0;
+      return;
+    }
     if (event.target.closest("#cancelTransitMapPick")) {
       state.transitDestinationPickMode = false;
       setPhoneView("transport");
       return;
     }
     if (state.transitDestinationPickMode && event.target.closest("#gangnamMap")) {
-      const mapBounds = $("gangnamMap").querySelector("svg").getBoundingClientRect();
+      const svg = $("gangnamMap").querySelector("svg");
+      const mapPoint = mapPointFromClient(svg, event.clientX, event.clientY);
       const namedPoint = event.target.closest("[data-map-point-x]");
       const x = namedPoint
         ? Number(namedPoint.dataset.mapPointX)
-        : Math.max(0, Math.min(6000, Math.round((event.clientX - mapBounds.left) * 6000 / mapBounds.width)));
+        : Math.max(0, Math.min(6000, Math.round(mapPoint.x * 10)));
       const y = namedPoint
         ? Number(namedPoint.dataset.mapPointY)
-        : Math.max(0, Math.min(6000, Math.round((event.clientY - mapBounds.top) * 6000 / mapBounds.height)));
+        : Math.max(0, Math.min(6000, Math.round(mapPoint.y * 10)));
       const accepted = onlineGameAction("transport.destination", {
         x,
         y,

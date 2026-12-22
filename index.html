@@ -7,7 +7,7 @@
     <meta name="description" content="마피아와 시민들의 끈질긴 추격전. 실시간 위치와 목격 기록을 따라 범인을 찾아내는 온라인 추리 게임 라꾸까라차." />
     <title>라꾸까라차 — 마피아와 시민들의 끈질긴 추격전</title>
     <link rel="preload" href="./assets/fonts/neodgm.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="./styles.css?v=win97-shortcuts-window-drag-20261222d" />
+    <link rel="stylesheet" href="./styles.css?v=app-window-drag-detail-20261222" />
     <script src="https://accounts.google.com/gsi/client" async defer></script>
   </head>
   <body class="home-active">
@@ -146,6 +146,7 @@
                     <section id="phoneProfileApp" class="phone-app hidden">
                       <div class="phone-app-header"><button class="phone-back" data-phone-home aria-label="바탕 화면">×</button><div><small>PLAYER SETTINGS</small><b>내 프로필</b></div></div>
                         <div class="phone-profile-card"><span class="large-profile-avatar" id="phoneProfileAvatar"><span id="phoneProfileInitial">나</span><img id="phoneProfileImage" alt="" hidden /></span><b id="phoneProfileName">게스트</b><small id="phoneProfileStatus">Google 계정을 연결해 프로필 사진을 가져올 수 있어요.</small></div>
+                      <p class="profile-game-locked-note hidden" id="gameProfileLockNotice">게임 중에는 프로필을 직접 수정할 수 없습니다. 사칭은 대상의 게임 내 이름·사진·위치·채팅 표시를 자동으로 이어받습니다. Google 계정은 그대로입니다.</p>
                       <label class="profile-label" for="profileNicknameInput">기본 닉네임</label><input id="profileNicknameInput" class="phone-profile-input" maxlength="18" placeholder="닉네임" />
                       <button class="secondary-button wide-button" id="saveNickname">닉네임 저장</button>
                       <button class="google-connect-button" id="googleProfileConnect"><span class="google-connect-mark">G</span><span><b>Google 계정 연결</b><small id="googlePhoneConnectState">설정 확인 중</small></span><span>→</span></button>
@@ -187,6 +188,6 @@
     </div>
     <div id="toast" class="toast" role="status"></div>
     <script src="./online-client.js?v=google-ranking-identity-20261222" defer></script>
-    <script src="./game.js?v=win97-shortcuts-window-drag-20261222d" defer></script>
+    <script src="./game.js?v=app-window-drag-detail-20261222" defer></script>
   </body>
 </html>

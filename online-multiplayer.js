@@ -310,9 +310,10 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     const canSeePlayerLocation = (player) => player.id === viewerId || Boolean(game?.ended || own);
     const members = roomPlayers(room).map((member) => {
       const gamePlayer = room.game?.players.find((player) => player.id === member.id);
+      const maySeeJob = member.id === viewerId || (member.isBot && room.hostId === viewerId);
       return {
         id: member.id, nickname: presentNickname(gamePlayer, member.nickname), avatarUrl: presentAvatar(gamePlayer, member.avatarUrl || null),
-        jobId: null,
+        jobId: maySeeJob ? gamePlayer?.jobId || member.jobId || "civilian" : null,
         locationHistory: gamePlayer && canSeePlayerLocation(gamePlayer)
           ? (gamePlayer.positionHistory || []).map((record) => ({ at: record.at, location: locationLabel(record.position) }))
           : [],
@@ -1185,7 +1186,8 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       if (!actor.alive || (actor.role === "mafia" && actor.activePersonaId !== actor.id) || game.voteState.status !== "active") actionError("본인 프로필로 투표 채팅을 사용할 수 있습니다.");
       const text = cleanText(data.text, 240);
       if (!text) actionError("메시지 내용을 입력해 주세요.");
-      game.voteChat.push({ id: makeId("vchat"), authorId: actor.id, nickname: actor.nickname, avatarUrl: actor.avatarUrl || null, text, at: Date.now() });
+      const possessedBody = actor.possessedBodyId ? gamePlayer(game, actor.possessedBodyId) : null;
+      game.voteChat.push({ id: makeId("vchat"), authorId: actor.id, nickname: possessedBody?.nickname || actor.nickname, avatarUrl: possessedBody?.avatarUrl || actor.avatarUrl || null, text, at: Date.now() });
       if (game.voteChat.length > 80) game.voteChat.splice(0, game.voteChat.length - 80);
     } else actionError("지원하지 않는 게임 동작입니다.");
     broadcastRoom(room);
@@ -1858,16 +1860,21 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
         scoreProfiles.set(session.rankingKey || session.playerId, { nickname, avatarUrl: session.avatarUrl });
         const room = currentRoom(session.playerId);
         if (room) {
+          const gameInProgress = Boolean(room.game && !room.game.ended);
           const member = room.members.get(session.playerId);
           const player = room.game && gamePlayer(room.game, session.playerId);
           if (member) {
-            if (!room.game || room.game.ended) member.nickname = nickname;
-            member.avatarUrl = session.avatarUrl;
+            if (!gameInProgress) {
+              member.nickname = nickname;
+              member.avatarUrl = session.avatarUrl;
+            }
             member.rankingKey = session.rankingKey || session.playerId;
           }
           if (player) {
-            if (room.game.ended) player.nickname = nickname;
-            player.avatarUrl = session.avatarUrl;
+            if (!gameInProgress) {
+              player.nickname = nickname;
+              player.avatarUrl = session.avatarUrl;
+            }
             player.rankingKey = session.rankingKey || session.playerId;
           }
           broadcastRoom(room);
