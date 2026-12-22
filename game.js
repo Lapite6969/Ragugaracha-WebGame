@@ -91,6 +91,7 @@ const state = {
   tutorialEndIndex: 0,
   tutorialTargetRetryStep: -1,
   tutorialPickerFromTutorial: false,
+  tutorialTickerId: null,
 };
 const TUTORIAL_STEPS = Object.freeze([
  {topic:"대중교통 이용",scene:"transit",situation:"시민은 지도를 열고 다른 참가자나 시설 핑을 목적지로 고릅니다.",target:"#openTransport",text:"대중교통 앱을 여세요. 목적지를 고르면 이동 경로와 도착까지 남은 시간이 표시됩니다."},
@@ -99,12 +100,29 @@ const TUTORIAL_STEPS = Object.freeze([
  {topic:"순간이동과 암살",scene:"mafia",situation:"마피아는 참가자 위치를 추적해 가까이 이동한 뒤 암살을 시도합니다.",target:"#openPlayers",home:true,text:"참가자 목록을 여세요. 각 사람의 위치와 최근 기록에서 이동 경로를 살펴볼 수 있습니다."},
  {topic:"순간이동과 암살",scene:"mafia",situation:"마피아는 참가자 위치를 추적해 가까이 이동한 뒤 암살을 시도합니다.",target:"#gamePlayersAppList [data-teleport-x]",app:"players",text:"시민의 위치로 순간이동하세요. 순간이동 후에는 암살 가능 거리인지 확인합니다."},
  {topic:"순간이동과 암살",scene:"mafia",situation:"마피아는 참가자 위치를 추적해 가까이 이동한 뒤 암살을 시도합니다.",target:"#gamePlayersAppList [data-assassinate-target]",app:"players",text:"3m 안에 들어오면 암살 버튼이 활성화됩니다. 버튼을 눌러 암살하세요."},
- {topic:"암살과 은폐",scene:"evidence",situation:"마피아가 시민을 암살하면 현장을 본 행인과 혈흔을 발견한 행인이 SNS에 위치를 제보할 수 있습니다.",target:"#gamePlayersAppList [data-assassinate-target]",app:"players",text:"3m 안의 시민을 암살하세요. 목격자는 현장이나 혈흔 위치를 SNS에 올릴 수 있습니다."},
- {topic:"암살과 은폐",scene:"evidence",situation:"암살 뒤에는 현장이나 혈흔을 본 행인의 제보가 SNS에 올라옵니다.",target:"#openSNS",home:true,text:"목격자가 현장과 혈흔을 SNS에 제보했습니다. SNS를 열어 공개된 단서를 확인하세요."},
- {topic:"암살과 은폐",scene:"evidence",situation:"암살 뒤에는 현장이나 혈흔을 본 행인의 제보가 SNS에 올라옵니다.",target:"#socialFeed [data-social-pin]",app:"social",text:"게시글의 핀을 눌러 제보 위치를 지도에 표시하세요."},
- {topic:"암살과 은폐",scene:"evidence",situation:"혈흔은 마피아의 위치를 드러내는 단서가 됩니다.",target:"#gameQuickActionButtons [data-game-quick-action='restroom-clean']",home:true,text:"화장실에 도착하면 빠른 행동의 ‘혈흔 씻기’를 눌러 흔적을 지우세요."},
- {topic:"전력시설 복구와 상수도 차단",scene:"power",situation:"정전이 발생해 시민이 전력시설을 복구해야 합니다.",target:"#gameQuickActionButtons [data-game-quick-action='power-repair']",home:true,text:"전력시설에 도착하면 빠른 행동에 복구 버튼이 나타납니다. 버튼을 눌러 전력을 복구하세요."},
- {topic:"전력시설 복구와 상수도 차단",scene:"water",situation:"마피아는 상수도시설을 차단해 시민의 혈흔 제거를 방해할 수 있습니다.",target:"#gameQuickActionButtons [data-game-quick-action='water-shut']",home:true,text:"상수도시설에 도착하면 차단 버튼이 나타납니다. 눌러 화장실의 물 공급을 멈추세요."},
+ {topic:"암살과 은폐",scene:"evidence",situation:"목격 행인을 제거한 뒤 혈흔도 지워야 추적 단서를 줄일 수 있습니다.",target:"#mafiaBystanderList [data-assassinate-target]",app:"players",text:"주변 목격 행인 한 명을 암살하세요. 암살 뒤 옷에 혈흔이 남습니다."},
+ {topic:"암살과 은폐",scene:"evidence",situation:"혈흔을 지우려면 먼저 화장실까지 이동해야 합니다.",target:"#openTransport",home:true,text:"대중교통 앱을 여세요. 이 연습에서는 화장실까지 1km입니다."},
+ {topic:"암살과 은폐",scene:"evidence",situation:"지도에서 화장실 핑을 목적지로 선택합니다.",target:"#chooseTransitDestination",app:"transport",text:"목적지 핑 선택 버튼을 누르세요. 일반 대중교통은 1km 이동에 20초가 걸립니다."},
+ {topic:"암살과 은폐",scene:"evidence",situation:"지도에 가까운 화장실 핑이 표시됩니다.",target:"#gangnamMap .map-restroom-marker[data-transit-destination='true']",app:"map",text:"화장실 핑을 눌러 목적지를 정하세요."},
+ {topic:"암살과 은폐",scene:"evidence",situation:"버스 위치와 도착 카운트다운이 갱신됩니다.",target:"#transitArrivalStatus",app:"transport",waitForArrival:true,text:"도착까지 남은 시간을 확인하세요. 1km당 20초이며, 도착하면 다음 단계로 넘어갑니다."},
+ {topic:"암살과 은폐",scene:"evidence",situation:"화장실에 도착했습니다. 혈흔 제거에는 5초가 걸립니다.",target:"#gameQuickActionButtons [data-game-quick-action='restroom-clean']",home:true,text:"빠른 행동에서 ‘혈흔 씻기’를 누르세요. 제거 작업은 5초 동안 진행됩니다."},
+ {topic:"암살과 은폐",scene:"evidence",situation:"혈흔 제거 작업의 남은 시간이 빠른 행동에 표시됩니다.",target:"#gameActionClocks",home:true,waitForTask:"restroom.clean",text:"혈흔을 씻는 데 5초가 걸립니다. 카운트다운이 끝나면 흔적이 지워집니다."},
+ {topic:"전력시설 복구와 상수도 차단",scene:"power",situation:"마피아가 전력 관리소에서 정전을 일으키려 합니다.",target:"#gameQuickActionButtons [data-game-quick-action='power-hack']",home:true,text:"마피아가 전력 해킹을 시작합니다. 작업이 끝나면 시민 지도에서 전력 관리소 외 좌표가 숨겨집니다."},
+ {topic:"전력시설 복구와 상수도 차단",scene:"power",situation:"전력 해킹 작업이 진행 중입니다.",target:"#gameActionClocks",home:true,waitForTask:"power.hack",text:"전력 해킹에는 9초가 걸립니다. 끝날 때까지 작업 카운트다운을 확인하세요."},
+ {topic:"전력시설 복구와 상수도 차단",scene:"power",situation:"정전 중 시민의 지도에는 전력 관리소 외 좌표가 보이지 않습니다.",target:"#openMap",home:true,text:"이제 시민 시점입니다. 지도를 열어 전력 관리소 외의 좌표가 숨겨진 것을 확인하세요."},
+ {topic:"전력시설 복구와 상수도 차단",scene:"power",situation:"정전 중 시민 지도에는 전력 관리소 핑만 표시됩니다.",target:"#gangnamMap .map-facility-marker[data-facility-id='power']",app:"map",text:"지도에 전력 관리소만 남은 것을 확인하세요. 복구 전까지 다른 좌표는 보이지 않습니다."},
+ {topic:"전력시설 복구와 상수도 차단",scene:"power",situation:"시민은 대중교통으로 전력 관리소까지 이동해야 합니다.",target:"#openTransport",home:true,text:"대중교통 앱을 열고 전력 관리소를 목적지로 선택하세요."},
+ {topic:"전력시설 복구와 상수도 차단",scene:"power",situation:"전력 관리소 핑을 목적지로 지정합니다.",target:"#chooseTransitDestination",app:"transport",text:"목적지 핑 선택을 누르세요. 일반 대중교통은 1km당 20초 걸립니다."},
+ {topic:"전력시설 복구와 상수도 차단",scene:"power",situation:"지도에서 전력 관리소를 선택합니다.",target:"#gangnamMap .map-facility-marker[data-facility-id='power']",app:"map",text:"전력 관리소 핑을 눌러 이동을 시작하세요."},
+ {topic:"전력시설 복구와 상수도 차단",scene:"power",situation:"버스가 전력 관리소로 이동하며 도착 시간을 표시합니다.",target:"#transitArrivalStatus",app:"transport",waitForArrival:true,text:"도착 카운트다운을 확인하세요. 도착하면 시민의 복구 버튼을 사용할 수 있습니다."},
+ {topic:"전력시설 복구와 상수도 차단",scene:"power",situation:"전력 관리소에 도착했습니다. 복구 작업은 6초가 걸립니다.",target:"#gameQuickActionButtons [data-game-quick-action='power-repair']",home:true,text:"빠른 행동의 전력 복구를 누르세요. 작업은 6초 동안 진행됩니다."},
+ {topic:"전력시설 복구와 상수도 차단",scene:"power",situation:"전력 복구 카운트다운이 끝나면 시민 지도 좌표가 다시 표시됩니다.",target:"#gameActionClocks",home:true,waitForTask:"power.repair",text:"복구에 6초가 걸립니다. 작업이 끝나면 지도에 플레이어 좌표가 다시 나타납니다."},
+ {topic:"전력시설 복구와 상수도 차단",scene:"water",situation:"이제 마피아의 시점에서 상수도시설을 차단합니다.",target:"#openTransport",home:true,text:"역할이 마피아로 바뀝니다. 대중교통 앱을 열고 상수도시설로 이동하세요."},
+ {topic:"전력시설 복구와 상수도 차단",scene:"water",situation:"상수도시설까지 대중교통으로 이동합니다.",target:"#chooseTransitDestination",app:"transport",text:"목적지 핑 선택을 누르고 상수도시설을 고르세요."},
+ {topic:"전력시설 복구와 상수도 차단",scene:"water",situation:"지도에서 상수도시설을 선택합니다.",target:"#gangnamMap .map-facility-marker[data-facility-id='water']",app:"map",text:"상수도 관리소 핑을 눌러 목적지를 정하세요."},
+ {topic:"전력시설 복구와 상수도 차단",scene:"water",situation:"버스가 상수도시설로 이동하며 도착 시간을 표시합니다.",target:"#transitArrivalStatus",app:"transport",waitForArrival:true,text:"도착 카운트다운을 확인하세요. 도착하면 상수도 차단을 사용할 수 있습니다."},
+ {topic:"전력시설 복구와 상수도 차단",scene:"water",situation:"상수도 차단 작업은 9초 동안 진행됩니다.",target:"#gameQuickActionButtons [data-game-quick-action='water-shut']",home:true,text:"빠른 행동에서 상수도 차단을 누르세요. 차단 작업에는 9초가 걸립니다."},
+ {topic:"전력시설 복구와 상수도 차단",scene:"water",situation:"상수도 차단 카운트다운이 끝나면 화장실의 물 공급이 멈춥니다.",target:"#gameActionClocks",home:true,waitForTask:"water.shut",text:"남은 시간을 확인하세요. 작업이 끝나면 1분 30초 동안 화장실의 물 공급이 차단됩니다."},
  {topic:"SNS와 위치 특정",scene:"social",situation:"목격 게시글에는 사건을 본 위치가 표시될 수 있습니다.",target:"#openSNS",home:true,text:"SNS를 열어 목격 게시글을 확인하세요. 게시글의 핀으로 위치를 지도에 표시할 수 있습니다."},
  {topic:"SNS와 위치 특정",scene:"social",situation:"목격 게시글에는 사건을 본 위치가 표시될 수 있습니다.",target:"#socialFeed [data-social-pin]",app:"social",text:"게시글의 지도 핀 버튼을 누르세요. 게시글 위치가 지도에 표시됩니다."},
  {topic:"SNS와 위치 특정",scene:"social",situation:"목격 게시글에는 사건을 본 위치가 표시될 수 있습니다.",target:"#openMap",home:true,text:"지도를 열어 게시글 핑을 확인하세요. 목격 위치와 참가자 위치를 비교해 추리할 수 있습니다."},
@@ -552,17 +570,19 @@ function prepareTutorialScene(scene) {
   game.voteState={status:"idle",attemptsUsed:0,maxAttempts:2,draft:null,approvals:new Set(),ballots:new Map(),eligibleVoterIds:[],seconds:0,proposalSeconds:0,lastResult:null};game.voteQuorum=4;
   game.players.forEach(p=>{p.alive=true;p.role="citizen";p.jobId="civilian";p.position={x:1000,y:1000};});
   if(target)target.nickname="민준";if(mafia)mafia.nickname="의심 인물";
-  game.world.transit=null;game.world.vehicles=[];game.world.position={x:1000,y:1000};game.world.facilities.power.active=false;game.world.facilities.water.active=false;game.world.facilities.power.readyAt=Date.now();game.world.facilities.water.readyAt=Date.now();game.world.restrooms=[];
+  game.world.transit=null;game.world.vehicles=[];game.world.clientTransitArrivalAt=0;game.world.lastTransitArrival=null;game.world.position={x:1000,y:1000};game.world.facilities.power.active=false;game.world.facilities.water.active=false;game.world.facilities.power.readyAt=Date.now();game.world.facilities.water.readyAt=Date.now();game.world.restrooms=[];
   state.selectedPlayerId=null;state.transitDestinationPickMode=false;state.socialMapPins=new Set();
   if(scene==="transit"){me.role="citizen";}
   else if(scene==="mafia"){
     me.role="mafia";const loc={id:target.id,nickname:target.nickname,x:1750,y:1000,distance:750,location:"강남구 역삼동",live:true,updatedAt:Date.now()};target.position={x:loc.x,y:loc.y};game.assassinationTargets=[{id:target.id,nickname:target.nickname,avatarUrl:null}];game.mafiaCoordinates=[loc];game.nearbyCoordinates=game.mafiaCoordinates;
   }else if(scene==="evidence"){
-    me.role="mafia";game.world.position={x:2000,y:2000};game.myBloodRisk=0;
-    if(target){target.position={x:2002,y:2000};game.assassinationTargets=[{id:target.id,nickname:target.nickname,avatarUrl:null}];game.mafiaCoordinates=[{id:target.id,nickname:target.nickname,x:2002,y:2000,distance:2,location:"강남구 역삼동",live:true,updatedAt:Date.now()}];game.nearbyCoordinates=game.mafiaCoordinates;}
-    game.mafiaBystanders=[{id:"tutorial_witness",kind:"crime",x:2001,y:2000,distance:1,location:"강남구 역삼동"},{id:"tutorial_blood_witness",kind:"blood",x:2004,y:2000,distance:4,location:"강남구 역삼동"}];game.world.restrooms=[{id:"tutorial-restroom",x:2005,y:2000,distance:5}];
-  }else if(scene==="power"){me.role="citizen";game.world.position={x:1350,y:1650};game.world.facilities.power.active=true;}
-  else if(scene==="water"){me.role="mafia";game.world.position={x:4650,y:4350};}
+    me.role="mafia";game.world.position={x:2000,y:2000};me.position={...game.world.position};game.myBloodRisk=0;
+    game.mafiaBystanders=[{id:"tutorial_witness",kind:"crime",x:2002,y:2000,distance:2,location:"강남구 역삼동"}];
+    game.world.restrooms=[{id:"tutorial-restroom",x:3000,y:2000,distance:1000}];
+  }else if(scene==="power"){
+    me.role="mafia";game.world.position={x:1350,y:1650};me.position={...game.world.position};game.world.facilities.power.active=false;
+    if(target){target.position={x:1420,y:2650};game.nearbyCoordinates=[{id:target.id,nickname:target.nickname,x:target.position.x,y:target.position.y,distance:70,location:"강남구 도곡동",live:true,updatedAt:Date.now()}];}
+  }else if(scene==="water"){me.role="mafia";game.world.position={x:3650,y:4350};me.position={...game.world.position};}
   else if(scene==="social"){me.role="citizen";game.world.position={x:2200,y:1800};game.socialFeed=[{id:"tutorial-post",author:"목격자",avatarUrl:null,text:"역삼동 전력 관리소 근처에서 사건을 봤습니다.",location:"강남구 역삼동",x:2350,y:1850,kind:"crime",at:Date.now()}];}
   else if(scene==="vote"){me.role="citizen";mafia.role="mafia";game.world.position={x:2200,y:1800};}
   game.teleportClientReadyAt=0;game.assassinationClientReadyAt=0;renderGame();
@@ -690,6 +710,7 @@ function startTutorial(chapterIndex) {
   document.body.classList.add("tutorial-active");
   showScreen("gameScreen");
   renderTutorialStep();
+  startTutorialTicker();
 }
 function returnToTutorialChapters() {
   openTutorialChapterPicker();
@@ -714,6 +735,16 @@ function captureTutorialClick(event) {
 function advanceTutorialFromTarget(stepIndex) {
   setTimeout(() => {
     if (state.tutorialMode && state.tutorialStepIndex === stepIndex) {
+      const step = TUTORIAL_STEPS[stepIndex];
+      if (step?.waitForArrival && state.game?.world?.transit) {
+        toast("버스가 도착할 때까지 카운트다운을 확인해 주세요.");
+        return;
+      }
+      if (step?.waitForTask && state.game?.facilityTask?.action === step.waitForTask) {
+        const seconds = Math.max(0, Math.ceil(((state.game.facilityTask.clientCompletesAt || Date.now()) - Date.now()) / 1000));
+        toast(`작업이 끝날 때까지 ${formatTimer(seconds)} 기다려 주세요.`);
+        return;
+      }
       state.tutorialStepIndex += 1;
       renderTutorialStep();
     }
@@ -737,7 +768,18 @@ function captureTutorialKey(event) {
 
 function runTutorialGameAction(action,data={}) {
   const game=state.game, me=currentPlayer();if(!game||!me)return false;const now=Date.now();
-  if(action==="transport.destination"){game.world.transit={id:"BUS-01",direction:"route",destination:{x:Number(data.x),y:Number(data.y)},destinationLocation:"전력 관리소",nextMoveAt:now+20000};game.world.clientTransitArrivalAt=now+20000;}
+  if(action==="transport.destination"){
+    const destination={x:Number(data.x),y:Number(data.y)};
+    const power=game.world.facilities.power,water=game.world.facilities.water;
+    const restroom=game.world.restrooms.find((item)=>Math.hypot(item.x-destination.x,item.y-destination.y)<2);
+    const facility=[power,water].find((item)=>Math.hypot(item.x-destination.x,item.y-destination.y)<2);
+    const destinationLocation=restroom?"화장실":facility?.name||"목적지";
+    const origin={...game.world.position};
+    const duration=Math.max(1000,Math.ceil(Math.hypot(destination.x-origin.x,destination.y-origin.y)/1000*(me.jobId==="racer"?10000:20000)));
+    game.world.transit={id:"BUS-01",direction:"route",destination,destinationLocation,origin,startedAt:now,nextMoveAt:now+20000};
+    game.world.vehicles=[{id:"BUS-01",playerId:state.userId,x:origin.x,y:origin.y,direction:"route",destination:{...destination},destinationLocation}];
+    game.world.clientTransitArrivalAt=now+duration;game.world.lastTransitArrival=null;
+  }
   else if(action==="mafia.teleport"){game.world.position={x:Number(data.x),y:Number(data.y)};game.mafiaCoordinates=game.mafiaCoordinates.map(item=>({...item,distance:2,x:game.world.position.x,y:game.world.position.y,updatedAt:now}));game.nearbyCoordinates=game.mafiaCoordinates;game.teleportClientReadyAt=now+360000;}
   else if(action==="mafia.assassinate"){
     const victim=game.players.find(p=>p.id===data.targetId);if(victim)victim.alive=false;
@@ -750,15 +792,78 @@ function runTutorialGameAction(action,data={}) {
       ];
     }
   }
-  else if(action==="restroom.clean"){game.myBloodRisk=0;game.facilityTask=null;}
-  else if(action==="facility.action"&&data.action==="power.repair"){game.world.facilities.power.active=false;game.facilityTask=null;}
-  else if(action==="facility.action"&&data.action==="water.shut"){game.world.facilities.water.active=true;game.world.facilities.water.activeUntil=now+90000;}
+  else if(action==="restroom.clean"){game.facilityTask={action:"restroom.clean",facilityId:data.restroomId||"tutorial-restroom",clientCompletesAt:now+5000};}
+  else if(action==="facility.action"&&data.action==="power.hack"){game.facilityTask={action:"power.hack",facilityId:"power",clientCompletesAt:now+9000};}
+  else if(action==="facility.action"&&data.action==="power.repair"){game.facilityTask={action:"power.repair",facilityId:"power",clientCompletesAt:now+6000};}
+  else if(action==="facility.action"&&data.action==="water.shut"){game.facilityTask={action:"water.shut",facilityId:"water",clientCompletesAt:now+9000};}
   else if(action==="vote.propose"){const ids=game.players.filter(p=>p.id!==state.userId).slice(0,3).map(p=>p.id);game.voteState.status="proposal";game.voteState.draft={proposerId:state.userId,nominees:[...(data.nominees||[])],evidenceText:data.evidenceText||"게시글과 위치 기록이 일치합니다."};game.voteState.approvals=new Set(ids);game.voteState.proposalSeconds=60;}
   else if(action==="vote.approve"){game.voteState.approvals.add(state.userId);game.voteState.status="active";game.voteState.attemptsUsed+=1;game.voteState.seconds=120;game.voteState.ballots=new Map();game.voteState.eligibleVoterIds=game.players.filter(p=>p.alive).map(p=>p.id);}
   else if(action==="vote.ballot"){const suspect=game.players.find(p=>p.id===data.playerId);if(suspect)suspect.alive=false;game.voteState.status="idle";game.voteState.lastResult="마피아가 지목되어 시민 팀이 승리했습니다.";game.ended=true;}
   else return false;renderGame();return true;
 }
+function stopTutorialTicker() {
+  if (state.tutorialTickerId !== null) clearInterval(state.tutorialTickerId);
+  state.tutorialTickerId = null;
+}
+function startTutorialTicker() {
+  stopTutorialTicker();
+  state.tutorialTickerId = setInterval(() => {
+    if (!state.tutorialMode || !state.game) { stopTutorialTicker(); return; }
+    const game=state.game,world=game.world,now=Date.now(),me=currentPlayer();
+    let changed=false;
+    let arrived=false;
+    const transit=world?.transit;
+    if(transit?.direction==="route"&&transit.destination&&world.clientTransitArrivalAt){
+      const duration=Math.max(1,world.clientTransitArrivalAt-Number(transit.startedAt||now));
+      const progress=Math.min(1,Math.max(0,(now-Number(transit.startedAt||now))/duration));
+      if(progress>=1){
+        world.position={...transit.destination};
+        world.lastTransitArrival={location:transit.destinationLocation||"목적지",at:now};
+        world.transit=null;world.vehicles=[];world.clientTransitArrivalAt=0;
+        arrived=true;
+      }else{
+        world.position={x:transit.origin.x+(transit.destination.x-transit.origin.x)*progress,y:transit.origin.y+(transit.destination.y-transit.origin.y)*progress};
+        if(world.vehicles?.[0]){world.vehicles[0].x=world.position.x;world.vehicles[0].y=world.position.y;}
+      }
+      if(me)me.position={...world.position};
+      for(const restroom of world.restrooms||[])restroom.distance=Math.round(Math.hypot(world.position.x-restroom.x,world.position.y-restroom.y));
+      changed=true;
+    }
+    const task=game.facilityTask;
+    let completedTask=null;
+    if(task&&Number(task.clientCompletesAt)<=now){
+      completedTask=task.action;
+      if(task.action==="restroom.clean")game.myBloodRisk=0;
+      if(task.action==="power.hack"){
+        world.facilities.power.active=true;
+        if(me){me.role="citizen";world.position={x:1350,y:2650};me.position={...world.position};}
+      }
+      if(task.action==="power.repair")world.facilities.power.active=false;
+      if(task.action==="water.shut"){world.facilities.water.active=true;world.facilities.water.activeUntil=now+90_000;}
+      game.facilityTask=null;changed=true;
+    }
+    if(changed){
+      if(appWindowIsOpen("map"))renderMapApp();
+      if(appWindowIsOpen("transport"))renderTransportApp();
+      if(appWindowIsOpen("players"))renderPlayersApp();
+      restoreTutorialTargetHighlight();
+    }
+    if(completedTask)renderGame();
+    else renderGameActionPanel();
+    const step=TUTORIAL_STEPS[state.tutorialStepIndex];
+    if(arrived&&step?.waitForArrival){
+      state.tutorialStepIndex+=1;
+      renderTutorialStep();
+      return;
+    }
+    if(completedTask&&step?.waitForTask===completedTask){
+      state.tutorialStepIndex+=1;
+      renderTutorialStep();
+    }
+  },1000);
+}
 function restoreTutorialSession() {
+  stopTutorialTicker();
   document.querySelectorAll(".tutorial-step-target").forEach((element) => element.classList.remove("tutorial-step-target"));
   $("tutorialOverlay").classList.add("hidden");
   document.body.classList.remove("tutorial-active");
@@ -1782,6 +1887,13 @@ function renderGameActionPanel() {
   const nearWater = waterDistance <= 10;
   const powerCooldown = remaining(game.world?.facilityClientTimes?.powerReadyAt);
   const waterCooldown = remaining(game.world?.facilityClientTimes?.waterReadyAt);
+  const facilityTaskDeadline = Number(facilityTask?.clientCompletesAt || facilityTask?.completesAt || 0);
+  const facilityTaskSeconds = facilityTaskDeadline ? remaining(facilityTaskDeadline) : 0;
+  const facilityTaskLabel = facilityTask?.action === "restroom.clean" ? "혈흔 씻기 작업"
+    : facilityTask?.action === "power.repair" ? "전력 복구 작업"
+      : facilityTask?.action === "water.shut" ? "상수도 차단 작업"
+        : facilityTask?.action === "power.hack" ? "전력 해킹 작업" : "시설 작업";
+  if (facilityTask && facilityTaskDeadline) clocks.push([facilityTaskLabel, formatTimer(facilityTaskSeconds)]);
   const isPowerWorker = me.jobId === "power_worker";
   const powerRepairNeeded = Boolean(powerFacility?.active || facilityTask?.action === "power.hack");
   if (me.alive && isPowerWorker && powerRepairNeeded) {
@@ -1797,14 +1909,21 @@ function renderGameActionPanel() {
   }
   if (me.alive && me.role === "mafia" && nearWater && !waterFacility?.active) {
     const waterBusy = facilityTask || waterCooldown > 0;
-    const detail = waterBusy ? facilityTask ? "다른 시설 작업이 끝날 때까지 대기" : `재사용 대기 ${formatTimer(waterCooldown)}` : "상수도 공급을 잠시 차단합니다";
-    addButton("water-shut", "상수도 차단", detail, Boolean(waterBusy), "water");
+    const ownWaterTask = facilityTask?.action === "water.shut";
+    const detail = ownWaterTask ? `차단 작업 중 · ${formatTimer(facilityTaskSeconds)} 남음`
+      : waterBusy ? facilityTask ? `다른 시설 작업 대기 · ${formatTimer(facilityTaskSeconds)} 남음` : `재사용 대기 ${formatTimer(waterCooldown)}`
+        : "상수도 공급을 차단합니다 · 작업 9초";
+    addButton("water-shut", ownWaterTask ? "상수도 차단 중" : "상수도 차단", detail, Boolean(waterBusy), "water");
   } else if (me.alive && me.role === "mafia" && nearWater && waterFacility?.active) {
     addButton("water-status", "상수도 시설", "공급 차단이 진행 중입니다", true, "water");
   }
   if (me.alive && me.role === "citizen" && me.jobId !== "power_worker" && nearPower && powerFacility?.active) {
+    const ownRepairTask = facilityTask?.action === "power.repair";
     const repairBusy = Boolean(facilityTask);
-    addButton("power-repair", repairBusy ? "전력 복구 대기" : "전력 복구", repairBusy ? "다른 시설 작업이 끝날 때까지 대기" : "시설에 도착해 전력 장애를 복구합니다", repairBusy, "power");
+    const detail = ownRepairTask ? `복구 작업 중 · ${formatTimer(facilityTaskSeconds)} 남음`
+      : repairBusy ? `다른 시설 작업 대기 · ${formatTimer(facilityTaskSeconds)} 남음`
+        : "시설에 도착해 전력 장애를 복구합니다 · 작업 6초";
+    addButton("power-repair", ownRepairTask ? "전력 복구 중" : repairBusy ? "전력 복구 대기" : "전력 복구", detail, repairBusy, "power");
   }
   if (me.alive && me.role === "citizen" && me.jobId === "power_worker" && nearPower && !powerRepairNeeded) {
     addButton("power-status", "전력 시설", "복구할 장애가 없습니다", true, "power");
@@ -1813,8 +1932,12 @@ function renderGameActionPanel() {
     const restroom = (game.world?.restrooms || []).find((item) => Number(item.distance) <= 10);
     if (restroom) {
       const cleanBusy = Boolean(waterFacility?.active || facilityTask);
-      const detail = waterFacility?.active ? "수도 복구 후 혈흔 제거 가능" : facilityTask ? "다른 시설 작업이 끝날 때까지 대기" : "화장실에서 혈흔을 씻어 흔적을 지웁니다";
-      addButton("restroom-clean", "혈흔 씻기", detail, cleanBusy, "restroom", restroom.id);
+      const ownCleanTask = facilityTask?.action === "restroom.clean";
+      const detail = waterFacility?.active ? "수도 복구 후 혈흔 제거 가능"
+        : ownCleanTask ? `혈흔 씻는 중 · ${formatTimer(facilityTaskSeconds)} 남음`
+          : facilityTask ? `다른 시설 작업 대기 · ${formatTimer(facilityTaskSeconds)} 남음`
+            : "화장실에서 혈흔을 제거합니다 · 작업 5초";
+      addButton("restroom-clean", ownCleanTask ? "혈흔 씻는 중" : "혈흔 씻기", detail, cleanBusy, "restroom", restroom.id);
     }
   }
   if (transit && !quickButtons.some((html) => html.includes('data-game-quick-action="transport"'))) {
@@ -1897,6 +2020,7 @@ function renderMapApp() {
   if (!game?.world) return;
   const world = game.world;
   const me = currentPlayer();
+  const blackout = me?.role === "citizen" && Boolean(world.facilities?.power?.active);
   const coordinate = world.position || { x: 0, y: 0 };
   const point = (x, y) => `${Math.max(0, Math.min(600, Number(x) / 10))},${Math.max(0, Math.min(600, Number(y) / 10))}`;
   const roads = [];
@@ -1925,10 +2049,10 @@ function renderMapApp() {
   }).join("");
   const activeAgitatorRegions = (world.agitatorZones || (world.agitatorZone ? [world.agitatorZone] : []))
     .filter((region) => Number(region?.clientActiveUntil || region?.activeUntil || 0) > Date.now());
-  const activeRegionMarker = activeAgitatorRegions.map((region) =>
+  const activeRegionMarker = blackout ? "" : activeAgitatorRegions.map((region) =>
     `<rect class="map-agitator-active" x="${region.x * 50}" y="${region.y * 50}" width="50" height="50"><title>행인 시야 강화 지역</title></rect>`
   ).join("");
-  const regionHitTargets = !destinationPicking && me?.jobId === "agitator"
+  const regionHitTargets = !blackout && !destinationPicking && me?.jobId === "agitator"
     ? Array.from({ length: 144 }, (_, index) => {
       const regionX = index % 12;
       const regionY = Math.floor(index / 12);
@@ -1936,15 +2060,16 @@ function renderMapApp() {
       return `<rect class="map-region-selectable ${selected ? "selected" : ""}" data-map-region-x="${regionX}" data-map-region-y="${regionY}" x="${regionX * 50}" y="${regionY * 50}" width="50" height="50"><title>강남 구역 ${regionX + 1}-${regionY + 1}</title></rect>`;
     }).join("")
     : "";
-  const tracked = game.nearbyCoordinates || game.mafiaCoordinates || [];
+  const tracked = blackout ? [] : game.nearbyCoordinates || game.mafiaCoordinates || [];
   const trackedById = new Map(tracked.map((player) => [player.id, player]));
   const playerColors = new Map(game.players.map((player, index) => [
     player.id,
     `hsl(${Math.round((index * 137.508) % 360)} 78% 42%)`,
   ]));
   const playerColor = (playerId) => playerColors.get(playerId) || "#315f9d";
-  const riders = new Set((world.vehicles || []).map((vehicle) => vehicle.playerId).filter(Boolean));
-  const vehicleMarkers = (world.vehicles || []).map((vehicle) => {
+  const visibleVehicles = blackout ? [] : world.vehicles || [];
+  const riders = new Set(visibleVehicles.map((vehicle) => vehicle.playerId).filter(Boolean));
+  const vehicleMarkers = visibleVehicles.map((vehicle) => {
     const routeOrigin = vehicle.playerId === state.userId ? coordinate : vehicle;
     const [x, y] = point(routeOrigin.x, routeOrigin.y).split(",");
     const color = playerColor(vehicle.playerId);
@@ -1971,12 +2096,12 @@ function renderMapApp() {
     const clueType = target.kind === "blood" ? "혈흔 목격 행인" : "암살 목격 행인";
     return `<g class="map-bystander-pin" data-map-point-x="${target.x}" data-map-point-y="${target.y}"><circle class="map-destination-hit" cx="${x}" cy="${y}" r="14"/><path d="M${x} ${Number(y) - 8} C${Number(x) - 7} ${Number(y) - 8}, ${Number(x) - 8} ${Number(y)}, ${x} ${Number(y) + 9} C${Number(x) + 8} ${Number(y)}, ${Number(x) + 7} ${Number(y) - 8}, ${x} ${Number(y) - 8} Z" /><circle cx="${x}" cy="${Number(y) - 2}" r="2.5" /><title>${clueType} · ${target.distance}m</title></g>`;
   }).join("") : "";
-  const socialPinMarkers = (game.socialFeed || []).filter((post) => state.socialMapPins.has(post.id) && post.x !== null && post.x !== undefined && post.y !== null && post.y !== undefined && Number.isFinite(Number(post.x)) && Number.isFinite(Number(post.y))).map((post, index) => {
+  const socialPinMarkers = (blackout ? [] : game.socialFeed || []).filter((post) => state.socialMapPins.has(post.id) && post.x !== null && post.x !== undefined && post.y !== null && post.y !== undefined && Number.isFinite(Number(post.x)) && Number.isFinite(Number(post.y))).map((post, index) => {
     const [x, y] = point(post.x, post.y).split(",");
     const offset = (index % 3) * 5;
     return `<g class="map-social-pin" data-map-point-x="${Number(post.x)}" data-map-point-y="${Number(post.y)}"><path d="M${x} ${Number(y) - 13 - offset} C${Number(x) - 9} ${Number(y) - 13 - offset}, ${Number(x) - 10} ${Number(y) - 2 - offset}, ${x} ${Number(y) + 7 - offset} C${Number(x) + 10} ${Number(y) - 2 - offset}, ${Number(x) + 9} ${Number(y) - 13 - offset}, ${x} ${Number(y) - 13 - offset} Z" /><circle cx="${x}" cy="${Number(y) - 6 - offset}" r="3" /><text x="${Number(x) + 9}" y="${Number(y) - 10 - offset}">SNS · ${esc(post.author || "행인")}</text><title>${esc(post.location || "목격 위치")} · ${esc(post.text || "SNS 게시글 핀")}</title></g>`;
   }).join("");
-  const restroomPoints = me?.role === "mafia"
+  const restroomPoints = !blackout && me?.role === "mafia"
     ? (world.restroomMapPoints || world.restrooms || []).filter((restroom) => Math.hypot(Number(restroom.x) - Number(coordinate.x), Number(restroom.y) - Number(coordinate.y)) <= 10_000)
     : [];
   const restroomMarkers = restroomPoints.map((restroom) => {
@@ -1986,13 +2111,13 @@ function renderMapApp() {
   const [ownX, ownY] = point(coordinate.x, coordinate.y).split(",");
   const power = world.facilities?.power;
   const water = world.facilities?.water;
-  const facilities = [power, water].filter(Boolean).map((facility) => {
+  const facilities = [power, water].filter((facility) => facility && (!blackout || facility === power)).map((facility) => {
     const [x, y] = point(facility.x, facility.y).split(",");
     const name = String(facility.name || "시설").replace(/^가상\s*/, "");
-    return `<g class="map-facility-marker" data-transit-destination="true" data-map-point-x="${facility.x}" data-map-point-y="${facility.y}"><circle class="map-destination-hit" cx="${x}" cy="${y}" r="14"/><rect x="${Number(x) - 6}" y="${Number(y) - 6}" width="12" height="12" /><text x="${Number(x) + 9}" y="${Number(y) + 4}">${esc(name)}</text></g>`;
+    return `<g class="map-facility-marker" data-facility-id="${esc(facility.id)}" data-transit-destination="true" data-map-point-x="${facility.x}" data-map-point-y="${facility.y}"><circle class="map-destination-hit" cx="${x}" cy="${y}" r="14"/><rect x="${Number(x) - 6}" y="${Number(y) - 6}" width="12" height="12" /><text x="${Number(x) + 9}" y="${Number(y) + 4}">${esc(name)}</text></g>`;
   }).join("");
   const ownColor = playerColor(state.userId);
-  const ownMarker = riders.has(state.userId) ? ""
+  const ownMarker = blackout || riders.has(state.userId) ? ""
     : `<g class="map-player-pin map-own-pin" style="--player-pin-color:${ownColor}"><circle class="map-person-head" cx="${ownX}" cy="${Number(ownY) - 4}" r="2.6"/><path class="map-person-body" d="M${Number(ownX) - 4} ${Number(ownY) + 5} L${Number(ownX) - 3} ${Number(ownY) - 1} Q${ownX} ${Number(ownY) - 4} ${Number(ownX) + 3} ${Number(ownY) - 1} L${Number(ownX) + 4} ${Number(ownY) + 5} L${Number(ownX) + 1.5} ${Number(ownY) + 5} L${ownX} ${Number(ownY) + 1} L${Number(ownX) - 1.5} ${Number(ownY) + 5} Z"/><text x="${Number(ownX) + 7}" y="${Number(ownY) - 4}">${esc(me?.nickname || "나")}</text><title>${esc(me?.nickname || "나")}</title></g>`;
   $("gangnamMap").innerHTML = `<svg class="gangnam-map-svg" viewBox="0 0 600 600" preserveAspectRatio="xMidYMid meet" role="presentation"><rect width="600" height="600" class="map-land"/><g class="map-safe-margin" transform="translate(0 12) scale(1 .96)">${dongTiles}<path d="M0 110H600 M0 310H600 M0 500H600 M110 0V600 M310 0V600 M500 0V600" class="map-main-roads"/>${roads.join("")}<path d="M40 40L560 560 M570 30L30 570" class="map-cross-streets"/>${dongLabels}${activeRegionMarker}${restroomMarkers}${facilities}${vehicleMarkers}${bystanderMarkers}${playerMarkers}${socialPinMarkers}${ownMarker}${regionHitTargets}</g></svg>`;
   $("gangnamMap").classList.toggle("is-destination-picking", destinationPicking);
@@ -2003,7 +2128,7 @@ function renderMapApp() {
     ? `운행 중단 · ${formatTimer(transitPauseSeconds)}`
     : world.transit?.direction === "route" ? `${world.transit.id} · 목적지 ${world.transit.destinationLocation || "이동 중"}`
       : world.transit ? `${world.transit.id} 탑승 · ${({ north: "북쪽", east: "동쪽", south: "남쪽", west: "서쪽" })[world.transit.direction] || "대기"}` : "대중교통 미탑승";
-  $("mapWorldStatus").textContent = me?.role === "mafia" ? "마피아 · 전원 실시간 위치" : "시민 · 3분 위치 기록, 500m 안 실시간";
+  $("mapWorldStatus").textContent = blackout ? "정전 · 전력 관리소 외 좌표 비공개" : me?.role === "mafia" ? "마피아 · 전원 실시간 위치" : "시민 · 3분 위치 기록, 500m 안 실시간";
   const agitatorPanel = $("agitatorPanel");
   agitatorPanel.classList.toggle("hidden", me?.jobId !== "agitator");
   if (me?.jobId === "agitator") {
