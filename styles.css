@@ -4761,6 +4761,51 @@ body.game-immersive #mapApp .agitator-panel { top: 10px; right: 10px; }
 .restaurant-soup-targets { position: absolute; z-index: 2; inset: 0; }
 .restaurant-soup-click { position: absolute; inset: 0; display: block; width: 100%; height: 100%; min-height: 0; margin: 0; padding: 0; border: 0; background: transparent; color: transparent; cursor: pointer; touch-action: manipulation; }
 .restaurant-soup-click:disabled { cursor: default; }
+
+/* Rules stay brief until the player explicitly opens the detailed section. */
+.rules-overview-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.rules-overview-grid .rule-card { min-width: 0; padding: 12px; border: 2px outset #fff; border-radius: 0; background: #fff; color: #111; }
+.rules-overview-grid .rule-card h3 { margin: 4px 0; color: #071b49; font-size: 18px; }
+.rules-overview-grid .rule-card p { margin: 0; color: #151515; font-size: 14px; font-weight: 700; line-height: 1.45; }
+.rules-overview-grid .rule-number { color: #0b397d; font-size: 11px; font-weight: 800; }
+.rules-outcome-grid .rule-card { padding: 12px; border: 2px solid #343434; border-radius: 0; }
+.rules-outcome-grid .rule-mafia { background: #ffe4e4; }
+.rules-outcome-grid .rule-citizen { background: #e2f6e5; }
+.rules-outcome-grid .rule-card h3 { color: #111; font-size: 17px; }
+.rules-outcome-grid .rule-card p { color: #111; font-size: 13px; font-weight: 700; line-height: 1.45; }
+.rules-details { margin-top: 10px; border: 2px outset #eee; background: #c0c0c0; }
+.rules-details > summary { display: flex; align-items: center; min-height: 42px; padding: 8px 12px; color: #000080; font-size: 16px; font-weight: 700; cursor: pointer; list-style: none; }
+.rules-details > summary::-webkit-details-marker { display: none; }
+.rules-details > summary::after { content: "+"; margin-left: auto; font: 700 19px var(--mono); }
+.rules-details[open] > summary::after { content: "−"; }
+.rules-details > .rules-section { margin: 0 10px 10px; }
+.rules-details > .rules-score-strip { padding: 0 10px 10px; }
+.rules-modal-open .rules-details > summary { font-size: 16px; }
+.rules-app-body .rules-details { margin: 0; }
+.rules-app-body .rules-details > summary { font-size: 15px; }
+
+/* Keep prayer's full-width upper half as one continuous target. */
+.church-prayer-safe-zone { inset: 0 0 auto; width: 100%; box-sizing: border-box; }
+.church-prayer-fall-line { display: none !important; }
+
+/* Tutorial screens show one short instruction at readable size. */
+.tutorial-instruction-bar { width: min(900px, calc(100vw - 28px)); min-height: 112px; }
+.tutorial-guidance-copy { grid-template-columns: auto minmax(0, 1fr); }
+.tutorial-guidance-copy span { display: none !important; }
+.tutorial-guidance-copy b { font-size: 22px !important; line-height: 1.3; }
+.tutorial-guidance-copy p { margin-top: 5px; color: #fff; font-size: 19px !important; line-height: 1.45; }
+.tutorial-guidance-copy small { font-size: 12px; }
+
+/* Dragging from any point on the tire keeps the grabbed point under the pointer. */
+.garage-tire-piece { touch-action: none; user-select: none; -webkit-user-select: none; }
+.garage-tire-piece svg { pointer-events: none; }
+
+@media (max-width: 760px) {
+  .rules-overview-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tutorial-instruction-bar { min-height: 116px; gap: 10px; }
+  .tutorial-guidance-copy b { font-size: 20px !important; }
+  .tutorial-guidance-copy p { font-size: 18px !important; }
+}
 .restaurant-soup-stage-image { display: block; width: 100%; height: 100%; object-fit: fill; image-rendering: pixelated; pointer-events: none; user-select: none; }
 body.game-immersive .phone-app .restaurant-soup-click { min-height: 0 !important; padding: 0 !important; }
 
@@ -4825,6 +4870,7 @@ body.game-immersive .phone-app .restaurant-soup-click { min-height: 0 !important
 .map-restroom-marker path,
 .map-restroom-marker > rect:not(.map-restroom-door) { fill: #266fd4; stroke: #fff; stroke-width: 1.6; }
 .map-restroom-marker .map-restroom-door { fill: #f4fbff; stroke: #163f78; stroke-width: .9; }
+.map-restroom-label { fill: #102b55; stroke: #fff; stroke-width: 4px; stroke-linejoin: round; paint-order: stroke; font: 800 12px var(--sans); pointer-events: none; }
 .map-agitator-active { fill: rgba(255, 221, 56, .18); stroke: rgba(255, 239, 120, .9); stroke-width: 1.5; stroke-dasharray: 5 3; pointer-events: none; }
 
 .subscription-app-icon { background: #c9b9ff !important; color: #29226f !important; }
@@ -4856,7 +4902,6 @@ body.game-immersive #gamePlayersAppList .player-list-actions { display: flex; fl
 body.game-immersive #gamePlayersAppList .player-location-tools { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 5px; }
 body.game-immersive #gamePlayersAppList .player-location-tools button { min-height: 30px; padding: 4px 7px; border: 2px outset #eee; background: #e5e5e5; color: #183963; font: 700 11px var(--sans); white-space: nowrap; cursor: pointer; }
 body.game-immersive #gamePlayersAppList .player-location-visibility-button[aria-pressed="true"] { background: #f7d7d5; color: #7a211d; }
-body.game-immersive #gamePlayersAppList .player-location-pin-button[aria-pressed="true"] { background: #d9e8ff; color: #163d7d; }
 @media (max-width: 760px) {
   .subscription-intro { font-size: 11px; }
   .subscription-editor { padding: 7px; }
@@ -4871,4 +4916,917 @@ body.game-immersive #gamePlayersAppList .player-location-pin-button[aria-pressed
 }
 @media (max-width: 760px) {
   .facility-shortcut { grid-template-rows: minmax(20px, 1fr) 13px 10px !important; }
+}
+
+.lobby-control-mode-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 166px !important;
+  width: 166px !important;
+  min-width: 166px !important;
+  max-width: 166px !important;
+  min-height: 34px;
+  padding: 5px 9px;
+  border: 2px outset #f3f3f3;
+  background: #eee;
+  color: #222;
+  font-size: 10px;
+  font-weight: 800;
+  white-space: nowrap !important;
+  word-break: keep-all;
+  writing-mode: horizontal-tb !important;
+  text-orientation: mixed;
+  cursor: pointer;
+}
+.lobby-control-mode-toggle.is-beginner,
+.game-control-mode-toggle.is-beginner { background: #42d66b; color: #092613; border-color: #effff2; }
+.lobby-control-mode-toggle.is-manual,
+.game-control-mode-toggle.is-manual { background: #c93131; color: #fff; border-color: #fff0f0; }
+.lobby-control-mode-toggle:disabled { opacity: .55; cursor: not-allowed; }
+body.game-immersive .phone-bottom #minimizeGameApps {
+  flex: 0 0 92px !important;
+  width: 92px !important;
+  min-width: 92px !important;
+  max-width: 92px !important;
+  white-space: nowrap !important;
+}
+body.game-immersive .phone-bottom #gameControlModeToggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 146px !important;
+  width: 146px !important;
+  min-width: 146px !important;
+  max-width: 146px !important;
+  min-height: 32px;
+  padding: 4px 7px;
+  border: 2px outset #f2f2f2;
+  background: #38c95c;
+  color: #082d14;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap !important;
+  word-break: keep-all !important;
+  writing-mode: horizontal-tb !important;
+  text-orientation: mixed !important;
+  cursor: pointer;
+}
+body.game-immersive .phone-bottom #gameControlModeToggle.is-beginner {
+  background: #38c95c !important;
+  color: #082d14 !important;
+  border-color: #eaffed !important;
+}
+body.game-immersive .phone-bottom #gameControlModeToggle.is-manual {
+  background: #b82323 !important;
+  color: #fff !important;
+  border-color: #fff0f0 !important;
+}
+.lobby-control-mode-toggle {
+  flex: 0 0 166px !important;
+  width: 166px !important;
+  min-width: 166px !important;
+  max-width: 166px !important;
+  min-height: 34px;
+  white-space: nowrap !important;
+  writing-mode: horizontal-tb !important;
+  text-orientation: mixed !important;
+}
+.lobby-control-mode-toggle.is-beginner,
+.lobby-control-mode-toggle.is-beginner:hover { background: #38c95c !important; color: #082d14 !important; }
+.lobby-control-mode-toggle.is-manual,
+.lobby-control-mode-toggle.is-manual:hover { background: #b82323 !important; color: #fff !important; }
+body.game-immersive .phone-bottom #gameControlModeToggle:focus-visible,
+.lobby-control-mode-toggle:focus-visible { outline: 3px solid #101010; outline-offset: 2px; }
+@media (max-width: 760px) {
+  .lobby-player-row { flex-wrap: wrap; }
+  .lobby-control-mode-toggle { flex-basis: 158px !important; width: 158px !important; min-width: 158px !important; max-width: 158px !important; margin-left: auto; }
+  body.game-immersive .phone-bottom #minimizeGameApps {
+    flex-basis: 72px !important;
+    width: 72px !important;
+    min-width: 72px !important;
+    max-width: 72px !important;
+    padding-inline: 3px;
+    font-size: 10px;
+  }
+  body.game-immersive .phone-bottom #gameControlModeToggle {
+    flex-basis: 136px !important;
+    width: 136px !important;
+    min-width: 136px !important;
+    max-width: 136px !important;
+    padding-inline: 4px;
+    font-size: 9px;
+  }
+}
+@media (max-width: 430px) {
+  body.game-immersive .phone-bottom #gameControlModeToggle {
+    flex-basis: 112px !important;
+    width: 112px !important;
+    min-width: 112px !important;
+    max-width: 112px !important;
+    font-size: 8px;
+  }
+}
+
+/* The mode state now lives in the wide taskbar button; lobby uses the same label. */
+.lobby-control-mode-toggle {
+  display: inline-flex !important;
+  flex: 0 0 220px !important;
+  width: 220px !important;
+  min-width: 220px !important;
+  max-width: 220px !important;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 6px 10px !important;
+  white-space: nowrap !important;
+  background: #e4f5e8 !important;
+  border: 2px outset #d6f4de !important;
+}
+.lobby-control-mode-toggle.is-beginner { background: #def5e3 !important; border-color: #9bd9ad !important; }
+.lobby-control-mode-toggle.is-manual { background: #fbe7e8 !important; border-color: #e9a5a8 !important; }
+.mode-button-label { color: #173a50; font-size: 14px; font-weight: 850; }
+.mode-button-state {
+  display: inline-block;
+  padding: 3px 8px;
+  border: 1px solid currentColor;
+  font-size: 14px;
+  font-weight: 900;
+  letter-spacing: .02em;
+  animation: mode-state-pulse 1.7s ease-in-out infinite;
+}
+.mode-button-state.is-on { color: #087b39; text-shadow: 0 0 7px rgba(23, 184, 83, .4); }
+.mode-button-state.is-off { color: #bd2734; text-shadow: 0 0 7px rgba(220, 45, 57, .35); }
+@keyframes mode-state-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .55; }
+}
+body.game-immersive #gameTaskbarNotice {
+  display: inline-flex !important;
+  flex: 1 1 auto !important;
+  width: auto !important;
+  min-width: 185px !important;
+  min-height: 36px !important;
+  max-height: none !important;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  overflow: visible !important;
+  border: 2px outset #d9edff !important;
+  background: #e8f3fa !important;
+  color: #163750 !important;
+  font-size: 14px !important;
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap;
+}
+body.game-immersive #gameTaskbarNotice.is-beginner { border-color: #8fd4a1 !important; background: #e0f5e5 !important; }
+body.game-immersive #gameTaskbarNotice.is-manual { border-color: #e5a0a5 !important; background: #fbe8e9 !important; }
+body.game-immersive #gameTaskbarNotice .mode-button-label { color: #15384e; font-size: 15px; font-weight: 850; }
+body.game-immersive #gameTaskbarNotice .mode-button-state { font-size: 15px; }
+@media (max-width: 760px) {
+  .lobby-control-mode-toggle { flex-basis: 198px !important; width: 198px !important; min-width: 198px !important; max-width: 198px !important; }
+  body.game-immersive #gameTaskbarNotice { min-width: 166px !important; gap: 7px; font-size: 12px !important; }
+  body.game-immersive #gameTaskbarNotice .mode-button-label,
+  body.game-immersive #gameTaskbarNotice .mode-button-state { font-size: 13px; }
+}
+@media (max-width: 430px) {
+  .lobby-control-mode-toggle { flex-basis: 188px !important; width: 188px !important; min-width: 188px !important; max-width: 188px !important; }
+  body.game-immersive #gameTaskbarNotice { min-width: 154px !important; gap: 5px; }
+  body.game-immersive #gameTaskbarNotice .mode-button-label,
+  body.game-immersive #gameTaskbarNotice .mode-button-state { font-size: 12px; }
+}
+
+/* Beginner-mode automation visibly presses the same in-game controls as a player. */
+.assistant-ui-pressing {
+  outline: 4px solid #15dc52 !important;
+  outline-offset: 2px !important;
+  box-shadow: 0 0 0 5px rgba(17, 218, 76, .34), inset 0 0 0 2px #0d7d2c !important;
+  filter: brightness(1.12) saturate(1.18);
+  transform: translateY(1px);
+  transition: none !important;
+}
+.game-control-mode-toggle.is-beginner,
+.game-control-mode-toggle.is-beginner:hover {
+  background: #38c95c !important;
+  color: #082d14 !important;
+  border-color: #eaffed !important;
+}
+.game-control-mode-toggle.is-manual,
+.game-control-mode-toggle.is-manual:hover {
+  background: #b82323 !important;
+  color: #fff !important;
+  border-color: #fff0f0 !important;
+}
+
+/* Unified colorful Win97 palette for the site, lobby, rules and in-game apps. */
+:root {
+  color-scheme: light;
+  --bg: #e7f0ec;
+  --panel: #fffaf0;
+  --panel2: #e4f2f7;
+  --line: #789ba7;
+  --soft-line: rgba(19, 53, 75, .2);
+  --text: #102b42;
+  --muted: #334f61;
+  --dim: #4d6873;
+  --green: #37b968;
+  --orange: #f2b644;
+  --blue: #3478cf;
+  --red: #c9353d;
+}
+body {
+  color: #142b3b;
+  background: linear-gradient(180deg, #e8f0ed 0, #dce9e5 100%);
+  font-size: 15px;
+}
+button, input, textarea, select { font-size: 14px; }
+button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
+  outline: 3px solid #e79b24 !important;
+  outline-offset: 3px !important;
+}
+.site-header {
+  border: 2px outset #e9f4ff;
+  background: linear-gradient(100deg, #102886, #237bbd 72%, #2f9eb7);
+  color: #fff;
+  box-shadow: 3px 3px 0 rgba(14, 42, 66, .3);
+}
+.brand, .header-tag { color: #fff !important; }
+.brand > span:last-child > span { color: #ffd85b !important; }
+.brand-glyph i { background: #ffd346; }
+.header-profile-wrap .profile-button {
+  border: 2px outset #eff7ff;
+  border-radius: 0;
+  background: #d6edff;
+  color: #113b64;
+  box-shadow: 2px 2px 0 rgba(0,0,0,.2);
+}
+.header-profile-wrap .profile-button:hover { background: #fff0b7; }
+.profile-menu { border: 2px outset #e8f4ff; border-radius: 0; background: #fffaf0; color: #102b42; }
+.provider-option, .profile-menu-link { color: #173c60; font-size: 14px; }
+.provider-option:hover, .profile-menu-link:hover { background: #dff0ff; }
+.screen-heading h1, .home-title-row h1, .hero-copy h1 { color: #102b42; }
+.screen-heading p, .hero-copy p { color: #38566b !important; font-size: 15px !important; line-height: 1.65 !important; }
+.eyebrow, .section-kicker { color: #315c7a !important; font-size: 12px !important; font-weight: 700; }
+.home-action-frame {
+  border: 3px outset #e8f3ff;
+  border-radius: 0;
+  background: #fffaf0;
+  box-shadow: 5px 5px 0 rgba(18, 51, 76, .25);
+}
+.frame-label { color: #244e6b; font-size: 12px; }
+.frame-label span:last-child { color: #587381; }
+.home-menu-card {
+  min-height: 88px;
+  border: 2px outset #edf6ff;
+  border-radius: 0;
+  background: #e4f1ff;
+  color: #102b42;
+  box-shadow: 2px 2px 0 rgba(20, 53, 77, .19);
+}
+.home-menu-card:nth-child(2) { background: #fff0c9; }
+.home-menu-card:nth-child(3) { background: #dff3e2; }
+.home-menu-card:hover { border-color: #4b94cc; background: #d1eaff; box-shadow: 3px 4px 0 rgba(20, 53, 77, .22); transform: translateY(-1px); }
+.primary-menu-card { border-color: #f4d373; background: linear-gradient(135deg, #ffe18b, #f3b744) !important; }
+.menu-number { color: #174e7e; font-size: 11px; font-weight: 800; }
+.menu-icon { border: 2px outset #fff; border-radius: 0; background: #d2e9fa; color: #145b91; }
+.menu-icon-play { border-color: #ffe89b; background: #eeb13d; color: #102b42; }
+.menu-card-copy b { color: #102b42; font-size: 16px; }
+.menu-card-copy small { color: #31566f; font-size: 12px; line-height: 1.35; }
+.menu-arrow { color: #153f70; }
+.home-footer, .page-footer { color: #315365; font-size: 12px; }
+.home-footer span:nth-child(2) { color: #315365; font-size: 13px; }
+.privacy-note { border-left: 4px solid #3478cf; background: #e2f1ff; color: #254861; font-size: 13px; }
+.privacy-note b { color: #123e6a; font-size: 13px; }
+.panel, .ranking-card, .room-list-card, .lobby-players-panel, .lobby-chat-panel {
+  border: 2px outset #d7e9f3;
+  border-radius: 0;
+  background: #fffaf0;
+  color: #142b3b;
+  box-shadow: 3px 3px 0 rgba(21, 58, 79, .17);
+}
+.panel-head h2, .panel-head h2 small { color: #123f6d; }
+.room-list-tools { border-color: #bed3dc; color: #315365; font-size: 13px; }
+.room-row { border: 2px solid #bdd4e2; background: #f0f8ff; }
+.room-row:nth-child(3n + 2) { background: #fff5da; border-color: #e6cd84; }
+.room-row:nth-child(3n) { background: #e7f5e9; border-color: #afd5b5; }
+.room-row-info b { color: #102f4a; }
+.room-row-info span, .rank-name, .rank-note, .rank-row { color: #36576a; }
+.ranking-list .rank-row { border-color: #d0dde2; }
+.rank-no, .rank-score { color: #185282; }
+.rank-avatar { border-color: #6a9db5; background: #d7ebf7; color: #12496f; }
+.rank-note { background: #e7f2f8; font-size: 13px; }
+.lobby-person b, .lobby-chat-message b { color: #123f6d !important; }
+.lobby-person small, .lobby-chat-message small { color: #3d6275 !important; }
+.lobby-chat-feed { border-color: #b8d2df; background: #f0f8ff; }
+.lobby-chat-message p { color: #1b394e !important; }
+.host-tools, .duration-setting { border-color: #bcd2da; background: #eaf5f8; }
+.duration-setting label, .duration-setting output { color: #143e5b; }
+.duration-setting small { color: #37596b !important; }
+.quiet-button, .secondary-button, .primary-button, .danger-outline-button, .vote-button, .exit-button,
+.start-menu-button, .game-quest-card > button, .game-quick-action, .vote-primary-button,
+.vote-secondary-button, .send-button, .phone-exit-button, .phone-back, .phone-more,
+.taskbar-start, .taskbar-active-window, .action-panel-close {
+  min-height: 40px;
+  border-radius: 0 !important;
+  font-size: 14px;
+  font-weight: 750;
+  box-shadow: 2px 2px 0 rgba(24, 49, 68, .24);
+}
+.quiet-button, .secondary-button, .taskbar-active-window {
+  border: 2px outset #e8f5ff !important;
+  background: #d9edff !important;
+  color: #113e68 !important;
+}
+.quiet-button:hover, .secondary-button:hover, .taskbar-active-window:hover { background: #c4e2ff !important; }
+.primary-button, .start-menu-button, .game-quest-card > button, .vote-primary-button {
+  border: 2px outset #fff0b2 !important;
+  background: linear-gradient(135deg, #ffd768, #e9a52d) !important;
+  color: #18334b !important;
+}
+.primary-button:hover, .start-menu-button:hover, .game-quest-card > button:hover, .vote-primary-button:hover {
+  background: linear-gradient(135deg, #ffe89d, #f3bb4c) !important;
+}
+.danger-outline-button, .exit-button, .phone-exit-button {
+  border: 2px outset #ffd8d4 !important;
+  background: #d94c4b !important;
+  color: #fff !important;
+}
+.danger-outline-button:hover, .exit-button:hover, .phone-exit-button:hover { background: #b72f36 !important; }
+.vote-secondary-button { border: 2px outset #d8eaff !important; background: #dceeff !important; color: #143f6a !important; }
+button:disabled { filter: saturate(.55); opacity: .62; }
+.match-bar, .window-titlebar, .phone-app-header {
+  border-color: #dceeff !important;
+  background: linear-gradient(100deg, #102982, #2676ba 74%, #2d91b1) !important;
+  color: #fff !important;
+}
+.window-titlebar button, .phone-app-header button {
+  border: 2px outset #f0f6ff !important;
+  background: #d9edff !important;
+  color: #123b62 !important;
+}
+.match-bar { box-shadow: 3px 3px 0 rgba(15, 42, 74, .25); }
+.match-center { border-color: #f2d36a !important; background: #fff1bd !important; color: #18334b !important; }
+.match-center b { color: #123e6c !important; }
+.phone, .phone-frame { border-color: #17426b !important; background: #fff9eb !important; }
+.phone-screen, .phone-app { background: #fff9eb !important; color: #102b42 !important; }
+.phone-home { background-color: #087d7b !important; }
+.phone-app-header b, .phone-app-header small { color: #fff !important; }
+.phone-app-header .phone-back { color: #123b62 !important; }
+.phone-bottom { border-color: #e5f2ff !important; background: #123b68 !important; }
+.phone-bottom #phoneAppName { background: #e5f2ff !important; color: #123b62 !important; }
+.phone-bottom #gameTaskbarNotice { border-color: #ebd178 !important; background: #fff1bd !important; color: #17334a !important; font-weight: 650; }
+.game-taskbar-clock { border-color: #e8f2ff !important; background: #dceeff !important; color: #123b62 !important; font-weight: 800; }
+.phone-home-heading, .phone-home-feed { border-color: #d4b64f !important; background: #fff7db !important; color: #18364b !important; }
+.phone-home-heading span, .phone-home-heading small, .phone-home-feed p { color: #36596a !important; }
+.phone-home-heading b, .phone-home-feed b { color: #153f6a !important; }
+.phone-app-icon b, .phone-app-icon small { color: #fff !important; }
+.phone-app-icon:hover, .phone-app-icon:focus-visible { background: rgba(255, 229, 123, .22) !important; }
+.game-action-panel { border-color: #dceeff !important; background: #fff8e7 !important; color: #102b42 !important; box-shadow: 5px 5px 0 rgba(8, 37, 64, .36) !important; }
+.game-action-panel-body { background: #fff8e7 !important; }
+.game-quest-card { border: 3px solid #e2b439 !important; background: #fff0b5 !important; color: #142f46 !important; }
+.game-quest-card-heading, .game-quest-card strong { color: #123f6d !important; }
+.game-quest-card p, .game-action-hint { color: #294c62 !important; font-size: 13px !important; line-height: 1.5 !important; }
+.game-action-clock, .game-quick-action { border: 2px outset #c8e6f0 !important; background: #e2f3f8 !important; color: #153b55 !important; }
+.game-action-clock strong, .game-quick-action b { color: #123f6d !important; }
+.game-action-clock small, .game-quick-action small { color: #365d70 !important; }
+.quick-action-icon { border-color: #fff !important; }
+.modal-backdrop { background: rgba(7, 25, 54, .62) !important; }
+.modal-card { border: 4px outset #e9f4ff !important; background: #fff9eb !important; color: #102b42 !important; box-shadow: 6px 6px 0 rgba(8, 31, 52, .45) !important; }
+.modal-card h2, .modal-body { color: #102b42 !important; }
+.modal-kicker { color: #245a84 !important; font-size: 12px !important; }
+.toast { border: 3px outset #fff0b0 !important; background: #fff1b6 !important; color: #17334b !important; font-size: 15px !important; font-weight: 700; }
+.chat-compose input, .live-chat-compose input, .phone-profile-input, .host-tools select,
+.modal-input, .modal-select, textarea, select {
+  border: 2px inset #d6e5ef !important;
+  background: #fff !important;
+  color: #112d44 !important;
+  font-size: 15px;
+}
+.chat-compose input::placeholder, .live-chat-compose input::placeholder, textarea::placeholder, input::placeholder { color: #526c7b !important; opacity: 1; }
+.rules-lead, .rules-modal-open .rules-lead, .rules-app-body .rules-lead {
+  border: 3px solid #2d78b3 !important;
+  border-left-width: 8px !important;
+  border-radius: 0 !important;
+  background: #dcefff !important;
+  color: #12324a !important;
+  box-shadow: 2px 2px 0 rgba(22, 64, 95, .18);
+}
+.rules-lead b, .rules-modal-open .rules-lead b, .rules-app-body .rules-lead b { color: #123f6d !important; font-size: 20px !important; }
+.rules-lead span, .rules-modal-open .rules-lead span, .rules-app-body .rules-lead span { color: #1c3b51 !important; font-size: 16px !important; line-height: 1.55 !important; }
+.rules-grid:not(.rules-outcome-grid) .rule-card:nth-child(1) { border-color: #5698cc !important; background: #dcefff !important; }
+.rules-grid:not(.rules-outcome-grid) .rule-card:nth-child(2) { border-color: #62aa7d !important; background: #e1f4e5 !important; }
+.rules-grid:not(.rules-outcome-grid) .rule-card:nth-child(3) { border-color: #d5a52c !important; background: #fff1c4 !important; }
+.rules-grid:not(.rules-outcome-grid) .rule-card:nth-child(4) { border-color: #9272bb !important; background: #efe6ff !important; }
+.rule-card, .rules-modal-open .rules-outcome-grid .rule-card, .rules-app-body .rule-card {
+  min-height: 112px;
+  padding: 14px 16px !important;
+  border-width: 2px !important;
+  border-radius: 0 !important;
+  box-shadow: 3px 3px 0 rgba(22, 49, 69, .2) !important;
+  color: #102b42 !important;
+}
+.rule-number, .rules-modal-open .rule-number { color: #174f7a !important; font-size: 12px !important; font-weight: 800; }
+.rule-card h3, .rules-modal-open .rule-card h3, .rules-app-body .rule-card h3 {
+  margin: 7px 0 !important;
+  color: #102b42 !important;
+  font-size: 20px !important;
+  line-height: 1.3 !important;
+}
+.rule-card p, .rules-modal-open .rule-card p, .rules-app-body .rule-card p {
+  color: #1c3548 !important;
+  font-size: 16px !important;
+  line-height: 1.55 !important;
+}
+.rules-outcome-grid .rule-card.rule-mafia, .rules-modal-open .rules-outcome-grid .rule-mafia { border-color: #c85e52 !important; background: #ffebe5 !important; }
+.rules-outcome-grid .rule-card.rule-citizen, .rules-modal-open .rules-outcome-grid .rule-citizen { border-color: #46976a !important; background: #e3f5e8 !important; }
+.rules-section, .rules-app-body section.rules-section {
+  border: 3px outset #c4deeb !important;
+  background: #e7f3f8 !important;
+  color: #102b42 !important;
+  box-shadow: 3px 3px 0 rgba(23, 56, 78, .15);
+}
+.rules-section > h3, .rules-app-body .rules-section > h3 { color: #123f6d !important; font-size: 19px !important; }
+.rules-section > h3 > span, .rules-app-body .rules-section > h3 > span { border-color: #e7f2ff !important; background: #2872b8 !important; color: #fff !important; }
+.rules-flow li, .rules-control-grid > article, .rules-job-list > div {
+  border: 2px solid #b6d3df !important;
+  background: #fffdf7 !important;
+  color: #152f43 !important;
+}
+.rules-flow li b, .rules-control-grid b, .rules-job-list b { color: #175582 !important; font-size: 15px !important; }
+.rules-flow li span, .rules-section-note, .rules-evidence p,
+.rules-control-grid p, .rules-job-list span, .rules-app-body .rules-section-note {
+  color: #18364b !important;
+  font-size: 14px !important;
+  line-height: 1.55 !important;
+}
+.rules-evidence { border-color: #d7a633 !important; background: #fff0bd !important; }
+.rules-evidence small { color: #3d3421 !important; font-size: 13px !important; }
+.rules-score-strip b { border-color: #d8e9f4 !important; background: #dcefff !important; color: #123c60 !important; }
+.rules-score-strip strong { color: #13733d !important; }
+.rules-job-details > summary {
+  border: 2px outset #fff0b2 !important;
+  background: #f3bd48 !important;
+  color: #18334b !important;
+  font-size: 16px !important;
+}
+.vote-result-window-body, .rules-app-body { background: #dbeaf1 !important; color: #102b42 !important; }
+.rules-app-body section { border-color: #b7d5e2 !important; background: #fffdf7 !important; color: #102b42 !important; }
+.rules-app-body h3 { color: #174f7a !important; font-size: 18px !important; }
+.desktop-taskbar { border-color: #d9eaff !important; background: #153b67 !important; color: #fff !important; }
+.taskbar-start { border-color: #ffe7a0 !important; background: #f0b43c !important; color: #18334b !important; }
+.taskbar-active-window { border-color: #d9ebff !important; background: #d9edff !important; color: #123e68 !important; }
+.taskbar-notice { border-color: #e4c453 !important; background: #fff2bf !important; color: #18334b !important; font-size: 13px !important; }
+.taskbar-tray { border-color: #d9ebff !important; background: #d8edff !important; color: #143d60 !important; }
+.start-menu-frame {
+  border: 4px outset #e9f4ff !important;
+  background: #fff8e7 !important;
+  box-shadow: 6px 6px 0 rgba(7, 35, 59, .4) !important;
+}
+.start-menu-button {
+  border: 2px outset #fff !important;
+  color: #142f46 !important;
+  font-weight: 800;
+}
+#onlineMatchButton { background: linear-gradient(135deg, #ffe18a, #edac32) !important; }
+#rulesButton { background: linear-gradient(135deg, #d8efff, #82b8e8) !important; }
+#creditsButton { background: linear-gradient(135deg, #dff4df, #88ce94) !important; }
+#tutorialButton { background: linear-gradient(135deg, #eee1ff, #b29be4) !important; }
+.start-menu-button:hover { filter: brightness(1.08) saturate(1.12); }
+.start-menu-index { color: #184f7c !important; font-weight: 900; }
+.start-menu-arrow { color: #123e68 !important; }
+.home-tagline { color: #174563 !important; font-size: 16px !important; font-weight: 750; }
+.tutorial-chapter-picker { background: rgba(7, 42, 77, .76) !important; }
+.tutorial-chapter-window { border-color: #dcedff !important; background: #fff8e7 !important; color: #102b42 !important; }
+.tutorial-picker-intro { color: #1d4059 !important; font-size: 15px !important; }
+.tutorial-chapter-list button {
+  border: 2px outset #eaf5ff !important;
+  background: #dff0ff !important;
+  color: #123852 !important;
+}
+.tutorial-chapter-list button:nth-child(3n + 2) { background: #fff0c7 !important; }
+.tutorial-chapter-list button:nth-child(3n) { background: #e2f4e5 !important; }
+.tutorial-chapter-list button:hover { background: #b7dfff !important; }
+.tutorial-chapter-list button span { color: #174f7a; font-size: 12px; }
+.tutorial-chapter-list button b { color: #12334b; font-size: 15px; }
+.tutorial-instruction-bar { border-color: #e6f4ff !important; background: #fff2bd !important; color: #142e44 !important; }
+.tutorial-instruction-bar p, .tutorial-instruction-bar span { color: #244b63 !important; }
+.lobby-control-mode-toggle.is-beginner, .game-control-mode-toggle.is-beginner { background: #36be65 !important; color: #062d14 !important; }
+.lobby-control-mode-toggle.is-manual, .game-control-mode-toggle.is-manual { background: #c9343e !important; color: #fff !important; }
+.start-match-button { background: linear-gradient(135deg, #5ccc7a, #169753) !important; color: #072c19 !important; border-color: #dbffe6 !important; }
+.start-match-button:hover { background: linear-gradient(135deg, #79df91, #28a866) !important; }
+.send-button { border: 2px outset #c5edff !important; background: #2b75ba !important; color: #fff !important; }
+.vote-candidate-button { border-color: #9fc3da !important; background: #edf7ff !important; color: #153a55 !important; font-size: 14px !important; }
+.vote-candidate-button.selected { border-color: #226ba4 !important; background: #cde7fa !important; }
+.vote-result-window-body > b { border-color: #efce64 !important; background: #fff1b8 !important; color: #17334b !important; }
+.vote-result-window-body > p { border-color: #b9d7e6 !important; background: #fffdf7 !important; color: #18364b !important; font-size: 15px !important; }
+.player-list-actions button, .player-location-tools button {
+  border: 2px outset #d8ecff !important;
+  background: #dcefff !important;
+  color: #123e68 !important;
+  font-size: 13px !important;
+}
+.player-app-actions button {
+  border: 2px outset #d8ecff !important;
+  background: #dcefff !important;
+  color: #123e68 !important;
+  font-size: 13px !important;
+}
+.player-app-actions .mafia-assassinate-button, .player-app-actions [data-assassinate-target] {
+  border-color: #ffd3d3 !important;
+  background: #d94c4b !important;
+  color: #fff !important;
+}
+.player-app-actions .player-teleport-button, .player-app-actions [data-teleport-x] { border-color: #ffedaa !important; background: #f1bd48 !important; color: #17334b !important; }
+.player-app-actions [data-bystander-approach] { border-color: #b7e3be !important; background: #dff4e2 !important; color: #135c34 !important; }
+.player-location-visibility-button[aria-pressed="true"] { border-color: #ffc9c9 !important; background: #d94c4b !important; color: #fff !important; }
+.phone-app p, .phone-app label, .phone-app .empty-state { color: #1d3b50; }
+.phone-app .phone-app-header small { color: #e6f3ff !important; font-size: 12px !important; }
+body.game-immersive .phone-app-icon b { font-size: 14px !important; }
+body.game-immersive .phone-app-icon small { font-size: 10px !important; }
+.rules-footnote { color: #1c3548 !important; font-size: 14px !important; line-height: 1.5 !important; }
+.rules-simple li { border: 2px solid #b6d3df !important; background: #e4f3fb !important; color: #15354a !important; font-size: 15px !important; }
+.rules-simple li b { border-color: #174f7a !important; background: #2872b8 !important; color: #fff !important; }
+.rules-simple li span { color: #15354a !important; }
+.rules-points { border: 2px solid #d2a735 !important; background: #fff0b7 !important; color: #17334b !important; font-size: 15px !important; }
+.room-list-tools, .online-status-area, .game-footer { color: #244b62 !important; }
+.game-action-picker { border-color: #e5f4ff !important; background: #fff8e7 !important; color: #102b42 !important; }
+.game-action-picker > p { color: #254a61 !important; font-size: 15px !important; }
+.game-action-picker-list > button { border: 2px outset #d8ecff !important; background: #e4f3ff !important; color: #123b58 !important; font-size: 15px !important; }
+.game-action-picker-list > button:hover, .game-action-picker-list > button[aria-current="true"] { background: #ffe7a2 !important; color: #17334b !important; }
+.profile-game-locked-note { border-color: #e5c964 !important; background: #fff0bb !important; color: #343117 !important; }
+@media (max-width: 700px) {
+  .home-menu-grid { grid-template-columns: 1fr !important; }
+  .home-menu-card { min-height: 72px; }
+  .screen-heading h1 { font-size: 27px !important; }
+  .rule-card, .rules-modal-open .rules-outcome-grid .rule-card, .rules-app-body .rule-card { min-height: 0; padding: 12px !important; }
+  .rule-card h3, .rules-modal-open .rule-card h3, .rules-app-body .rule-card h3 { font-size: 18px !important; }
+  .rule-card p, .rules-modal-open .rule-card p, .rules-app-body .rule-card p { font-size: 15px !important; }
+  body.game-immersive .phone-app-icon b { font-size: 12px !important; }
+  body.game-immersive .phone-app-icon small { font-size: 9px !important; }
+  .rules-flow, .rules-job-list, .rules-control-grid, .rules-app-body .rules-outcome-grid { grid-template-columns: 1fr !important; }
+}
+
+/* Keep the app strip fixed; app windows are reopened from their desktop icons. */
+body.game-immersive .phone-bottom .game-window-taskbar,
+body.game-immersive .phone-bottom #phoneAppName { display: none !important; }
+body.game-immersive .phone-bottom #gameControlModeToggle {
+  display: inline-flex !important;
+  flex: 0 0 180px !important;
+  width: 180px !important;
+  min-width: 180px !important;
+  max-width: 180px !important;
+  min-height: 34px;
+  padding: 4px 9px;
+  font-size: 11px !important;
+  line-height: 1.2;
+  white-space: nowrap !important;
+  word-break: keep-all !important;
+  writing-mode: horizontal-tb !important;
+}
+@media (max-width: 760px) {
+  body.game-immersive .phone-bottom #gameControlModeToggle {
+    flex-basis: 162px !important;
+    width: 162px !important;
+    min-width: 162px !important;
+    max-width: 162px !important;
+    font-size: 10px !important;
+  }
+}
+@media (max-width: 430px) {
+  body.game-immersive .phone-bottom #gameControlModeToggle {
+    flex-basis: 148px !important;
+    width: 148px !important;
+    min-width: 148px !important;
+    max-width: 148px !important;
+    font-size: 9px !important;
+  }
+}
+
+/* Final mode-state contrast: state color and opacity stay on the text only. */
+.lobby-control-mode-toggle.is-beginner {
+  border-color: #8ed4a1 !important;
+  background: #e2f5e6 !important;
+  color: #143d28 !important;
+}
+.lobby-control-mode-toggle.is-manual {
+  border-color: #e49ba1 !important;
+  background: #fae8e9 !important;
+  color: #4c2026 !important;
+}
+.lobby-control-mode-toggle .mode-button-label { color: #173a50 !important; font-size: 14px !important; }
+.lobby-control-mode-toggle .mode-button-state { padding: 3px 9px; font-size: 14px !important; }
+.lobby-control-mode-toggle .mode-button-state.is-on { color: #08652e !important; }
+.lobby-control-mode-toggle .mode-button-state.is-off { color: #a51f2b !important; }
+body.game-immersive #gameTaskbarNotice.is-beginner {
+  border-color: #8ed4a1 !important;
+  background: #e2f5e6 !important;
+  color: #143d28 !important;
+}
+body.game-immersive #gameTaskbarNotice.is-manual {
+  border-color: #e49ba1 !important;
+  background: #fae8e9 !important;
+  color: #4c2026 !important;
+}
+body.game-immersive #gameTaskbarNotice .mode-button-label { color: #173a50 !important; font-size: 15px !important; }
+body.game-immersive #gameTaskbarNotice .mode-button-state { padding: 3px 9px; font-size: 15px !important; }
+body.game-immersive #gameTaskbarNotice .mode-button-state.is-on { color: #08652e !important; }
+body.game-immersive #gameTaskbarNotice .mode-button-state.is-off { color: #a51f2b !important; }
+
+/* Readability pass: enlarge small interface copy and let it wrap instead of clipping. */
+body {
+  font-size: 16px;
+  line-height: 1.5;
+}
+body :is(p, li, label, summary, .empty-state, .notice-copy, .modal-copy, .phone-app p) {
+  font-size: 16px !important;
+  line-height: 1.5 !important;
+  overflow-wrap: anywhere;
+}
+body :is(small, .eyebrow, .section-kicker, .menu-number, .frame-label, .room-list-tools,
+  .rank-note, .lobby-person small, .phone-app-icon small, .facility-shortcut small,
+  .game-quest-card-heading, .game-quest-card-heading b, .game-quest-card > p,
+  .game-action-choice small, .subscription-cell-control b, .subscription-alert-row small,
+  .rules-flow li span, .rules-control-grid p, .rules-job-list span, .rules-section-note,
+  .tutorial-chapter-list button span, .tutorial-guidance-copy span, .game-footer) {
+  font-size: 13px !important;
+  line-height: 1.4 !important;
+}
+body :is(button, input, textarea, select) {
+  font-size: 16px !important;
+  line-height: 1.35;
+}
+body :is(button, .lobby-player-row, .room-card, .game-quest-card, .game-action-choice,
+  .tutorial-chapter-list button, .rules-simple li, .rules-points) {
+  min-height: 42px;
+  height: auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+body :is(h1, .screen-heading h1) { font-size: 32px !important; line-height: 1.2 !important; }
+body :is(h2, .phone-app-header b) { font-size: 22px !important; line-height: 1.3 !important; }
+body .window-titlebar > span { font-size: 18px !important; line-height: 1.3 !important; }
+body :is(h3, .rule-card h3, .rules-modal-open .rule-card h3, .rules-app-body .rule-card h3) {
+  font-size: 19px !important;
+  line-height: 1.3 !important;
+  overflow-wrap: anywhere;
+}
+body.game-immersive .phone-app-icon b { font-size: 15px !important; line-height: 1.2 !important; }
+body.game-immersive .phone-app-icon small { font-size: 12px !important; line-height: 1.2 !important; }
+body.game-immersive .phone-bottom #gameTaskbarNotice {
+  min-height: 42px !important;
+  max-height: none !important;
+  padding: 6px 10px !important;
+  font-size: 15px !important;
+  line-height: 1.25 !important;
+  overflow-wrap: anywhere;
+}
+body.game-immersive .game-taskbar-clock,
+body.game-immersive .phone-exit-button,
+body.game-immersive .quick-action-taskbar-button {
+  min-height: 42px;
+  font-size: 15px !important;
+}
+.lobby-control-mode-toggle .mode-button-label,
+.lobby-control-mode-toggle .mode-button-state,
+body.game-immersive #gameTaskbarNotice .mode-button-label,
+body.game-immersive #gameTaskbarNotice .mode-button-state {
+  font-size: 16px !important;
+}
+body :is(.map-facility-marker text, .map-player-marker text, .map-bus-marker text) {
+  font-size: 13px !important;
+}
+@media (max-width: 760px) {
+  body { font-size: 15px; }
+  body :is(p, li, label, summary, .empty-state, .notice-copy, .modal-copy, .phone-app p) {
+    font-size: 15px !important;
+  }
+  body :is(button, input, textarea, select) { font-size: 15px !important; }
+  body :is(small, .eyebrow, .section-kicker, .menu-number, .frame-label, .room-list-tools,
+    .rank-note, .lobby-person small, .phone-app-icon small, .facility-shortcut small,
+    .game-quest-card-heading, .game-quest-card-heading b, .game-quest-card > p,
+    .game-action-choice small, .subscription-cell-control b, .subscription-alert-row small,
+    .rules-flow li span, .rules-control-grid p, .rules-job-list span, .rules-section-note,
+    .tutorial-chapter-list button span, .tutorial-guidance-copy span, .game-footer) {
+    font-size: 13px !important;
+  }
+  body :is(h1, .screen-heading h1) { font-size: 28px !important; }
+  body :is(h2, .phone-app-header b) { font-size: 20px !important; }
+  body .window-titlebar > span { font-size: 17px !important; }
+  body :is(h3, .rule-card h3, .rules-modal-open .rule-card h3, .rules-app-body .rule-card h3) { font-size: 18px !important; }
+}
+
+/* Keep tutorial situation text visible during the full-match walkthrough. */
+.tutorial-guidance-copy span#tutorialScenario { display: block !important; color: #244b63 !important; font-size: 15px !important; line-height: 1.4 !important; }
+.rules-flow-heading { margin: 0 0 9px; color: #123f6d; font-size: 20px !important; }
+.rules-match-flow {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+}
+.rules-match-flow > li {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  min-width: 0;
+  min-height: 142px;
+  padding: 12px;
+  border: 2px solid #8cb7d2;
+  background: #f3f9fc;
+  color: #12344e;
+  overflow-wrap: anywhere;
+}
+.rules-match-flow > li:nth-child(2) { border-color: #81b894; background: #edf8ef; }
+.rules-match-flow > li:nth-child(3) { border-color: #d2ad50; background: #fff8df; }
+.rules-match-flow > li:nth-child(4) { border-color: #a991c7; background: #f5f0fb; }
+.rules-match-flow > li:nth-child(5) { border-color: #ca8d70; background: #fff1e8; }
+.rules-match-flow > li > span { color: #124d78; font: 800 13px var(--mono); }
+.rules-match-flow > li > b { color: #102e46; font-size: 18px; line-height: 1.25; }
+.rules-match-flow > li > p { margin: 0; color: #193a50; font-size: 14px; line-height: 1.45; }
+.rules-app-body .rules-match-flow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 1050px) {
+  .rules-match-flow { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 700px) {
+  .rules-match-flow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rules-match-flow > li { min-height: 120px; }
+}
+@media (max-width: 440px) {
+  .rules-match-flow { grid-template-columns: 1fr; }
+  .rules-match-flow > li { min-height: 0; }
+}
+
+
+/* The wide taskbar slot is the beginner-mode switch; the adjacent strip stays a quest notice. */
+body.game-immersive .phone-bottom #phoneAppName.hidden,
+body.game-immersive .phone-bottom #gameControlModeToggle.hidden {
+  display: none !important;
+}
+body.game-immersive .phone-bottom #phoneAppName:not(.hidden) {
+  display: inline-flex !important;
+  flex: 1.25 1 0 !important;
+  width: auto !important;
+  min-width: 150px !important;
+  max-width: none !important;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+}
+body.game-immersive .phone-bottom #gameControlModeToggle:not(.hidden) {
+  display: inline-flex !important;
+  flex: 1.25 1 0 !important;
+  width: auto !important;
+  min-width: 150px !important;
+  max-width: none !important;
+  min-height: 36px;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(8px, 1vw, 18px);
+  padding: 5px 12px !important;
+  border: 2px outset #f4f4f4 !important;
+  font-size: clamp(12px, 1vw, 17px) !important;
+  font-weight: 850;
+  line-height: 1.2;
+  white-space: nowrap !important;
+  cursor: pointer;
+}
+body.game-immersive .phone-bottom #gameControlModeToggle.is-beginner {
+  background: #37c85a !important;
+  color: #092613 !important;
+  border-color: #eaffed !important;
+}
+body.game-immersive .phone-bottom #gameControlModeToggle.is-manual {
+  background: #c52c36 !important;
+  color: #fff !important;
+  border-color: #fff0f0 !important;
+}
+body.game-immersive .phone-bottom #gameTaskbarNotice {
+  display: inline-flex !important;
+  flex: 1.75 1 0 !important;
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  min-height: 36px !important;
+  align-items: center;
+  justify-content: flex-start;
+  overflow: hidden !important;
+  padding: 6px 12px !important;
+  border: 2px inset #d2e7f7 !important;
+  background: #fff1bd !important;
+  color: #17334a !important;
+  font-size: clamp(12px, .9vw, 16px) !important;
+  font-weight: 750 !important;
+  line-height: 1.25 !important;
+  text-align: left !important;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+body.game-immersive .phone-bottom #gameTaskbarNotice.is-beginner,
+body.game-immersive .phone-bottom #gameTaskbarNotice.is-manual {
+  border-color: #d2e7f7 !important;
+  background: #fff1bd !important;
+  color: #17334a !important;
+}
+body.game-immersive .phone-bottom #gameControlModeToggle .mode-button-label,
+body.game-immersive .phone-bottom #gameControlModeToggle .mode-button-state {
+  font-size: inherit !important;
+}
+body.game-immersive .phone-bottom #gameControlModeToggle .mode-button-state.is-on {
+  color: #075b2b !important;
+  text-shadow: 0 0 8px rgba(23, 184, 83, .55);
+}
+body.game-immersive .phone-bottom #gameControlModeToggle .mode-button-state.is-off {
+  color: #9d1422 !important;
+  text-shadow: 0 0 8px rgba(220, 45, 57, .5);
+}
+@media (max-width: 760px) {
+  body.game-immersive .phone-bottom { gap: 3px; padding-inline: 3px; }
+  body.game-immersive .phone-bottom #phoneAppName:not(.hidden),
+  body.game-immersive .phone-bottom #gameControlModeToggle:not(.hidden) {
+    min-width: 128px !important;
+    padding-inline: 5px !important;
+    gap: 5px;
+    font-size: 12px !important;
+  }
+  body.game-immersive .phone-bottom #gameTaskbarNotice { padding-inline: 6px !important; font-size: 12px !important; }
+}
+@media (max-width: 430px) {
+  body.game-immersive .phone-bottom #phoneAppName:not(.hidden),
+  body.game-immersive .phone-bottom #gameControlModeToggle:not(.hidden) {
+    min-width: 108px !important;
+    font-size: 11px !important;
+  }
+  body.game-immersive .phone-bottom #gameTaskbarNotice { font-size: 11px !important; }
+}
+
+
+/* Keep the beginner switch on one horizontal line and give the quest notice a measured width. */
+body.game-immersive .phone-bottom {
+  flex-wrap: nowrap !important;
+}
+body.game-immersive .phone-bottom #gameControlModeToggle:not(.hidden) {
+  flex: 0 0 250px !important;
+  width: 250px !important;
+  min-width: 250px !important;
+  max-width: 250px !important;
+  flex-direction: row !important;
+  writing-mode: horizontal-tb !important;
+  text-orientation: mixed !important;
+  overflow: visible !important;
+}
+body.game-immersive .phone-bottom #gameControlModeToggle .mode-button-label,
+body.game-immersive .phone-bottom #gameControlModeToggle .mode-button-state {
+  display: inline-block !important;
+  flex: 0 0 auto !important;
+  width: auto !important;
+  min-width: 0 !important;
+  white-space: nowrap !important;
+  word-break: keep-all !important;
+  writing-mode: horizontal-tb !important;
+}
+body.game-immersive .phone-bottom #gameTaskbarNotice {
+  flex: 0 1 680px !important;
+  width: min(48vw, 680px) !important;
+  min-width: 300px !important;
+  max-width: 680px !important;
+}
+@media (max-width: 760px) {
+  body.game-immersive .phone-bottom #gameControlModeToggle:not(.hidden) {
+    flex-basis: 178px !important;
+    width: 178px !important;
+    min-width: 178px !important;
+    max-width: 178px !important;
+    gap: 6px !important;
+    padding-inline: 6px !important;
+    font-size: 12px !important;
+  }
+  body.game-immersive .phone-bottom #gameTaskbarNotice {
+    flex: 0 1 360px !important;
+    width: 42vw !important;
+    min-width: 180px !important;
+    max-width: 360px !important;
+  }
+}
+@media (max-width: 430px) {
+  body.game-immersive .phone-bottom #gameControlModeToggle:not(.hidden) {
+    flex-basis: 142px !important;
+    width: 142px !important;
+    min-width: 142px !important;
+    max-width: 142px !important;
+    gap: 4px !important;
+    font-size: 10px !important;
+  }
+  body.game-immersive .phone-bottom #gameTaskbarNotice {
+    flex: 0 1 170px !important;
+    width: 38vw !important;
+    min-width: 94px !important;
+    max-width: 170px !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
 }

@@ -86,7 +86,14 @@ function chooseFacilityPlan(bot, context = {}, random = Math.random) {
     const progress = facilityProgressFactor(facilityId, context);
     const distance = Math.max(0, Number(context.distances?.[facilityId] || 0));
     const priority = (personality[facilityId] || 0.6) + (job[facilityId] || 0);
-    const strategicBoost = facilityId === "restaurant" && context.mafiaNearby ? 1.25 : 1;
+    const bloodReports = Math.max(0, Number(context.recentBloodReports || 0));
+    const witnessReports = Math.max(0, Number(context.recentWitnessReports || 0));
+    const transitDemand = Math.max(0, Number(context.transitDemand || 0));
+    const strategicBoost = facilityId === "restaurant"
+      ? 1 + Math.min(0.8, bloodReports * 0.2)
+      : facilityId === "church"
+        ? 1 + Math.min(0.6, witnessReports * 0.12)
+        : 1 + Math.min(0.7, transitDemand * 0.14);
     const score = priority * progress * strategicBoost / (1 + distance / 2_500);
     return { facilityId, score };
   }).filter((item) => item.score > 0.12).sort((a, b) => b.score - a.score);
