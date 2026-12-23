@@ -367,6 +367,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       role: ended || player.id === viewerId ? player.role : "unknown",
       controlMode: player.id === viewerId ? player.controlMode || "beginner" : null,
       assistantStatus: player.id === viewerId ? player.assistantStatus || "" : null,
+      assistantAction: player.id === viewerId ? structuredClone(player.assistantLastAction || null) : null,
       alive: Boolean(player.alive), spectating: Boolean(player.spectating || !player.alive), impersonating: Boolean(player.possessedBodyId), blocks: new Set(player.id === viewerId ? player.blocks : []), score: player.score || 0, disconnected: Boolean(player.disconnected),
     }));
     const now = Date.now();
@@ -784,6 +785,8 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       controlMode: member.isBot ? "manual" : member.controlMode || "beginner",
       assistantPersonality: member.isBot ? null : randomOf(Object.keys(BotEngine.personalities)),
       assistantStatus: member.isBot ? "" : "자동 조작 준비",
+      assistantActionSeq: 0,
+      assistantLastAction: null,
       assistantNextActionAt: member.isBot ? 0 : now + randomInt(9_000, 16_000),
       assistantManualOverrideUntil: 0,
       assistantGoalId: null,
@@ -2295,6 +2298,13 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
   function assistantDispatch(room, player, action, data, status, now = Date.now()) {
     try {
       handleGameAction({ session: { playerId: player.id } }, room, { action, data }, { broadcast: false });
+      player.assistantActionSeq = Number(player.assistantActionSeq || 0) + 1;
+      player.assistantLastAction = {
+        id: player.assistantActionSeq,
+        at: now,
+        action: String(action),
+        data: structuredClone(data || {}),
+      };
       player.assistantNextActionAt = now + randomInt(8_000, 13_000);
       player.assistantStatus = status;
       return true;

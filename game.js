@@ -1278,7 +1278,7 @@ function renderLobby() {
       : "";
     const controlMode = member.controlMode === "manual" ? "manual" : "beginner";
     const controlModeButton = member.id === state.userId && !member.isBot
-      ? `<button type="button" class="lobby-control-mode-toggle ${controlMode === "beginner" ? "is-beginner" : "is-manual"}" data-control-mode-toggle aria-pressed="${controlMode === "beginner"}" title="현재 ${controlMode === "beginner" ? "켜짐 · AI가 상황을 보고 채팅 외 행동을 맡습니다." : "꺼짐 · 게임 행동을 직접 조작합니다."}" ${room.gameActive ? "disabled" : ""}>초심자 모드 · ${controlMode === "beginner" ? "켜짐" : "꺼짐"}</button>`
+      ? `<button type="button" class="lobby-control-mode-toggle ${controlMode === "beginner" ? "is-beginner" : "is-manual"}" data-control-mode-toggle aria-pressed="${controlMode === "beginner"}" title="현재 ${controlMode === "beginner" ? "켜짐 · AI가 상황을 보고 채팅 외 행동을 맡습니다." : "꺼짐 · 게임 행동을 직접 조작합니다."}" ${room.gameActive ? "disabled" : ""}>초보자 모드 · ${controlMode === "beginner" ? "켜짐" : "꺼짐"}</button>`
       : "";
     return `<div class="lobby-player-row">${avatarMarkup(member.nickname, member.avatarUrl, "avatar-block")}<span class="lobby-person"><b>${esc(member.nickname)}${member.id === state.userId ? " · 나" : ""}</b><small>${esc(status)}</small></span>${jobControl}${controlModeButton}${member.id === room.hostId ? "<i class=\"host-chip\">HOST</i>" : ""}${kickButton}</div>`;
   }).join("");
@@ -1968,6 +1968,34 @@ function focusPhoneAppWindow(view) {
     else renderGameTaskbarNotice(state.game, currentPlayer());
   }
 }
+function reflectAssistantGameAction(assistantAction) {
+  const action = String(assistantAction?.action || "");
+  if (!action || !state.game || state.game.ended || !isOnlineRoom()) return;
+  const openMap = () => focusPhoneAppWindow("map");
+  if (action === "transport.destination") {
+    focusPhoneAppWindow("transport");
+    openMap();
+  } else if (action === "mafia.teleport") {
+    focusPhoneAppWindow("players");
+    openMap();
+  } else if (action === "mafia.persona.select") {
+    focusPhoneAppWindow("chat");
+  } else if (action === "mafia.assassinate" || action.startsWith("impersonator.")) {
+    focusPhoneAppWindow("players");
+  } else if (action.startsWith("vote.")) {
+    focusPhoneAppWindow("vote");
+  } else if (action === "social.delete") {
+    focusPhoneAppWindow("social");
+  } else if (action === "transit.pause") {
+    focusPhoneAppWindow("transport");
+  } else if (action === "agitator.boost" || action === "restroom.clean" || action === "facility.action" || action === "church.prayer.hold") {
+    openMap();
+  }
+  state.quickActionsOpen = true;
+  setQuickActionsOpen(true);
+  renderGameActionPanel();
+  renderAppWindowTaskbar();
+}
 function renderAppNotificationBadges() {
   $("chatNotificationDot")?.classList.toggle("hidden", !state.appUnread.chat);
   $("socialNotificationDot")?.classList.toggle("hidden", !state.appUnread.social);
@@ -2042,6 +2070,9 @@ function ensureGameAppWindows() {
   if (!$("gameWindowTaskbar")) exitButton.insertAdjacentHTML("afterend", '<button class="phone-desktop-button quick-action-taskbar-button" id="toggleQuickActions" type="button" aria-controls="gameActionPanel" aria-pressed="true">빠른 행동</button><button class="phone-desktop-button" id="minimizeGameApps" type="button">바탕 화면</button><div class="game-window-taskbar" id="gameWindowTaskbar" aria-label="열린 게임 앱"></div>');
   else if (!$("toggleQuickActions")) $("gameWindowTaskbar").insertAdjacentHTML("beforebegin", '<button class="phone-desktop-button quick-action-taskbar-button" id="toggleQuickActions" type="button" aria-controls="gameActionPanel" aria-pressed="true">빠른 행동</button>');
   else if (!$("minimizeGameApps")) $("gameWindowTaskbar").insertAdjacentHTML("beforebegin", '<button class="phone-desktop-button" id="minimizeGameApps" type="button">바탕 화면</button>');
+  const desktopButton = $("minimizeGameApps");
+  const modeToggle = $("gameControlModeToggle");
+  if (desktopButton && modeToggle && desktopButton.nextElementSibling !== modeToggle) desktopButton.after(modeToggle);
   Object.entries(GAME_APP_WINDOWS).forEach(([view, spec]) => {
     const app = $(spec.id);
     app.dataset.appView = view;
@@ -3173,7 +3204,7 @@ function renderGameTaskbarNotice(game, me) {
     modeToggle.classList.toggle("is-beginner", assisted);
     modeToggle.classList.toggle("is-manual", !assisted);
     modeToggle.setAttribute("aria-pressed", String(assisted));
-    modeToggle.textContent = assisted ? "초심자 모드 · 켜짐" : "초심자 모드 · 꺼짐";
+    modeToggle.textContent = assisted ? "초보자 모드 · 켜짐" : "초보자 모드 · 꺼짐";
     modeToggle.title = assisted
       ? "현재 켜짐 · AI가 실시간 상황을 보고 행동합니다. 채팅은 직접 입력하세요. 누르면 꺼집니다."
       : "현재 꺼짐 · 이동과 능력을 직접 조작합니다. 누르면 AI 대행이 켜집니다.";
@@ -4042,14 +4073,14 @@ async function enterMatchmaking() {
 function buildRulesMarkup() {
   return `
     <div class="rules-grid rules-overview-grid">
-      <article class="rule-card"><small class="rule-number">01</small><h3>이동</h3><p>지도에서 목적지를 골라 이동합니다.</p></article>
-      <article class="rule-card"><small class="rule-number">02</small><h3>추리</h3><p>위치와 SNS 기록을 비교합니다.</p></article>
-      <article class="rule-card"><small class="rule-number">03</small><h3>행동</h3><p>직업과 시설 능력을 활용합니다.</p></article>
-      <article class="rule-card"><small class="rule-number">04</small><h3>투표</h3><p>근거를 모아 용의자를 지목합니다.</p></article>
+      <article class="rule-card"><small class="rule-number">01</small><h3>이동</h3><p>지도에서 목적지를 고르세요.</p></article>
+      <article class="rule-card"><small class="rule-number">02</small><h3>추리</h3><p>위치 기록과 SNS 제보를 비교하세요.</p></article>
+      <article class="rule-card"><small class="rule-number">03</small><h3>행동</h3><p>필요한 능력과 시설을 이용하세요.</p></article>
+      <article class="rule-card"><small class="rule-number">04</small><h3>투표</h3><p>의심되는 마피아를 지목하세요.</p></article>
     </div>
     <div class="rules-grid rules-outcome-grid">
-      <article class="rule-card rule-mafia"><small class="rule-number">MAFIA</small><h3>마피아</h3><p>시민을 암살해 생존 마피아 수가 시민 수 이상이 되면 승리합니다.</p></article>
-      <article class="rule-card rule-citizen"><small class="rule-number">CITIZEN</small><h3>시민</h3><p>마피아를 모두 탈락시키거나 제한 시간까지 버티면 승리합니다. 투표 과반으로 마피아를 지목해도 승리합니다.</p></article>
+      <article class="rule-card rule-mafia"><small class="rule-number">MAFIA</small><h3>마피아 승리</h3><p>생존 마피아 수가 시민 수와 같거나 많아지면 승리합니다.</p></article>
+      <article class="rule-card rule-citizen"><small class="rule-number">CITIZEN</small><h3>시민 승리</h3><p>마피아를 투표로 맞히거나, 전원 탈락시키거나, 시간까지 버티면 승리합니다.</p></article>
     </div>
     <details class="rules-details"><summary>자세히</summary>
     <section class="rules-section"><h3><span>01</span> 조작법</h3><div class="rules-control-grid">
@@ -4464,6 +4495,7 @@ function applyOnlineSnapshot(snapshot) {
       state.selectedAgitatorRegions = [];
       state.quickActionsOpen = true;
       state.subscriptionSeenAlertIds = new Set();
+      state.lastAssistantUiActionKey = "";
     }
     if (nextGame.voteState?.status === "idle" && state.localVoteDraft) {
       nextGame.voteState.status = "draft";
@@ -4471,6 +4503,15 @@ function applyOnlineSnapshot(snapshot) {
     } else if (nextGame.voteState?.status !== "idle") state.localVoteDraft = null;
     nextGame.currentApp = previousGame?.currentApp || "home";
     state.game = nextGame;
+    const ownAssistantAction = nextGame.players.find((player) => player.id === snapshot.currentUser.id)?.assistantAction;
+    if (!gameStarting && !nextGame.ended && !state.onlineGameAbandoned && ownAssistantAction?.id
+      && currentPlayer()?.controlMode !== "manual") {
+      const actionKey = `${nextGame.startedAt}:${ownAssistantAction.id}`;
+      if (state.lastAssistantUiActionKey !== actionKey) {
+        state.lastAssistantUiActionKey = actionKey;
+        reflectAssistantGameAction(ownAssistantAction);
+      }
+    }
     updateClock();
     if (isNewGame) state.onlineLastStartedAt = nextGame.startedAt;
     if (gameStarting) {
@@ -4698,8 +4739,8 @@ function setupEvents() {
     const nextMode = me.controlMode === "manual" ? "beginner" : "manual";
     onlineSend("room.control.mode", { mode: nextMode });
     toast(nextMode === "beginner"
-      ? "초심자 모드 켜짐 · AI가 상황을 보고 행동을 고릅니다. 채팅은 직접 입력하세요."
-      : "초심자 모드 꺼짐 · 이동·시설·직업 능력·투표를 직접 조작합니다.");
+      ? "초보자 모드 켜짐 · AI가 상황을 보고 행동을 고릅니다. 채팅은 직접 입력하세요."
+      : "초보자 모드 꺼짐 · 이동·시설·직업 능력·투표를 직접 조작합니다.");
   });
   $("gameQuestChooseButton")?.addEventListener("click", openGameActionPicker);
   $("gameActionPickerClose").addEventListener("click", closeGameActionPicker);
@@ -4935,8 +4976,8 @@ function setupEvents() {
       const nextMode = own?.controlMode === "manual" ? "beginner" : "manual";
       onlineSend("room.control.mode", { mode: nextMode });
       toast(nextMode === "beginner"
-        ? "초심자 모드 켜짐 · AI가 상황을 보고 행동을 고릅니다. 채팅은 직접 입력하세요."
-        : "초심자 모드 꺼짐 · 이동·시설·직업 능력·투표를 직접 조작합니다.");
+        ? "초보자 모드 켜짐 · AI가 상황을 보고 행동을 고릅니다. 채팅은 직접 입력하세요."
+        : "초보자 모드 꺼짐 · 이동·시설·직업 능력·투표를 직접 조작합니다.");
       return;
     }
     const button = event.target.closest("[data-kick-player]");
