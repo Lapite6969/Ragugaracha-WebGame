@@ -367,7 +367,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       role: ended || player.id === viewerId ? player.role : "unknown",
       controlMode: player.id === viewerId ? player.controlMode || "beginner" : null,
       assistantStatus: player.id === viewerId ? player.assistantStatus || "" : null,
-      assistantAction: player.id === viewerId ? structuredClone(player.assistantLastAction || null) : null,
+      assistantAction: player.id === viewerId ? structuredClone(player.assistantPendingAction || null) : null,
       alive: Boolean(player.alive), spectating: Boolean(player.spectating || !player.alive), impersonating: Boolean(player.possessedBodyId), blocks: new Set(player.id === viewerId ? player.blocks : []), score: player.score || 0, disconnected: Boolean(player.disconnected),
     }));
     const now = Date.now();
@@ -786,7 +786,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       assistantPersonality: member.isBot ? null : randomOf(Object.keys(BotEngine.personalities)),
       assistantStatus: member.isBot ? "" : "자동 조작 준비",
       assistantActionSeq: 0,
-      assistantLastAction: null,
+      assistantPendingAction: null,
       assistantNextActionAt: member.isBot ? 0 : now + randomInt(9_000, 16_000),
       assistantManualOverrideUntil: 0,
       assistantGoalId: null,
@@ -2296,23 +2296,28 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     return true;
   }
   function assistantDispatch(room, player, action, data, status, now = Date.now()) {
-    try {
-      handleGameAction({ session: { playerId: player.id } }, room, { action, data }, { broadcast: false });
-      player.assistantActionSeq = Number(player.assistantActionSeq || 0) + 1;
-      player.assistantLastAction = {
-        id: player.assistantActionSeq,
-        at: now,
-        action: String(action),
-        data: structuredClone(data || {}),
-      };
-      player.assistantNextActionAt = now + randomInt(8_000, 13_000);
-      player.assistantStatus = status;
-      return true;
-    } catch {
-      player.assistantNextActionAt = now + randomInt(9_000, 15_000);
-      player.assistantStatus = "조건을 다시 확인하고 있어요";
-      return true;
+    if (player.assistantPendingAction) return false;
+    player.assistantActionSeq = Number(player.assistantActionSeq || 0) + 1;
+    player.assistantPendingAction = {
+      id: player.assistantActionSeq,
+      at: now,
+      expiresAt: now + 30_000,
+      action: String(action),
+      data: structuredClone(data || {}),
+    };
+    player.assistantNextActionAt = now + 30_000;
+    player.assistantStatus = `${status} · UI 조작 중`;
+    return true;
+  }
+  function assistantActionMatches(pending, input) {
+    if (!pending || String(pending.action) !== String(input.action)) return false;
+    const expected = pending.data || {};
+    const actual = input.data || {};
+    if (["transport.destination", "mafia.teleport"].includes(String(input.action))) {
+      return Math.trunc(Number(expected.x)) === Math.trunc(Number(actual.x))
+        && Math.trunc(Number(expected.y)) === Math.trunc(Number(actual.y));
     }
+    return Object.keys(expected).every((key) => JSON.stringify(expected[key]) === JSON.stringify(actual[key]));
   }
   function assistantRoute(room, player, point, label, now) {
     const game = room.game;
@@ -2424,13 +2429,6 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       if (distanceBetween(player.position, witness.position) <= 20 && now >= Number(player.assistantNextAssassinationAt || 0)) {
         return assistantDispatch(room, player, "mafia.assassinate", { targetId: witness.id }, "현장을 본 행인을 막고 있어요", now);
       }
-      if (now >= Number(player.teleportReadyAt || 0) && now >= Number(player.assistantNextAssassinationAt || 0)) {
-        const angle = Math.random() * Math.PI * 2;
-        return assistantDispatch(room, player, "mafia.teleport", {
-          x: Math.max(0, Math.min(WORLD_SIZE, Math.round(witness.position.x + Math.cos(angle) * 8))),
-          y: Math.max(0, Math.min(WORLD_SIZE, Math.round(witness.position.y + Math.sin(angle) * 8))),
-        }, "목격자를 추적하고 있어요", now);
-      }
       return assistantRoute(room, player, witness.position, "목격 현장", now);
     }
     if (now >= Number(player.assistantNextSabotageAt || 0) && now >= Number(game.powerReadyAt || 0) && game.powerActiveUntil <= now) {
@@ -2471,12 +2469,10 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     }
     player.assistantAttackAt = 0;
     if (attackReady && now >= Number(player.teleportReadyAt || 0)) {
-      const angle = Math.random() * Math.PI * 2;
-      const offset = randomInt(7, 14);
       return assistantDispatch(room, player, "mafia.teleport", {
-        x: Math.max(0, Math.min(WORLD_SIZE, Math.round(target.position.x + Math.cos(angle) * offset))),
-        y: Math.max(0, Math.min(WORLD_SIZE, Math.round(target.position.y + Math.sin(angle) * offset))),
-      }, "표적 근처로 순간이동했어요", now);
+        x: Math.max(0, Math.min(WORLD_SIZE, Math.round(target.position.x))),
+        y: Math.max(0, Math.min(WORLD_SIZE, Math.round(target.position.y))),
+      }, "참가자 위치 버튼으로 표적에게 순간이동해요", now);
     }
     return assistantRoute(room, player, target.position, "표적 위치", now);
   }
@@ -2527,12 +2523,8 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
           player.assistantPrayerTargetCycles = randomInt(1, 2);
           return assistantDispatch(room, player, "church.prayer.hold", { holding: true }, "교회에서 위치 기록을 빠르게 갱신 중", now);
         }
-        if (now - Number(player.assistantLastPrayerAt || 0) >= 2_700) {
-          player.assistantLastPrayerAt = now;
-          return assistantDispatch(room, player, "church.prayer.hold", { holding: true }, "교회를 이용해 위치 기록을 살피고 있어요", now);
-        }
-        player.assistantNextActionAt = now + 2_700;
-        return false;
+        player.assistantNextActionAt = now + 10_000;
+        return assistantSetStatus(player, "교회에서 위치 기록을 갱신 중");
       } else if (goal === "garage") {
         if (Number(player.lastCivicFacilityCompletion?.at || 0) > Number(player.assistantGoalStartedAt || 0)) {
           player.assistantGoalId = null;
@@ -2582,18 +2574,20 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
         changed = assistantSetStatus(player, "관전 중 · 자동 조작 종료") || changed;
         continue;
       }
+      if (player.assistantPendingAction) {
+        if (now < Number(player.assistantPendingAction.expiresAt || 0)) continue;
+        player.assistantPendingAction = null;
+        player.assistantNextActionAt = now + 1_000;
+        player.assistantStatus = "화면 조작을 다시 준비하고 있어요";
+        changed = true;
+        continue;
+      }
       if (Number(player.assistantManualOverrideUntil || 0) > now) continue;
       if (player.assistantManualOverrideUntil) {
         player.assistantManualOverrideUntil = 0;
         player.assistantNextActionAt = now + 1_000;
         player.assistantStatus = "자동 조작 재개";
         changed = true;
-      }
-      if (player.prayerHoldStartedAt && now - Number(player.assistantLastPrayerAt || 0) >= 2_700
-        && distanceBetween(player.position, game.facilities.church) <= 10) {
-        player.assistantLastPrayerAt = now;
-        changed = assistantDispatch(room, player, "church.prayer.hold", { holding: true }, "교회를 이용해 위치 기록을 살피고 있어요", now) || changed;
-        continue;
       }
       if (now < Number(player.assistantNextActionAt || 0)) continue;
       if (game.voteState.status === "proposal" || game.voteState.status === "active") {
@@ -2971,6 +2965,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
         if (player) {
           player.controlMode = mode;
           player.assistantStatus = mode === "beginner" ? "자동 조작 준비" : "직접 조작 중";
+          player.assistantPendingAction = null;
           player.assistantManualOverrideUntil = 0;
           player.assistantNextActionAt = Date.now() + (mode === "beginner" ? randomInt(5_000, 10_000) : 0);
         }
@@ -3027,14 +3022,34 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
         if (room.game && !room.game.ended) actionError("게임이 이미 진행 중입니다.");
         if (room.members.size < 3) actionError("게임을 시작하려면 참가자가 3명 이상 필요합니다. 봇도 추가할 수 있습니다.");
         newGame(room);
-      } else if (input.type === "game.action") {
-        handleGameAction(socket, room, input);
+      } else if (input.type === "game.assistant.action.failed") {
         const player = room.game && gamePlayer(room.game, session.playerId);
-        if (player && player.controlMode === "beginner" && !["game.chat", "vote.chat"].includes(input.action)) {
-          player.assistantManualOverrideUntil = Date.now() + 45_000;
-          player.assistantStatus = "직접 조작 우선 · 잠시 후 자동 재개";
+        const pending = player?.assistantPendingAction;
+        if (pending && Number(input.id) === Number(pending.id)) {
+          player.assistantPendingAction = null;
+          player.assistantNextActionAt = Date.now() + 1_500;
+          player.assistantStatus = "조작 화면을 다시 찾고 있어요";
           broadcastRoom(room);
         }
+      } else if (input.type === "game.action") {
+        const player = room.game && gamePlayer(room.game, session.playerId);
+        const pending = player?.assistantPendingAction;
+        const suppliedAssistantId = Number(input.assistantActionId || 0);
+        const isAssistantAction = Boolean(suppliedAssistantId && pending
+          && Number(pending.id) === suppliedAssistantId && assistantActionMatches(pending, input));
+        if (suppliedAssistantId && !isAssistantAction) actionError("자동 조작 요청이 만료되었습니다. 다시 시도해 주세요.");
+        handleGameAction(socket, room, input, { broadcast: false });
+        if (player && isAssistantAction) {
+          player.assistantPendingAction = null;
+          player.assistantManualOverrideUntil = 0;
+          player.assistantNextActionAt = Date.now() + randomInt(8_000, 13_000);
+          player.assistantStatus = "화면 버튼으로 행동을 마쳤어요";
+        } else if (player && player.controlMode === "beginner" && !["game.chat", "vote.chat", "church.prayer.hold"].includes(input.action)) {
+          player.assistantPendingAction = null;
+          player.assistantManualOverrideUntil = Date.now() + 45_000;
+          player.assistantStatus = "직접 조작 우선 · 잠시 후 자동 재개";
+        }
+        broadcastRoom(room);
       } else actionError("지원하지 않는 요청입니다.");
     } catch (error) {
       sendError(socket, error.message || "요청을 처리하지 못했습니다.", input.requestId);

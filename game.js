@@ -94,6 +94,10 @@ const state = {
   gameTaskbarRecommendationPool: [],
   gameTaskbarCompletedRecommendations: [],
   gameTaskbarMatchKey: 0,
+  assistantUiExecution: null,
+  assistantUiRunningKey: "",
+  lastAssistantUiActionKey: "",
+  assistantUiChurchPointerId: 0,
   gameActionNavigation: null,
   gameActionPickerOpen: false,
   lastSystemGuideEventId: "",
@@ -186,7 +190,11 @@ function onlineSend(type, payload = {}) {
 function onlineGameAction(action, data = {}) {
   if (state.tutorialMode) return runTutorialGameAction(action, data);
   if (!isOnlineRoom()) return false;
-  return onlineSend("game.action", { action, data });
+  const assistant = state.assistantUiExecution;
+  const assistantActionId = assistant && assistantPayloadMatches(assistant, action, data) ? assistant.id : undefined;
+  const sent = onlineSend("game.action", { action, data, ...(assistantActionId ? { assistantActionId } : {}) });
+  if (sent && assistantActionId) state.assistantUiExecution = null;
+  return sent;
 }
 function syncOnlineRoomSettings(immediate = false) {
   if (!isOnlineRoom() || state.room.hostId !== state.userId) return;
@@ -705,9 +713,7 @@ function tutorialAppGate(step) {
     chat: "#openMessenger", vote: "#openVote", garage: "#openGarageApp", restaurant: "#openRestaurantApp", church: "#openChurchApp",
   };
   if (!appWindowIsOpen(step.app)) return openers[step.app] ? { selector: openers[step.app], kind: "open" } : null;
-  if (state.game?.currentApp !== step.app) return openers[step.app]
-    ? { selector: `${openers[step.app]}, #gameWindowTaskbar [data-focus-game-window='${step.app}']`, kind: "focus" }
-    : null;
+  if (state.game?.currentApp !== step.app) return openers[step.app] ? { selector: openers[step.app], kind: "focus" } : null;
   return null;
 }
 function tutorialTargetSelector(step) {
@@ -1011,7 +1017,7 @@ function bindPointerFirstAction(container, selector, actionKey, handler) {
     if (!button || button.disabled) return;
     const key = actionKey(button);
     const pointerAt = pointerActivations.get(key);
-    if (pointerAt && Date.now() - pointerAt < 1_500) {
+    if (event.isTrusted && pointerAt && Date.now() - pointerAt < 1_500) {
       pointerActivations.delete(key);
       return;
     }
@@ -1278,7 +1284,7 @@ function renderLobby() {
       : "";
     const controlMode = member.controlMode === "manual" ? "manual" : "beginner";
     const controlModeButton = member.id === state.userId && !member.isBot
-      ? `<button type="button" class="lobby-control-mode-toggle ${controlMode === "beginner" ? "is-beginner" : "is-manual"}" data-control-mode-toggle aria-pressed="${controlMode === "beginner"}" title="현재 ${controlMode === "beginner" ? "켜짐 · AI가 상황을 보고 채팅 외 행동을 맡습니다." : "꺼짐 · 게임 행동을 직접 조작합니다."}" ${room.gameActive ? "disabled" : ""}>초보자 모드 · ${controlMode === "beginner" ? "켜짐" : "꺼짐"}</button>`
+      ? `<button type="button" class="lobby-control-mode-toggle ${controlMode === "beginner" ? "is-beginner" : "is-manual"}" data-control-mode-toggle aria-pressed="${controlMode === "beginner"}" title="현재 ${controlMode === "beginner" ? "켜짐 · AI가 앱을 열고 필요한 버튼을 순서대로 눌러 행동합니다. 채팅은 직접 입력합니다." : "꺼짐 · 이동과 능력을 직접 조작합니다."}" ${room.gameActive ? "disabled" : ""}>초보자 모드 · ${controlMode === "beginner" ? "켜짐" : "꺼짐"}</button>`
       : "";
     return `<div class="lobby-player-row">${avatarMarkup(member.nickname, member.avatarUrl, "avatar-block")}<span class="lobby-person"><b>${esc(member.nickname)}${member.id === state.userId ? " · 나" : ""}</b><small>${esc(status)}</small></span>${jobControl}${controlModeButton}${member.id === room.hostId ? "<i class=\"host-chip\">HOST</i>" : ""}${kickButton}</div>`;
   }).join("");
@@ -1517,12 +1523,6 @@ function updatePhoneAppWindowScale(app) {
   app.style.setProperty("--app-block-width", `${Math.max(64, 72 * scale).toFixed(1)}px`);
 }
 function renderAppWindowTaskbar() {
-  const taskbar = $("gameWindowTaskbar");
-  if (taskbar) {
-    taskbar.innerHTML = Object.entries(GAME_APP_WINDOWS).filter(([view]) => appWindowIsOpen(view)).map(([view, spec]) =>
-      `<button type="button" data-focus-game-window="${view}" class="${state.game?.currentApp === view ? "active" : ""}">${spec.label}</button>`
-    ).join("");
-  }
   const quickActionButton = $("toggleQuickActions");
   const quickActionsVisible = Boolean(state.game && !state.game.ended && state.quickActionsOpen);
   if (quickActionButton) {
@@ -1774,7 +1774,7 @@ function setupFacilityPuzzleInteractions() {
       const tireBounds = tire.getBoundingClientRect();
       puzzle.grabOffsetX = Math.max(0, Math.min(tireBounds.width, event.clientX - tireBounds.left));
       puzzle.grabOffsetY = Math.max(0, Math.min(tireBounds.height, event.clientY - tireBounds.top));
-      tire.setPointerCapture(event.pointerId);
+      try { tire.setPointerCapture(event.pointerId); } catch { /* synthetic assistant drags use the same handlers without native capture */ }
       $("garageFacilityStatus").textContent = "타이어 전체를 잡아 초록 자리로 옮기세요.";
     });
     const moveTireWithPointer = (event, puzzle) => {
@@ -1968,33 +1968,264 @@ function focusPhoneAppWindow(view) {
     else renderGameTaskbarNotice(state.game, currentPlayer());
   }
 }
-function reflectAssistantGameAction(assistantAction) {
-  const action = String(assistantAction?.action || "");
-  if (!action || !state.game || state.game.ended || !isOnlineRoom()) return;
-  const openMap = () => focusPhoneAppWindow("map");
-  if (action === "transport.destination") {
-    focusPhoneAppWindow("transport");
-    openMap();
-  } else if (action === "mafia.teleport") {
-    focusPhoneAppWindow("players");
-    openMap();
-  } else if (action === "mafia.persona.select") {
-    focusPhoneAppWindow("chat");
-  } else if (action === "mafia.assassinate" || action.startsWith("impersonator.")) {
-    focusPhoneAppWindow("players");
-  } else if (action.startsWith("vote.")) {
-    focusPhoneAppWindow("vote");
-  } else if (action === "social.delete") {
-    focusPhoneAppWindow("social");
-  } else if (action === "transit.pause") {
-    focusPhoneAppWindow("transport");
-  } else if (action === "agitator.boost" || action === "restroom.clean" || action === "facility.action" || action === "church.prayer.hold") {
-    openMap();
+function assistantPayloadMatches(assistantAction, action, data = {}) {
+  if (!assistantAction || String(assistantAction.action) !== String(action)) return false;
+  const expected = assistantAction.data || {};
+  if (["transport.destination", "mafia.teleport"].includes(String(action))) {
+    return Math.trunc(Number(expected.x)) === Math.trunc(Number(data.x))
+      && Math.trunc(Number(expected.y)) === Math.trunc(Number(data.y));
   }
-  state.quickActionsOpen = true;
-  setQuickActionsOpen(true);
+  return Object.keys(expected).every((key) => JSON.stringify(expected[key]) === JSON.stringify(data?.[key]));
+}
+function assistantWait(ms = 100) { return new Promise((resolve) => setTimeout(resolve, ms)); }
+async function pressAssistantControl(control, delay = 130) {
+  if (!control || control.disabled || control.closest?.(".hidden")) return false;
+  control.scrollIntoView?.({ block: "center", inline: "center" });
+  control.classList.add("assistant-ui-pressing");
+  await assistantWait(85);
+  if (control.disabled || !control.isConnected) {
+    control.classList.remove("assistant-ui-pressing");
+    return false;
+  }
+  control.click();
+  await assistantWait(delay);
+  control.classList.remove("assistant-ui-pressing");
+  return true;
+}
+async function assistantOpenApp(view) {
+  const spec = GAME_APP_WINDOWS[view];
+  if (!spec || !state.game || state.game.ended) return false;
+  const app = $(spec.id);
+  const openerIds = {
+    vote: "openVote", rules: "openRulesApp", players: "openPlayers", map: "openMap", social: "openSNS",
+    subscriptions: "openSubscriptions", transport: "openTransport", garage: "openGarageApp",
+    restaurant: "openRestaurantApp", church: "openChurchApp", chat: "openMessenger",
+  };
+  const opener = $(openerIds[view]);
+  if (appWindowIsOpen(view)) {
+    if (state.game.currentApp === view) return true;
+    if (!await pressAssistantControl(opener, 80)) return false;
+    await assistantWait(100);
+    return state.game.currentApp === view;
+  }
+  if (!await pressAssistantControl(opener)) return false;
+  await assistantWait(150);
+  return appWindowIsOpen(view);
+}
+async function assistantOpenQuickActions() {
+  if (!state.quickActionsOpen || $("gameActionPanel")?.classList.contains("hidden")) {
+    if (!await pressAssistantControl($("toggleQuickActions"))) return false;
+    await assistantWait(100);
+  }
+  return !$("gameActionPanel")?.classList.contains("hidden");
+}
+function assistantQuickAction(key, target = "") {
+  return [...document.querySelectorAll("#gameQuickActionButtons [data-game-quick-action]")]
+    .find((button) => button.dataset.gameQuickAction === key
+      && (!target || button.dataset.gameQuickTarget === target));
+}
+async function assistantPressQuickAction(key, target = "") {
+  if (!await assistantOpenQuickActions()) return false;
   renderGameActionPanel();
-  renderAppWindowTaskbar();
+  await assistantWait(60);
+  const clicked = await pressAssistantControl(assistantQuickAction(key, target));
+  return clicked && state.assistantUiExecution === null;
+}
+function assistantFindMapPin(x, y) {
+  const candidates = [...document.querySelectorAll("#gangnamMap [data-transit-destination='true'][data-map-point-x][data-map-point-y]")];
+  return candidates.filter((pin) => Math.trunc(Number(pin.dataset.mapPointX)) === Math.trunc(Number(x))
+    && Math.trunc(Number(pin.dataset.mapPointY)) === Math.trunc(Number(y)))
+    .sort((a, b) => Math.hypot(Number(a.dataset.mapPointX) - Number(x), Number(a.dataset.mapPointY) - Number(y))
+      - Math.hypot(Number(b.dataset.mapPointX) - Number(x), Number(b.dataset.mapPointY) - Number(y)))[0] || null;
+}
+async function assistantSelectMapPin(x, y) {
+  const pin = assistantFindMapPin(x, y);
+  if (!pin) return false;
+  pin.scrollIntoView?.({ block: "center", inline: "center" });
+  pin.classList.add("assistant-ui-pressing");
+  await assistantWait(100);
+  pin.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, clientX: pin.getBoundingClientRect().left + pin.getBoundingClientRect().width / 2, clientY: pin.getBoundingClientRect().top + pin.getBoundingClientRect().height / 2 }));
+  await assistantWait(140);
+  pin.classList.remove("assistant-ui-pressing");
+  return state.assistantUiExecution === null;
+}
+async function assistantClickPlayerAction(selector, actionData, coordinate = false) {
+  if (!await assistantOpenApp("players")) return false;
+  renderPlayersApp();
+  await assistantWait(60);
+  const button = [...document.querySelectorAll(selector)].find((candidate) => {
+    if (coordinate) return Math.trunc(Number(candidate.dataset.teleportX)) === Math.trunc(Number(actionData.x))
+      && Math.trunc(Number(candidate.dataset.teleportY)) === Math.trunc(Number(actionData.y));
+    return candidate.dataset.assassinateTarget === actionData.targetId || candidate.dataset.possessBody === actionData.targetId;
+  });
+  const clicked = await pressAssistantControl(button);
+  return clicked && state.assistantUiExecution === null;
+}
+async function assistantDragGarageTire() {
+  if (!await assistantOpenApp("garage")) return false;
+  initializeGaragePuzzle();
+  const tire = $("garageTirePiece");
+  const slot = $("garageTargetSlot");
+  if (!tire || !slot || tire.disabled || !tire.isConnected) return false;
+  const from = tire.getBoundingClientRect();
+  const to = slot.getBoundingClientRect();
+  const pointerId = (Date.now() % 100_000) + 1;
+  const eventAt = (type, x, y) => new PointerEvent(type, { bubbles: true, cancelable: true, pointerId, pointerType: "mouse", isPrimary: true, button: 0, buttons: type === "pointerup" ? 0 : 1, clientX: x, clientY: y });
+  tire.dispatchEvent(eventAt("pointerdown", from.left + from.width / 2, from.top + from.height / 2));
+  await assistantWait(100);
+  tire.dispatchEvent(eventAt("pointermove", to.left + to.width / 2, to.top + to.height / 2));
+  await assistantWait(100);
+  tire.dispatchEvent(eventAt("pointerup", to.left + to.width / 2, to.top + to.height / 2));
+  return Boolean(state.facilityPuzzlePending?.action === "garage.tire");
+}
+async function assistantEatRestaurantSoup() {
+  if (!await assistantOpenApp("restaurant")) return false;
+  initializeRestaurantPuzzle();
+  const puzzle = state.facilityPuzzles.restaurant;
+  const soup = $("restaurantSoupClick");
+  if (!puzzle || !soup || soup.disabled) return false;
+  let remainingClicks = 18;
+  while (remainingClicks-- > 0 && !state.facilityPuzzlePending && !state.game?.ended) {
+    const current = state.facilityPuzzles.restaurant;
+    if (!current || current.phase !== "eating") break;
+    if (!await pressAssistantControl(soup, 85)) return false;
+    if (state.facilityPuzzlePending?.action === "restaurant.soup") return true;
+    await assistantWait(110);
+  }
+  return Boolean(state.facilityPuzzlePending?.action === "restaurant.soup");
+}
+async function assistantSelectAgitatorRegions(regions = []) {
+  if (!await assistantOpenApp("map")) return false;
+  state.selectedAgitatorRegions = [];
+  for (const regionData of regions.slice(0, 4)) {
+    const region = [...document.querySelectorAll("#gangnamMap [data-map-region-x][data-map-region-y]")]
+      .find((item) => Number(item.dataset.mapRegionX) === Number(regionData.x) && Number(item.dataset.mapRegionY) === Number(regionData.y));
+    if (!region) return false;
+    const bounds = region.getBoundingClientRect();
+    const hitPoints = [[.22, .22], [.78, .22], [.22, .78], [.78, .78], [.5, .5]]
+      .map(([horizontal, vertical]) => ({ x: bounds.left + bounds.width * horizontal, y: bounds.top + bounds.height * vertical }))
+      .find((candidate) => document.elementFromPoint(candidate.x, candidate.y)?.closest?.("[data-map-region-x]") === region);
+    if (!hitPoints) return false;
+    const { x, y } = hitPoints;
+    const pointerId = (Date.now() % 100_000) + 1;
+    const options = { bubbles: true, cancelable: true, pointerId, pointerType: "mouse", isPrimary: true, button: 0, buttons: 1, clientX: x, clientY: y };
+    region.dispatchEvent(new PointerEvent("pointerdown", options));
+    region.dispatchEvent(new PointerEvent("pointerup", { ...options, buttons: 0 }));
+    await assistantWait(90);
+  }
+  const apply = $("activateAgitatorBoost");
+  const clicked = await pressAssistantControl(apply);
+  return clicked && state.assistantUiExecution === null;
+}
+async function assistantStartOrStopPrayer(holding) {
+  if (!await assistantOpenApp("church")) return false;
+  const hand = $("churchPrayerHand");
+  const track = $("churchPrayerTrack");
+  if (!hand || !track) return false;
+  if (holding) {
+    const bounds = track.getBoundingClientRect();
+    const pointerId = (Date.now() % 100_000) + 1;
+    state.assistantUiChurchPointerId = pointerId;
+    hand.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, cancelable: true, pointerId, pointerType: "mouse", isPrimary: true, button: 0, buttons: 1, clientX: bounds.left + bounds.width / 2, clientY: bounds.top + bounds.height * 0.28 }));
+    hand.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, cancelable: true, pointerId, pointerType: "mouse", isPrimary: true, button: 0, buttons: 1, clientX: bounds.left + bounds.width / 2, clientY: bounds.top + bounds.height * 0.28 }));
+    await assistantWait(120);
+    return Boolean(state.prayerLocalHolding) && state.assistantUiExecution === null;
+  }
+  const pointerId = state.assistantUiChurchPointerId;
+  if (pointerId) hand.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, cancelable: true, pointerId, pointerType: "mouse", isPrimary: true, button: 0, buttons: 0 }));
+  state.assistantUiChurchPointerId = 0;
+  if (state.prayerLocalHolding) stopChurchPrayerHold();
+  return state.assistantUiExecution === null;
+}
+async function runAssistantUiAction(assistantAction) {
+  const action = String(assistantAction?.action || "");
+  const data = assistantAction?.data || {};
+  if (!action || !state.game || state.game.ended || !isOnlineRoom()) return false;
+  state.assistantUiExecution = assistantAction;
+  try {
+    if (action === "transport.destination") {
+      if (!await assistantOpenApp("transport")) return false;
+      if (!state.transitDestinationPickMode && !await pressAssistantControl($("chooseTransitDestination"))) return false;
+      if (!await assistantOpenApp("map")) return false;
+      return assistantSelectMapPin(data.x, data.y);
+    }
+    if (action === "mafia.teleport") return assistantClickPlayerAction("#gamePlayersAppList [data-teleport-x]", data, true);
+    if (action === "mafia.assassinate") return assistantClickPlayerAction("#gamePlayersAppList [data-assassinate-target], #mafiaBystanderList [data-assassinate-target]", data);
+    if (action === "impersonator.possess") return assistantClickPlayerAction("#gamePlayersAppList [data-possess-body]", data);
+    if (action === "impersonator.release") return assistantPressQuickAction("impersonator-release");
+    if (action === "mafia.persona.select") {
+      if (!await assistantOpenApp("chat")) return false;
+      const select = $("personaSelect");
+      if (!select || ![...select.options].some((option) => option.value === data.personaId)) return false;
+      select.value = data.personaId;
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+      return state.assistantUiExecution === null;
+    }
+    if (action === "vote.propose") {
+      if (!await assistantOpenApp("vote")) return false;
+      let open = $("voteAppBody [data-vote-open]");
+      if (open && !await pressAssistantControl(open)) return false;
+      await assistantWait(80);
+      const nominee = [...document.querySelectorAll('#voteAppBody input[name="voteNominee"]')].find((input) => input.value === data.nominees?.[0]);
+      if (!nominee || !await pressAssistantControl(nominee, 80)) return false;
+      const evidence = $("voteEvidenceText");
+      if (evidence) {
+        evidence.value = String(data.evidenceText || "");
+        evidence.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+    const submitted = await pressAssistantControl($("voteAppBody [data-vote-submit]"));
+    return submitted && state.assistantUiExecution === null;
+    }
+    if (action === "vote.approve") {
+      if (!await assistantOpenApp("vote")) return false;
+      const clicked = await pressAssistantControl($("voteAppBody [data-vote-approve]"));
+      return clicked && state.assistantUiExecution === null;
+    }
+    if (action === "vote.ballot") {
+      if (!await assistantOpenApp("vote")) return false;
+      const button = [...document.querySelectorAll("#voteAppBody [data-vote-ballot]")]
+        .find((candidate) => candidate.dataset.voteBallot === String(data.playerId));
+      const clicked = await pressAssistantControl(button);
+      return clicked && state.assistantUiExecution === null;
+    }
+    if (action === "social.delete") {
+      if (!await assistantOpenApp("social")) return false;
+      const search = $("socialSearchInput");
+      if (search && search.value) { search.value = ""; renderSocialApp(); }
+      const clicked = await pressAssistantControl([...document.querySelectorAll("#socialFeed [data-delete-social-post]")]
+        .find((button) => button.dataset.deleteSocialPost === data.postId));
+      return clicked && state.assistantUiExecution === null;
+    }
+    if (action === "transit.pause") return assistantPressQuickAction("bus-stop");
+    if (action === "restroom.clean") return assistantPressQuickAction("restroom-clean", String(data.restroomId || ""));
+    if (action === "agitator.boost") return assistantSelectAgitatorRegions(data.regions || []);
+    if (action === "church.prayer.hold") return assistantStartOrStopPrayer(Boolean(data.holding));
+    if (action === "facility.action") {
+      const facilityAction = String(data.action || "");
+      if (facilityAction === "garage.tire") return assistantDragGarageTire();
+      if (facilityAction === "restaurant.soup") return assistantEatRestaurantSoup();
+      const quickKey = { "power.hack": "power-hack", "power.repair": "power-repair", "water.shut": "water-shut" }[facilityAction];
+      return quickKey ? assistantPressQuickAction(quickKey) : false;
+    }
+    return false;
+  } catch (error) {
+    console.warn("Beginner mode UI action failed", error);
+    return false;
+  } finally {
+    if (state.assistantUiExecution?.id === assistantAction.id) state.assistantUiExecution = null;
+  }
+}
+function reflectAssistantGameAction(assistantAction) {
+  const actionKey = `${state.game?.startedAt || 0}:${assistantAction?.id || 0}`;
+  if (!assistantAction?.id || actionKey === state.assistantUiRunningKey || actionKey === state.lastAssistantUiActionKey) return;
+  state.assistantUiRunningKey = actionKey;
+  void runAssistantUiAction(assistantAction).then((succeeded) => {
+    state.assistantUiRunningKey = "";
+    state.lastAssistantUiActionKey = actionKey;
+    if (!succeeded && isOnlineRoom() && window.OnlineGame?.connected) {
+      onlineSend("game.assistant.action.failed", { id: assistantAction.id, reason: "필요한 조작 버튼을 찾지 못했습니다." });
+    }
+  });
 }
 function renderAppNotificationBadges() {
   $("chatNotificationDot")?.classList.toggle("hidden", !state.appUnread.chat);
@@ -2050,9 +2281,10 @@ function togglePhoneAppWindow(view) {
   const spec = GAME_APP_WINDOWS[view];
   if (!spec) return;
   const app = $(spec.id);
-  if (!app.classList.contains("hidden") && state.tutorialMode && state.game?.currentApp !== view) focusPhoneAppWindow(view);
-  else if (!app.classList.contains("hidden")) closePhoneAppWindow(app);
-  else focusPhoneAppWindow(view);
+  if (!app.classList.contains("hidden")) {
+    if (state.game?.currentApp !== view) focusPhoneAppWindow(view);
+    else closePhoneAppWindow(app);
+  } else focusPhoneAppWindow(view);
 }
 function setQuickActionsOpen(open) {
   state.quickActionsOpen = Boolean(open);
@@ -2067,9 +2299,9 @@ function toggleQuickActions() {
 }
 function ensureGameAppWindows() {
   const exitButton = $("exitGameButton");
-  if (!$("gameWindowTaskbar")) exitButton.insertAdjacentHTML("afterend", '<button class="phone-desktop-button quick-action-taskbar-button" id="toggleQuickActions" type="button" aria-controls="gameActionPanel" aria-pressed="true">빠른 행동</button><button class="phone-desktop-button" id="minimizeGameApps" type="button">바탕 화면</button><div class="game-window-taskbar" id="gameWindowTaskbar" aria-label="열린 게임 앱"></div>');
-  else if (!$("toggleQuickActions")) $("gameWindowTaskbar").insertAdjacentHTML("beforebegin", '<button class="phone-desktop-button quick-action-taskbar-button" id="toggleQuickActions" type="button" aria-controls="gameActionPanel" aria-pressed="true">빠른 행동</button>');
-  else if (!$("minimizeGameApps")) $("gameWindowTaskbar").insertAdjacentHTML("beforebegin", '<button class="phone-desktop-button" id="minimizeGameApps" type="button">바탕 화면</button>');
+  $("gameWindowTaskbar")?.remove();
+  if (!$("toggleQuickActions")) exitButton.insertAdjacentHTML("afterend", '<button class="phone-desktop-button quick-action-taskbar-button" id="toggleQuickActions" type="button" aria-controls="gameActionPanel" aria-pressed="true">빠른 행동</button>');
+  if (!$("minimizeGameApps")) $("toggleQuickActions").insertAdjacentHTML("afterend", '<button class="phone-desktop-button" id="minimizeGameApps" type="button">바탕 화면</button>');
   const desktopButton = $("minimizeGameApps");
   const modeToggle = $("gameControlModeToggle");
   if (desktopButton && modeToggle && desktopButton.nextElementSibling !== modeToggle) desktopButton.after(modeToggle);
@@ -2659,7 +2891,8 @@ function gameQuestAppStep(view, selector, title, hint) {
   }
   if (appWindowIsOpen(view) && state.game?.currentApp !== view) {
     const names = { players: "참가자", map: "강남 지도", social: "SNS", transport: "대중교통", chat: "전체 채팅", vote: "투표", garage: "정비소", restaurant: "식당", church: "교회" };
-    return [gameQuestStep(`#gameWindowTaskbar [data-focus-game-window='${view}']`, `${names[view]} 창 앞으로 가져오기`, "작업 표시줄에서 이 창을 선택하세요.")];
+    const openers = { players: "#openPlayers", map: "#openMap", social: "#openSNS", transport: "#openTransport", chat: "#openMessenger", vote: "#openVote", garage: "#openGarageApp", restaurant: "#openRestaurantApp", church: "#openChurchApp" };
+    return [gameQuestStep(openers[view], `${names[view]} 창 앞으로 가져오기`, "앱 아이콘을 누르세요.")];
   }
   return [];
 }
@@ -3206,7 +3439,7 @@ function renderGameTaskbarNotice(game, me) {
     modeToggle.setAttribute("aria-pressed", String(assisted));
     modeToggle.textContent = assisted ? "초보자 모드 · 켜짐" : "초보자 모드 · 꺼짐";
     modeToggle.title = assisted
-      ? "현재 켜짐 · AI가 실시간 상황을 보고 행동합니다. 채팅은 직접 입력하세요. 누르면 꺼집니다."
+      ? "현재 켜짐 · AI가 앱을 열고 필요한 버튼을 순서대로 눌러 행동합니다. 채팅은 직접 입력하세요. 누르면 꺼집니다."
       : "현재 꺼짐 · 이동과 능력을 직접 조작합니다. 누르면 AI 대행이 켜집니다.";
   }
   if (assisted) {
@@ -3729,8 +3962,17 @@ function renderMapApp() {
   const ownColor = playerColor(state.userId);
   const ownMarker = riders.has(state.userId) ? ""
     : `<g class="map-player-pin map-own-pin" style="--player-pin-color:${ownColor}"><circle class="map-person-halo" cx="${ownX}" cy="${Number(ownY) + 1}" r="8"/><circle class="map-person-head" cx="${ownX}" cy="${Number(ownY) - 4}" r="3.2"/><path class="map-person-body" d="M${Number(ownX) - 4} ${Number(ownY) + 5} L${Number(ownX) - 3} ${Number(ownY) - 1} Q${ownX} ${Number(ownY) - 4} ${Number(ownX) + 3} ${Number(ownY) - 1} L${Number(ownX) + 4} ${Number(ownY) + 5} L${Number(ownX) + 1.5} ${Number(ownY) + 5} L${ownX} ${Number(ownY) + 1} L${Number(ownX) - 1.5} ${Number(ownY) + 5} Z"/><text x="${Number(ownX) + 7}" y="${Number(ownY) - 4}">${esc(me?.nickname || "나")}</text><title>${esc(me?.nickname || "나")}</title></g>`;
+  const queuedAssistantDestination = destinationPicking && me?.assistantAction?.action === "transport.destination"
+    ? me.assistantAction.data
+    : null;
+  const assistantDestinationMarker = queuedAssistantDestination
+    ? (() => {
+      const [x, y] = point(queuedAssistantDestination.x, queuedAssistantDestination.y).split(",");
+      return `<g class="map-assistant-target" data-transit-destination="true" data-map-point-x="${Number(queuedAssistantDestination.x)}" data-map-point-y="${Number(queuedAssistantDestination.y)}"><circle class="map-destination-hit" cx="${x}" cy="${y}" r="19"/><circle cx="${x}" cy="${y}" r="9"/><path d="M${Number(x) - 5} ${Number(y)}h10M${x} ${Number(y) - 5}v10"/><title>AI가 고른 목적지</title></g>`;
+    })()
+    : "";
   const dynamicLayer = mapSvg.querySelector("#mapDynamicLayer");
-  dynamicLayer.innerHTML = `<g class="map-interaction-layer">${mapCellHoverTargets}${activeRegionMarker}${regionHitTargets}</g>${routeLines}${restroomMarkers}${facilities}${vehicleMarkers}${bystanderMarkers}${playerMarkers}${socialPinMarkers}${subscriptionPinMarkers}${ownMarker}${routePins}`;
+  dynamicLayer.innerHTML = `<g class="map-interaction-layer">${mapCellHoverTargets}${activeRegionMarker}${regionHitTargets}</g>${routeLines}${restroomMarkers}${facilities}${vehicleMarkers}${bystanderMarkers}${playerMarkers}${socialPinMarkers}${subscriptionPinMarkers}${ownMarker}${assistantDestinationMarker}${routePins}`;
   mapRoot.classList.toggle("is-destination-picking", destinationPicking);
   applyMapCamera();
   $("transitMapPicker").classList.toggle("hidden", !destinationPicking);
@@ -4496,6 +4738,9 @@ function applyOnlineSnapshot(snapshot) {
       state.quickActionsOpen = true;
       state.subscriptionSeenAlertIds = new Set();
       state.lastAssistantUiActionKey = "";
+      state.assistantUiRunningKey = "";
+      state.assistantUiExecution = null;
+      state.assistantUiChurchPointerId = 0;
     }
     if (nextGame.voteState?.status === "idle" && state.localVoteDraft) {
       nextGame.voteState.status = "draft";
@@ -4505,12 +4750,13 @@ function applyOnlineSnapshot(snapshot) {
     state.game = nextGame;
     const ownAssistantAction = nextGame.players.find((player) => player.id === snapshot.currentUser.id)?.assistantAction;
     if (!gameStarting && !nextGame.ended && !state.onlineGameAbandoned && ownAssistantAction?.id
-      && currentPlayer()?.controlMode !== "manual") {
-      const actionKey = `${nextGame.startedAt}:${ownAssistantAction.id}`;
-      if (state.lastAssistantUiActionKey !== actionKey) {
-        state.lastAssistantUiActionKey = actionKey;
-        reflectAssistantGameAction(ownAssistantAction);
-      }
+      && currentPlayer()?.controlMode === "beginner") reflectAssistantGameAction(ownAssistantAction);
+    else if (!ownAssistantAction?.id || nextGame.ended || state.onlineGameAbandoned || currentPlayer()?.controlMode === "manual") {
+      state.assistantUiExecution = null;
+      state.assistantUiRunningKey = "";
+      state.lastAssistantUiActionKey = "";
+      if (state.prayerLocalHolding) stopChurchPrayerHold(false);
+      state.assistantUiChurchPointerId = 0;
     }
     updateClock();
     if (isNewGame) state.onlineLastStartedAt = nextGame.startedAt;
@@ -4739,7 +4985,7 @@ function setupEvents() {
     const nextMode = me.controlMode === "manual" ? "beginner" : "manual";
     onlineSend("room.control.mode", { mode: nextMode });
     toast(nextMode === "beginner"
-      ? "초보자 모드 켜짐 · AI가 상황을 보고 행동을 고릅니다. 채팅은 직접 입력하세요."
+      ? "초보자 모드 켜짐 · AI가 앱을 열고 필요한 버튼을 순서대로 눌러 행동합니다. 채팅은 직접 입력하세요."
       : "초보자 모드 꺼짐 · 이동·시설·직업 능력·투표를 직접 조작합니다.");
   });
   $("gameQuestChooseButton")?.addEventListener("click", openGameActionPicker);
@@ -4868,7 +5114,7 @@ function setupEvents() {
     if (!state.prayerUiOpen || !state.game || state.game.ended) return;
     event.preventDefault();
     state.prayerDragPointerId = event.pointerId;
-    prayerHand.setPointerCapture(event.pointerId);
+    try { prayerHand.setPointerCapture(event.pointerId); } catch { /* synthetic assistant prayer hold does not own a native pointer */ }
   });
   prayerHand.addEventListener("pointermove", (event) => {
     if (state.prayerDragPointerId !== event.pointerId) return;
@@ -4961,8 +5207,6 @@ function setupEvents() {
   bindPointerFirstAction($("minimizeGameApps"), "button", () => "desktop:minimize", minimizePhoneAppWindows);
   bindPointerFirstAction($("toggleQuickActions"), "button", () => "desktop:quick-actions", toggleQuickActions);
   bindPointerFirstAction($("closeGameActionPanel"), "button", () => "desktop:close-quick-actions", () => setQuickActionsOpen(false));
-  bindPointerFirstAction($("gameWindowTaskbar"), "[data-focus-game-window]", (button) => `taskbar:${button.dataset.focusGameWindow}`,
-    (button) => focusPhoneAppWindow(button.dataset.focusGameWindow));
   $("lobbyPlayerList").addEventListener("change", (event) => {
     const select = event.target.closest("[data-job-select]");
     if (!select || !state.room || !select.value) return;
@@ -4976,7 +5220,7 @@ function setupEvents() {
       const nextMode = own?.controlMode === "manual" ? "beginner" : "manual";
       onlineSend("room.control.mode", { mode: nextMode });
       toast(nextMode === "beginner"
-        ? "초보자 모드 켜짐 · AI가 상황을 보고 행동을 고릅니다. 채팅은 직접 입력하세요."
+        ? "초보자 모드 켜짐 · AI가 앱을 열고 필요한 버튼을 순서대로 눌러 행동합니다. 채팅은 직접 입력하세요."
         : "초보자 모드 꺼짐 · 이동·시설·직업 능력·투표를 직접 조작합니다.");
       return;
     }
@@ -4997,7 +5241,7 @@ function setupEvents() {
   const gangnamMap = $("gangnamMap");
   gangnamMap.addEventListener("pointerdown", (event) => {
     if (event.button !== 0 || state.mapGesture) return;
-    const interactivePin = event.target.closest?.('[data-transit-destination="true"], [data-map-region-x]');
+    const interactivePin = event.target.closest?.('[data-transit-destination="true"]');
     if (interactivePin && gangnamMap.contains(interactivePin)) return;
     state.mapGesture = {
       pointerId: event.pointerId,
