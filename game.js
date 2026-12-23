@@ -3495,7 +3495,26 @@ function advanceActionNavigationFromClick(target) {
   }, 0);
 }
 
+function renderGameControlModeToggle(game, me) {
+  const toggle = $("gameControlModeToggle");
+  const appName = $("phoneAppName");
+  const available = Boolean(toggle && game && me && state.room?.online && !game.ended && !state.tutorialMode);
+  toggle?.classList.toggle("hidden", !available);
+  appName?.classList.toggle("hidden", available);
+  if (!available) return;
+  const beginner = me.controlMode !== "manual";
+  toggle.classList.toggle("is-beginner", beginner);
+  toggle.classList.toggle("is-manual", !beginner);
+  toggle.setAttribute("aria-pressed", String(beginner));
+  toggle.setAttribute("aria-label", `초보자 모드 ${beginner ? "켜짐" : "꺼짐"}`);
+  toggle.innerHTML = `<span class="mode-button-label">초보자 모드</span><span class="mode-button-state ${beginner ? "is-on" : "is-off"}">${beginner ? "켜짐" : "꺼짐"}</span>`;
+  toggle.title = beginner
+    ? `켜짐 · 채팅을 제외한 게임 조작을 AI가 대신합니다. 현재: ${me.assistantStatus || "상황을 살피는 중"}`
+    : "꺼짐 · 게임 조작을 직접 합니다. 누르면 초보자 모드를 켭니다.";
+}
+
 function renderGameTaskbarNotice(game, me) {
+  renderGameControlModeToggle(game, me);
   const notice = $("gameTaskbarNotice");
   if (!notice) return;
   if (!game || !me) {
@@ -3519,30 +3538,11 @@ function renderGameTaskbarNotice(game, me) {
     return;
   }
   const assisted = me.controlMode !== "manual" && Boolean(state.room?.online) && !game.ended;
-  const modeAvailable = Boolean(state.room?.online && !game.ended);
-  if (modeAvailable) {
-    const modeLabel = assisted ? "켜짐" : "꺼짐";
-    notice.classList.toggle("is-beginner", assisted);
-    notice.classList.toggle("is-manual", !assisted);
-    notice.setAttribute("aria-pressed", String(assisted));
-    notice.setAttribute("aria-label", `초보자 모드 ${modeLabel}. ${assisted ? "AI 대행 중, 누르면 직접 조작으로 바뀝니다." : "직접 조작 중, 누르면 AI 대행으로 바뀝니다."}`);
-    notice.innerHTML = `<span class="mode-button-label">초보자 모드</span><span class="mode-button-state ${assisted ? "is-on" : "is-off"}">${modeLabel}</span>`;
-    notice.title = assisted
-      ? `켜짐 · AI가 앱과 게임 버튼을 순서대로 조작합니다. 채팅은 직접 입력합니다. 현재: ${me.assistantStatus || "상황을 살피는 중"}`
-      : "꺼짐 · 이동·시설·직업 능력·투표를 직접 조작합니다.";
-  } else {
-    notice.classList.remove("is-beginner", "is-manual");
-    notice.removeAttribute("aria-pressed");
-    notice.removeAttribute("aria-label");
-  }
-  if (assisted) {
+  if (!assisted) detectGameNavigationEvents(game, me);
+  else {
     state.gameActionNavigation = null;
     document.querySelectorAll(".event-navigation-target, .recommended-navigation-target").forEach((element) => element.classList.remove("event-navigation-target", "recommended-navigation-target"));
-    refreshActionNavigation();
-    renderGameQuestCard();
-    return;
   }
-  detectGameNavigationEvents(game, me);
   const now = Date.now();
   const systemNotice = latestGameSystemNotice(game);
   const actions = recommendedGameActions(game, me);
@@ -3563,10 +3563,10 @@ function renderGameTaskbarNotice(game, me) {
   else if (!state.gameTaskbarQuestEnabled) taskbarMessage = "\uD034\uC2A4\uD2B8 \uC5C6\uC74C \u00B7 \uC0C1\uD669 \uC54C\uB9BC\uB294 \uC720\uC9C0\uB429\uB2C8\uB2E4.";
   else if (me.role === "mafia" && game.myBloodRisk > 0) taskbarMessage = "\uCD94\uCC9C \uD589\uB3D9 \u00B7 " + state.gameTaskbarRecommendation;
   else taskbarMessage = "\uCD94\uCC9C \uD589\uB3D9 \u00B7 " + (state.gameTaskbarRecommendation || "\uD604\uC7AC \uD560 \uC218 \uC788\uB294 \uD589\uB3D9\uC774 \uC5C6\uC2B5\uB2C8\uB2E4.");
-  if (modeAvailable) notice.title = `${assisted
-    ? `켜짐 · AI가 앱과 게임 버튼을 순서대로 조작합니다. 채팅은 직접 입력합니다. 현재: ${me.assistantStatus || "상황을 살피는 중"}`
-    : "꺼짐 · 이동·시설·직업 능력·투표를 직접 조작합니다."} 추천 행동: ${taskbarMessage}`;
-  else notice.textContent = taskbarMessage;
+  notice.textContent = taskbarMessage;
+  notice.title = assisted
+    ? `초보자 모드 켜짐 · AI가 게임 버튼을 대신 조작합니다. 추천 행동: ${taskbarMessage}`
+    : taskbarMessage;
   refreshActionNavigation();
   renderGameQuestCard();
   if (state.gameActionPickerOpen) renderGameActionPicker();
@@ -5074,19 +5074,18 @@ function setupEvents() {
       closeGameActionPicker();
       return;
     }
-    const me = currentPlayer();
-    if (!state.tutorialMode && isOnlineRoom() && me && state.game && !state.game.ended) {
-      closeGameActionPicker();
-      const nextMode = me.controlMode === "manual" ? "beginner" : "manual";
-      onlineSend("room.control.mode", { mode: nextMode });
-      toast(nextMode === "beginner"
-        ? "초보자 모드 켜짐 · 채팅을 제외한 게임 조작을 AI가 대신합니다."
-        : "초보자 모드 꺼짐 · 직접 게임을 조작합니다.");
-      return;
-    }
     renderGameTaskbarNotice(state.game, currentPlayer());
     restoreTutorialTargetHighlight();
     openGameActionPicker();
+  });
+  $("gameControlModeToggle").addEventListener("click", () => {
+    const me = currentPlayer();
+    if (state.tutorialMode || !isOnlineRoom() || !me || !state.game || state.game.ended) return;
+    const nextMode = me.controlMode === "manual" ? "beginner" : "manual";
+    onlineSend("room.control.mode", { mode: nextMode });
+    toast(nextMode === "beginner"
+      ? "초보자 모드 켜짐 · 채팅을 제외한 게임 조작을 AI가 대신합니다."
+      : "초보자 모드 꺼짐 · 직접 게임을 조작합니다.");
   });
   $("gameQuestChooseButton")?.addEventListener("click", openGameActionPicker);
   $("gameActionPickerClose").addEventListener("click", closeGameActionPicker);
