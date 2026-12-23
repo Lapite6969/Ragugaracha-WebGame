@@ -286,13 +286,16 @@
         </div>
       </section>
     </section>
-    <div class="tutorial-overlay hidden" id="tutorialOverlay" role="region" aria-label="게임 조작 튜토리얼">
+    <div class="tutorial-overlay hidden" id="tutorialOverlay" aria-hidden="true">
       <section class="tutorial-instruction-bar" id="tutorialInstructionBar" aria-live="polite">
         <div class="tutorial-guidance-copy">
-          <small id="tutorialProgressLabel">챕터 1 / 6</small><b id="tutorialProgressTopic">대중교통 이용</b>
-          <span id="tutorialScenario">시민 · 목적지로 이동</span><p id="tutorialExplanation">초록 테두리 버튼을 누르세요.</p>
+          <small id="tutorialProgressLabel"></small><b id="tutorialProgressTopic"></b>
+          <span id="tutorialScenario"></span><p id="tutorialExplanation"></p>
         </div>
-        <div class="tutorial-guidance-actions"><button class="secondary-button" id="tutorialChapterButton" type="button">챕터 선택</button><button class="secondary-button" id="tutorialSkipButton" type="button">나가기</button></div>
+        <div class="tutorial-guidance-actions">
+          <button class="primary-button" id="tutorialChapterButton" type="button">챕터 선택</button>
+          <button class="secondary-button" id="tutorialSkipButton" type="button">나가기</button>
+        </div>
       </section>
     </div>
     <section class="game-action-picker hidden" id="gameActionPicker" role="dialog" aria-modal="false" aria-labelledby="gameActionPickerTitle">

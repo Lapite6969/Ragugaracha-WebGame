@@ -127,7 +127,7 @@ const TUTORIAL_STEPS = Object.freeze([
  {topic:"순간이동과 암살",scene:"mafia",situation:"마피아는 참가자 위치를 추적해 가까이 이동한 뒤 암살을 시도합니다.",target:"#openPlayers",home:true,text:"위치 정보는 추리 단서입니다. 마피아는 실시간 위치, 시민은 1분 30초 간격 기록과 500m 안의 실시간 위치를 확인합니다."},
  {topic:"순간이동과 암살",scene:"mafia",situation:"마피아는 참가자 위치를 추적해 가까이 이동한 뒤 암살을 시도합니다.",target:"#gamePlayersAppList [data-teleport-x]",app:"players",text:"마피아는 시민 가까이 가야 암살할 수 있습니다. 실전에서는 순간이동 대기시간이 있으니 대상 위치와 거리를 먼저 확인하세요."},
  {topic:"순간이동과 암살",scene:"mafia",situation:"마피아는 참가자 위치를 추적해 가까이 이동한 뒤 암살을 시도합니다.",target:"#gamePlayersAppList [data-assassinate-target]",app:"players",text:"암살은 대상 20m 안에서 가능합니다. 성공하면 피해자는 관전자가 되므로 사거리 안에서 실행하세요."},
- {topic:"암살과 은폐",scene:"evidence",situation:"행인은 암살 현장이나 혈흔을 보면 SNS에 위치 제보를 올릴 수 있습니다. 목격자를 남기면 추적 단서가 생기고, 암살 뒤에는 옷에 혈흔이 남습니다.",target:"#mafiaBystanderList [data-assassinate-target]",app:"players",text:"행인은 현장을 보면 SNS에 제보할 수 있습니다. 목격자를 남기면 위치 단서가 퍼질 수 있고, 암살 뒤에는 혈흔도 남습니다."},
+ {topic:"암살과 은폐",scene:"evidence",situation:"시민 한 명을 암살한 직후입니다. 현장 목격 행인이 아직 주변에 있습니다.",target:"#mafiaBystanderList [data-assassinate-target]",app:"players",text:"현장을 본 행인은 SNS에 위치를 제보할 수 있습니다. 남은 목격 행인을 먼저 암살해 제보를 막고, 그 뒤 화장실로 이동해 혈흔을 씻으세요."},
  {topic:"암살과 은폐",scene:"evidence",situation:"혈흔을 본 행인도 SNS에 위치 제보를 올릴 수 있습니다. 혈흔을 지우려면 화장실까지 이동해야 합니다.",target:"#openTransport",home:true,text:"혈흔을 본 행인도 SNS에 제보할 수 있어 위치가 드러날 수 있습니다. 화장실로 가서 혈흔 노출 시간을 줄이세요."},
  {topic:"암살과 은폐",scene:"evidence",situation:"지도에서 화장실 핑을 목적지로 선택합니다.",target:"#chooseTransitDestination",app:"transport",text:"화장실까지의 경로를 정하세요. 혈흔이 오래 노출될수록 행인에게 발견될 위험이 커집니다."},
  {topic:"암살과 은폐",scene:"evidence",situation:"지도에 가까운 화장실 핑이 표시됩니다.",target:"#gangnamMap .map-restroom-marker[data-transit-destination='true']",app:"map",text:"화장실 핀을 누르면 버스 목적지가 됩니다. 목적지를 지정해야 이동이 시작됩니다."},
@@ -617,7 +617,9 @@ function prepareTutorialScene(scene) {
   else if(scene==="mafia"){
     me.role="mafia";const loc={id:target.id,nickname:target.nickname,x:1750,y:1000,distance:750,location:"강남구 역삼동",live:true,updatedAt:Date.now()};target.position={x:loc.x,y:loc.y};game.assassinationTargets=[{id:target.id,nickname:target.nickname,avatarUrl:null}];game.mafiaCoordinates=[loc];game.nearbyCoordinates=game.mafiaCoordinates;
   }else if(scene==="evidence"){
-    me.role="mafia";game.world.position={x:2000,y:2000};me.position={...game.world.position};game.myBloodRisk=0;
+    me.role="mafia";game.world.position={x:2000,y:2000};me.position={...game.world.position};game.myBloodRisk=35;
+    if(target){target.alive=false;target.spectating=true;target.position={x:2000,y:2000};}
+    game.messages=[{id:"tutorial-prior-assassination",authorId:"system",nickname:"SYSTEM",text:"민준이 암살당했습니다. 현장에 목격 행인이 남아 있습니다.",channel:"general",at:Date.now(),likes:new Set()}];
     game.mafiaBystanders=[{id:"tutorial_witness",kind:"crime",x:2002,y:2000,distance:2,location:"강남구 역삼동"}];
     game.world.restrooms=[{id:"tutorial-restroom",x:3000,y:2000,distance:1000}];
     if(step?.target?.includes("restroom-clean")){game.myBloodRisk=35;game.world.restrooms[0]={id:"tutorial-restroom",x:2005,y:2000,distance:5};}
@@ -689,10 +691,23 @@ function positionTutorialBarAwayFrom(target) {
   bar.style.bottom = "auto";
   bar.style.transform = "none";
 }
+function tutorialAppGate(step) {
+  if (!step?.app) return null;
+  const openers = {
+    players: "#openPlayers", map: "#openMap", social: "#openSNS", transport: "#openTransport",
+    chat: "#openMessenger", vote: "#openVote", garage: "#openGarageApp", restaurant: "#openRestaurantApp", church: "#openChurchApp",
+  };
+  if (!appWindowIsOpen(step.app)) return openers[step.app] ? { selector: openers[step.app], kind: "open" } : null;
+  if (state.game?.currentApp !== step.app) return { selector: `#gameWindowTaskbar [data-focus-game-window='${step.app}']`, kind: "focus" };
+  return null;
+}
+function tutorialTargetSelector(step) {
+  return tutorialAppGate(step)?.selector || step?.target || "";
+}
 function renderTutorialStep() {
   const step = state.tutorialStepIndex >= state.tutorialEndIndex ? null : TUTORIAL_STEPS[state.tutorialStepIndex];
   document.querySelectorAll(".tutorial-step-target").forEach((element) => element.classList.remove("tutorial-step-target"));
-  state.tutorialTargetSelector = step?.target || "";
+  state.tutorialTargetSelector = tutorialTargetSelector(step);
   if (!step) {
     state.tutorialNoticeNeedsClick = false;
     $("tutorialProgressLabel").textContent = "챕터 완료";
@@ -709,15 +724,22 @@ function renderTutorialStep() {
     closeTutorialApps();
     renderGameActionPanel();
   }
-  if (step.app && !state.tutorialNoticeNeedsClick) setPhoneView(step.app);
   $("tutorialProgressLabel").textContent = "챕터 " + (state.tutorialChapterIndex + 1) + " / " + TUTORIAL_CHAPTERS.length;
   $("tutorialProgressTopic").textContent = step.topic;
   $("tutorialScenario").textContent = step.situation;
   $("tutorialExplanation").textContent = step.text;
+  const appGate = tutorialAppGate(step);
+  if (appGate) {
+    const appName = ({ players: "\uCC38\uAC00\uC790", map: "\uAC15\uB0A8 \uC9C0\uB3C4", social: "SNS", transport: "\uB300\uC911\uAD50\uD1B5", chat: "\uC804\uCCB4 \uCC44\uD305", vote: "\uD22C\uD45C", garage: "\uC815\uBE44\uC18C", restaurant: "\uC2DD\uB2F9", church: "\uAD50\uD68C" })[step.app] || "\uC571";
+    $("tutorialExplanation").textContent = appGate.kind === "open"
+      ? `${appName} \uC571\uC744 \uC5F0 \uB2E4\uC74C, ${step.text}`
+      : `\uC791\uC5C5 \uD45C\uC2DC\uC904\uC5D0\uC11C ${appName} \uCC3D\uC744 \uC120\uD0DD\uD574 \uC55E\uC73C\uB85C \uAC00\uC838\uC624\uC138\uC694. ${step.text}`;
+  }
   if (state.tutorialNoticeNeedsClick) return;
-  const targets = step.waitForMiniGame === "restaurant.soup"
-    ? [...document.querySelectorAll(step.target)]
-    : [document.querySelector(step.target)].filter(Boolean);
+  const targetSelector = state.tutorialTargetSelector;
+  const targets = step.waitForMiniGame === "restaurant.soup" && !tutorialAppGate(step)
+    ? [...document.querySelectorAll(targetSelector)]
+    : [document.querySelector(targetSelector)].filter(Boolean);
   const target = targets[0];
   if (target) {
     state.tutorialTargetRetryStep = -1;
@@ -730,7 +752,7 @@ function renderTutorialStep() {
     if (state.tutorialTargetRetryStep !== retryStep) {
       state.tutorialTargetRetryStep = retryStep;
       requestAnimationFrame(() => {
-        if (state.tutorialMode && state.tutorialStepIndex === retryStep && document.querySelector(step.target)) renderTutorialStep();
+        if (state.tutorialMode && state.tutorialStepIndex === retryStep && document.querySelector(targetSelector)) renderTutorialStep();
       });
     }
   }
@@ -739,7 +761,7 @@ function renderTutorialStep() {
 function openTutorialChapterPicker() {
   closeGameActionPicker();
   state.tutorialPickerFromTutorial = state.tutorialMode;
-  if (state.tutorialMode) $("tutorialOverlay").classList.add("hidden");
+  if (state.tutorialMode) { $("tutorialOverlay").classList.add("hidden"); $("tutorialOverlay").setAttribute("aria-hidden", "true"); }
   showScreen("tutorialChapterPicker");
   ($("tutorialPickerClose")).focus();
 }
@@ -750,6 +772,7 @@ function closeTutorialChapterPicker() {
   if (resumeTutorial) {
     showScreen("gameScreen");
     $("tutorialOverlay").classList.remove("hidden");
+    $("tutorialOverlay").setAttribute("aria-hidden", "false");
     renderTutorialStep();
     $("tutorialChapterButton")?.focus();
   } else if (tutorialFinished) {
@@ -775,8 +798,7 @@ function startTutorial(chapterIndex) {
   state.facilityPuzzles = { garage: null, restaurant: null };
   state.tutorialChapterIndex = chapterIndex;
   state.tutorialEndIndex = nextChapter < 0 ? TUTORIAL_STEPS.length : nextChapter;
-  const startingActions = tutorialActionStepIndices(first, state.tutorialEndIndex);
-  state.tutorialStepIndex = startingActions[Math.floor(Math.random() * startingActions.length)] ?? first;
+  state.tutorialStepIndex = first;
   state.tutorialTargetRetryStep = -1;
   state.tutorialNoticeNeedsClick = false;
   state.gameActionNavigation = null;
@@ -791,6 +813,7 @@ function startTutorial(chapterIndex) {
   closeTutorialApps();
   state.tutorialPickerFromTutorial = false;
   $("tutorialOverlay").classList.remove("hidden");
+  $("tutorialOverlay").setAttribute("aria-hidden", "false");
   document.body.classList.add("tutorial-active");
   showScreen("gameScreen");
   renderTutorialStep();
@@ -801,7 +824,8 @@ function returnToTutorialChapters() {
 }
 
 function tutorialTargetMatches(target,step=TUTORIAL_STEPS[state.tutorialStepIndex]) {
-  if(!target||!step?.target||typeof target.closest!=="function")return false;try{return Boolean(target.closest(step.target));}catch{return false;}
+  const selector=tutorialTargetSelector(step);
+  if(!target||!selector||typeof target.closest!=="function")return false;try{return Boolean(target.closest(selector));}catch{return false;}
 }
 function captureTutorialClick(event) {
   if (!event.target?.closest) return;
@@ -814,6 +838,14 @@ function captureTutorialClick(event) {
     const taskbarNotice = event.target.closest("#gameTaskbarNotice");
     if (state.tutorialNoticeNeedsClick && taskbarNotice) return;
     if (!state.tutorialNoticeNeedsClick && tutorialTargetMatches(event.target)) {
+      const step = TUTORIAL_STEPS[state.tutorialStepIndex];
+      if (tutorialAppGate(step)) {
+        const retryStep = state.tutorialStepIndex;
+        setTimeout(() => {
+          if (state.tutorialMode && state.tutorialStepIndex === retryStep) renderTutorialStep();
+        }, 0);
+        return;
+      }
       advanceActionNavigationFromClick(event.target);
       advanceTutorialFromTarget(state.tutorialStepIndex);
       return;
@@ -988,6 +1020,7 @@ function restoreTutorialSession() {
   stopTutorialTicker();
   document.querySelectorAll(".tutorial-step-target").forEach((element) => element.classList.remove("tutorial-step-target"));
   $("tutorialOverlay").classList.add("hidden");
+  $("tutorialOverlay").setAttribute("aria-hidden", "true");
   document.body.classList.remove("tutorial-active");
   state.tutorialMode = false; state.tutorialTargetSelector = ""; state.tutorialScene = "";
   state.tutorialStepIndex = -1; state.tutorialChapterIndex = -1; state.tutorialEndIndex = 0;
@@ -1784,6 +1817,10 @@ function focusPhoneAppWindow(view) {
   if (view === "voteResult") renderVoteResultApp();
   if (view === "rules") renderRulesApp();
   if (["garage", "restaurant", "church"].includes(view)) renderGameActionPanel();
+  if (state.screen === "gameScreen" && state.game && !state.game.ended) {
+    if (state.tutorialMode) renderTutorialStep();
+    else renderGameTaskbarNotice(state.game, currentPlayer());
+  }
 }
 function renderAppNotificationBadges() {
   $("chatNotificationDot")?.classList.toggle("hidden", !state.appUnread.chat);
@@ -1824,6 +1861,10 @@ function closePhoneAppWindow(app) {
     $("phoneAppName").textContent = "바탕 화면";
     document.body.classList.remove("game-app-open");
     renderAppWindowTaskbar();
+  }
+  if (state.screen === "gameScreen" && state.game && !state.game.ended) {
+    if (state.tutorialMode) renderTutorialStep();
+    else renderGameTaskbarNotice(state.game, currentPlayer());
   }
 }
 function togglePhoneAppWindow(view) {
@@ -2436,16 +2477,13 @@ function buildGameRecommendationSteps(label, game, me) {
   const add = (selector, title, hint, extra = {}) => steps.push(gameQuestStep(selector, title, hint, extra));
   const addApp = (view, selector, title, hint, extra = {}) => {
     steps.push(...gameQuestAppStep(view, selector, title, hint));
-    add(selector, title, hint, extra);
+    add(selector, title, hint, { ...extra, app: view });
   };
   const readApp = (view, selector, title, hint) => {
-    if (!appWindowIsOpen(view)) {
-      const openStep = gameQuestAppStep(view, selector, title, hint)[0];
-      if (openStep) add(openStep.selector, title, hint);
-      else add(selector, title, hint);
-    } else add(selector, title, hint);
+    steps.push(...gameQuestAppStep(view, selector, title, hint));
+    add(selector, title, hint, { app: view });
   };
-  const waitForArrival = () => add("#transitArrivalStatus", "목적지 도착 기다리기", "버스 경로와 남은 시간을 확인하세요.", { waitFor: "transit" });
+  const waitForArrival = () => add("#transitArrivalStatus", "\uBAA9\uC801\uC9C0 \uB3C4\uCC29 \uD655\uC778", "\uC0AC\uC6A9\uC790 \uC704\uCE58\uAC00 \uBAA9\uC801\uC9C0 10m \uC548\uC5D0 \uB4E4\uC5B4\uC624\uBA74 \uB2E4\uC74C \uD589\uB3D9\uC744 \uC548\uB0B4\uD569\uB2C8\uB2E4.", { waitFor: "location", app: "transport" });
   const waitForTask = (action, title) => add("#gameActionClocks", `${title} 완료 기다리기`, "작업 시간이 끝나면 다음 행동으로 넘어갑니다.", { waitFor: "task", action });
   const trip = (facilityId, facilityName, actionKey, actionName) => {
     if (near(facilities[facilityId])) {
@@ -2629,9 +2667,17 @@ function updateGameRecommendationProgress(game, me) {
   const step = navigation.steps[navigation.index];
   if (!step) return;
   const world = game?.world || {};
-  if (step.waitFor === "transit") {
-    if (world.transit?.direction === "route") step.observed = true;
-    else if (step.observed) advanceGameRecommendationStep(navigation);
+  if (step.waitFor === "location") {
+    if (world.transit?.direction === "route" && world.transit.destination) {
+      const currentTarget = step.destination;
+      if (!currentTarget || Math.hypot(Number(currentTarget.x) - Number(world.transit.destination.x), Number(currentTarget.y) - Number(world.transit.destination.y)) > 1) step.destination = { ...world.transit.destination };
+    }
+    const destination = step.destination || (world.transit?.direction === "route" ? world.transit.destination : null);
+    const position = world.position || me?.position;
+    if (destination && position && Math.hypot(Number(position.x) - Number(destination.x), Number(position.y) - Number(destination.y)) <= 10) {
+      renderGameActionPanel();
+      advanceGameRecommendationStep(navigation);
+    }
   } else if (step.waitFor === "task") {
     const task = world.facilityTask || game.facilityTask;
     if (task && (step.action === "*" || task.action === step.action)) step.observed = true;
@@ -2842,7 +2888,14 @@ function refreshActionNavigation() {
   if (!navigation) return;
   let selector = navigation.selector;
   if (navigation.type === "assassination") selector = navigation.steps[navigation.index]?.selector || navigation.steps[navigation.index] || "";
-  if (navigation.type === "recommendation") selector = navigation.steps[navigation.index]?.selector || "";
+  if (navigation.type === "recommendation") {
+    const step = navigation.steps[navigation.index];
+    selector = step?.selector || "";
+    if (step?.app) {
+      const gate = gameQuestAppStep(step.app, selector, step.title, step.hint)[0];
+      if (gate) selector = gate.selector;
+    }
+  }
   if (navigation.type === "vote") selector = navigation.steps[navigation.index]?.selector || "";
   if (navigation.type === "power") {
     if (currentPlayer()?.role !== "citizen" || !currentPlayer()?.alive) {
@@ -2889,6 +2942,7 @@ function advanceActionNavigationFromClick(target) {
   if (navigation.type === "recommendation") {
     const step = navigation.steps[navigation.index];
     if (!step || step.waitFor || step.waitForPuzzle || step.waitForPrayer || step.waitForInput) return;
+    if (step.app && gameQuestAppStep(step.app, step.selector, step.title, step.hint).length) return;
     const expectedNavigation = navigation;
     const expectedIndex = navigation.index;
     setTimeout(() => {
@@ -2927,6 +2981,17 @@ function renderGameTaskbarNotice(game, me) {
   if (!game || !me) {
     notice.textContent = "\uAC8C\uC784 \uC548\uB0B4\uB97C \uD655\uC778\uD558\uB824\uBA74 \uB204\uB974\uC138\uC694";
     refreshActionNavigation();
+    return;
+  }
+  if (state.tutorialMode) {
+    const step = TUTORIAL_STEPS[state.tutorialStepIndex];
+    notice.textContent = step
+      ? `\uD29C\uD1A0\uB9AC\uC5BC \u00B7 ${step.topic} \u00B7 \uC704\uC758 \uC124\uBA85\uC744 \uB530\uB77C \uC870\uC791\uD558\uC138\uC694.`
+      : "\uD29C\uD1A0\uB9AC\uC5BC \uCC55\uD130\uAC00 \uB05D\uB0AC\uC2B5\uB2C8\uB2E4. \uCC55\uD130 \uC120\uD0DD\uC744 \uB204\uB974\uC138\uC694.";
+    state.gameActionNavigation = null;
+    document.querySelectorAll(".event-navigation-target, .recommended-navigation-target").forEach((element) => element.classList.remove("event-navigation-target", "recommended-navigation-target"));
+    refreshActionNavigation();
+    renderGameQuestCard();
     return;
   }
   detectGameNavigationEvents(game, me);
