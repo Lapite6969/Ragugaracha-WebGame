@@ -82,6 +82,8 @@ const state = {
   quickActionsOpen: true,
   gameTaskbarRecommendation: "",
   gameTaskbarRecommendationUntil: 0,
+  gameTaskbarRecommendationPool: [],
+  gameTaskbarCompletedRecommendations: [],
   gameTaskbarMatchKey: 0,
   gameActionNavigation: null,
   gameActionPickerOpen: false,
@@ -2196,88 +2198,16 @@ function latestGameSystemNotice(game) {
   return normalized.sort((first, second) => second.at - first.at)[0] || null;
 }
 
-function recommendedGameActions(game, me) {
-  if (!me?.alive || game.ended) return ["게임 결과를 확인하세요."];
-  const world = game.world || {};
-  const facilities = world.facilities || {};
-  const position = world.position || me.position || { x: 0, y: 0 };
-  const distanceTo = (facility) => facility ? Math.hypot(Number(position.x) - Number(facility.x), Number(position.y) - Number(facility.y)) : Infinity;
-  const near = (facility) => distanceTo(facility) <= 10;
-  const waterActive = Boolean(facilities.water?.active || Number(facilities.waterActiveUntil || 0) > Date.now());
-
-  if (me.role === "mafia" && game.myBloodRisk > 0) {
-    if (waterActive) return ["상수도 복구 후 혈흔을 지우세요."];
-    const nearRestroom = (world.restrooms || []).some((restroom) => Number(restroom.distance) <= 10);
-    return [nearRestroom ? "혈흔을 지우세요." : "화장실로 이동해 혈흔을 지우세요."];
-  }
-
-  if (game.voteState?.status === "active") {
-    const ballot = game.voteState.ballots?.get?.(me.id);
-    if (me.alive && !ballot?.done) return ["투표를 마치세요."];
-  }
-
-  const task = world.facilityTask || game.facilityTask;
-  if (task) return ["진행 중인 시설 작업을 마치세요."];
-
-  const actions = [];
-  const power = facilities.power;
-  const water = facilities.water;
-  if (me.role === "citizen") {
-    if (power?.active) actions.push(near(power) || me.jobId === "power_worker" ? "전력 시설을 복구하세요." : "전력 시설로 이동해 복구하세요.");
-    if (!waterActive && Number(water?.readyAt || 0) <= Date.now()) {
-      actions.push(near(water) ? "상수도를 차단하세요." : "상수도 시설로 이동하세요.");
-    }
-    if (near(facilities.garage)) actions.push("정비소 퀘스트를 하세요.");
-    if (near(facilities.restaurant)) actions.push("식당 퀘스트를 하세요.");
-    if (near(facilities.church)) actions.push("교회 퀘스트를 하세요.");
-    if (game.socialFeed?.length) actions.push("SNS 제보를 확인하세요.");
-    actions.push("참가자 위치와 기록을 확인하세요.");
-  } else if (me.role === "mafia") {
-    if (near(power) && !power?.active && Number(power?.readyAt || 0) <= Date.now()) actions.push("전력 시설을 해킹하세요.");
-    actions.push(game.assassinationTargets?.length ? "참가자 위치를 확인하세요." : "주변 위치와 SNS 제보를 살펴보세요.");
-  }
-  if (world.transit?.direction === "route") actions.push("버스 경로와 도착 시간을 확인하세요.");
-  if (!actions.length) actions.push("지도를 열어 주변 위치를 확인하세요.");
-  return actions;
-}
-
-function renderGameTaskbarNotice(game, me) {
-  const notice = $("gameTaskbarNotice");
-  if (!notice) return;
-  if (!game || !me) {
-    notice.textContent = "역할 정보는 본인에게만 표시됩니다.";
-    return;
-  }
-  const matchKey = Number(game.startedAt || game.liveStartedAt || 0);
-  if (matchKey && state.gameTaskbarMatchKey !== matchKey) {
-    state.gameTaskbarMatchKey = matchKey;
-    state.gameTaskbarRecommendation = "";
-    state.gameTaskbarRecommendationUntil = 0;
-  }
-  const now = Date.now();
-  if (me.role === "mafia" && game.myBloodRisk > 0) {
-    notice.textContent = `추천 행동 · ${recommendedGameActions(game, me)[0]}`;
-    return;
-  }
-  const systemNotice = latestGameSystemNotice(game);
-  if (systemNotice && now - systemNotice.at < 90_000) {
-    notice.textContent = systemNotice.text;
-    return;
-  }
-  const actions = recommendedGameActions(game, me);
-  if (!actions.includes(state.gameTaskbarRecommendation) || now >= state.gameTaskbarRecommendationUntil) {
-    const choices = actions.filter((action) => action !== state.gameTaskbarRecommendation);
-    const pool = choices.length ? choices : actions;
-    state.gameTaskbarRecommendation = pool[Math.floor(Math.random() * pool.length)] || "주변 위치를 확인하세요.";
-    state.gameTaskbarRecommendationUntil = now + 90_000;
-  }
-  notice.textContent = `추천 행동 · ${state.gameTaskbarRecommendation}`;
-}
-
 function recommendationTargetSelector(action) {
   const text = String(action || "");
+  if (text.includes("\uAD00\uC804")) return "#openChat";
   if (text.includes("\uD22C\uD45C")) return "#openVote";
   if (text.includes("SNS") || text.includes("\uAC8C\uC2DC\uAE00")) return "#openSNS";
+  if (text.includes("\uC2DC\uC57C") || text.includes("\uC9C0\uC5ED")) return "#openMap";
+  if (text.includes("\uC0AC\uCE6D")) return "#openPlayers";
+  if (text.includes("\uC21C\uAC04\uC774\uB3D9")) return "#openPlayers";
+  if (text.includes("\uBC84\uC2A4 \uC6B4\uD589")) return "#gameQuickActionButtons [data-game-quick-action='bus-stop']";
+  if (text.includes("\uC2DC\uC124 \uC791\uC5C5")) return "#gameActionClocks";
   if (text.includes("\uC774\uB3D9")) return "#openTransport";
   if (text.includes("\uC9C0\uB3C4") || text.includes("\uC704\uCE58")) return "#openPlayers";
   if (text.includes("\uC804\uB825") && text.includes("\uBCF5\uAD6C")) return "#gameQuickActionButtons [data-game-quick-action='power-repair']";
@@ -2289,6 +2219,175 @@ function recommendationTargetSelector(action) {
   if (text.includes("\uAD50\uD68C")) return "#openChurchApp";
   if (text.includes("\uBC84\uC2A4") || text.includes("\uB300\uC911\uAD50\uD1B5") || text.includes("\uC774\uB3D9")) return "#openTransport";
   return "#openPlayers";
+}
+
+function chooseNextGameRecommendation(actions, avoid = "") {
+  let pool = state.gameTaskbarRecommendationPool.filter((action) => actions.includes(action));
+  if (!pool.length) {
+    state.gameTaskbarCompletedRecommendations = [];
+    pool = [...actions];
+  }
+  const choices = pool.length > 1 ? pool.filter((action) => action !== avoid) : pool;
+  return choices[Math.floor(Math.random() * choices.length)] || "";
+}
+
+function syncGameRecommendationPool(actions) {
+  const valid = new Set(actions);
+  state.gameTaskbarRecommendationPool = state.gameTaskbarRecommendationPool.filter((action) => valid.has(action));
+  state.gameTaskbarCompletedRecommendations = state.gameTaskbarCompletedRecommendations.filter((action) => valid.has(action));
+  for (const action of actions) {
+    if (!state.gameTaskbarCompletedRecommendations.includes(action) && !state.gameTaskbarRecommendationPool.includes(action)) {
+      state.gameTaskbarRecommendationPool.push(action);
+    }
+  }
+  if (!valid.has(state.gameTaskbarRecommendation) || state.gameTaskbarCompletedRecommendations.includes(state.gameTaskbarRecommendation)) {
+    state.gameTaskbarRecommendation = "";
+  }
+  if (!state.gameTaskbarRecommendation) state.gameTaskbarRecommendation = chooseNextGameRecommendation(actions);
+}
+
+function completeGameRecommendation(label) {
+  if (!label) return;
+  const actions = recommendedGameActions(state.game, currentPlayer());
+  if (!actions.includes(label)) return;
+  state.gameTaskbarRecommendationPool = state.gameTaskbarRecommendationPool.filter((action) => action !== label);
+  if (!state.gameTaskbarCompletedRecommendations.includes(label)) state.gameTaskbarCompletedRecommendations.push(label);
+  state.gameTaskbarRecommendation = chooseNextGameRecommendation(actions, label);
+}
+
+function recommendedGameActions(game, me) {
+  if (!game || !me || game.ended || game.phase !== "live") return [];
+  const now = Date.now();
+  const world = game.world || {};
+  const facilities = world.facilities || {};
+  const position = world.position || { x: 0, y: 0 };
+  const distanceTo = (facility) => facility
+    ? Math.hypot(Number(position.x) - Number(facility.x), Number(position.y) - Number(facility.y))
+    : Infinity;
+  const near = (facility) => distanceTo(facility) <= 10;
+  const actions = [];
+  const add = (label) => { if (!actions.includes(label)) actions.push(label); };
+  const task = world.facilityTask || game.facilityTask;
+  const waterActive = Boolean(facilities.water?.active || Number(facilities.waterActiveUntil || 0) > now);
+  const waterReady = Number(facilities.water?.readyAt || 0) <= now;
+  const powerReady = Number(facilities.power?.readyAt || 0) <= now;
+  const vote = game.voteState;
+
+  if (!me.alive) {
+    if (game.players?.some((player) => player.alive)) add("\uAD00\uC804 \uCC44\uD305\uC744 \uD655\uC778\uD558\uC138\uC694.");
+    return actions;
+  }
+  if (vote?.status === "proposal") {
+    const approved = vote.approvals?.has?.(me.id);
+    const proposedByMe = vote.draft?.proposerId === me.id;
+    add(approved || proposedByMe ? "\uD22C\uD45C \uC81C\uC548 \uACB0\uACFC\uB97C \uAE30\uB2E4\uB9AC\uC138\uC694." : "\uD22C\uD45C \uC81C\uC548\uC744 \uD655\uC778\uD558\uC138\uC694.");
+    return actions;
+  }
+  if (vote?.status === "active") {
+    const ballot = vote.ballots?.get?.(me.id);
+    const choices = Array.isArray(ballot?.choices) ? ballot.choices : [];
+    const maxChoices = me.jobId === "politician" ? 3 : 1;
+    const submitted = Boolean(ballot?.done || choices.length >= maxChoices);
+    if (!submitted) add("\uD22C\uD45C\uD558\uC138\uC694.");
+    else add("\uD22C\uD45C \uACB0\uACFC\uB97C \uD655\uC778\uD558\uC138\uC694.");
+    return actions;
+  }
+  if (me.role === "mafia") {
+    if (Number(game.myBloodRisk || 0) > 0) {
+      if (!waterActive && !task) {
+        const restroomNearby = (world.restrooms || []).some((restroom) => Number(restroom.distance) <= 10);
+        add(restroomNearby
+          ? (task?.action === "restroom.clean" ? "\uD608\uD754 \uC138\uCC99 \uC644\uB8CC\uB97C \uAE30\uB2E4\uB9AC\uC138\uC694." : "\uD654\uC7A5\uC2E4\uC5D0\uC11C \uD608\uD754\uC744 \uC9C0\uC6B0\uC138\uC694.")
+          : "\uAC00\uAE4C\uC6B4 \uD654\uC7A5\uC2E4\uB85C \uC774\uB3D9\uD558\uC138\uC694.");
+      } else if (waterActive) {
+        add("\uC218\uB3C4 \uACF5\uAE09\uC774 \uB418\uB3CC\uC544\uC624\uBA74 \uD608\uD754\uC744 \uC138\uCC99\uD558\uC138\uC694.");
+      } else if (task?.action === "restroom.clean") {
+        add("\uD608\uD754 \uC138\uCC99 \uC644\uB8CC\uB97C \uAE30\uB2E4\uB9AC\uC138\uC694.");
+      } else {
+        add("\uC9C4\uD589 \uC911\uC778 \uC791\uC5C5\uC774 \uB05D\uB098\uAE30\uB97C \uAE30\uB2E4\uB9AC\uC138\uC694.");
+      }
+      if (game.socialFeed?.length) add("\uC0C8 SNS \uC81C\uBCF4\uB97C \uD655\uC778\uD558\uC138\uC694.");
+      add("\uCC38\uAC00\uC790 \uC704\uCE58\uC640 \uAE30\uB85D\uC744 \uD655\uC778\uD558\uC138\uC694.");
+      return actions;
+    }
+    if (!task && !facilities.power?.active && powerReady) {
+      add(near(facilities.power)
+        ? "\uC804\uB825 \uC2DC\uC124\uC744 \uD574\uD0B9\uD558\uC138\uC694."
+        : "\uC804\uB825 \uC2DC\uC124\uB85C \uC774\uB3D9\uD558\uC138\uC694.");
+    }
+    if (me.jobId === "power_worker" && (facilities.power?.active || task?.action === "power.hack")) {
+      add("\uC6D0\uAC70\uB9AC\uC5D0\uC11C \uC804\uB825\uC744 \uBCF5\uAD6C\uD558\uC138\uC694.");
+    }
+    if (me.jobId === "agitator" && Number(game.agitatorReadyAt || 0) <= now) {
+      add("\uC9C0\uB3C4\uC5D0\uC11C \uC2DC\uC57C\uB97C \uAC15\uD654\uD560 \uC9C0\uC5ED\uC744 \uACE0\uB974\uC138\uC694.");
+    }
+    if (me.jobId === "social_admin" && game.socialFeed?.length) {
+      add(Number(game.socialDeleteReadyAt || 0) <= now
+        ? "SNS \uAC8C\uC2DC\uAE00\uC744 \uAC80\uC0C9\uD558\uACE0 \uD544\uC694\uD558\uBA74 \uC0AD\uC81C\uD558\uC138\uC694."
+        : "SNS \uAC8C\uC2DC\uAE00\uC744 \uAC80\uC0C9\uD558\uC138\uC694.");
+    }
+    if (me.jobId === "bus_union" && Number(game.transitStopReadyAt || 0) <= now
+      && Number(world.transitPausedUntil || 0) <= now
+      && (world.vehicles?.length || 0) > 0) {
+      add("\uBC84\uC2A4 \uC6B4\uD589\uC744 \uC911\uB2E8\uD558\uC138\uC694.");
+    }
+    const coordinates = new Map((game.nearbyCoordinates || []).map((player) => [player.id, player]));
+    const closeVictim = (game.assassinationTargets || []).some((target) => {
+      const point = coordinates.get(target.id);
+      return point?.alive && Number(point.distance) <= 20;
+    }) || (game.mafiaBystanders || []).some((target) => Number(target.distance) <= 20);
+    const teleportReady = Number(game.teleportReadyAt || game.teleportClientReadyAt || 0) <= now;
+    const assassinationReady = Number(game.assassinationReadyAt || game.assassinationClientReadyAt || 0) <= now;
+    if (closeVictim && assassinationReady) add("\uAC00\uAE4C\uC6B4 \uC2DC\uBBFC\uC744 \uC554\uC0B4\uD558\uC138\uC694.");
+    else if (!closeVictim && teleportReady) add("\uC2DC\uBBFC \uC704\uCE58\uB85C \uC21C\uAC04\uC774\uB3D9\uD558\uC138\uC694.");
+    if (game.socialFeed?.length) add("\uC0C8 SNS \uC81C\uBCF4\uB97C \uD655\uC778\uD558\uC138\uC694.");
+    add("\uCC38\uAC00\uC790 \uC704\uCE58\uC640 \uAE30\uB85D\uC744 \uD655\uC778\uD558\uC138\uC694.");
+  } else {
+    const powerRepairNeeded = Boolean(facilities.power?.active || task?.action === "power.hack");
+    if (me.jobId === "power_worker" && powerRepairNeeded && (!task || task.action === "power.hack")) {
+      add("\uC6D0\uAC70\uB9AC\uC5D0\uC11C \uC804\uB825\uC744 \uBCF5\uAD6C\uD558\uC138\uC694.");
+    } else if (!task && powerRepairNeeded) {
+      add(near(facilities.power)
+        ? "\uC804\uB825 \uC2DC\uC124\uC5D0\uC11C \uC804\uB825\uC744 \uBCF5\uAD6C\uD558\uC138\uC694."
+        : "\uC804\uB825 \uC2DC\uC124\uB85C \uC774\uB3D9\uD574 \uBCF5\uAD6C\uD558\uC138\uC694.");
+    }
+    if (!task && !waterActive && waterReady) {
+      add(near(facilities.water)
+        ? "\uC0C1\uC218\uB3C4 \uC2DC\uC124\uC5D0\uC11C \uC218\uB3C4\uB97C \uCC28\uB2E8\uD558\uC138\uC694."
+        : "\uC0C1\uC218\uB3C4 \uC2DC\uC124\uB85C \uC774\uB3D9\uD558\uC138\uC694.");
+    }
+    if (me.jobId === "impersonator" && !game.possessedBodyId && game.impersonationTargets?.length) {
+      add("\uC0AC\uCE6D\uD560 \uB300\uC0C1\uC744 \uC120\uD0DD\uD558\uC138\uC694.");
+    }
+    if (me.jobId === "agitator" && Number(game.agitatorReadyAt || 0) <= now) {
+      add("\uC9C0\uB3C4\uC5D0\uC11C \uC2DC\uC57C\uB97C \uAC15\uD654\uD560 \uC9C0\uC5ED\uC744 \uACE0\uB974\uC138\uC694.");
+    }
+    if (me.jobId === "social_admin" && game.socialFeed?.length) {
+      add(Number(game.socialDeleteReadyAt || 0) <= now
+        ? "SNS \uAC8C\uC2DC\uAE00\uC744 \uAC80\uC0C9\uD558\uACE0 \uD544\uC694\uD558\uBA74 \uC0AD\uC81C\uD558\uC138\uC694."
+        : "SNS \uAC8C\uC2DC\uAE00\uC744 \uAC80\uC0C9\uD558\uC138\uC694.");
+    }
+    if (me.jobId === "bus_union" && Number(game.transitStopReadyAt || 0) <= now
+      && Number(world.transitPausedUntil || 0) <= now
+      && (world.vehicles?.length || 0) > 0) {
+      add("\uBC84\uC2A4 \uC6B4\uD589\uC744 \uC911\uB2E8\uD558\uC138\uC694.");
+    }
+    for (const [facilityId, label] of [["garage", "\uC815\uBE44\uC18C"], ["restaurant", "\uC2DD\uB2F9"], ["church", "\uAD50\uD68C"]]) {
+      if (!task && near(facilities[facilityId])) {
+        const action = facilityId === "garage" ? "garage.tire" : facilityId === "restaurant" ? "restaurant.soup" : "church.prayer.hold";
+        const puzzle = state.facilityPuzzles?.[facilityId];
+        const pending = state.facilityPuzzlePending?.action === action;
+        const waitingRefresh = puzzle?.complete && Number(puzzle.refreshAt || 0) > now;
+        if (!pending && !waitingRefresh && !(facilityId === "church" && state.prayerLocalHolding)) add(label + "\uC5D0\uC11C \uAC15\uD654\uD558\uC138\uC694.");
+      }
+    }
+    if (game.socialFeed?.length) add("\uC0C8 SNS \uC81C\uBCF4\uB97C \uD655\uC778\uD558\uC138\uC694.");
+    add("\uCC38\uAC00\uC790 \uC704\uCE58\uC640 \uAE30\uB85D\uC744 \uD655\uC778\uD558\uC138\uC694.");
+  }
+
+  if (task) add("\uC9C4\uD589 \uC911\uC778 \uC2DC\uC124 \uC791\uC5C5\uC744 \uD655\uC778\uD558\uC138\uC694.");
+  if (world.transit?.direction === "route") add("\uB300\uC911\uAD50\uD1B5 \uB3C4\uCC29 \uC2DC\uAC04\uC744 \uD655\uC778\uD558\uC138\uC694.");
+  return actions;
 }
 
 function currentTutorialChapterRange() {
@@ -2324,9 +2423,18 @@ function renderGameActionPicker() {
     }).join("");
     return;
   }
-  const rows = recommendedGameActions(state.game, currentPlayer()).map((label) => ({ label, selector: recommendationTargetSelector(label), urgent: false }));
+  const rows = recommendedGameActions(state.game, currentPlayer()).map((label) => ({
+    label, selector: recommendationTargetSelector(label), urgent: false,
+    recommended: label === state.gameTaskbarRecommendation,
+  }));
   if (state.gameActionNavigation?.event) rows.unshift({ label: actionNavigationLabel(), selector: state.gameActionNavigation.selector || "#openPlayers", urgent: true });
-  list.innerHTML = rows.map((row, index) => `<button type="button" class="game-action-choice${row.urgent ? " urgent" : ""}" data-game-action-index="${index}" data-game-action-selector="${esc(row.selector)}"><b>${esc(row.label)}</b><small>${row.urgent ? "\uC774\uBCA4\uD2B8 \uD6C4 \uC6B0\uC120 \uC218\uD589" : "\uB204\uB974\uBA74 \uD574\uB2F9 \uBC84\uD2BC\uC73C\uB85C \uC548\uB0B4\uD569\uB2C8\uB2E4"}</small></button>`).join("");
+  list.innerHTML = rows.length ? rows.map((row, index) => {
+    const classes = "game-action-choice" + (row.urgent ? " urgent" : "") + (row.recommended ? " recommended" : "");
+    const hint = row.urgent ? "\uC774\uBCA4\uD2B8 \uD6C4 \uC6B0\uC120 \uC218\uD589"
+      : row.recommended ? "\uD604\uC7AC \uCD94\uCC9C \u00B7 \uB2E4\uB978 \uD589\uB3D9\uB3C4 \uC120\uD0DD \uAC00\uB2A5"
+        : "\uD604\uC7AC \uC0C1\uD669\uC5D0 \uAC00\uB2A5\uD55C \uD589\uB3D9";
+    return "<button type=\"button\" class=\"" + classes + "\" data-game-action-index=\"" + index + "\" data-game-action-selector=\"" + esc(row.selector) + "\"><b>" + esc(row.label) + "</b><small>" + hint + "</small></button>";
+  }).join("") : "<p class=\"game-action-empty\">\uD604\uC7AC \uC120\uD0DD\uD560 \uC218 \uC788\uB294 \uD589\uB3D9\uC774 \uC5C6\uC2B5\uB2C8\uB2E4.</p>";
 }
 
 function openGameActionPicker() {
@@ -2375,6 +2483,8 @@ function detectGameNavigationEvents(game, me) {
     state.gameTaskbarMatchKey = matchKey;
     state.gameTaskbarRecommendation = "";
     state.gameTaskbarRecommendationUntil = 0;
+    state.gameTaskbarRecommendationPool = [];
+    state.gameTaskbarCompletedRecommendations = [];
     state.gameActionNavigation = null;
     state.lastSystemGuideEventId = "";
     state.lastObservedPowerActive = null;
@@ -2455,7 +2565,10 @@ function advanceActionNavigationFromClick(target) {
     else if (navigation.stage === "route") navigation.stage = "pin";
     else if (navigation.stage === "pin") navigation.stage = "await";
     else if (navigation.stage === "repair") state.gameActionNavigation = null;
-  } else state.gameActionNavigation = null;
+  } else {
+    if (navigation.type === "recommendation") completeGameRecommendation(navigation.label);
+    state.gameActionNavigation = null;
+  }
   setTimeout(() => {
     renderGameTaskbarNotice(state.game, currentPlayer());
     refreshActionNavigation();
@@ -2473,22 +2586,15 @@ function renderGameTaskbarNotice(game, me) {
   detectGameNavigationEvents(game, me);
   const now = Date.now();
   const systemNotice = latestGameSystemNotice(game);
+  const actions = recommendedGameActions(game, me);
+  syncGameRecommendationPool(actions);
   if (state.gameActionNavigation?.event) notice.textContent = `\uAE34\uAE09 \uD589\uB3D9 \u00B7 ${actionNavigationLabel()}`;
   else if (state.tutorialMode && state.tutorialStepIndex >= 0 && state.tutorialStepIndex < state.tutorialEndIndex) {
     const step = TUTORIAL_STEPS[state.tutorialStepIndex];
     notice.textContent = `\uCD94\uCC9C \uD589\uB3D9 \u00B7 ${step?.situation || "\uD589\uB3D9 \uBAA9\uB85D\uC744 \uC5EC\uC138\uC694"}`;
-  } else if (me.role === "mafia" && game.myBloodRisk > 0) notice.textContent = `\uCD94\uCC9C \uD589\uB3D9 \u00B7 ${recommendedGameActions(game, me)[0]}`;
+  } else if (me.role === "mafia" && game.myBloodRisk > 0) notice.textContent = "\uCD94\uCC9C \uD589\uB3D9 \u00B7 " + state.gameTaskbarRecommendation;
   else if (systemNotice && now - systemNotice.at < 90_000) notice.textContent = `\uC54C\uB9BC \u00B7 ${systemNotice.text} \u00B7 \uB204\uB974\uBA74 \uD589\uB3D9 \uD655\uC778`;
-  else {
-    const actions = recommendedGameActions(game, me);
-    if (!actions.includes(state.gameTaskbarRecommendation) || now >= state.gameTaskbarRecommendationUntil) {
-      const choices = actions.filter((action) => action !== state.gameTaskbarRecommendation);
-      const pool = choices.length ? choices : actions;
-      state.gameTaskbarRecommendation = pool[Math.floor(Math.random() * pool.length)] || "\uC8FC\uBCC0 \uC704\uCE58\uB97C \uD655\uC778\uD558\uC138\uC694";
-      state.gameTaskbarRecommendationUntil = now + 90_000;
-    }
-    notice.textContent = `\uCD94\uCC9C \uD589\uB3D9 \u00B7 ${state.gameTaskbarRecommendation}`;
-  }
+  else notice.textContent = "\uCD94\uCC9C \uD589\uB3D9 \u00B7 " + (state.gameTaskbarRecommendation || "\uD604\uC7AC \uD560 \uC218 \uC788\uB294 \uD589\uB3D9\uC774 \uC5C6\uC2B5\uB2C8\uB2E4.");
   refreshActionNavigation();
   if (state.gameActionPickerOpen) renderGameActionPicker();
 }
@@ -3909,13 +4015,18 @@ function setupEvents() {
     if (!actionChoice) return;
     const selector = actionChoice.dataset.gameActionSelector || "#openPlayers";
     const urgent = actionChoice.classList.contains("urgent");
+    const label = actionChoice.querySelector("b")?.textContent || "";
     if (urgent && state.gameActionNavigation) {
       state.gameActionNavigation.selector = selector;
     } else {
-      state.gameActionNavigation = { type: "recommendation", event: false, label: actionChoice.querySelector("b")?.textContent || "", selector };
+      state.gameTaskbarRecommendation = label;
+      state.gameTaskbarCompletedRecommendations = state.gameTaskbarCompletedRecommendations.filter((action) => action !== label);
+      if (!state.gameTaskbarRecommendationPool.includes(label)) state.gameTaskbarRecommendationPool.push(label);
+      state.gameActionNavigation = { type: "recommendation", event: false, label, selector };
     }
     closeGameActionPicker();
     refreshActionNavigation();
+    renderGameTaskbarNotice(state.game, currentPlayer());
   });
   document.addEventListener("click", captureTutorialClick, true);
   document.addEventListener("keydown", captureTutorialKey, true);
