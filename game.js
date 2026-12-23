@@ -1278,7 +1278,7 @@ function renderLobby() {
       : "";
     const controlMode = member.controlMode === "manual" ? "manual" : "beginner";
     const controlModeButton = member.id === state.userId && !member.isBot
-      ? `<button type="button" class="lobby-control-mode-toggle ${controlMode === "beginner" ? "is-beginner" : "is-manual"}" data-control-mode-toggle aria-pressed="${controlMode === "beginner"}" title="채팅 외 행동을 자동 실행합니다. 직접 조작하면 잠시 자동 조작이 멈춥니다." ${room.gameActive ? "disabled" : ""}>초심자 ${controlMode === "beginner" ? "ON" : "OFF"}</button>`
+      ? `<button type="button" class="lobby-control-mode-toggle ${controlMode === "beginner" ? "is-beginner" : "is-manual"}" data-control-mode-toggle aria-pressed="${controlMode === "beginner"}" title="현재 ${controlMode === "beginner" ? "켜짐 · AI가 상황을 보고 채팅 외 행동을 맡습니다." : "꺼짐 · 게임 행동을 직접 조작합니다."}" ${room.gameActive ? "disabled" : ""}>초심자 모드 · ${controlMode === "beginner" ? "켜짐" : "꺼짐"}</button>`
       : "";
     return `<div class="lobby-player-row">${avatarMarkup(member.nickname, member.avatarUrl, "avatar-block")}<span class="lobby-person"><b>${esc(member.nickname)}${member.id === state.userId ? " · 나" : ""}</b><small>${esc(status)}</small></span>${jobControl}${controlModeButton}${member.id === room.hostId ? "<i class=\"host-chip\">HOST</i>" : ""}${kickButton}</div>`;
   }).join("");
@@ -3173,11 +3173,13 @@ function renderGameTaskbarNotice(game, me) {
     modeToggle.classList.toggle("is-beginner", assisted);
     modeToggle.classList.toggle("is-manual", !assisted);
     modeToggle.setAttribute("aria-pressed", String(assisted));
-    modeToggle.textContent = assisted ? "자동 ON" : "자동 OFF";
-    modeToggle.title = assisted ? "초심자 자동 조작 끄기" : "초심자 자동 조작 켜기";
+    modeToggle.textContent = assisted ? "초심자 모드 · 켜짐" : "초심자 모드 · 꺼짐";
+    modeToggle.title = assisted
+      ? "현재 켜짐 · AI가 실시간 상황을 보고 행동합니다. 채팅은 직접 입력하세요. 누르면 꺼집니다."
+      : "현재 꺼짐 · 이동과 능력을 직접 조작합니다. 누르면 AI 대행이 켜집니다.";
   }
   if (assisted) {
-    notice.textContent = `초심자 자동 조작 · ${me.assistantStatus || "상황을 살피는 중"} · 직접 조작 가능`;
+    notice.textContent = `AI 대행 · ${me.assistantStatus || "상황을 살피는 중"} · 채팅은 직접`;
     state.gameActionNavigation = null;
     document.querySelectorAll(".event-navigation-target, .recommended-navigation-target").forEach((element) => element.classList.remove("event-navigation-target", "recommended-navigation-target"));
     refreshActionNavigation();
@@ -4695,6 +4697,9 @@ function setupEvents() {
     if (!isOnlineRoom() || !me || state.game?.ended) return;
     const nextMode = me.controlMode === "manual" ? "beginner" : "manual";
     onlineSend("room.control.mode", { mode: nextMode });
+    toast(nextMode === "beginner"
+      ? "초심자 모드 켜짐 · AI가 상황을 보고 행동을 고릅니다. 채팅은 직접 입력하세요."
+      : "초심자 모드 꺼짐 · 이동·시설·직업 능력·투표를 직접 조작합니다.");
   });
   $("gameQuestChooseButton")?.addEventListener("click", openGameActionPicker);
   $("gameActionPickerClose").addEventListener("click", closeGameActionPicker);
@@ -4929,6 +4934,9 @@ function setupEvents() {
       const own = room.members.find((candidate) => candidate.id === state.userId);
       const nextMode = own?.controlMode === "manual" ? "beginner" : "manual";
       onlineSend("room.control.mode", { mode: nextMode });
+      toast(nextMode === "beginner"
+        ? "초심자 모드 켜짐 · AI가 상황을 보고 행동을 고릅니다. 채팅은 직접 입력하세요."
+        : "초심자 모드 꺼짐 · 이동·시설·직업 능력·투표를 직접 조작합니다.");
       return;
     }
     const button = event.target.closest("[data-kick-player]");
