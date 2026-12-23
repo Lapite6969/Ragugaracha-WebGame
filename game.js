@@ -80,6 +80,7 @@ const state = {
   appWindowZIndex: 12,
   appWindowGesture: null,
   quickActionsOpen: true,
+  gameTaskbarQuestEnabled: true,
   gameTaskbarRecommendation: "",
   gameTaskbarRecommendationUntil: 0,
   gameTaskbarRecommendationPool: [],
@@ -656,9 +657,7 @@ function restoreTutorialTargetHighlight() {
   const selector = state.tutorialTargetSelector;
   if (!selector) return;
   const step = TUTORIAL_STEPS[state.tutorialStepIndex];
-  const targets = step?.waitForMiniGame === "restaurant.soup"
-    ? [...document.querySelectorAll(selector)]
-    : [document.querySelector(selector)].filter(Boolean);
+  const targets = [...document.querySelectorAll(selector)];
   if (!targets.length) return;
   targets.forEach((target) => target.classList.add("tutorial-step-target"));
   positionTutorialBarAwayFrom(targets[0]);
@@ -698,7 +697,9 @@ function tutorialAppGate(step) {
     chat: "#openMessenger", vote: "#openVote", garage: "#openGarageApp", restaurant: "#openRestaurantApp", church: "#openChurchApp",
   };
   if (!appWindowIsOpen(step.app)) return openers[step.app] ? { selector: openers[step.app], kind: "open" } : null;
-  if (state.game?.currentApp !== step.app) return { selector: `#gameWindowTaskbar [data-focus-game-window='${step.app}']`, kind: "focus" };
+  if (state.game?.currentApp !== step.app) return openers[step.app]
+    ? { selector: `${openers[step.app]}, #gameWindowTaskbar [data-focus-game-window='${step.app}']`, kind: "focus" }
+    : null;
   return null;
 }
 function tutorialTargetSelector(step) {
@@ -737,9 +738,7 @@ function renderTutorialStep() {
   }
   if (state.tutorialNoticeNeedsClick) return;
   const targetSelector = state.tutorialTargetSelector;
-  const targets = step.waitForMiniGame === "restaurant.soup" && !tutorialAppGate(step)
-    ? [...document.querySelectorAll(targetSelector)]
-    : [document.querySelector(targetSelector)].filter(Boolean);
+  const targets = [...document.querySelectorAll(targetSelector)];
   const target = targets[0];
   if (target) {
     state.tutorialTargetRetryStep = -1;
@@ -1871,7 +1870,8 @@ function togglePhoneAppWindow(view) {
   const spec = GAME_APP_WINDOWS[view];
   if (!spec) return;
   const app = $(spec.id);
-  if (!app.classList.contains("hidden")) closePhoneAppWindow(app);
+  if (!app.classList.contains("hidden") && state.tutorialMode && state.game?.currentApp !== view) focusPhoneAppWindow(view);
+  else if (!app.classList.contains("hidden")) closePhoneAppWindow(app);
   else focusPhoneAppWindow(view);
 }
 function setQuickActionsOpen(open) {
@@ -2314,7 +2314,8 @@ function syncGameRecommendationPool(actions) {
   if (!valid.has(state.gameTaskbarRecommendation) || state.gameTaskbarCompletedRecommendations.includes(state.gameTaskbarRecommendation)) {
     state.gameTaskbarRecommendation = "";
   }
-  if (!state.gameTaskbarRecommendation) state.gameTaskbarRecommendation = chooseNextGameRecommendation(actions);
+  if (!state.gameTaskbarQuestEnabled) state.gameTaskbarRecommendation = "";
+  else if (!state.gameTaskbarRecommendation) state.gameTaskbarRecommendation = chooseNextGameRecommendation(actions);
 }
 
 function completeGameRecommendation(label) {
@@ -2722,9 +2723,13 @@ function renderGameQuestCard() {
     progress.textContent = `${navigation.index + 1} / ${navigation.steps.length}`;
   } else {
     card.classList.remove("is-event");
-    title.textContent = state.gameTaskbarRecommendation || "지금 할 수 있는 행동이 없습니다";
-    stepText.textContent = "퀘스트를 고르면 필요한 앱과 버튼을 순서대로 안내합니다.";
-    progress.textContent = "대기";
+    title.textContent = state.gameTaskbarQuestEnabled
+      ? state.gameTaskbarRecommendation || "지금 할 수 있는 행동이 없습니다"
+      : "퀘스트 없음";
+    stepText.textContent = state.gameTaskbarQuestEnabled
+      ? "퀘스트를 고르면 필요한 앱과 버튼을 순서대로 안내합니다."
+      : "퀘스트 안내를 끈 상태입니다. 필요하면 다시 선택하세요.";
+    progress.textContent = state.gameTaskbarQuestEnabled ? "대기" : "꺼짐";
   }
   const choose = $("gameQuestChooseButton");
   if (choose) choose.textContent = navigation?.type === "recommendation" ? "퀘스트 바꾸기" : "퀘스트 선택";
@@ -2767,13 +2772,14 @@ function renderGameActionPicker() {
     label, selector: recommendationTargetSelector(label), urgent: false,
     recommended: label === state.gameTaskbarRecommendation,
   }));
+  rows.unshift({ label: "퀘스트 없음", selector: "", urgent: false, recommended: !state.gameTaskbarQuestEnabled, none: true });
   if (state.gameActionNavigation?.event) rows.unshift({ label: actionNavigationLabel(), selector: state.gameActionNavigation.selector || "#openPlayers", urgent: true });
   list.innerHTML = rows.length ? rows.map((row, index) => {
-    const classes = "game-action-choice" + (row.urgent ? " urgent" : "") + (row.recommended ? " recommended" : "");
+    const classes = "game-action-choice" + (row.urgent ? " urgent" : "") + (row.recommended ? " recommended" : "") + (row.none ? " no-quest-choice" : "");
     const hint = row.urgent ? "\uC774\uBCA4\uD2B8 \uD6C4 \uC6B0\uC120 \uC218\uD589"
       : row.recommended ? "\uD604\uC7AC \uCD94\uCC9C \u00B7 \uB2E4\uB978 \uD589\uB3D9\uB3C4 \uC120\uD0DD \uAC00\uB2A5"
         : "\uD604\uC7AC \uC0C1\uD669\uC5D0 \uAC00\uB2A5\uD55C \uD589\uB3D9";
-    return "<button type=\"button\" class=\"" + classes + "\" data-game-action-index=\"" + index + "\" data-game-action-selector=\"" + esc(row.selector) + "\"><b>" + esc(row.label) + "</b><small>" + hint + "</small></button>";
+    return "<button type=\"button\" class=\"" + classes + "\" data-game-action-index=\"" + index + "\" data-game-action-selector=\"" + esc(row.selector) + "\"" + (row.none ? " data-game-quest-none=\"true\"" : "") + "><b>" + esc(row.label) + "</b><small>" + (row.none ? "\uC0C1\uD669 \uC54C\uB9BC\uACFC \uAE34\uAE09 \uC548\uB0B4\uB294 \uC720\uC9C0\uB429\uB2C8\uB2E4." : hint) + "</small></button>";
   }).join("") : "<p class=\"game-action-empty\">\uD604\uC7AC \uC120\uD0DD\uD560 \uC218 \uC788\uB294 \uD589\uB3D9\uC774 \uC5C6\uC2B5\uB2C8\uB2E4.</p>";
 }
 
@@ -2840,6 +2846,7 @@ function detectGameNavigationEvents(game, me) {
   if (matchKey && state.gameTaskbarMatchKey !== matchKey) {
     state.gameTaskbarMatchKey = matchKey;
     state.gameTaskbarRecommendation = "";
+    state.gameTaskbarQuestEnabled = true;
     state.gameTaskbarRecommendationUntil = 0;
     state.gameTaskbarRecommendationPool = [];
     state.gameTaskbarCompletedRecommendations = [];
@@ -3010,8 +3017,9 @@ function renderGameTaskbarNotice(game, me) {
   } else if (state.gameActionNavigation?.type === "recommendation") {
     const step = state.gameActionNavigation.steps[state.gameActionNavigation.index];
     notice.textContent = `퀘스트 ${state.gameActionNavigation.index + 1}/${state.gameActionNavigation.steps.length} · ${step?.title || state.gameTaskbarRecommendation} · 눌러서 변경`;
-  } else if (me.role === "mafia" && game.myBloodRisk > 0) notice.textContent = "\uCD94\uCC9C \uD589\uB3D9 \u00B7 " + state.gameTaskbarRecommendation;
-  else if (systemNotice && now - systemNotice.at < 90_000) notice.textContent = `\uC54C\uB9BC \u00B7 ${systemNotice.text} \u00B7 \uB204\uB974\uBA74 \uD589\uB3D9 \uD655\uC778`;
+  } else if (systemNotice && now - systemNotice.at < 90_000) notice.textContent = `\uC54C\uB9BC \u00B7 ${systemNotice.text} \u00B7 \uB204\uB974\uBA74 \uD589\uB3D9 \uD655\uC778`;
+  else if (!state.gameTaskbarQuestEnabled) notice.textContent = "\uD034\uC2A4\uD2B8 \uC5C6\uC74C \u00B7 \uC0C1\uD669 \uC54C\uB9BC\uB294 \uC720\uC9C0\uB429\uB2C8\uB2E4.";
+  else if (me.role === "mafia" && game.myBloodRisk > 0) notice.textContent = "\uCD94\uCC9C \uD589\uB3D9 \u00B7 " + state.gameTaskbarRecommendation;
   else notice.textContent = "\uCD94\uCC9C \uD589\uB3D9 \u00B7 " + (state.gameTaskbarRecommendation || "\uD604\uC7AC \uD560 \uC218 \uC788\uB294 \uD589\uB3D9\uC774 \uC5C6\uC2B5\uB2C8\uB2E4.");
   refreshActionNavigation();
   renderGameQuestCard();
@@ -4444,12 +4452,22 @@ function setupEvents() {
     }
     const actionChoice = event.target.closest("[data-game-action-index]");
     if (!actionChoice) return;
+    if (actionChoice.dataset.gameQuestNone === "true") {
+      state.gameTaskbarQuestEnabled = false;
+      state.gameTaskbarRecommendation = "";
+      if (state.gameActionNavigation?.type === "recommendation") state.gameActionNavigation = null;
+      closeGameActionPicker();
+      refreshActionNavigation();
+      renderGameTaskbarNotice(state.game, currentPlayer());
+      return;
+    }
     const selector = actionChoice.dataset.gameActionSelector || "#openPlayers";
     const urgent = actionChoice.classList.contains("urgent");
     const label = actionChoice.querySelector("b")?.textContent || "";
     if (urgent && state.gameActionNavigation) {
       state.gameActionNavigation.selector = selector;
     } else {
+      state.gameTaskbarQuestEnabled = true;
       state.gameTaskbarCompletedRecommendations = state.gameTaskbarCompletedRecommendations.filter((action) => action !== label);
       if (!state.gameTaskbarRecommendationPool.includes(label)) state.gameTaskbarRecommendationPool.push(label);
       startGameRecommendation(label);
