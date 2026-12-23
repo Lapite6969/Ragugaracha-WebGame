@@ -193,17 +193,11 @@ const TUTORIAL_STEPS = Object.freeze([
  {topic:"시민 모의전",scene:"vote",situation:"근거를 적어 투표를 제안합니다.",target:"#voteAppBody [data-vote-submit]",app:"vote",guide:"위치 기록과 목격 글의 시각·장소가 겹친다는 근거를 제출하세요."},
  {topic:"시민 모의전",scene:"vote",situation:"생존자 동의로 투표가 시작됐습니다.",target:"#voteAppBody [data-vote-approve]",app:"vote",guide:"제안 승인을 눌러 투표를 시작하세요. 실제 판에서는 투표 채팅으로 근거를 함께 확인합니다."},
  {topic:"시민 모의전",scene:"vote",situation:"근거를 확인하고 용의자를 투표합니다.",target:"#voteAppBody [data-vote-ballot='tutorial_mafia']",app:"vote",guide:"의심 인물에게 투표하세요. 생존자 과반이 마피아를 지목하면 시민 팀이 승리합니다."},
- {topic:"마피아 모의전",scene:"mafia",situation:"게임이 시작됐습니다. 당신은 마피아입니다.",target:"#openPlayers",home:true,guide:"참가자 앱을 열어 역할을 확인하세요. 마피아의 목표는 시민 수를 줄여 시민과 같거나 많아지는 것입니다."},
- {topic:"마피아 모의전",scene:"mafia",situation:"시민의 현재 위치가 참가자 목록에 표시됩니다.",target:"#gamePlayersAppList [data-teleport-x]",app:"players",guide:"시민의 위치와 거리를 확인한 뒤 순간이동하세요. 시작 직후에는 재사용 대기시간이 있습니다."},
- {topic:"마피아 모의전",scene:"mafia",situation:"시민 가까이 도착했습니다.",target:"#gamePlayersAppList [data-assassinate-target]",app:"players",guide:"20m 안의 시민을 암살하세요. 암살하면 혈흔이 남고 행인이 현장을 볼 수 있습니다."},
- {topic:"마피아 모의전",scene:"evidence",situation:"암살 직후입니다. 현장을 본 행인이 아직 주변에 있습니다.",target:"#openPlayers",home:true,guide:"참가자 앱을 열어 목격 행인을 확인하세요. 행인이 남아 있으면 SNS에 현장 위치가 제보될 수 있습니다."},
- {topic:"마피아 모의전",scene:"evidence",situation:"목격 행인이 참가자 목록에 표시됩니다.",target:"#mafiaBystanderList [data-assassinate-target]",app:"players",guide:"‘암살 목격 행인’을 제거하세요. 그 다음에는 혈흔이 보이지 않도록 화장실로 이동합니다."},
- {topic:"마피아 모의전",scene:"evidence",situation:"혈흔이 남아 있어 화장실로 이동해야 합니다.",target:"#openTransport",home:true,guide:"대중교통 앱을 열어 화장실을 목적지로 지정하세요. 혈흔이 오래 노출될수록 제보될 위험이 커집니다."},
- {topic:"마피아 모의전",scene:"evidence",situation:"화장실 핑을 목적지로 고릅니다.",target:"#chooseTransitDestination",app:"transport",guide:"목적지 선택을 눌러 지도를 여세요."},
- {topic:"마피아 모의전",scene:"evidence",situation:"지도에 파란 변기 모양 ‘화장실’ 핀이 표시됩니다.",target:"#gangnamMap .map-restroom-marker[data-transit-destination='true']",app:"map",guide:"‘화장실’이라고 적힌 파란 핀을 누르세요. 가까운 곳으로 버스가 출발합니다."},
- {topic:"마피아 모의전",scene:"evidence",situation:"버스가 화장실로 이동합니다.",target:"#transitArrivalEta",app:"transport",waitForArrival:true,guide:"도착 시간을 확인하세요. 도착하면 혈흔 씻기 버튼이 나타납니다."},
- {topic:"마피아 모의전",scene:"evidence",situation:"화장실에 도착했습니다. 혈흔을 씻어야 합니다.",target:"#gameQuickActionButtons [data-game-quick-action='restroom-clean']",home:true,guide:"‘혈흔 씻기’를 누르세요. 실제 게임은 혈흔 1%당 1.2초가 걸립니다. 이 모의전에서는 대기 시간을 짧게 줄였습니다."},
- {topic:"마피아 모의전",scene:"evidence",situation:"혈흔 제거가 진행 중입니다.",target:"#gameActionClocks [data-action-clock='restroom.clean']",home:true,waitForTask:"restroom.clean",guide:"세척이 끝나면 증거가 사라집니다. 이후에도 위치와 목격 제보를 살피며 시민 수를 줄이세요."},
+ {topic:"마피아 모의전",scene:"mafia",situation:"게임이 시작됐습니다. 당신은 마피아입니다.",target:"#openPlayers",home:true,guide:"참가자 앱을 여세요. 가까운 시민을 암살한 뒤 다른 시민 위치로 순간이동해 한 번 더 암살합니다."},
+ {topic:"마피아 모의전",scene:"mafia",situation:"시민 A가 바로 가까이에 있습니다.",target:"#gamePlayersAppList [data-assassinate-target='tutorial_player_1']",app:"players",guide:"시민 A는 20m 안에 있습니다. 순간이동 없이 암살 버튼을 누르세요."},
+ {topic:"마피아 모의전",scene:"mafia",situation:"첫 암살 뒤 시민 B의 위치를 찾습니다.",target:"#gamePlayersAppList .game-player-name[data-open-player-detail='tutorial_player_2']",app:"players",guide:"시민 B의 프로필을 열어 위치를 확인하세요. 마피아는 위치를 실시간으로 볼 수 있습니다."},
+ {topic:"마피아 모의전",scene:"mafia",situation:"시민 B의 위치로 순간이동합니다.",target:"#gamePlayersAppList [data-teleport-x]",app:"players",guide:"‘이 위치로 순간이동’을 누르세요. 도착하면 시민 B가 암살 범위 안에 들어옵니다."},
+ {topic:"마피아 모의전",scene:"mafia",situation:"시민 B를 암살하면 마피아 승리 조건을 달성합니다.",target:"#gamePlayersAppList [data-assassinate-target='tutorial_player_2']",app:"players",guide:"시민 B를 암살하세요. 생존 마피아와 시민 수가 같아져 마피아 팀이 승리합니다."},
 ]);
 const TUTORIAL_CHAPTERS = Object.freeze([...new Set(TUTORIAL_STEPS.map((step) => step.topic))]);
 storeWrite("blockout_user_id", state.userId);
@@ -649,7 +643,7 @@ function prepareTutorialScene(scene) {
   state.facilityPuzzlePending = null;
   if (scene === "garage") state.facilityPuzzles.garage = null;
   if (scene === "restaurant") state.facilityPuzzles.restaurant = null;
-  const me=currentPlayer(), target=game.players.find(p=>p.id==="tutorial_player_1"), mafia=game.players.find(p=>p.id==="tutorial_mafia");
+  const me=currentPlayer(), target=game.players.find(p=>p.id==="tutorial_player_1"), secondTarget=game.players.find(p=>p.id==="tutorial_player_2"), thirdTarget=game.players.find(p=>p.id==="tutorial_player_3"), mafia=game.players.find(p=>p.id==="tutorial_mafia");
   game.ended=false;game.phase="live";game.seconds=1200;game.assassinationTargets=[];game.mafiaCoordinates=[];game.nearbyCoordinates=[];game.mafiaBystanders=[];game.myBloodRisk=0;game.socialFeed=[];game.facilityTask=null;
   game.voteState={status:"idle",attemptsUsed:0,maxAttempts:2,draft:null,approvals:new Set(),ballots:new Map(),eligibleVoterIds:[],seconds:0,proposalSeconds:0,lastResult:null};game.voteQuorum=4;
   game.players.forEach(p=>{p.alive=true;p.role="citizen";p.jobId="civilian";p.position={x:1000,y:1000};});
@@ -658,7 +652,19 @@ function prepareTutorialScene(scene) {
   state.selectedPlayerId=null;state.transitDestinationPickMode=false;state.socialMapPins=new Set();
   if(scene==="transit"){me.role="citizen";}
   else if(scene==="mafia"){
-    me.role="mafia";const loc={id:target.id,nickname:target.nickname,x:1750,y:1000,distance:750,location:"강남구 역삼동",live:true,updatedAt:Date.now()};target.position={x:loc.x,y:loc.y};game.assassinationTargets=[{id:target.id,nickname:target.nickname,avatarUrl:null}];game.mafiaCoordinates=[loc];game.nearbyCoordinates=game.mafiaCoordinates;
+    me.role="mafia";me.jobId="civilian";game.mafiaCount=1;game.world.position={x:1000,y:1000};me.position={...game.world.position};
+    const aliveIds=new Set([state.userId,target?.id,secondTarget?.id,thirdTarget?.id]);
+    game.players=game.players.filter(player=>aliveIds.has(player.id));
+    game.players.forEach(player=>{player.alive=true;player.spectating=false;});
+    if(target)target.nickname="시민 A";if(secondTarget)secondTarget.nickname="시민 B";if(thirdTarget)thirdTarget.nickname="시민 C";
+    const targetLocations=[
+      {player:target,x:1010,y:1000,location:"강남구 역삼동 03-04"},
+      {player:secondTarget,x:2600,y:2200,location:"강남구 대치동 05-04"},
+      {player:thirdTarget,x:4300,y:4200,location:"강남구 삼성동 08-08"},
+    ].filter(item=>item.player);
+    game.assassinationTargets=targetLocations.map(({player})=>({id:player.id,nickname:player.nickname,avatarUrl:null}));
+    game.mafiaCoordinates=targetLocations.map(({player,x,y,location})=>({id:player.id,nickname:player.nickname,x,y,distance:Math.round(Math.hypot(x-me.position.x,y-me.position.y)),location,live:true,updatedAt:Date.now()}));
+    game.nearbyCoordinates=game.mafiaCoordinates;
   }else if(scene==="evidence"){
     me.role="mafia";game.world.position={x:2000,y:2000};me.position={...game.world.position};game.myBloodRisk=35;
     if(target){target.alive=false;target.spectating=true;target.position={x:2000,y:2000};}
@@ -773,7 +779,7 @@ function tutorialSingleSentence(step, appGate = null) {
   if (!step) {
     const topic = TUTORIAL_CHAPTERS[state.tutorialChapterIndex];
     if (topic === "시민 모의전") return "결과: 시민이 투표로 마피아를 지목해 승리했습니다. 다음 판에는 위치와 SNS 단서를 모아 근거와 함께 투표하세요.";
-    if (topic === "마피아 모의전") return "결과: 암살과 증거 정리를 연습했습니다. 생존 마피아 수가 시민 수 이상이 되면 마피아 팀이 승리합니다.";
+    if (topic === "마피아 모의전") return "결과: 시민 두 명을 암살해 생존 마피아와 시민 수가 같아졌습니다. 마피아 팀이 승리했습니다.";
     return "다른 챕터를 골라 계속 연습하세요.";
   }
   const appNames = { players: "참가자", map: "지도", social: "SNS", transport: "대중교통", chat: "전체 채팅", vote: "투표", garage: "정비소", restaurant: "식당", church: "교회" };
@@ -1110,6 +1116,7 @@ function resolvePointerActionAtPoint(pending, x, y) {
 
 function runTutorialGameAction(action,data={}) {
   const game=state.game, me=currentPlayer();if(!game||!me)return false;const now=Date.now();
+  const mafiaMock=state.tutorialMockMode&&TUTORIAL_CHAPTERS[state.tutorialChapterIndex]==="마피아 모의전";
   if(action==="transport.destination"){
     const destination={x:Number(data.x),y:Number(data.y)};
     const power=game.world.facilities.power,water=game.world.facilities.water;
@@ -1122,11 +1129,16 @@ function runTutorialGameAction(action,data={}) {
     game.world.vehicles=[{id:"BUS-01",playerId:state.userId,x:origin.x,y:origin.y,direction:"route",destination:{...destination},destinationLocation}];
     game.world.clientTransitArrivalAt=now+duration;game.world.lastTransitArrival=null;
   }
-  else if(action==="mafia.teleport"){game.world.position={x:Number(data.x),y:Number(data.y)};game.mafiaCoordinates=game.mafiaCoordinates.map(item=>({...item,distance:2,x:game.world.position.x,y:game.world.position.y,updatedAt:now}));game.nearbyCoordinates=game.mafiaCoordinates;game.teleportClientReadyAt=now+360000;}
+  else if(action==="mafia.teleport"){game.world.position={x:Number(data.x),y:Number(data.y)};me.position={...game.world.position};game.mafiaCoordinates=game.mafiaCoordinates.map(item=>({...item,distance:2,x:game.world.position.x,y:game.world.position.y,updatedAt:now}));game.nearbyCoordinates=game.mafiaCoordinates;game.teleportClientReadyAt=now+(mafiaMock?0:360000);}
   else if(action==="mafia.assassinate"){
-    const victim=game.players.find(p=>p.id===data.targetId);if(victim)victim.alive=false;
+    const victim=game.players.find(p=>p.id===data.targetId);if(victim){victim.alive=false;victim.spectating=true;}
     game.mafiaBystanders=game.mafiaBystanders.filter(item=>item.id!==data.targetId);
-    game.myBloodRisk=Math.max(35,game.myBloodRisk||0);game.assassinationClientReadyAt=now+180000;
+    game.myBloodRisk=Math.max(35,game.myBloodRisk||0);game.assassinationClientReadyAt=now+(mafiaMock?0:180000);
+    if(mafiaMock){
+      const livingMafia=game.players.filter(player=>player.alive&&player.role==="mafia").length;
+      const livingCitizens=game.players.filter(player=>player.alive&&player.role!=="mafia").length;
+      if(livingMafia>=livingCitizens){game.ended=true;game.phase="ended";game.endReason="생존 마피아 수가 시민 수 이상이 되어 마피아 팀이 승리했습니다.";}
+    }
     if(state.tutorialScene==="evidence"&&victim){
       game.socialFeed=[
         {id:"tutorial-report-scene",author:"역삼동 목격자",avatarUrl:null,text:"역삼동 골목에서 암살 현장을 목격했습니다.",location:"강남구 역삼동",x:2001,y:2000,kind:"crime",at:now},
