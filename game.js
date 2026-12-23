@@ -80,7 +80,7 @@ const state = {
   selectedPlayerId: null,
   playerListScrollTop: 0,
   socialMapPins: new Set(),
-  recordedPlayerPins: new Map(),
+  hiddenPlayerLocationIds: new Set(),
   subscriptionGridPickMode: false,
   selectedSubscriptionCells: [],
   pendingSubscriptionSave: null,
@@ -2092,7 +2092,10 @@ function renderPlayersApp() {
   const me = currentPlayer();
   const targets = new Map((me?.role === "mafia" ? game.assassinationTargets || [] : []).map((target) => [target.id, target]));
   const impersonationTargets = new Map((me?.role === "citizen" && me?.jobId === "impersonator" ? game.impersonationTargets || [] : []).map((target) => [target.id, target]));
-  const positions = new Map((game.nearbyCoordinates || game.mafiaCoordinates || []).map((target) => [target.id, target]));
+  const hiddenPlayerLocationIds = state.hiddenPlayerLocationIds instanceof Set ? state.hiddenPlayerLocationIds : new Set();
+  const positions = new Map((game.nearbyCoordinates || game.mafiaCoordinates || [])
+    .filter((target) => target.id === state.userId || !hiddenPlayerLocationIds.has(target.id))
+    .map((target) => [target.id, target]));
   const teleportCooldown = Math.max(0, Math.ceil(((game.teleportClientReadyAt || Date.now()) - Date.now()) / 1000));
   const assassinationCooldown = Math.max(0, Math.ceil(((game.assassinationClientReadyAt || 0) - Date.now()) / 1000));
   const canAssassinate = me?.role === "mafia" && me.alive && !game.ended;
@@ -2107,17 +2110,20 @@ function renderPlayersApp() {
     if (!playersToRender.some((item) => item.id === player.id)) return "";
     const self = player.id === state.userId;
     const location = positions.get(player.id);
-    const locationHistory = player.locationHistory || [];
+    const hiddenByViewer = !self && hiddenPlayerLocationIds.has(player.id);
+    const locationHistory = hiddenByViewer ? [] : player.locationHistory || [];
     const historyRows = [...locationHistory].reverse().map((record) => {
       const time = new Date(record.at).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
       return `<li><time>${esc(time)}</time><span>${esc(record.location)}</span></li>`;
     }).join("");
     const closeEnough = location && location.distance <= 20;
-    const eligible = !self && player.alive && targets.has(player.id) && me?.role === "mafia" && me.alive && !game.ended;
-    const canViewHistory = Boolean(player.locationVisible || location || self || locationHistory.length);
-    const historyContents = locationHistory.length
-      ? `<b>1분 30초 간격 위치 기록 · ${locationHistory.length}건</b><ol>${historyRows}</ol>`
-      : `<small>${canViewHistory ? "게임 시작 후 위치 기록을 모으고 있습니다." : "현재 500m 밖이라 위치와 이력이 비공개입니다."}</small>`;
+    const eligible = !self && !hiddenByViewer && player.alive && targets.has(player.id) && me?.role === "mafia" && me.alive && !game.ended;
+    const canViewHistory = !hiddenByViewer && Boolean(player.locationVisible || location || self || locationHistory.length);
+    const historyContents = hiddenByViewer
+      ? `<small>\uC774 \uCC38\uAC00\uC790\uC758 \uC704\uCE58\uC640 \uAE30\uB85D\uC744 \uB0B4 \uD654\uBA74\uC5D0\uC11C \uAC00\uB838\uC2B5\uB2C8\uB2E4.</small>`
+      : locationHistory.length
+        ? `<b>1\uBD84 30\uCD08 \uAC04\uACA9 \uC704\uCE58 \uAE30\uB85D &middot; ${locationHistory.length}\uAC74</b><ol>${historyRows}</ol>`
+        : `<small>${canViewHistory ? "\uAC8C\uC784 \uC2DC\uC791 \uD6C4 \uC704\uCE58 \uAE30\uB85D\uC744 \uBAA8\uC73C\uACE0 \uC788\uC2B5\uB2C8\uB2E4." : "\uD604\uC7AC 500m \uBC16\uC774\uB77C \uC704\uCE58\uC640 \uC774\uB825\uC774 \uBE44\uACF5\uAC1C\uC785\uB2C8\uB2E4."}</small>`;
     const historyDetails = `<section class="player-location-history" data-location-history="${esc(player.id)}">${historyContents}</section>`;
     const moveButton = eligible && location
       ? teleportCooldown
@@ -2138,17 +2144,13 @@ function renderPlayersApp() {
     const blockControl = blockButton ? `<div class="player-app-block-slot">${blockButton}</div>` : "";
     const locationTime = Number(location?.updatedAt) ? new Date(location.updatedAt).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit", second: "2-digit" }) : "";
     const riderVehicle = (game.world?.vehicles || []).find((vehicle) => vehicle.playerId === player.id);
-    const routeLabel = me?.role === "mafia" && !self && riderVehicle?.destinationLocation ? ` · 버스 목적지 ${riderVehicle.destinationLocation}` : "";
-    const locationLabel = player.locationHidden && !self ? "위치를 가린 참가자입니다." : (location ? `${location.location || "강남구 위치"} · ${location.live ? "실시간" : `${locationTime} 기록`}${location.live ? ` · ${location.distance}m` : ""}` : self ? "내 현재 위치" : "위치 기록 대기 중") + routeLabel;
-    const recorded = state.recordedPlayerPins.has(player.id);
-    const recordLocationButton = location && !player.locationHidden
-      ? `<button type="button" class="player-location-pin-button" data-record-player-location="${esc(player.id)}" data-location-x="${Number(location.x)}" data-location-y="${Number(location.y)}" aria-pressed="${recorded}">${recorded ? "핑 해제" : "지도에 핑"}</button>`
+    const routeLabel = me?.role === "mafia" && !self && !hiddenByViewer && riderVehicle?.destinationLocation ? ` · 버스 목적지 ${riderVehicle.destinationLocation}` : "";
+    const locationLabel = hiddenByViewer ? "위치를 가린 참가자입니다." : (location ? `${location.location || "강남구 위치"} · ${location.live ? "실시간" : `${locationTime} 기록`}${location.live ? ` · ${location.distance}m` : ""}` : self ? "내 현재 위치" : "위치 기록 대기 중") + routeLabel;
+    const locationVisibilityButton = !self
+      ? `<button type="button" class="player-location-visibility-button" data-hide-player-location="${esc(player.id)}" aria-pressed="${hiddenByViewer}">${hiddenByViewer ? "\uC704\uCE58 \uD45C\uC2DC" : "\uC704\uCE58 \uAC00\uB9BC"}</button>`
       : "";
-    const locationVisibilityButton = self && player.alive && !game.ended
-      ? `<button type="button" class="player-location-visibility-button" data-location-visibility data-next-hidden="${!player.locationHidden}" aria-pressed="${player.locationHidden}">${player.locationHidden ? "위치 표시" : "위치 가림"}</button>`
-      : "";
-    const utilityButtons = recordLocationButton || locationVisibilityButton
-      ? `<div class="player-location-tools">${recordLocationButton}${locationVisibilityButton}</div>`
+    const utilityButtons = locationVisibilityButton
+      ? `<div class="player-location-tools">${locationVisibilityButton}</div>`
       : "";
     if (detailMode) return `<button type="button" class="player-detail-back" data-player-list-back>← 참가자 목록</button><article class="game-player-app-row player-detail-card ${player.alive ? "alive" : "dead"}">${avatarMarkup(player.nickname, player.avatarUrl, "player-app-avatar")}<div class="player-app-copy"><b>${esc(player.nickname)}${self ? " · 나" : ""}</b><small>${player.alive ? "생존" : "관전 중"}</small><small class="player-location-latest">${esc(locationLabel)}</small></div><div class="player-detail-actions">${utilityButtons}${actionButtons}${blockControl}</div>${historyDetails}</article>`;
     const profileActions = actionButtons || utilityButtons ? `<div class="player-list-actions">${actionButtons}${utilityButtons}</div>` : "";
@@ -3537,19 +3539,18 @@ function renderMapApp() {
       return `<rect class="map-region-selectable ${selected ? "selected" : ""}" data-map-region-x="${regionX}" data-map-region-y="${regionY}" x="${regionX * 50}" y="${regionY * 50}" width="50" height="50"><title>강남 구역 ${regionX + 1}-${regionY + 1}</title></rect>`;
     }).join("")
     : "";
+  const hiddenPlayerLocationIds = state.hiddenPlayerLocationIds instanceof Set ? state.hiddenPlayerLocationIds : new Set();
   const allTracked = game.nearbyCoordinates || game.mafiaCoordinates || [];
-  const tracked = blackout
-    ? allTracked.filter((player) => player.live && Number(player.distance) <= 500)
-    : allTracked;
+  const tracked = allTracked.filter((player) => !hiddenPlayerLocationIds.has(player.id) && (!blackout || (player.live && Number(player.distance) <= 500)));
   const trackedById = new Map(tracked.map((player) => [player.id, player]));
   const playerColors = new Map(game.players.map((player, index) => [
     player.id,
     `hsl(${Math.round((index * 137.508) % 360)} 70% 41%)`,
   ]));
   const playerColor = (playerId) => playerColors.get(playerId) || "#315f9d";
-  const visibleVehicles = blackout
+  const visibleVehicles = (blackout
     ? (world.vehicles || []).filter((vehicle) => vehicle.playerId === state.userId || trackedById.has(vehicle.playerId))
-    : world.vehicles || [];
+    : world.vehicles || []).filter((vehicle) => !hiddenPlayerLocationIds.has(vehicle.playerId));
   const riders = new Set(visibleVehicles.map((vehicle) => vehicle.playerId).filter(Boolean));
   const routeVehicles = visibleVehicles.filter((vehicle) => vehicle.direction === "route" && vehicle.destination);
   const routeLines = routeVehicles.map((vehicle) => {
@@ -3587,16 +3588,11 @@ function renderMapApp() {
     const offset = (index % 3) * 5;
     return `<g class="map-social-pin" data-map-point-x="${Number(post.x)}" data-map-point-y="${Number(post.y)}"><path d="M${x} ${Number(y) - 13 - offset} C${Number(x) - 9} ${Number(y) - 13 - offset}, ${Number(x) - 10} ${Number(y) - 2 - offset}, ${x} ${Number(y) + 7 - offset} C${Number(x) + 10} ${Number(y) - 2 - offset}, ${Number(x) + 9} ${Number(y) - 13 - offset}, ${x} ${Number(y) - 13 - offset} Z" /><circle cx="${x}" cy="${Number(y) - 6 - offset}" r="3" /><text x="${Number(x) + 9}" y="${Number(y) - 10 - offset}">SNS · ${esc(post.author || "행인")}</text><title>${esc(post.location || "목격 위치")} · ${esc(post.text || "SNS 게시글 핀")}</title></g>`;
   }).join("");
-  const subscriptionPinMarkers = (blackout ? [] : game.subscriptionAlerts || []).filter((alert) => alert.kind === "location" && Number.isFinite(Number(alert.x)) && Number.isFinite(Number(alert.y))).slice(-32).map((alert) => {
+  const subscriptionPinMarkers = (blackout ? [] : game.subscriptionAlerts || []).filter((alert) => alert.kind === "location" && !hiddenPlayerLocationIds.has(alert.targetId) && Number.isFinite(Number(alert.x)) && Number.isFinite(Number(alert.y))).slice(-32).map((alert) => {
     const [x, y] = point(alert.x, alert.y).split(",");
     const pinColor = alert.kind === "social" ? "#e8a828" : "#2684f4";
     const pinLabel = alert.kind === "social" ? "구독 SNS" : "구독 위치";
     return `<g class="map-watch-pin" style="--watch-pin-color:${pinColor}" data-map-point-x="${Number(alert.x)}" data-map-point-y="${Number(alert.y)}"><circle class="map-watch-pin-halo" cx="${x}" cy="${y}" r="13"/><path d="M${x} ${Number(y) + 9} C${Number(x) - 8} ${Number(y) + 4} ${Number(x) - 8} ${Number(y) - 8} ${x} ${Number(y) - 8} C${Number(x) + 8} ${Number(y) - 8} ${Number(x) + 8} ${Number(y) + 4} ${x} ${Number(y) + 9} Z"/><circle cx="${x}" cy="${Number(y) - 2}" r="2.5"/><text x="${Number(x) + 10}" y="${Number(y) - 5}">${pinLabel}</text><title>${esc(alert.text || pinLabel)}</title></g>`;
-  }).join("");
-  const recordedPlayerPinMarkers = [...state.recordedPlayerPins.values()].map((pin) => {
-    const [x, y] = point(pin.x, pin.y).split(",");
-    const color = playerColor(pin.playerId);
-    return `<g class="map-recorded-player-pin" style="--player-pin-color:${color}" data-map-point-x="${pin.x}" data-map-point-y="${pin.y}"><circle cx="${x}" cy="${y}" r="11"/><path d="M${x} ${Number(y) - 7} L${Number(x) + 7} ${y} L${x} ${Number(y) + 7} L${Number(x) - 7} ${y} Z"/><text x="${Number(x) + 11}" y="${Number(y) - 6}">${esc(pin.nickname)} · 기록</text><title>${esc(pin.nickname)} · ${esc(pin.location || "위치 기록")}</title></g>`;
   }).join("");
   const restroomSource = world.restroomMapPoints?.length ? world.restroomMapPoints : world.restrooms || [];
   const restroomPoints = !blackout && me?.role === "mafia"
@@ -3619,7 +3615,7 @@ function renderMapApp() {
   const ownMarker = riders.has(state.userId) ? ""
     : `<g class="map-player-pin map-own-pin" style="--player-pin-color:${ownColor}"><circle class="map-person-halo" cx="${ownX}" cy="${Number(ownY) + 1}" r="8"/><circle class="map-person-head" cx="${ownX}" cy="${Number(ownY) - 4}" r="3.2"/><path class="map-person-body" d="M${Number(ownX) - 4} ${Number(ownY) + 5} L${Number(ownX) - 3} ${Number(ownY) - 1} Q${ownX} ${Number(ownY) - 4} ${Number(ownX) + 3} ${Number(ownY) - 1} L${Number(ownX) + 4} ${Number(ownY) + 5} L${Number(ownX) + 1.5} ${Number(ownY) + 5} L${ownX} ${Number(ownY) + 1} L${Number(ownX) - 1.5} ${Number(ownY) + 5} Z"/><text x="${Number(ownX) + 7}" y="${Number(ownY) - 4}">${esc(me?.nickname || "나")}</text><title>${esc(me?.nickname || "나")}</title></g>`;
   const dynamicLayer = mapSvg.querySelector("#mapDynamicLayer");
-  dynamicLayer.innerHTML = `<g class="map-interaction-layer">${mapCellHoverTargets}${activeRegionMarker}${regionHitTargets}</g>${routeLines}${restroomMarkers}${facilities}${vehicleMarkers}${bystanderMarkers}${playerMarkers}${socialPinMarkers}${subscriptionPinMarkers}${recordedPlayerPinMarkers}${ownMarker}${routePins}`;
+  dynamicLayer.innerHTML = `<g class="map-interaction-layer">${mapCellHoverTargets}${activeRegionMarker}${regionHitTargets}</g>${routeLines}${restroomMarkers}${facilities}${vehicleMarkers}${bystanderMarkers}${playerMarkers}${socialPinMarkers}${subscriptionPinMarkers}${ownMarker}${routePins}`;
   mapRoot.classList.toggle("is-destination-picking", destinationPicking);
   applyMapCamera();
   $("transitMapPicker").classList.toggle("hidden", !destinationPicking);
@@ -4260,7 +4256,7 @@ function applyOnlineSnapshot(snapshot) {
     state.appUnread.subscriptions = false;
     state.selectedSubscriptionCells = [];
     state.subscriptionGridPickMode = false;
-    state.recordedPlayerPins.clear();
+    state.hiddenPlayerLocationIds.clear();
   } else if (nextGame && previousGame?.startedAt === nextGame.startedAt) {
     const previousMessageIds = new Set((previousGame.messages || []).map((message) => message.id));
     const hasNewMessage = (nextGame.messages || []).some((message) => message.id && !message.own && !previousMessageIds.has(message.id));
@@ -4789,24 +4785,13 @@ function setupEvents() {
     }
     const button = event.target.closest("[data-block-user]");
     if (button) blockPlayer(button.dataset.blockUser);
-    const locationToggle = event.target.closest("[data-location-visibility]");
+    const locationToggle = event.target.closest("[data-hide-player-location]");
     if (locationToggle) {
-      onlineGameAction("location.visibility", { hidden: locationToggle.dataset.nextHidden === "true" });
-      return;
-    }
-    const recordLocation = event.target.closest("[data-record-player-location]");
-    if (recordLocation) {
-      const playerId = recordLocation.dataset.recordPlayerLocation;
-      if (state.recordedPlayerPins.has(playerId)) state.recordedPlayerPins.delete(playerId);
-      else {
-        const player = state.game?.players.find((item) => item.id === playerId);
-        const position = (state.game?.nearbyCoordinates || []).find((item) => item.id === playerId);
-        if (!player || !position) return;
-        state.recordedPlayerPins.set(playerId, { playerId, nickname: player.nickname, x: Number(recordLocation.dataset.locationX), y: Number(recordLocation.dataset.locationY), location: position.location, at: position.updatedAt });
-        setPhoneView("map");
-      }
+      const playerId = locationToggle.dataset.hidePlayerLocation;
+      if (state.hiddenPlayerLocationIds.has(playerId)) state.hiddenPlayerLocationIds.delete(playerId);
+      else state.hiddenPlayerLocationIds.add(playerId);
       if (appWindowIsOpen("map")) renderMapApp();
-      if (appWindowIsOpen("players")) renderPlayersApp();
+      renderPlayersApp();
       return;
     }
   });

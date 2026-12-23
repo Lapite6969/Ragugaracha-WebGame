@@ -314,7 +314,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     const game = room.game;
     const own = game?.players.find((player) => player.id === viewerId);
     const viewerPosition = own?.position || { x: 3000, y: 3000 };
-    const canSeePlayerLocation = (player) => player.id === viewerId || Boolean(game?.ended || (own && !player.locationHidden));
+    const canSeePlayerLocation = (player) => player.id === viewerId || Boolean(game?.ended || own);
     const members = roomPlayers(room).map((member) => {
       const gamePlayer = room.game?.players.find((player) => player.id === member.id);
       const maySeeJob = member.id === viewerId || (member.isBot && room.hostId === viewerId);
@@ -361,7 +361,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       locationHistory: canSeePlayerLocation(player)
         ? (player.positionHistory || []).map((record) => ({ at: record.at, location: locationLabel(record.position) }))
         : [],
-      locationVisible: canSeePlayerLocation(player), locationHidden: Boolean(player.locationHidden),
+      locationVisible: canSeePlayerLocation(player),
       isBot: Boolean(player.isBot), botStyle: player.botStyle || null,
       role: ended || player.id === viewerId ? player.role : "unknown",
       alive: Boolean(player.alive), spectating: Boolean(player.spectating || !player.alive), impersonating: Boolean(player.possessedBodyId), blocks: new Set(player.id === viewerId ? player.blocks : []), score: player.score || 0, disconnected: Boolean(player.disconnected),
@@ -442,8 +442,6 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       } : null,
       lastTransitArrival: own?.lastTransitArrival || null,
       vehicles: game.players.filter((player) => player.alive && player.transit && (
-        player.id === viewerId || !player.locationHidden
-      ) && (
         player.id === viewerId || (own?.role === "mafia" || distanceBetween(viewerPosition, player.position) <= 500)
       )).map((player) => {
         const canSeeRoute = own?.role === "mafia" || player.id === viewerId;
@@ -482,7 +480,6 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     };
     const realtimeLocations = own?.role === "mafia" || ended;
     const nearbyCoordinates = game.players.map((player) => {
-      if (player.id !== viewerId && player.locationHidden && !ended) return null;
       const history = player.positionHistory || [];
       const latestSnapshot = history[history.length - 1];
       const isRealtime = realtimeLocations || player.id === viewerId || distanceBetween(viewerPosition, player.position) <= 500;
@@ -564,22 +561,18 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
         subscription.lastLocationCell = "hidden";
         continue;
       }
-      if (!game.ended && target.locationHidden) {
-        subscription.lastLocationCell = "hidden";
-      } else {
-        const cellX = Math.max(0, Math.min(11, Math.floor(Number(target.position.x) / 500)));
-        const cellY = Math.max(0, Math.min(11, Math.floor(Number(target.position.y) / 500)));
-        const locationCell = `${cellX}:${cellY}`;
-        const watchesCurrentCell = subscription.cells.some((cell) => cell.x === cellX && cell.y === cellY);
-        if (watchesCurrentCell && subscription.lastLocationCell !== locationCell) {
-          addAlert({
-            kind: "location", targetId: target.id, nickname: presentNickname(target), cellX, cellY,
-            x: target.position.x, y: target.position.y,
-            text: `${presentNickname(target)}의 위치가 ${cellX + 1}-${cellY + 1} 구역에 기록되었습니다.`,
-          });
-        }
-        subscription.lastLocationCell = locationCell;
+      const cellX = Math.max(0, Math.min(11, Math.floor(Number(target.position.x) / 500)));
+      const cellY = Math.max(0, Math.min(11, Math.floor(Number(target.position.y) / 500)));
+      const locationCell = `${cellX}:${cellY}`;
+      const watchesCurrentCell = subscription.cells.some((cell) => cell.x === cellX && cell.y === cellY);
+      if (watchesCurrentCell && subscription.lastLocationCell !== locationCell) {
+        addAlert({
+          kind: "location", targetId: target.id, nickname: presentNickname(target), cellX, cellY,
+          x: target.position.x, y: target.position.y,
+          text: `${presentNickname(target)}? ??? ${cellX + 1}-${cellY + 1} ??? ???????.`,
+        });
       }
+      subscription.lastLocationCell = locationCell;
       for (const post of game.socialFeed) {
         if (!Number.isFinite(Number(post.x)) || !Number.isFinite(Number(post.y)) || subscription.seenPostIds.has(post.id)) continue;
         const postCellX = Math.max(0, Math.min(11, Math.floor(Number(post.x) / 500)));
@@ -784,7 +777,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     const now = Date.now();
     const occupiedCoordinates = new Set();
     const players = members.map((member) => ({
-      ...member, role: "citizen", alive: true, spectating: false, nicknamePrivate: false, locationHidden: false,
+      ...member, role: "citizen", alive: true, spectating: false, nicknamePrivate: false,
       blocks: new Set(), score: scores.get(member.rankingKey || member.id) || 0, rankingKey: member.rankingKey || member.id, activePersonaId: member.id, ownedPersonaIds: [member.id],
       position: randomWorldPoint(occupiedCoordinates), visionRange: randomInt(10, 30), facing: randomOf(["north", "east", "south", "west"]),
       transit: null, lastMovedAt: now, teleportReadyAt: now + TELEPORT_COOLDOWN_MS,
@@ -1233,9 +1226,6 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       }
       actor.socialDeleteReadyAt = now + 240_000;
       queueSkillNotice(game, "SNS \uAD00\uB9AC \uB2A5\uB825\uC774 \uC0AC\uC6A9\uB418\uC5C8\uC2B5\uB2C8\uB2E4.", actor.position, now);
-    } else if (action === "location.visibility") {
-      if (!actor.alive) actionError("관전 중에는 위치 공개 설정을 바꿀 수 없습니다.");
-      actor.locationHidden = Boolean(data.hidden);
     } else if (action === "subscriptions.set") {
       if (!actor.alive) actionError("관전 중에는 구독을 설정할 수 없습니다.");
       const requested = Array.isArray(data.rules) ? data.rules : [];
