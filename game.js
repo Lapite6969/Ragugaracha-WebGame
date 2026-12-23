@@ -713,6 +713,51 @@ function tutorialAppGate(step) {
 function tutorialTargetSelector(step) {
   return tutorialAppGate(step)?.selector || step?.target || "";
 }
+function tutorialSingleSentence(step, appGate = null) {
+  if (!step) return "다른 챕터를 골라 계속 연습하세요.";
+  const appNames = { players: "참가자", map: "지도", social: "SNS", transport: "대중교통", chat: "전체 채팅", vote: "투표", garage: "정비소", restaurant: "식당", church: "교회" };
+  if (appGate) return `${appNames[step.app] || "앱"} ${appGate.kind === "open" ? "앱을 여세요." : "창을 선택하세요."}`;
+  if (step.waitForArrival) return "도착까지 남은 시간을 확인하세요.";
+  if (step.waitForTask) {
+    if (step.waitForTask === "restroom.clean") return "세척이 끝날 때까지 기다리세요.";
+    if (step.waitForTask === "power.hack") return "해킹이 끝나면 전력 상태를 확인하세요.";
+    if (step.waitForTask === "power.repair") return "복구가 끝나면 위치를 확인하세요.";
+    if (step.waitForTask === "water.shut") return "차단이 끝나면 수도 상태를 확인하세요.";
+    return "작업이 끝날 때까지 기다리세요.";
+  }
+  if (step.waitForPrayer) return "손을 초록 구역에 올려 유지하세요.";
+  if (step.waitForMiniGame === "garage.tire") return "타이어 전체를 잡아 초록 자리에 놓으세요.";
+  if (step.waitForMiniGame === "restaurant.soup") return "국물을 연속 클릭해 그릇을 비우세요.";
+  const target = String(step.target || "");
+  if (target.includes("chooseTransitDestination")) return "지도에서 목적지 핀을 고르세요.";
+  if (target.includes("data-assassinate-target")) return "20m 안의 대상을 골라 암살하세요.";
+  if (target.includes("mafiaBystanderList")) return "현장을 본 행인을 찾아 암살하세요.";
+  if (target.includes("data-teleport-x")) return "시민 위치를 확인하고 순간이동하세요.";
+  if (target.includes("data-facility-id='power'")) return "전력 관리소 핀을 눌러 이동하세요.";
+  if (target.includes("data-facility-id='water'")) return "상수도 시설 핀을 눌러 이동하세요.";
+  if (target.includes("map-restroom-marker")) return "화장실 핀을 눌러 이동하세요.";
+  if (target.includes("data-game-quick-action='power-hack'")) return "시민의 지도 시야를 끊으려 해킹하세요.";
+  if (target.includes("data-game-quick-action='power-repair'")) return "숨은 위치를 보려면 전력을 복구하세요.";
+  if (target.includes("data-game-quick-action='water-shut'")) return "혈흔을 감추려면 수도를 차단하세요.";
+  if (target.includes("data-game-quick-action='restroom-clean'")) return "목격 단서가 되니 혈흔을 지우세요.";
+  if (target.includes("data-vote-")) return "근거를 확인하고 투표를 마치세요.";
+  if (target.includes("data-social-pin")) return "게시글의 핑을 지도에 표시하세요.";
+  if (target.includes("#gangnamMap")) return "지도에서 위치와 시설을 살펴보세요.";
+  if (target.includes("#openTransport")) return "대중교통 앱에서 이동을 시작하세요.";
+  if (target.includes("#openPlayers")) return "참가자 앱에서 위치를 확인하세요.";
+  if (target.includes("#openSNS")) return "SNS 앱을 열어 제보를 확인하세요.";
+  if (target.includes("#openMap")) return "지도 앱을 열어 위치를 살펴보세요.";
+  if (target.includes("#openGarageApp")) return "정비소 앱에서 타이어를 교체하세요.";
+  if (target.includes("#openRestaurantApp")) return "식당 앱에서 국물을 비우세요.";
+  if (target.includes("#openChurchApp")) return "교회 앱에서 손을 올려 유지하세요.";
+  if (target.includes("#openVote")) return "투표 앱을 열어 용의자를 지목하세요.";
+  if (step.scene === "garage") return "타이어 전체를 잡아 초록 자리에 놓으세요.";
+  if (step.scene === "restaurant") return "국물을 연속 클릭해 그릇을 비우세요.";
+  if (step.scene === "church") return "손을 초록 구역에 올려 유지하세요.";
+  if (step.scene === "vote") return "근거를 확인하고 용의자를 지목하세요.";
+  if (step.scene === "social") return "게시글과 위치 기록을 함께 살펴보세요.";
+  return "화면의 표시된 버튼을 눌러 진행하세요.";
+}
 function renderTutorialStep() {
   const step = state.tutorialStepIndex >= state.tutorialEndIndex ? null : TUTORIAL_STEPS[state.tutorialStepIndex];
   document.querySelectorAll(".tutorial-step-target").forEach((element) => element.classList.remove("tutorial-step-target"));
@@ -722,7 +767,7 @@ function renderTutorialStep() {
     $("tutorialProgressLabel").textContent = "챕터 완료";
     $("tutorialProgressTopic").textContent = TUTORIAL_CHAPTERS[state.tutorialChapterIndex] || "";
     $("tutorialScenario").textContent = "";
-    $("tutorialExplanation").textContent = "챕터 선택을 눌러 다른 내용을 연습하세요.";
+    $("tutorialExplanation").textContent = tutorialSingleSentence(null);
     return;
   }
   if (step.scene !== state.tutorialScene) {
@@ -735,15 +780,9 @@ function renderTutorialStep() {
   }
   $("tutorialProgressLabel").textContent = "챕터 " + (state.tutorialChapterIndex + 1) + " / " + TUTORIAL_CHAPTERS.length;
   $("tutorialProgressTopic").textContent = step.topic;
-  $("tutorialScenario").textContent = step.situation;
-  $("tutorialExplanation").textContent = step.text;
+  $("tutorialScenario").textContent = "";
   const appGate = tutorialAppGate(step);
-  if (appGate) {
-    const appName = ({ players: "\uCC38\uAC00\uC790", map: "\uAC15\uB0A8 \uC9C0\uB3C4", social: "SNS", transport: "\uB300\uC911\uAD50\uD1B5", chat: "\uC804\uCCB4 \uCC44\uD305", vote: "\uD22C\uD45C", garage: "\uC815\uBE44\uC18C", restaurant: "\uC2DD\uB2F9", church: "\uAD50\uD68C" })[step.app] || "\uC571";
-    $("tutorialExplanation").textContent = appGate.kind === "open"
-      ? `${appName} \uC571\uC744 \uC5F0 \uB2E4\uC74C, ${step.text}`
-      : `\uC791\uC5C5 \uD45C\uC2DC\uC904\uC5D0\uC11C ${appName} \uCC3D\uC744 \uC120\uD0DD\uD574 \uC55E\uC73C\uB85C \uAC00\uC838\uC624\uC138\uC694. ${step.text}`;
-  }
+  $("tutorialExplanation").textContent = tutorialSingleSentence(step, appGate);
   if (state.tutorialNoticeNeedsClick) return;
   const targetSelector = state.tutorialTargetSelector;
   const targets = [...document.querySelectorAll(targetSelector)];
@@ -754,7 +793,7 @@ function renderTutorialStep() {
     restoreTutorialTargetHighlight();
     target.focus?.({ preventScroll: true });
   } else {
-    $("tutorialExplanation").textContent = "화면에 조작 버튼을 불러오는 중입니다. 잠시 기다려 주세요.";
+    $("tutorialExplanation").textContent = "조작 버튼을 화면에 불러오고 있습니다.";
     const retryStep = state.tutorialStepIndex;
     if (state.tutorialTargetRetryStep !== retryStep) {
       state.tutorialTargetRetryStep = retryStep;
@@ -1237,7 +1276,11 @@ function renderLobby() {
     const kickButton = isHost && member.id !== state.userId && !room.gameActive
       ? `<button type="button" class="lobby-kick-button" data-kick-player="${esc(member.id)}">강퇴</button>`
       : "";
-    return `<div class="lobby-player-row">${avatarMarkup(member.nickname, member.avatarUrl, "avatar-block")}<span class="lobby-person"><b>${esc(member.nickname)}${member.id === state.userId ? " · 나" : ""}</b><small>${esc(status)}</small></span>${jobControl}${member.id === room.hostId ? "<i class=\"host-chip\">HOST</i>" : ""}${kickButton}</div>`;
+    const controlMode = member.controlMode === "manual" ? "manual" : "beginner";
+    const controlModeButton = member.id === state.userId && !member.isBot
+      ? `<button type="button" class="lobby-control-mode-toggle ${controlMode === "beginner" ? "is-beginner" : "is-manual"}" data-control-mode-toggle aria-pressed="${controlMode === "beginner"}" title="채팅 외 행동을 자동 실행합니다. 직접 조작하면 잠시 자동 조작이 멈춥니다." ${room.gameActive ? "disabled" : ""}>초심자 ${controlMode === "beginner" ? "ON" : "OFF"}</button>`
+      : "";
+    return `<div class="lobby-player-row">${avatarMarkup(member.nickname, member.avatarUrl, "avatar-block")}<span class="lobby-person"><b>${esc(member.nickname)}${member.id === state.userId ? " · 나" : ""}</b><small>${esc(status)}</small></span>${jobControl}${controlModeButton}${member.id === room.hostId ? "<i class=\"host-chip\">HOST</i>" : ""}${kickButton}</div>`;
   }).join("");
   $("lobbyPlayerList").querySelectorAll("[data-job-select]").forEach((select) => {
     const member = room.members.find((candidate) => candidate.id === select.dataset.jobPlayerId);
@@ -1728,23 +1771,37 @@ function setupFacilityPuzzleInteractions() {
       if (!puzzle || puzzle.complete || state.facilityPuzzlePending || !facilityAppAvailable("garage")) return;
       event.preventDefault();
       puzzle.dragging = true;
+      const tireBounds = tire.getBoundingClientRect();
+      puzzle.grabOffsetX = Math.max(0, Math.min(tireBounds.width, event.clientX - tireBounds.left));
+      puzzle.grabOffsetY = Math.max(0, Math.min(tireBounds.height, event.clientY - tireBounds.top));
       tire.setPointerCapture(event.pointerId);
-      $("garageFacilityStatus").textContent = "지정된 바퀴 자리로 타이어를 옮기세요.";
+      $("garageFacilityStatus").textContent = "타이어 전체를 잡아 초록 자리로 옮기세요.";
     });
+    const moveTireWithPointer = (event, puzzle) => {
+      const bounds = scene.getBoundingClientRect();
+      const tireBounds = tire.getBoundingClientRect();
+      const halfWidth = tireBounds.width / 2;
+      const halfHeight = tireBounds.height / 2;
+      const centerX = Math.max(halfWidth, Math.min(bounds.width - halfWidth, event.clientX - bounds.left - puzzle.grabOffsetX + halfWidth));
+      const centerY = Math.max(halfHeight, Math.min(bounds.height - halfHeight, event.clientY - bounds.top - puzzle.grabOffsetY + halfHeight));
+      tire.style.left = `${centerX / Math.max(1, bounds.width) * 100}%`;
+      tire.style.top = `${centerY / Math.max(1, bounds.height) * 100}%`;
+    };
     tire.addEventListener("pointermove", (event) => {
       const puzzle = state.facilityPuzzles.garage;
       if (!puzzle?.dragging) return;
-      const bounds = scene.getBoundingClientRect();
-      tire.style.left = `${Math.max(4, Math.min(96, (event.clientX - bounds.left) / bounds.width * 100))}%`;
-      tire.style.top = `${Math.max(6, Math.min(94, (event.clientY - bounds.top) / bounds.height * 100))}%`;
+      moveTireWithPointer(event, puzzle);
     });
     const finishDrag = (event) => {
       const puzzle = state.facilityPuzzles.garage;
       if (!puzzle?.dragging) return;
+      moveTireWithPointer(event, puzzle);
       puzzle.dragging = false;
       const target = $("garageTargetSlot").getBoundingClientRect();
-      const accepted = event.clientX >= target.left - 16 && event.clientX <= target.right + 16
-        && event.clientY >= target.top - 16 && event.clientY <= target.bottom + 16;
+      const tireBounds = tire.getBoundingClientRect();
+      const overlapWidth = Math.max(0, Math.min(tireBounds.right, target.right) - Math.max(tireBounds.left, target.left));
+      const overlapHeight = Math.max(0, Math.min(tireBounds.bottom, target.bottom) - Math.max(tireBounds.top, target.top));
+      const accepted = overlapWidth >= target.width * 0.42 && overlapHeight >= target.height * 0.42;
       if (accepted) {
         tire.style.left = $("garageTargetSlot").style.left;
         tire.style.top = $("garageTargetSlot").style.top;
@@ -1756,7 +1813,13 @@ function setupFacilityPuzzleInteractions() {
       }
     };
     tire.addEventListener("pointerup", finishDrag);
-    tire.addEventListener("pointercancel", finishDrag);
+    tire.addEventListener("pointercancel", () => {
+      const puzzle = state.facilityPuzzles.garage;
+      if (!puzzle?.dragging) return;
+      puzzle.dragging = false;
+      tire.style.left = `${puzzle.initial.x}%`;
+      tire.style.top = `${puzzle.initial.y}%`;
+    });
   }
   const soupClick = $("restaurantSoupClick");
   soupClick?.addEventListener("click", () => {
@@ -3085,9 +3148,11 @@ function advanceActionNavigationFromClick(target) {
 
 function renderGameTaskbarNotice(game, me) {
   const notice = $("gameTaskbarNotice");
+  const modeToggle = $("gameControlModeToggle");
   if (!notice) return;
   if (!game || !me) {
     notice.textContent = "\uAC8C\uC784 \uC548\uB0B4\uB97C \uD655\uC778\uD558\uB824\uBA74 \uB204\uB974\uC138\uC694";
+    modeToggle?.classList.add("hidden");
     refreshActionNavigation();
     return;
   }
@@ -3096,6 +3161,23 @@ function renderGameTaskbarNotice(game, me) {
     notice.textContent = step
       ? `\uD29C\uD1A0\uB9AC\uC5BC \u00B7 ${step.topic} \u00B7 \uC704\uC758 \uC124\uBA85\uC744 \uB530\uB77C \uC870\uC791\uD558\uC138\uC694.`
       : "\uD29C\uD1A0\uB9AC\uC5BC \uCC55\uD130\uAC00 \uB05D\uB0AC\uC2B5\uB2C8\uB2E4. \uCC55\uD130 \uC120\uD0DD\uC744 \uB204\uB974\uC138\uC694.";
+    state.gameActionNavigation = null;
+    document.querySelectorAll(".event-navigation-target, .recommended-navigation-target").forEach((element) => element.classList.remove("event-navigation-target", "recommended-navigation-target"));
+    refreshActionNavigation();
+    renderGameQuestCard();
+    return;
+  }
+  const assisted = me.controlMode !== "manual" && Boolean(state.room?.online) && !game.ended;
+  if (modeToggle) {
+    modeToggle.classList.toggle("hidden", !state.room?.online || game.ended);
+    modeToggle.classList.toggle("is-beginner", assisted);
+    modeToggle.classList.toggle("is-manual", !assisted);
+    modeToggle.setAttribute("aria-pressed", String(assisted));
+    modeToggle.textContent = assisted ? "자동 ON" : "자동 OFF";
+    modeToggle.title = assisted ? "초심자 자동 조작 끄기" : "초심자 자동 조작 켜기";
+  }
+  if (assisted) {
+    notice.textContent = `초심자 자동 조작 · ${me.assistantStatus || "상황을 살피는 중"} · 직접 조작 가능`;
     state.gameActionNavigation = null;
     document.querySelectorAll(".event-navigation-target, .recommended-navigation-target").forEach((element) => element.classList.remove("event-navigation-target", "recommended-navigation-target"));
     refreshActionNavigation();
@@ -3957,11 +4039,17 @@ async function enterMatchmaking() {
 
 function buildRulesMarkup() {
   return `
-    <div class="rules-lead"><b>이동하고, 단서를 모아 범인을 찾아내세요.</b><span>직업 능력과 시설 행동은 빠른 행동 창에서 확인할 수 있습니다.</span></div>
+    <div class="rules-grid rules-overview-grid">
+      <article class="rule-card"><small class="rule-number">01</small><h3>이동</h3><p>지도에서 목적지를 골라 이동합니다.</p></article>
+      <article class="rule-card"><small class="rule-number">02</small><h3>추리</h3><p>위치와 SNS 기록을 비교합니다.</p></article>
+      <article class="rule-card"><small class="rule-number">03</small><h3>행동</h3><p>직업과 시설 능력을 활용합니다.</p></article>
+      <article class="rule-card"><small class="rule-number">04</small><h3>투표</h3><p>근거를 모아 용의자를 지목합니다.</p></article>
+    </div>
     <div class="rules-grid rules-outcome-grid">
       <article class="rule-card rule-mafia"><small class="rule-number">MAFIA</small><h3>마피아</h3><p>시민을 암살해 생존 마피아 수가 시민 수 이상이 되면 승리합니다.</p></article>
       <article class="rule-card rule-citizen"><small class="rule-number">CITIZEN</small><h3>시민</h3><p>마피아를 모두 탈락시키거나 제한 시간까지 버티면 승리합니다. 투표 과반으로 마피아를 지목해도 승리합니다.</p></article>
     </div>
+    <details class="rules-details"><summary>자세히</summary>
     <section class="rules-section"><h3><span>01</span> 조작법</h3><div class="rules-control-grid">
       <article><b>지도와 대중교통</b><p>대중교통 앱에서 목적지 선택을 누른 뒤 지도에 표시된 플레이어·시설·차량 핑을 선택하세요. 도착 시간은 대중교통 앱과 빠른 행동 창에 표시됩니다.</p></article>
       <article><b>창 사용</b><p>앱 아이콘을 눌러 창을 엽니다. 제목 표시줄을 끌어 이동하고 오른쪽 아래 모서리를 끌어 크기를 조절하세요. ×는 닫기, 아래 작업표시줄은 열린 창 전환입니다.</p></article>
@@ -3981,7 +4069,8 @@ function buildRulesMarkup() {
       <li><b>\uC2DC\uC124 \uD589\uB3D9</b><span>\uC2DC\uC124\uC5D0 \uB3C4\uCC29\uD55C \uB4A4 \uBE60\uB978 \uD589\uB3D9 \uCC3D\uC5D0\uC11C \uD574\uB2F9 \uD589\uB3D9\uC744 \uC120\uD0DD\uD558\uC138\uC694. \uC9C4\uD589 \uC0C1\uD669\uACFC \uD6A8\uACFC\uB294 \uCC3D\uC5D0\uC11C \uD655\uC778\uD560 \uC218 \uC788\uC2B5\uB2C8\uB2E4.</span></li>
       <li><b>투표</b><span>생존 인원의 40%가 승인하면 2분 투표가 열립니다. 게임 전체 투표 기회는 마피아 1명당 2회이며, 생존자의 절반 초과 표가 대상이나 건너뛰기에 모이면 즉시 결과를 처리합니다.</span></li>
     </ol></section>
-    <div class="rules-score-strip"><b>마피아 승리 <strong>+100점</strong></b><b>시민 승리 <strong>+20점</strong></b></div>`;
+    <div class="rules-score-strip"><b>마피아 승리 <strong>+100점</strong></b><b>시민 승리 <strong>+20점</strong></b></div>
+    </details>`;
 }
 
 function showRules() {
@@ -4601,6 +4690,12 @@ function setupEvents() {
     restoreTutorialTargetHighlight();
     openGameActionPicker();
   });
+  $("gameControlModeToggle").addEventListener("click", () => {
+    const me = currentPlayer();
+    if (!isOnlineRoom() || !me || state.game?.ended) return;
+    const nextMode = me.controlMode === "manual" ? "beginner" : "manual";
+    onlineSend("room.control.mode", { mode: nextMode });
+  });
   $("gameQuestChooseButton")?.addEventListener("click", openGameActionPicker);
   $("gameActionPickerClose").addEventListener("click", closeGameActionPicker);
   $("gameActionPickerList").addEventListener("click", (event) => {
@@ -4828,8 +4923,15 @@ function setupEvents() {
     if (isOnlineRoom()) onlineSend("room.job.select", { jobId: select.value, playerId: select.dataset.jobPlayerId });
   });
   $("lobbyPlayerList").addEventListener("click", (event) => {
-    const button = event.target.closest("[data-kick-player]");
+    const modeButton = event.target.closest("[data-control-mode-toggle]");
     const room = state.room;
+    if (modeButton && room && isOnlineRoom() && !room.gameActive) {
+      const own = room.members.find((candidate) => candidate.id === state.userId);
+      const nextMode = own?.controlMode === "manual" ? "beginner" : "manual";
+      onlineSend("room.control.mode", { mode: nextMode });
+      return;
+    }
+    const button = event.target.closest("[data-kick-player]");
     if (!button || !room || room.hostId !== state.userId || room.gameActive) return;
     const member = room.members.find((candidate) => candidate.id === button.dataset.kickPlayer);
     if (!member || member.id === state.userId) return;

@@ -170,7 +170,6 @@
                         <section id="churchPrayerGame" class="church-prayer-game" aria-label="기도 손 유지 게임">
                           <div id="churchPrayerTrack" class="church-prayer-track">
                             <div class="church-prayer-safe-zone" aria-hidden="true"></div>
-                            <span class="church-prayer-fall-line" aria-hidden="true"></span>
                             <button id="churchPrayerHand" class="church-prayer-hand" type="button" aria-label="기도하는 손을 초록 구역으로 끌어 올리기">
                               <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M12 4 9 7l4 6-2 2-5-5-3 3 7 8 1 7h10l2-10-4-10-3 1-1-5zM14 5l2 8 3-1 3 7-1 7h-6l-1-6-6-7 2-2 5 5 3-3-4-6z"/><path d="M13 3h5v3h-5zM5 2h3v5H5z"/></svg>
                             </button>
@@ -257,7 +256,7 @@
                       <div class="skin-preview"><span class="skin-swatch skin-default">B</span><div><b>도트 프로필 스킨</b><small>웹 상점 결제 연동 준비 중</small></div><button id="phoneSkinShop">상점</button></div>
                     </section>
                   </div>
-                  <div class="phone-bottom"><button class="phone-exit-button" id="exitGameButton">대전 나가기</button><span id="phoneAppName">바탕 화면</span><button type="button" id="gameTaskbarNotice" class="game-taskbar-notice" aria-haspopup="dialog" aria-controls="gameActionPicker" aria-expanded="false">추천 행동 · 참가자 위치를 확인하세요.</button><span class="game-taskbar-clock" id="gameClock">--:--</span></div>
+                  <div class="phone-bottom"><button class="phone-exit-button" id="exitGameButton">대전 나가기</button><span id="phoneAppName">바탕 화면</span><button type="button" id="gameControlModeToggle" class="game-control-mode-toggle hidden" aria-pressed="false">자동 조작 ON</button><button type="button" id="gameTaskbarNotice" class="game-taskbar-notice" aria-haspopup="dialog" aria-controls="gameActionPicker" aria-expanded="false">추천 행동 · 참가자 위치를 확인하세요.</button><span class="game-taskbar-clock" id="gameClock">--:--</span></div>
                 </div>
               </div>
               <aside id="gameActionPanel" class="game-action-panel" aria-label="행동 실행과 대기 시간">
