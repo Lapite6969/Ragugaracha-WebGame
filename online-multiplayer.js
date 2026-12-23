@@ -314,7 +314,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     const game = room.game;
     const own = game?.players.find((player) => player.id === viewerId);
     const viewerPosition = own?.position || { x: 3000, y: 3000 };
-    const canSeePlayerLocation = (player) => player.id === viewerId || Boolean(game?.ended || own);
+    const canSeePlayerLocation = (player) => player.id === viewerId || Boolean(game?.ended || (own && !player.locationHidden));
     const members = roomPlayers(room).map((member) => {
       const gamePlayer = room.game?.players.find((player) => player.id === member.id);
       const maySeeJob = member.id === viewerId || (member.isBot && room.hostId === viewerId);
@@ -361,12 +361,13 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       locationHistory: canSeePlayerLocation(player)
         ? (player.positionHistory || []).map((record) => ({ at: record.at, location: locationLabel(record.position) }))
         : [],
-      locationVisible: canSeePlayerLocation(player),
+      locationVisible: canSeePlayerLocation(player), locationHidden: Boolean(player.locationHidden),
       isBot: Boolean(player.isBot), botStyle: player.botStyle || null,
       role: ended || player.id === viewerId ? player.role : "unknown",
       alive: Boolean(player.alive), spectating: Boolean(player.spectating || !player.alive), impersonating: Boolean(player.possessedBodyId), blocks: new Set(player.id === viewerId ? player.blocks : []), score: player.score || 0, disconnected: Boolean(player.disconnected),
     }));
     const now = Date.now();
+    updateLocationSubscriptions(game, viewerId, now, presentNickname);
     const bodyOccupants = new Map(game.players.filter((player) => player.alive && player.possessedBodyId).map((player) => [player.possessedBodyId, player]));
     const privatePersonaLabels = new Map();
     if (own?.role === "mafia") {
@@ -441,14 +442,23 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       } : null,
       lastTransitArrival: own?.lastTransitArrival || null,
       vehicles: game.players.filter((player) => player.alive && player.transit && (
+        player.id === viewerId || !player.locationHidden
+      ) && (
         player.id === viewerId || (own?.role === "mafia" || distanceBetween(viewerPosition, player.position) <= 500)
-      )).map((player) => ({
-        id: player.transit.id, playerId: player.id, x: player.position.x, y: player.position.y,
-        driverId: own?.role === "mafia" ? player.id : null,
-        driver: own?.role === "mafia" ? presentNickname(player) : "대중교통",
-        direction: player.transit.direction, destination: player.transit.destination ? { ...player.transit.destination } : null,
-        destinationLocation: player.transit.destination ? locationLabel(player.transit.destination) : null,
-      })),
+      )).map((player) => {
+        const canSeeRoute = own?.role === "mafia" || player.id === viewerId;
+        return {
+          id: player.transit.id,
+          playerId: player.id,
+          x: player.position.x,
+          y: player.position.y,
+          driverId: own?.role === "mafia" ? player.id : null,
+          driver: own?.role === "mafia" ? presentNickname(player) : "대중교통",
+          direction: player.transit.direction,
+          destination: canSeeRoute && player.transit.destination ? { ...player.transit.destination } : null,
+          destinationLocation: canSeeRoute && player.transit.destination ? locationLabel(player.transit.destination) : null,
+        };
+      }),
       restroomMapPoints: includeRestroomMapPoints ? game.restrooms.map((restroom) => ({ x: restroom.x, y: restroom.y })) : null,
       restrooms: [...game.restrooms].sort((a, b) => distanceBetween(viewerPosition, a) - distanceBetween(viewerPosition, b)).slice(0, 24).map((restroom) => ({ ...restroom, distance: Math.ceil(distanceBetween(viewerPosition, restroom)) })),
       facilities: {
@@ -472,6 +482,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     };
     const realtimeLocations = own?.role === "mafia" || ended;
     const nearbyCoordinates = game.players.map((player) => {
+      if (player.id !== viewerId && player.locationHidden && !ended) return null;
       const history = player.positionHistory || [];
       const latestSnapshot = history[history.length - 1];
       const isRealtime = realtimeLocations || player.id === viewerId || distanceBetween(viewerPosition, player.position) <= 500;
@@ -515,6 +526,10 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       possessedBodyId: own?.possessedBodyId || null,
       possessedBodyNickname: own?.possessedBodyId ? gamePlayer(game, own.possessedBodyId)?.nickname || "" : "",
       world, nearbyCoordinates, mafiaBystanders,
+      subscriptions: (game.locationSubscriptions.get(viewerId) || []).map((subscription) => ({
+        id: subscription.id, targetId: subscription.targetId, cells: subscription.cells.map((cell) => ({ ...cell })),
+      })),
+      subscriptionAlerts: (game.subscriptionAlerts.get(viewerId) || []).slice(-80).map((alert) => ({ ...alert })),
       socialFeed: safeSocialFeed,
       teleportReadyAt: own?.role === "mafia" ? Number(own.teleportReadyAt || 0) : 0,
       assassinationReadyAt: own?.role === "mafia" ? Number(own.assassinationReadyAt || 0) : 0,
@@ -533,6 +548,56 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       suspicion: new Map(), lastTextSignals: [],
     };
     return snapshot;
+  }
+  function updateLocationSubscriptions(game, viewerId, now, presentNickname) {
+    const subscriptions = game.locationSubscriptions?.get(viewerId) || [];
+    if (!subscriptions.length) return;
+    const alerts = game.subscriptionAlerts.get(viewerId) || [];
+    const alreadyAlertedPosts = new Set(alerts.filter((alert) => alert.postId).map((alert) => alert.postId));
+    const addAlert = (alert) => {
+      alerts.push({ id: makeId("watch"), at: now, ...alert });
+      if (alerts.length > 80) alerts.splice(0, alerts.length - 80);
+    };
+    for (const subscription of subscriptions) {
+      const target = game.players.find((player) => player.id === subscription.targetId);
+      if (!target) {
+        subscription.lastLocationCell = "hidden";
+        continue;
+      }
+      if (!game.ended && target.locationHidden) {
+        subscription.lastLocationCell = "hidden";
+      } else {
+        const cellX = Math.max(0, Math.min(11, Math.floor(Number(target.position.x) / 500)));
+        const cellY = Math.max(0, Math.min(11, Math.floor(Number(target.position.y) / 500)));
+        const locationCell = `${cellX}:${cellY}`;
+        const watchesCurrentCell = subscription.cells.some((cell) => cell.x === cellX && cell.y === cellY);
+        if (watchesCurrentCell && subscription.lastLocationCell !== locationCell) {
+          addAlert({
+            kind: "location", targetId: target.id, nickname: presentNickname(target), cellX, cellY,
+            x: target.position.x, y: target.position.y,
+            text: `${presentNickname(target)}의 위치가 ${cellX + 1}-${cellY + 1} 구역에 기록되었습니다.`,
+          });
+        }
+        subscription.lastLocationCell = locationCell;
+      }
+      for (const post of game.socialFeed) {
+        if (!Number.isFinite(Number(post.x)) || !Number.isFinite(Number(post.y)) || subscription.seenPostIds.has(post.id)) continue;
+        const postCellX = Math.max(0, Math.min(11, Math.floor(Number(post.x) / 500)));
+        const postCellY = Math.max(0, Math.min(11, Math.floor(Number(post.y) / 500)));
+        if (!subscription.cells.some((cell) => cell.x === postCellX && cell.y === postCellY)) continue;
+        subscription.seenPostIds.add(post.id);
+        if (subscription.seenPostIds.size > 500) subscription.seenPostIds.delete(subscription.seenPostIds.values().next().value);
+        if (alreadyAlertedPosts.has(post.id)) continue;
+        const postAuthor = post.displayAuthor || (post.authorId ? presentNickname(game.players.find((player) => player.id === post.authorId)) : post.author) || "SNS";
+        addAlert({
+          kind: "social", targetId: target.id, nickname: postAuthor, postId: post.id,
+          cellX: postCellX, cellY: postCellY, x: Number(post.x), y: Number(post.y),
+          text: `SNS · ${postAuthor}: ${String(post.text || "게시글").slice(0, 100)}`,
+        });
+        alreadyAlertedPosts.add(post.id);
+      }
+    }
+    game.subscriptionAlerts.set(viewerId, alerts);
   }
   function sendSnapshot(room, playerId) {
     const socket = sockets.get(playerId);
@@ -719,7 +784,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     const now = Date.now();
     const occupiedCoordinates = new Set();
     const players = members.map((member) => ({
-      ...member, role: "citizen", alive: true, spectating: false, nicknamePrivate: false,
+      ...member, role: "citizen", alive: true, spectating: false, nicknamePrivate: false, locationHidden: false,
       blocks: new Set(), score: scores.get(member.rankingKey || member.id) || 0, rankingKey: member.rankingKey || member.id, activePersonaId: member.id, ownedPersonaIds: [member.id],
       position: randomWorldPoint(occupiedCoordinates), visionRange: randomInt(10, 30), facing: randomOf(["north", "east", "south", "west"]),
       transit: null, lastMovedAt: now, teleportReadyAt: now + TELEPORT_COOLDOWN_MS,
@@ -771,7 +836,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       bystanderCount: 150_000, bystanderSeed: hash32(`${room.id}:${now}`), bystanderDeaths: new Set(), restrooms, mapPointsSentTo: new Set(),
       facilities: { power: { id: "power", name: "\uC804\uB825 \uAD00\uB9AC\uC18C", x: 1350, y: 1650 }, water: { id: "water", name: "\uC0C1\uC218\uB3C4 \uAD00\uB9AC\uC18C", x: 4650, y: 4350 }, ...civicFacilities },
       powerActiveUntil: 0, powerReadyAt: now, waterActiveUntil: 0, waterReadyAt: now,
-      facilityTask: null, civicFacilityTasks: new Map(), socialFeed: [], socialPending: [], witnessSequence: 0, nextVehicleId: 0,
+      facilityTask: null, civicFacilityTasks: new Map(), socialFeed: [], socialPending: [], locationSubscriptions: new Map(), subscriptionAlerts: new Map(), witnessSequence: 0, nextVehicleId: 0,
       botIncidentLocations: [], bystanderWitnesses: new Map(), botNextVoteProposalAt: now + BOT_MIN_VOTE_AGE_MS,
       botNextAmbientChatAt: now + randomInt(24_000, 42_000), botNextVoteChatAt: now + randomInt(18_000, 36_000),
       botInteractionSeenIds: new Set(), botInteractionQueue: [], botNextInteractionAt: now + randomInt(8_000, 14_000),
@@ -934,6 +999,38 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
         ...bystander.position, kind: "blood",
       }, now);
     }
+  }
+  function stopTransitAtCurrentPosition(game, player, now = Date.now()) {
+    const transit = player.transit;
+    if (!transit) return false;
+    let reachedDestination = false;
+    if (transit.direction === "route" && transit.destination) {
+      const pausedUntil = Number(game.transitPausedUntil || 0);
+      if (now >= pausedUntil) {
+        const lastProgressAt = Number(transit.lastProgressAt || now);
+        const elapsed = Math.max(0, now - lastProgressAt);
+        const dx = Number(transit.destination.x) - Number(player.position.x);
+        const dy = Number(transit.destination.y) - Number(player.position.y);
+        const distance = Math.hypot(dx, dy);
+        const travelDistance = elapsed * TRANSIT_STEP_METERS / transitInterval(player);
+        if (distance <= travelDistance) {
+          player.position = { ...transit.destination };
+          reachedDestination = true;
+        } else if (elapsed > 0 && distance > 0) {
+          player.position = {
+            x: Math.min(WORLD_SIZE, Math.max(0, player.position.x + dx / distance * travelDistance)),
+            y: Math.min(WORLD_SIZE, Math.max(0, player.position.y + dy / distance * travelDistance)),
+          };
+          player.facing = Math.abs(dx) > Math.abs(dy) ? (dx >= 0 ? "east" : "west") : (dy >= 0 ? "south" : "north");
+        }
+      }
+    }
+    player.transit = null;
+    player.lastMovedAt = now;
+    player.lastTransitArrival = { at: now, position: { ...player.position }, earlyExit: !reachedDestination };
+    syncPossessedBody(game, player);
+    if (player.role === "mafia") queueBloodSightings(game, player, now);
+    return true;
   }
   function assignTransitDirection(game, player, direction, now = Date.now()) {
     const vectors = { north: [0, -1], east: [1, 0], south: [0, 1], west: [-1, 0] };
@@ -1130,8 +1227,38 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       const postIndex = game.socialFeed.findIndex((post) => post.id === postId);
       if (postIndex < 0) actionError("삭제할 게시물을 찾을 수 없습니다.");
       game.socialFeed.splice(postIndex, 1);
+      for (const [viewerId, alerts] of game.subscriptionAlerts) {
+        const remaining = alerts.filter((alert) => alert.postId !== postId);
+        if (remaining.length !== alerts.length) game.subscriptionAlerts.set(viewerId, remaining);
+      }
       actor.socialDeleteReadyAt = now + 240_000;
       queueSkillNotice(game, "SNS \uAD00\uB9AC \uB2A5\uB825\uC774 \uC0AC\uC6A9\uB418\uC5C8\uC2B5\uB2C8\uB2E4.", actor.position, now);
+    } else if (action === "location.visibility") {
+      if (!actor.alive) actionError("관전 중에는 위치 공개 설정을 바꿀 수 없습니다.");
+      actor.locationHidden = Boolean(data.hidden);
+    } else if (action === "subscriptions.set") {
+      if (!actor.alive) actionError("관전 중에는 구독을 설정할 수 없습니다.");
+      const requested = Array.isArray(data.rules) ? data.rules : [];
+      if (requested.length > 12) actionError("구독은 최대 12개까지 저장할 수 있습니다.");
+      const previous = game.locationSubscriptions.get(actor.id) || [];
+      const recentPostIds = new Set(game.socialFeed.map((post) => post.id));
+      const normalized = requested.map((entry) => {
+        const targetId = String(entry?.targetId || "");
+        if (!game.players.some((player) => player.id === targetId)) actionError("관심 참가자를 찾을 수 없습니다.");
+        const rawCells = Array.isArray(entry?.cells) ? entry.cells : [];
+        const cells = rawCells.map((cell) => ({ x: Number(cell?.x), y: Number(cell?.y) }))
+          .filter((cell) => Number.isInteger(cell.x) && Number.isInteger(cell.y) && cell.x >= 0 && cell.x <= 11 && cell.y >= 0 && cell.y <= 11);
+        const uniqueCells = [...new Map(cells.map((cell) => [`${cell.x}:${cell.y}`, cell])).values()];
+        if (!uniqueCells.length || uniqueCells.length !== rawCells.length) actionError("구독할 지도 칸을 하나 이상 선택해 주세요.");
+        const same = previous.find((subscription) => subscription.targetId === targetId
+          && JSON.stringify(subscription.cells) === JSON.stringify(uniqueCells));
+        return {
+          id: same?.id || makeId("watch-rule"), targetId, cells: uniqueCells,
+          lastLocationCell: same?.lastLocationCell ?? null,
+          seenPostIds: same?.seenPostIds || new Set(recentPostIds),
+        };
+      });
+      game.locationSubscriptions.set(actor.id, normalized);
     } else if (action === "agitator.boost") {
       if (!actor.alive || actor.jobId !== "agitator") actionError("선동가만 지역 시야를 넓힐 수 있습니다.");
       const now = Date.now();
@@ -1202,7 +1329,10 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       const direction = String(data.direction || "stop");
       if (direction !== "stop" && !["north", "east", "south", "west"].includes(direction)) actionError("이동 방향을 확인할 수 없습니다.");
       if (direction !== "stop" && Number(game.transitPausedUntil || 0) > Date.now()) actionError("대중교통 운행이 중단되어 있습니다.");
-      assignTransitDirection(game, actor, direction);
+      if (direction === "stop") {
+        if (!actor.transit) actionError("현재 대중교통에 탑승 중이 아닙니다.");
+        stopTransitAtCurrentPosition(game, actor, Date.now());
+      } else assignTransitDirection(game, actor, direction);
     } else if (action === "transport.destination") {
       if (!actor.alive) actionError("관전 중에는 대중교통을 이용할 수 없습니다.");
       const now = Date.now();

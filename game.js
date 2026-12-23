@@ -83,6 +83,7 @@ const state = {
   recordedPlayerPins: new Map(),
   subscriptionGridPickMode: false,
   selectedSubscriptionCells: [],
+  pendingSubscriptionSave: null,
   appUnread: { chat: false, social: false, vote: false, subscriptions: false },
   appWindowZIndex: 12,
   appWindowGesture: null,
@@ -4242,6 +4243,12 @@ function applyOnlineSnapshot(snapshot) {
   const previousRoomId = state.room?.id || null;
   const previousGame = state.game;
   const nextGame = snapshot.game;
+  const pendingSubscriptionSave = state.pendingSubscriptionSave;
+  if (nextGame && pendingSubscriptionSave && (nextGame.subscriptions || []).some((rule) =>
+    rule.targetId === pendingSubscriptionSave.targetId && JSON.stringify(rule.cells) === JSON.stringify(pendingSubscriptionSave.cells))) {
+    state.selectedSubscriptionCells = [];
+    state.pendingSubscriptionSave = null;
+  }
   const nextRoom = { ...snapshot.room, online: true };
   const isNewGame = Boolean(nextGame && nextGame.startedAt !== state.onlineLastStartedAt);
   const gameStarting = Boolean(nextGame && !nextGame.ended && (isNewGame || state.onlineStartCutinPending));
@@ -4486,6 +4493,10 @@ function initializeOnlinePlay() {
   });
   window.addEventListener("online:error", (event) => {
     state.onlineStartCutinPending = false;
+    if (state.pendingSubscriptionSave) {
+      state.pendingSubscriptionSave = null;
+      if (appWindowIsOpen("subscriptions")) renderSubscriptionsApp();
+    }
     const message = String(event.detail?.message || "");
     if (!state.pendingSecretRoomId && message.includes("비밀방 비밀번호를 입력해 주세요.")) {
       const inviteRoomId = new URLSearchParams(location.search).get("room");
@@ -5048,10 +5059,8 @@ function setupEvents() {
       const saved = (state.game?.subscriptions || []).filter((rule) => !(rule.targetId === targetId
         && JSON.stringify(rule.cells) === JSON.stringify(cells)));
       saved.push({ targetId, cells });
-      if (onlineGameAction("subscriptions.set", { rules: saved })) {
-        state.selectedSubscriptionCells = [];
-        renderSubscriptionsApp();
-      }
+      state.pendingSubscriptionSave = { targetId, cells };
+      if (!onlineGameAction("subscriptions.set", { rules: saved })) state.pendingSubscriptionSave = null;
       return;
     }
     const removeRule = event.target.closest("[data-remove-subscription]");
