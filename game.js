@@ -3486,12 +3486,11 @@ function renderMapApp() {
   const blackout = me?.role === "citizen" && Boolean(world.facilities?.power?.active);
   const coordinate = world.position || { x: 0, y: 0 };
   const point = (x, y) => `${Math.max(0, Math.min(600, Number(x) / 10))},${Math.max(0, Math.min(600, Number(y) / 10))}`;
-  const satelliteImage = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=14139025.0856,4507635.4436,14146589.608,4515199.9667&bboxSR=3857&imageSR=3857&size=4096,4096&format=jpg&f=image";
-  const mapRoot = $("gangnamMap");
-  let mapSvg = mapRoot.querySelector(".gangnam-map-svg");
-  if (!mapSvg) {
-    mapRoot.innerHTML = `<svg class="gangnam-map-svg" viewBox="0 0 600 600" preserveAspectRatio="xMidYMid meet" role="presentation"><rect width="600" height="600" class="map-land"/><image class="map-satellite-base" href="${satelliteImage.replaceAll("&", "&amp;")}" x="0" y="0" width="600" height="600" preserveAspectRatio="none"/><g class="map-safe-margin" id="mapDynamicLayer"></g></svg><div class="map-attribution"><a href="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer" target="_blank" rel="noopener noreferrer">Imagery © Esri, Vantor, Earthstar Geographics, and the GIS User Community</a></div>`;
-    mapSvg = mapRoot.querySelector(".gangnam-map-svg");
+  const roads = [];
+  for (let index = 1; index < 12; index += 1) {
+    const position = index * 50;
+    const roadColor = index % 3 === 0 ? "#707070" : "#a9a9a9";
+    roads.push(`<path d="M${position} 0V600 M0 ${position}H600" stroke="${roadColor}" stroke-width="${index % 3 === 0 ? 4 : 2}" />`);
   }
   const selectedSubscriptionCells = Array.isArray(state.selectedSubscriptionCells) ? state.selectedSubscriptionCells : [];
   const mapCellHoverTargets = Array.from({ length: 144 }, (_, index) => {
@@ -3504,6 +3503,26 @@ function renderMapApp() {
   const transitPaused = Number(world.transitPausedClientUntil || 0) > Date.now();
   if (transitPaused) state.transitDestinationPickMode = false;
   const destinationPicking = state.transitDestinationPickMode;
+  const dongGrid = world.dongGrid || [];
+  const dongColors = ["#dbe4d4", "#e3dfcc", "#d7e2d8", "#e8ddca", "#d7dfeb", "#e5dfd0", "#d8e5df", "#e5d8d0", "#dce3d0", "#d8e0e7", "#e4dfd3", "#d5e0d8", "#e6e0ca", "#d8e3dc"];
+  const dongTiles = dongGrid.flatMap((row, rowIndex) => row.map((dongIndex, columnIndex) =>
+    `<rect class="map-dong-tile" x="${columnIndex * 50}" y="${rowIndex * 50}" width="50" height="50" fill="${dongColors[dongIndex] || "#e8e8d5"}" />`
+  )).join("");
+  const dongLabels = (world.legalDongs || []).map((name, dongIndex) => {
+    const cells = [];
+    dongGrid.forEach((row, rowIndex) => row.forEach((value, columnIndex) => {
+      if (value === dongIndex) cells.push({ x: columnIndex * 50 + 25, y: rowIndex * 50 + 25 });
+    }));
+    if (!cells.length) return "";
+    const center = cells.reduce((sum, cell) => ({ x: sum.x + cell.x / cells.length, y: sum.y + cell.y / cells.length }), { x: 0, y: 0 });
+    return `<text class="map-dong-label" x="${center.x}" y="${center.y}">${esc(name)}</text>`;
+  }).join("");
+  const mapRoot = $("gangnamMap");
+  let mapSvg = mapRoot.querySelector(".gangnam-map-svg");
+  if (!mapSvg) {
+    mapRoot.innerHTML = `<svg class="gangnam-map-svg" viewBox="0 0 600 600" preserveAspectRatio="xMidYMid meet" role="presentation"><rect width="600" height="600" class="map-land"/><g class="map-safe-margin" transform="translate(0 12) scale(1 .96)">${dongTiles}<path d="M0 110H600 M0 310H600 M0 500H600 M110 0V600 M310 0V600 M500 0V600" class="map-main-roads"/>${roads.join("")}<path d="M40 40L560 560 M570 30L30 570" class="map-cross-streets"/>${dongLabels}<g id="mapDynamicLayer"></g></g></svg>`;
+    mapSvg = mapRoot.querySelector(".gangnam-map-svg");
+  }
   const activeAgitatorRegions = (world.agitatorZones || (world.agitatorZone ? [world.agitatorZone] : []))
     .filter((region) => Number(region?.clientActiveUntil || region?.activeUntil || 0) > Date.now());
   const activeRegionMarker = blackout ? "" : activeAgitatorRegions.map((region) =>
@@ -3973,7 +3992,7 @@ function showRules() {
 }
 
 function showCredits() {
-  openModal({ title: "에셋과 외부 자료 출처", kicker: "CREDITS / ATTRIBUTION", body: `<p><strong>Satellite map:</strong> Esri World Imagery. Sources: Esri, Vantor, Earthstar Geographics, and the GIS User Community. <a href="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer" target="_blank" rel="noopener noreferrer">Service details</a>.</p><p><strong>픽셀 표시 글꼴:</strong> Neo둥근모 (NeoDunggeunmo), Dalgona (Eunbin Jeong), SIL Open Font License 1.1. 제목과 짧은 화면 이름에 사용하며, 라이선스 전문은 assets/fonts/LICENSE-NeoDunggeunmo.txt에 있습니다.</p><p><strong>픽셀 SVG:</strong> 이 프로젝트 안에서 직접 만든 임시 벡터 에셋입니다. Gemini 웹에서 생성한 이미지는 아직 포함되지 않았습니다.</p><p><strong>버튼 클릭·키 입력음:</strong> Kenney, <a href="https://kenney.nl/assets/ui-audio" target="_blank" rel="noopener noreferrer">UI Audio</a> (CC0 1.0). 클릭음은 click1.wav, 키 입력음은 click3.wav를 사용합니다.</p><p><strong>게임 시작·종료음:</strong> Kenney, <a href="https://kenney.nl/assets/music-jingles" target="_blank" rel="noopener noreferrer">Music Jingles</a> (CC0 1.0). 시작에는 jingles_NES07, 승리에는 jingles_NES03, 패배에는 jingles_NES00을 사용합니다.</p><p><strong>한국어 음성 안내:</strong> 고정 안내 음성은 Qwen3-TTS로 생성했고, 투표 종료 컷인은 브라우저 한국어 음성으로 읽습니다. Qwen3-TTS는 <a href="https://huggingface.co/Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice" target="_blank" rel="noopener noreferrer">모델 카드</a>에 Apache 2.0 라이선스로 표시되어 있으며, 사람 음성 녹음의 복제 없이 생성했습니다.</p>`, confirmText: "닫기", hideCancel: true });
+  openModal({ title: "에셋과 외부 자료 출처", kicker: "CREDITS / ATTRIBUTION", body: `<p><strong>픽셀 표시 글꼴:</strong> Neo둥근모 (NeoDunggeunmo), Dalgona (Eunbin Jeong), SIL Open Font License 1.1. 제목과 짧은 화면 이름에 사용하며, 라이선스 전문은 assets/fonts/LICENSE-NeoDunggeunmo.txt에 있습니다.</p><p><strong>픽셀 SVG:</strong> 이 프로젝트 안에서 직접 만든 임시 벡터 에셋입니다. Gemini 웹에서 생성한 이미지는 아직 포함되지 않았습니다.</p><p><strong>버튼 클릭·키 입력음:</strong> Kenney, <a href="https://kenney.nl/assets/ui-audio" target="_blank" rel="noopener noreferrer">UI Audio</a> (CC0 1.0). 클릭음은 click1.wav, 키 입력음은 click3.wav를 사용합니다.</p><p><strong>게임 시작·종료음:</strong> Kenney, <a href="https://kenney.nl/assets/music-jingles" target="_blank" rel="noopener noreferrer">Music Jingles</a> (CC0 1.0). 시작에는 jingles_NES07, 승리에는 jingles_NES03, 패배에는 jingles_NES00을 사용합니다.</p><p><strong>한국어 음성 안내:</strong> 고정 안내 음성은 Qwen3-TTS로 생성했고, 투표 종료 컷인은 브라우저 한국어 음성으로 읽습니다. Qwen3-TTS는 <a href="https://huggingface.co/Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice" target="_blank" rel="noopener noreferrer">모델 카드</a>에 Apache 2.0 라이선스로 표시되어 있으며, 사람 음성 녹음의 복제 없이 생성했습니다.</p>`, confirmText: "닫기", hideCancel: true });
 }
 
 async function applyGoogleProfile(user) {

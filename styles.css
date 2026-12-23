@@ -4764,9 +4764,8 @@ body.game-immersive #mapApp .agitator-panel { top: 10px; right: 10px; }
 .restaurant-soup-stage-image { display: block; width: 100%; height: 100%; object-fit: fill; image-rendering: pixelated; pointer-events: none; user-select: none; }
 body.game-immersive .phone-app .restaurant-soup-click { min-height: 0 !important; padding: 0 !important; }
 
-/* High resolution satellite map and clear game overlays. */
+/* Clear map overlays. */
 .gangnam-map-svg { image-rendering: auto; }
-.map-satellite-base { pointer-events: none; }
 .map-cell-hover {
   fill: transparent;
   stroke: transparent;
@@ -4778,9 +4777,6 @@ body.game-immersive .phone-app .restaurant-soup-click { min-height: 0 !important
 .map-cell-hover:hover { fill: rgba(24, 112, 255, .30); stroke: rgba(193, 224, 255, .9); stroke-width: 1.35; }
 .map-cell-hover.selected { fill: rgba(26, 109, 255, .32); stroke: rgba(166, 209, 255, .95); stroke-width: 1.4; }
 .map-cell-hover.selected:hover { fill: rgba(26, 109, 255, .47); }
-.map-attribution { position: absolute; z-index: 8; left: 7px; bottom: 7px; max-width: min(76%, 620px); padding: 3px 6px; border: 1px solid rgba(255, 255, 255, .82); background: rgba(18, 28, 40, .68); color: #f7f7f3; font: 8px/1.3 var(--sans); text-shadow: 0 1px 1px #000; overflow-wrap: anywhere; pointer-events: none; }
-.map-attribution a { color: inherit; text-decoration: none; }
-.map-satellite-base { filter: saturate(1.13) contrast(1.05) brightness(1.02); }
 .map-player-pin,
 .map-vehicle-marker,
 .map-facility-marker,
@@ -4862,7 +4858,6 @@ body.game-immersive #gamePlayersAppList .player-location-tools button { min-heig
 body.game-immersive #gamePlayersAppList .player-location-visibility-button[aria-pressed="true"] { background: #f7d7d5; color: #7a211d; }
 body.game-immersive #gamePlayersAppList .player-location-pin-button[aria-pressed="true"] { background: #d9e8ff; color: #163d7d; }
 @media (max-width: 760px) {
-  .map-attribution { left: 4px; bottom: 4px; max-width: 82%; font-size: 7px; }
   .subscription-intro { font-size: 11px; }
   .subscription-editor { padding: 7px; }
   body.game-immersive #gamePlayersAppList .player-list-actions,
