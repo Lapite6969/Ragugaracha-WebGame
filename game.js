@@ -80,7 +80,10 @@ const state = {
   selectedPlayerId: null,
   playerListScrollTop: 0,
   socialMapPins: new Set(),
-  appUnread: { chat: false, social: false, vote: false },
+  recordedPlayerPins: new Map(),
+  subscriptionGridPickMode: false,
+  selectedSubscriptionCells: [],
+  appUnread: { chat: false, social: false, vote: false, subscriptions: false },
   appWindowZIndex: 12,
   appWindowGesture: null,
   quickActionsOpen: true,
@@ -1442,6 +1445,7 @@ async function showGameCutin(kind, detail, after, resultSound = "win") {
 const GAME_APP_WINDOWS = Object.freeze({
   players: { id: "playersApp", label: "참가자" }, map: { id: "mapApp", label: "강남 지도" },
   chat: { id: "chatApp", label: "전체 채팅" }, social: { id: "socialApp", label: "SNS" },
+  subscriptions: { id: "subscriptionApp", label: "구독" },
   transport: { id: "transportApp", label: "대중교통" }, blocked: { id: "blockedApp", label: "차단 관리" },
   profile: { id: "phoneProfileApp", label: "내 프로필" }, vote: { id: "voteApp", label: "투표 채팅" },
   voteResult: { id: "voteResultApp", label: "투표 결과" }, rules: { id: "rulesApp", label: "게임 규칙" },
@@ -1866,10 +1870,11 @@ function raisePhoneAppWindow(view) {
 function focusPhoneAppWindow(view) {
   const spec = GAME_APP_WINDOWS[view];
   if (!spec) return;
-  if (view === "chat" || view === "social" || view === "vote") {
+  if (view === "chat" || view === "social" || view === "vote" || view === "subscriptions") {
     state.appUnread[view] = false;
     renderAppNotificationBadges();
   }
+  if (view === "subscriptions") state.subscriptionSeenAlertIds = new Set((state.game?.subscriptionAlerts || []).map((alert) => alert.id));
   const app = $(spec.id);
   if (["garage", "restaurant", "church"].includes(view) && !facilityAppAvailable(view)) {
     toast("시설 10m 안에서만 이 앱을 열 수 있습니다.");
@@ -1886,6 +1891,7 @@ function focusPhoneAppWindow(view) {
   if (view === "players") renderPlayersApp();
   if (view === "map") renderMapApp();
   if (view === "social") renderSocialApp();
+  if (view === "subscriptions") renderSubscriptionsApp();
   if (view === "transport") renderTransportApp();
   if (view === "blocked") renderBlockList();
   if (view === "profile") updateProfileUI();
@@ -1902,6 +1908,7 @@ function renderAppNotificationBadges() {
   $("chatNotificationDot")?.classList.toggle("hidden", !state.appUnread.chat);
   $("socialNotificationDot")?.classList.toggle("hidden", !state.appUnread.social);
   $("voteNotificationDot")?.classList.toggle("hidden", !state.appUnread.vote);
+  $("subscriptionNotificationDot")?.classList.toggle("hidden", !state.appUnread.subscriptions);
 }
 function minimizePhoneAppWindows() {
   if (state.prayerLocalHolding) stopChurchPrayerHold();
@@ -1922,6 +1929,10 @@ function closePhoneAppWindow(app) {
   }
   if (app.id === "mapApp" && state.transitDestinationPickMode) {
     state.transitDestinationPickMode = false;
+    renderMapApp();
+  }
+  if (app.id === "mapApp" && state.subscriptionGridPickMode) {
+    state.subscriptionGridPickMode = false;
     renderMapApp();
   }
   if (app.id === "transportApp" && state.transitDestinationPickMode) {
@@ -2127,9 +2138,19 @@ function renderPlayersApp() {
     const locationTime = Number(location?.updatedAt) ? new Date(location.updatedAt).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit", second: "2-digit" }) : "";
     const riderVehicle = (game.world?.vehicles || []).find((vehicle) => vehicle.playerId === player.id);
     const routeLabel = me?.role === "mafia" && !self && riderVehicle?.destinationLocation ? ` · 버스 목적지 ${riderVehicle.destinationLocation}` : "";
-    const locationLabel = (location ? `${location.location || "강남구 위치"} · ${location.live ? "실시간" : `${locationTime} 기록`}${location.live ? ` · ${location.distance}m` : ""}` : self ? "내 현재 위치" : "위치 기록 대기 중") + routeLabel;
-    if (detailMode) return `<button type="button" class="player-detail-back" data-player-list-back>← 참가자 목록</button><article class="game-player-app-row player-detail-card ${player.alive ? "alive" : "dead"}">${avatarMarkup(player.nickname, player.avatarUrl, "player-app-avatar")}<div class="player-app-copy"><b>${esc(player.nickname)}${self ? " · 나" : ""}</b><small>${player.alive ? "생존" : "관전 중"}</small><small class="player-location-latest">${esc(locationLabel)}</small></div><div class="player-detail-actions">${actionButtons}${blockControl}</div>${historyDetails}</article>`;
-    const profileActions = actionButtons ? `<div class="player-list-actions">${actionButtons}</div>` : "";
+    const locationLabel = player.locationHidden && !self ? "위치를 가린 참가자입니다." : (location ? `${location.location || "강남구 위치"} · ${location.live ? "실시간" : `${locationTime} 기록`}${location.live ? ` · ${location.distance}m` : ""}` : self ? "내 현재 위치" : "위치 기록 대기 중") + routeLabel;
+    const recorded = state.recordedPlayerPins.has(player.id);
+    const recordLocationButton = location && !player.locationHidden
+      ? `<button type="button" class="player-location-pin-button" data-record-player-location="${esc(player.id)}" data-location-x="${Number(location.x)}" data-location-y="${Number(location.y)}" aria-pressed="${recorded}">${recorded ? "핑 해제" : "지도에 핑"}</button>`
+      : "";
+    const locationVisibilityButton = self && player.alive && !game.ended
+      ? `<button type="button" class="player-location-visibility-button" data-location-visibility data-next-hidden="${!player.locationHidden}" aria-pressed="${player.locationHidden}">${player.locationHidden ? "위치 표시" : "위치 가림"}</button>`
+      : "";
+    const utilityButtons = recordLocationButton || locationVisibilityButton
+      ? `<div class="player-location-tools">${recordLocationButton}${locationVisibilityButton}</div>`
+      : "";
+    if (detailMode) return `<button type="button" class="player-detail-back" data-player-list-back>← 참가자 목록</button><article class="game-player-app-row player-detail-card ${player.alive ? "alive" : "dead"}">${avatarMarkup(player.nickname, player.avatarUrl, "player-app-avatar")}<div class="player-app-copy"><b>${esc(player.nickname)}${self ? " · 나" : ""}</b><small>${player.alive ? "생존" : "관전 중"}</small><small class="player-location-latest">${esc(locationLabel)}</small></div><div class="player-detail-actions">${utilityButtons}${actionButtons}${blockControl}</div>${historyDetails}</article>`;
+    const profileActions = actionButtons || utilityButtons ? `<div class="player-list-actions">${actionButtons}${utilityButtons}</div>` : "";
     return `<article class="game-player-app-row ${player.alive ? "alive" : "dead"}">${avatarMarkup(player.nickname, player.avatarUrl, "player-app-avatar")}<div class="player-app-copy"><button type="button" class="game-player-name" data-open-player-detail="${esc(player.id)}">${esc(player.nickname)}${self ? " · 나" : ""}</button><small>${player.alive ? "생존" : "관전 중"}</small><small class="player-location-latest">${esc(locationLabel)}</small></div>${profileActions}</article>`;
   }).join("");
   if (detailMode) playerList.scrollTop = 0;
@@ -3135,6 +3156,7 @@ function renderGame() {
   renderLiveChatApp();
   if (appWindowIsOpen("map")) renderMapApp();
   if (appWindowIsOpen("social")) renderSocialApp();
+  if (appWindowIsOpen("subscriptions")) renderSubscriptionsApp();
   if (appWindowIsOpen("transport")) renderTransportApp();
   renderVoteApp();
   renderPlayersApp();
@@ -3464,30 +3486,24 @@ function renderMapApp() {
   const blackout = me?.role === "citizen" && Boolean(world.facilities?.power?.active);
   const coordinate = world.position || { x: 0, y: 0 };
   const point = (x, y) => `${Math.max(0, Math.min(600, Number(x) / 10))},${Math.max(0, Math.min(600, Number(y) / 10))}`;
-  const roads = [];
-  for (let index = 1; index < 12; index += 1) {
-    const position = index * 50;
-    const roadColor = index % 3 === 0 ? "#707070" : "#a9a9a9";
-    roads.push(`<path d="M${position} 0V600 M0 ${position}H600" stroke="${roadColor}" stroke-width="${index % 3 === 0 ? 4 : 2}" />`);
+  const satelliteImage = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=14139025.0856,4507635.4436,14146589.608,4515199.9667&bboxSR=3857&imageSR=3857&size=4096,4096&format=jpg&f=image";
+  const mapRoot = $("gangnamMap");
+  let mapSvg = mapRoot.querySelector(".gangnam-map-svg");
+  if (!mapSvg) {
+    mapRoot.innerHTML = `<svg class="gangnam-map-svg" viewBox="0 0 600 600" preserveAspectRatio="xMidYMid meet" role="presentation"><rect width="600" height="600" class="map-land"/><image class="map-satellite-base" href="${satelliteImage.replaceAll("&", "&amp;")}" x="0" y="0" width="600" height="600" preserveAspectRatio="none"/><g class="map-safe-margin" id="mapDynamicLayer"></g></svg><div class="map-attribution"><a href="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer" target="_blank" rel="noopener noreferrer">Imagery © Esri, Vantor, Earthstar Geographics, and the GIS User Community</a></div>`;
+    mapSvg = mapRoot.querySelector(".gangnam-map-svg");
   }
+  const selectedSubscriptionCells = Array.isArray(state.selectedSubscriptionCells) ? state.selectedSubscriptionCells : [];
+  const mapCellHoverTargets = Array.from({ length: 144 }, (_, index) => {
+    const cellX = index % 12;
+    const cellY = Math.floor(index / 12);
+    const selected = selectedSubscriptionCells.some((cell) => cell.x === cellX && cell.y === cellY);
+    return `<rect class="map-cell-hover ${selected ? "selected" : ""}" data-subscription-grid-x="${cellX}" data-subscription-grid-y="${cellY}" x="${cellX * 50}" y="${cellY * 50}" width="50" height="50"/>`;
+  }).join("");
   const selectedAgitatorRegions = Array.isArray(state.selectedAgitatorRegions) ? state.selectedAgitatorRegions : [];
   const transitPaused = Number(world.transitPausedClientUntil || 0) > Date.now();
   if (transitPaused) state.transitDestinationPickMode = false;
   const destinationPicking = state.transitDestinationPickMode;
-  const dongGrid = world.dongGrid || [];
-  const dongColors = ["#dbe4d4", "#e3dfcc", "#d7e2d8", "#e8ddca", "#d7dfeb", "#e5dfd0", "#d8e5df", "#e5d8d0", "#dce3d0", "#d8e0e7", "#e4dfd3", "#d5e0d8", "#e6e0ca", "#d8e3dc"];
-  const dongTiles = dongGrid.flatMap((row, rowIndex) => row.map((dongIndex, columnIndex) =>
-    `<rect class="map-dong-tile" x="${columnIndex * 50}" y="${rowIndex * 50}" width="50" height="50" fill="${dongColors[dongIndex] || "#e8e8d5"}" />`
-  )).join("");
-  const dongLabels = (world.legalDongs || []).map((name, dongIndex) => {
-    const cells = [];
-    dongGrid.forEach((row, rowIndex) => row.forEach((value, columnIndex) => {
-      if (value === dongIndex) cells.push({ x: columnIndex * 50 + 25, y: rowIndex * 50 + 25 });
-    }));
-    if (!cells.length) return "";
-    const center = cells.reduce((sum, cell) => ({ x: sum.x + cell.x / cells.length, y: sum.y + cell.y / cells.length }), { x: 0, y: 0 });
-    return `<text class="map-dong-label" x="${center.x}" y="${center.y}">${esc(name)}</text>`;
-  }).join("");
   const activeAgitatorRegions = (world.agitatorZones || (world.agitatorZone ? [world.agitatorZone] : []))
     .filter((region) => Number(region?.clientActiveUntil || region?.activeUntil || 0) > Date.now());
   const activeRegionMarker = blackout ? "" : activeAgitatorRegions.map((region) =>
@@ -3551,6 +3567,17 @@ function renderMapApp() {
     const offset = (index % 3) * 5;
     return `<g class="map-social-pin" data-map-point-x="${Number(post.x)}" data-map-point-y="${Number(post.y)}"><path d="M${x} ${Number(y) - 13 - offset} C${Number(x) - 9} ${Number(y) - 13 - offset}, ${Number(x) - 10} ${Number(y) - 2 - offset}, ${x} ${Number(y) + 7 - offset} C${Number(x) + 10} ${Number(y) - 2 - offset}, ${Number(x) + 9} ${Number(y) - 13 - offset}, ${x} ${Number(y) - 13 - offset} Z" /><circle cx="${x}" cy="${Number(y) - 6 - offset}" r="3" /><text x="${Number(x) + 9}" y="${Number(y) - 10 - offset}">SNS · ${esc(post.author || "행인")}</text><title>${esc(post.location || "목격 위치")} · ${esc(post.text || "SNS 게시글 핀")}</title></g>`;
   }).join("");
+  const subscriptionPinMarkers = (blackout ? [] : game.subscriptionAlerts || []).filter((alert) => alert.kind === "location" && Number.isFinite(Number(alert.x)) && Number.isFinite(Number(alert.y))).slice(-32).map((alert) => {
+    const [x, y] = point(alert.x, alert.y).split(",");
+    const pinColor = alert.kind === "social" ? "#e8a828" : "#2684f4";
+    const pinLabel = alert.kind === "social" ? "구독 SNS" : "구독 위치";
+    return `<g class="map-watch-pin" style="--watch-pin-color:${pinColor}" data-map-point-x="${Number(alert.x)}" data-map-point-y="${Number(alert.y)}"><circle class="map-watch-pin-halo" cx="${x}" cy="${y}" r="13"/><path d="M${x} ${Number(y) + 9} C${Number(x) - 8} ${Number(y) + 4} ${Number(x) - 8} ${Number(y) - 8} ${x} ${Number(y) - 8} C${Number(x) + 8} ${Number(y) - 8} ${Number(x) + 8} ${Number(y) + 4} ${x} ${Number(y) + 9} Z"/><circle cx="${x}" cy="${Number(y) - 2}" r="2.5"/><text x="${Number(x) + 10}" y="${Number(y) - 5}">${pinLabel}</text><title>${esc(alert.text || pinLabel)}</title></g>`;
+  }).join("");
+  const recordedPlayerPinMarkers = [...state.recordedPlayerPins.values()].map((pin) => {
+    const [x, y] = point(pin.x, pin.y).split(",");
+    const color = playerColor(pin.playerId);
+    return `<g class="map-recorded-player-pin" style="--player-pin-color:${color}" data-map-point-x="${pin.x}" data-map-point-y="${pin.y}"><circle cx="${x}" cy="${y}" r="11"/><path d="M${x} ${Number(y) - 7} L${Number(x) + 7} ${y} L${x} ${Number(y) + 7} L${Number(x) - 7} ${y} Z"/><text x="${Number(x) + 11}" y="${Number(y) - 6}">${esc(pin.nickname)} · 기록</text><title>${esc(pin.nickname)} · ${esc(pin.location || "위치 기록")}</title></g>`;
+  }).join("");
   const restroomSource = world.restroomMapPoints?.length ? world.restroomMapPoints : world.restrooms || [];
   const restroomPoints = !blackout && me?.role === "mafia"
     ? restroomSource.filter((restroom) => Math.hypot(Number(restroom.x) - Number(coordinate.x), Number(restroom.y) - Number(coordinate.y)) <= 10_000)
@@ -3565,21 +3592,18 @@ function renderMapApp() {
   const facilities = [power, water, world.facilities?.garage, world.facilities?.restaurant, world.facilities?.church].filter((facility) => facility && (!blackout || facility === power)).map((facility) => {
     const [x, y] = point(facility.x, facility.y).split(",");
     const name = String(facility.name || "시설").replace(/^가상\s*/, "");
-    return `<g class="map-facility-marker map-facility-marker-${esc(facility.id)}" data-facility-id="${esc(facility.id)}" data-transit-destination="true" data-map-point-x="${facility.x}" data-map-point-y="${facility.y}"><circle class="map-destination-hit" cx="${x}" cy="${y}" r="14"/><rect x="${Number(x) - 6}" y="${Number(y) - 6}" width="12" height="12" /><text x="${Number(x) + 9}" y="${Number(y) + 4}">${esc(name)}</text></g>`;
+    const symbol = ({ power: "ϟ", water: "≈", garage: "⚒", restaurant: "●", church: "✚" })[facility.id] || "◆";
+    return `<g class="map-facility-marker map-facility-marker-${esc(facility.id)}" data-facility-id="${esc(facility.id)}" data-transit-destination="true" data-map-point-x="${facility.x}" data-map-point-y="${facility.y}"><circle class="map-destination-hit" cx="${x}" cy="${y}" r="17"/><rect class="map-facility-marker-base" x="${Number(x) - 9}" y="${Number(y) - 9}" width="18" height="18" rx="4"/><text class="map-facility-symbol" x="${x}" y="${Number(y) + 4}">${symbol}</text><text x="${Number(x) + 12}" y="${Number(y) + 4}">${esc(name)}</text></g>`;
   }).join("");
   const ownColor = playerColor(state.userId);
   const ownMarker = riders.has(state.userId) ? ""
     : `<g class="map-player-pin map-own-pin" style="--player-pin-color:${ownColor}"><circle class="map-person-head" cx="${ownX}" cy="${Number(ownY) - 4}" r="2.6"/><path class="map-person-body" d="M${Number(ownX) - 4} ${Number(ownY) + 5} L${Number(ownX) - 3} ${Number(ownY) - 1} Q${ownX} ${Number(ownY) - 4} ${Number(ownX) + 3} ${Number(ownY) - 1} L${Number(ownX) + 4} ${Number(ownY) + 5} L${Number(ownX) + 1.5} ${Number(ownY) + 5} L${ownX} ${Number(ownY) + 1} L${Number(ownX) - 1.5} ${Number(ownY) + 5} Z"/><text x="${Number(ownX) + 7}" y="${Number(ownY) - 4}">${esc(me?.nickname || "나")}</text><title>${esc(me?.nickname || "나")}</title></g>`;
-  $("gangnamMap").innerHTML = `<svg class="gangnam-map-svg" viewBox="0 0 600 600" preserveAspectRatio="xMidYMid meet" role="presentation"><rect width="600" height="600" class="map-land"/><g class="map-safe-margin" transform="translate(0 12) scale(1 .96)">${dongTiles}<path d="M0 110H600 M0 310H600 M0 500H600 M110 0V600 M310 0V600 M500 0V600" class="map-main-roads"/>${roads.join("")}<path d="M40 40L560 560 M570 30L30 570" class="map-cross-streets"/>${dongLabels}${routeLines}${activeRegionMarker}${restroomMarkers}${facilities}${vehicleMarkers}${bystanderMarkers}${playerMarkers}${socialPinMarkers}${ownMarker}${regionHitTargets}${routePins}</g></svg>`;
-  $("gangnamMap").classList.toggle("is-destination-picking", destinationPicking);
+  const dynamicLayer = mapSvg.querySelector("#mapDynamicLayer");
+  dynamicLayer.innerHTML = `<g class="map-interaction-layer">${mapCellHoverTargets}${activeRegionMarker}${regionHitTargets}</g>${routeLines}${restroomMarkers}${facilities}${vehicleMarkers}${bystanderMarkers}${playerMarkers}${socialPinMarkers}${subscriptionPinMarkers}${recordedPlayerPinMarkers}${ownMarker}${routePins}`;
+  mapRoot.classList.toggle("is-destination-picking", destinationPicking);
   applyMapCamera();
   $("transitMapPicker").classList.toggle("hidden", !destinationPicking);
-  const transitPauseSeconds = Math.max(0, Math.ceil(((world.transitPausedClientUntil || 0) - Date.now()) / 1000));
-  $("mapTransitStatus").textContent = transitPauseSeconds
-    ? `운행 중단 · ${formatTimer(transitPauseSeconds)}`
-    : world.transit?.direction === "route" ? `${world.transit.id} · 목적지 ${world.transit.destinationLocation || "이동 중"}`
-      : world.transit ? `${world.transit.id} 탑승 · ${({ north: "북쪽", east: "동쪽", south: "남쪽", west: "서쪽" })[world.transit.direction] || "대기"}` : "대중교통 미탑승";
-  $("mapWorldStatus").textContent = blackout ? "정전 · 전력 관리소 외 좌표 비공개 · 500m 안 실시간 위치 유지" : me?.role === "mafia" ? "마피아 · 전원 실시간 위치" : "시민 · 1분 30초 위치 기록, 500m 안 실시간";
+  $("subscriptionMapPicker").classList.toggle("hidden", !state.subscriptionGridPickMode);
   const agitatorPanel = $("agitatorPanel");
   agitatorPanel.classList.toggle("hidden", me?.jobId !== "agitator");
   if (me?.jobId === "agitator") {
@@ -3667,6 +3691,30 @@ function renderSocialApp() {
     return `<article class="social-post-card ${esc(post.kind || "post")}"><header>${avatarMarkup(post.author, post.avatarUrl, "social-avatar")}<div><b>${esc(post.author || "행인")}</b><small>${new Date(post.at).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit", second: "2-digit" })} · ${esc(post.location || "강남구")}</small></div><div class="social-post-actions">${pinButton}${isSocialAdmin ? `<button type="button" class="social-post-delete" data-delete-social-post="${esc(post.id)}" ${game.ended || !me.alive || deleteCooldown > 0 ? "disabled" : ""}>삭제</button>` : ""}</div></header><p>${esc(post.text)}</p></article>`;
   }).join("") || `<div class="social-empty">${query ? "검색 결과가 없습니다." : "아직 게시물이 없습니다."}</div>`;
   if (wasAtBottom) feed.scrollTop = feed.scrollHeight;
+}
+
+function renderSubscriptionsApp() {
+  const game = state.game;
+  if (!game) return;
+  const targetSelect = $("subscriptionTarget");
+  const currentTarget = targetSelect.value;
+  targetSelect.innerHTML = game.players.map((player) => `<option value="${esc(player.id)}">${esc(player.nickname)}${player.id === state.userId ? " · 나" : ""}</option>`).join("");
+  if (game.players.some((player) => player.id === currentTarget)) targetSelect.value = currentTarget;
+  $("subscriptionSelectedCellLabel").textContent = state.selectedSubscriptionCells.length
+    ? state.selectedSubscriptionCells.map((cell) => `${cell.x + 1}-${cell.y + 1}`).join(" · ")
+    : "선택한 지도 칸 없음";
+  const playerById = new Map(game.players.map((player) => [player.id, player]));
+  const rules = game.subscriptions || [];
+  $("subscriptionRulesList").innerHTML = rules.map((rule) => {
+    const target = playerById.get(rule.targetId);
+    const cells = (rule.cells || []).map((cell) => `${Number(cell.x) + 1}-${Number(cell.y) + 1}`).join(" · ");
+    return `<article class="subscription-rule-row"><div><b>${esc(target?.nickname || "참가자")}</b><small>${esc(cells)} 구역 · 위치 기록과 SNS 글 감지</small></div><button type="button" data-remove-subscription="${esc(rule.id)}">삭제</button></article>`;
+  }).join("") || '<p class="subscription-empty">아직 구독한 참가자와 칸이 없습니다.</p>';
+  const alerts = [...(game.subscriptionAlerts || [])].reverse();
+  $("subscriptionAlertsList").innerHTML = alerts.slice(0, 30).map((alert) => {
+    const stamp = Number(alert.at) ? new Date(alert.at).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit", second: "2-digit" }) : "";
+    return `<button type="button" class="subscription-alert-row ${alert.kind === "social" ? "is-social" : "is-location"}" data-subscription-alert="${esc(alert.id)}" data-subscription-post="${esc(alert.postId || "")}"><b>${esc(alert.text || "구독 알림")}</b><small>${stamp} · ${Number(alert.cellX) + 1}-${Number(alert.cellY) + 1} 구역</small></button>`;
+  }).join("") || '<p class="subscription-empty">구독 알림이 여기에 표시됩니다.</p>';
 }
 
 function updateSocialAdminTimer() {
@@ -3925,7 +3973,7 @@ function showRules() {
 }
 
 function showCredits() {
-  openModal({ title: "에셋과 외부 자료 출처", kicker: "CREDITS / ATTRIBUTION", body: `<p><strong>픽셀 표시 글꼴:</strong> Neo둥근모 (NeoDunggeunmo), Dalgona (Eunbin Jeong), SIL Open Font License 1.1. 제목과 짧은 화면 이름에 사용하며, 라이선스 전문은 assets/fonts/LICENSE-NeoDunggeunmo.txt에 있습니다.</p><p><strong>픽셀 SVG:</strong> 이 프로젝트 안에서 직접 만든 임시 벡터 에셋입니다. Gemini 웹에서 생성한 이미지는 아직 포함되지 않았습니다.</p><p><strong>버튼 클릭·키 입력음:</strong> Kenney, <a href="https://kenney.nl/assets/ui-audio" target="_blank" rel="noopener noreferrer">UI Audio</a> (CC0 1.0). 클릭음은 click1.wav, 키 입력음은 click3.wav를 사용합니다.</p><p><strong>게임 시작·종료음:</strong> Kenney, <a href="https://kenney.nl/assets/music-jingles" target="_blank" rel="noopener noreferrer">Music Jingles</a> (CC0 1.0). 시작에는 jingles_NES07, 승리에는 jingles_NES03, 패배에는 jingles_NES00을 사용합니다.</p><p><strong>한국어 음성 안내:</strong> 고정 안내 음성은 Qwen3-TTS로 생성했고, 투표 종료 컷인은 브라우저 한국어 음성으로 읽습니다. Qwen3-TTS는 <a href="https://huggingface.co/Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice" target="_blank" rel="noopener noreferrer">모델 카드</a>에 Apache 2.0 라이선스로 표시되어 있으며, 사람 음성 녹음의 복제 없이 생성했습니다.</p>`, confirmText: "닫기", hideCancel: true });
+  openModal({ title: "에셋과 외부 자료 출처", kicker: "CREDITS / ATTRIBUTION", body: `<p><strong>Satellite map:</strong> Esri World Imagery. Sources: Esri, Vantor, Earthstar Geographics, and the GIS User Community. <a href="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer" target="_blank" rel="noopener noreferrer">Service details</a>.</p><p><strong>픽셀 표시 글꼴:</strong> Neo둥근모 (NeoDunggeunmo), Dalgona (Eunbin Jeong), SIL Open Font License 1.1. 제목과 짧은 화면 이름에 사용하며, 라이선스 전문은 assets/fonts/LICENSE-NeoDunggeunmo.txt에 있습니다.</p><p><strong>픽셀 SVG:</strong> 이 프로젝트 안에서 직접 만든 임시 벡터 에셋입니다. Gemini 웹에서 생성한 이미지는 아직 포함되지 않았습니다.</p><p><strong>버튼 클릭·키 입력음:</strong> Kenney, <a href="https://kenney.nl/assets/ui-audio" target="_blank" rel="noopener noreferrer">UI Audio</a> (CC0 1.0). 클릭음은 click1.wav, 키 입력음은 click3.wav를 사용합니다.</p><p><strong>게임 시작·종료음:</strong> Kenney, <a href="https://kenney.nl/assets/music-jingles" target="_blank" rel="noopener noreferrer">Music Jingles</a> (CC0 1.0). 시작에는 jingles_NES07, 승리에는 jingles_NES03, 패배에는 jingles_NES00을 사용합니다.</p><p><strong>한국어 음성 안내:</strong> 고정 안내 음성은 Qwen3-TTS로 생성했고, 투표 종료 컷인은 브라우저 한국어 음성으로 읽습니다. Qwen3-TTS는 <a href="https://huggingface.co/Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice" target="_blank" rel="noopener noreferrer">모델 카드</a>에 Apache 2.0 라이선스로 표시되어 있으며, 사람 음성 녹음의 복제 없이 생성했습니다.</p>`, confirmText: "닫기", hideCancel: true });
 }
 
 async function applyGoogleProfile(user) {
@@ -4183,6 +4231,10 @@ function applyOnlineSnapshot(snapshot) {
     state.appUnread.chat = false;
     state.appUnread.social = false;
     state.appUnread.vote = false;
+    state.appUnread.subscriptions = false;
+    state.selectedSubscriptionCells = [];
+    state.subscriptionGridPickMode = false;
+    state.recordedPlayerPins.clear();
   } else if (nextGame && previousGame?.startedAt === nextGame.startedAt) {
     const previousMessageIds = new Set((previousGame.messages || []).map((message) => message.id));
     const hasNewMessage = (nextGame.messages || []).some((message) => message.id && !message.own && !previousMessageIds.has(message.id));
@@ -4190,6 +4242,12 @@ function applyOnlineSnapshot(snapshot) {
     const previousPostIds = new Set((previousGame.socialFeed || []).map((post) => post.id));
     const hasNewPost = (nextGame.socialFeed || []).some((post) => post.id && !previousPostIds.has(post.id));
     if (hasNewPost && !appWindowIsOpen("social")) state.appUnread.social = true;
+    const previousAlertIds = new Set((previousGame.subscriptionAlerts || []).map((alert) => alert.id));
+    const newSubscriptionAlerts = (nextGame.subscriptionAlerts || []).filter((alert) => alert.id && !previousAlertIds.has(alert.id));
+    for (const alert of newSubscriptionAlerts) {
+      if (alert.kind === "social" && alert.postId) state.socialMapPins.add(alert.postId);
+    }
+    if (newSubscriptionAlerts.length && !appWindowIsOpen("subscriptions")) state.appUnread.subscriptions = true;
     const currentVote = nextGame.voteState;
     const priorVote = previousGame.voteState;
     const newProposal = currentVote?.status === "proposal"
@@ -4292,6 +4350,7 @@ function applyOnlineSnapshot(snapshot) {
       state.localVoteDraft = null;
       state.selectedAgitatorRegions = [];
       state.quickActionsOpen = true;
+      state.subscriptionSeenAlertIds = new Set();
     }
     if (nextGame.voteState?.status === "idle" && state.localVoteDraft) {
       nextGame.voteState.status = "draft";
@@ -4610,7 +4669,7 @@ function setupEvents() {
   $("googleProfileConnect").addEventListener("click", connectGoogleProfile);
   for (const [id, view] of [
     ["openVote", "vote"], ["openRulesApp", "rules"], ["openPlayers", "players"], ["openMap", "map"],
-    ["openSNS", "social"], ["openTransport", "transport"], ["openGarageApp", "garage"],
+    ["openSNS", "social"], ["openSubscriptions", "subscriptions"], ["openTransport", "transport"], ["openGarageApp", "garage"],
     ["openRestaurantApp", "restaurant"], ["openChurchApp", "church"],
   ]) {
     bindPointerFirstAction($(id), "button", () => `app:${view}`, () => togglePhoneAppWindow(view));
@@ -4700,6 +4759,26 @@ function setupEvents() {
     }
     const button = event.target.closest("[data-block-user]");
     if (button) blockPlayer(button.dataset.blockUser);
+    const locationToggle = event.target.closest("[data-location-visibility]");
+    if (locationToggle) {
+      onlineGameAction("location.visibility", { hidden: locationToggle.dataset.nextHidden === "true" });
+      return;
+    }
+    const recordLocation = event.target.closest("[data-record-player-location]");
+    if (recordLocation) {
+      const playerId = recordLocation.dataset.recordPlayerLocation;
+      if (state.recordedPlayerPins.has(playerId)) state.recordedPlayerPins.delete(playerId);
+      else {
+        const player = state.game?.players.find((item) => item.id === playerId);
+        const position = (state.game?.nearbyCoordinates || []).find((item) => item.id === playerId);
+        if (!player || !position) return;
+        state.recordedPlayerPins.set(playerId, { playerId, nickname: player.nickname, x: Number(recordLocation.dataset.locationX), y: Number(recordLocation.dataset.locationY), location: position.location, at: position.updatedAt });
+        setPhoneView("map");
+      }
+      if (appWindowIsOpen("map")) renderMapApp();
+      if (appWindowIsOpen("players")) renderPlayersApp();
+      return;
+    }
   });
   const runBystanderAction = (button) => {
     const approach = button.matches("[data-bystander-approach]") ? button : null;
@@ -4844,6 +4923,33 @@ function setupEvents() {
       setPhoneView("transport");
       return;
     }
+    if (event.target.closest("#finishSubscriptionMapPick")) {
+      state.subscriptionGridPickMode = false;
+      setPhoneView("subscriptions");
+      return;
+    }
+    if (event.target.closest("#cancelSubscriptionMapPick")) {
+      state.subscriptionGridPickMode = false;
+      setPhoneView("subscriptions");
+      return;
+    }
+    if (state.subscriptionGridPickMode && event.target.closest("#gangnamMap")) {
+      const mapSvg = $("gangnamMap").querySelector(".gangnam-map-svg");
+      const mapPoint = mapPointFromClient(mapSvg, event.clientX, event.clientY);
+      if (mapPoint.x < 0 || mapPoint.x >= 600 || mapPoint.y < 0 || mapPoint.y >= 600) return;
+      const nextCell = { x: Math.min(11, Math.floor(mapPoint.x / 50)), y: Math.min(11, Math.floor(mapPoint.y / 50)) };
+      const selected = [...state.selectedSubscriptionCells];
+      const existingIndex = selected.findIndex((cell) => cell.x === nextCell.x && cell.y === nextCell.y);
+      if (existingIndex >= 0) selected.splice(existingIndex, 1);
+      else if (selected.length < 24) selected.push(nextCell);
+      else toast("구독은 최대 24칸까지 고를 수 있습니다.");
+      state.selectedSubscriptionCells = selected;
+      $("subscriptionMapPickerText").textContent = selected.length
+        ? `${selected.length}칸 선택 · 다시 누르면 해제됩니다.`
+        : "관심 구역을 지도에서 선택하세요. 선택한 칸은 파란색으로 표시됩니다.";
+      renderMapApp();
+      return;
+    }
     if (state.transitDestinationPickMode && event.target.closest("#gangnamMap")) {
       const map = $("gangnamMap");
       const hit = [...map.querySelectorAll("[data-transit-destination='true'] .map-destination-hit")].find((circle) => {
@@ -4907,6 +5013,42 @@ function setupEvents() {
     }
     const deleteButton = event.target.closest("[data-delete-social-post]");
     if (deleteButton && !deleteButton.disabled) onlineGameAction("social.delete", { postId: deleteButton.dataset.deleteSocialPost });
+  });
+  $("subscriptionApp").addEventListener("click", (event) => {
+    if (event.target.closest("#pickSubscriptionCells")) {
+      if (!$("subscriptionTarget").value) return;
+      state.subscriptionGridPickMode = true;
+      state.transitDestinationPickMode = false;
+      setPhoneView("map");
+      return;
+    }
+    if (event.target.closest("#saveSubscription")) {
+      const targetId = $("subscriptionTarget").value;
+      const cells = state.selectedSubscriptionCells.map((cell) => ({ x: Number(cell.x), y: Number(cell.y) }));
+      if (!targetId || !cells.length) { toast("참가자와 지도 칸을 먼저 고르세요."); return; }
+      const saved = (state.game?.subscriptions || []).filter((rule) => !(rule.targetId === targetId
+        && JSON.stringify(rule.cells) === JSON.stringify(cells)));
+      saved.push({ targetId, cells });
+      if (onlineGameAction("subscriptions.set", { rules: saved })) {
+        state.selectedSubscriptionCells = [];
+        renderSubscriptionsApp();
+      }
+      return;
+    }
+    const removeRule = event.target.closest("[data-remove-subscription]");
+    if (removeRule) {
+      const rules = (state.game?.subscriptions || []).filter((rule) => rule.id !== removeRule.dataset.removeSubscription);
+      onlineGameAction("subscriptions.set", { rules });
+      return;
+    }
+    const alertButton = event.target.closest("[data-subscription-alert]");
+    if (alertButton) {
+      const postId = alertButton.dataset.subscriptionPost;
+      if (postId) {
+        state.socialMapPins.add(postId);
+        setPhoneView("social");
+      } else setPhoneView("map");
+    }
   });
   $("gameChatForm").addEventListener("submit", (event) => {
     event.preventDefault();

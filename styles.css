@@ -1859,10 +1859,8 @@ body.game-immersive { background-color: #008080; background-image: linear-gradie
 .map-own-dot { background: #000080; }
 .map-bus-dot { background: #058d79; }
 .map-target-dot { background: #d62c20; }
-.map-status-card, .mafia-coordinate-panel { padding: 7px; border: 2px inset #eee; background: #dfdfdf; color: #111; }
-.map-status-card { display: grid; gap: 4px; }
-.map-status-card b, .mafia-coordinate-panel h3 { margin: 0; font-size: 12px; }
-.map-status-card small { color: #4b554a; font-size: 10px; }
+.mafia-coordinate-panel { padding: 7px; border: 2px inset #eee; background: #dfdfdf; color: #111; }
+.mafia-coordinate-panel h3 { margin: 0; font-size: 12px; }
 .agitator-panel { display: grid; gap: 5px; padding: 7px; border: 2px inset #eee; background: #fff1be; color: #222; }
 .agitator-panel h3 { margin: 0; font-size: 12px; }
 .agitator-panel small { color: #514726; font-size: 10px; line-height: 1.45; }
@@ -4678,20 +4676,16 @@ body.game-immersive #mapApp .transit-map-picker {
   margin: 0;
   box-shadow: 0 2px 4px rgba(0, 0, 0, .2);
 }
-body.game-immersive #mapApp .map-status-card,
 body.game-immersive #mapApp .agitator-panel {
   position: absolute;
   z-index: 2;
   max-width: min(48%, 430px);
   box-shadow: 2px 2px 0 rgba(0, 0, 0, .35);
 }
-body.game-immersive #mapApp .map-status-card { right: 10px; bottom: 10px; }
 body.game-immersive #mapApp .agitator-panel { top: 10px; right: 10px; }
 @media (max-width: 760px) {
   body.game-immersive #mapApp .transit-map-picker { top: 38px; }
-  body.game-immersive #mapApp .map-status-card,
   body.game-immersive #mapApp .agitator-panel { max-width: calc(100% - 20px); }
-  body.game-immersive #mapApp .map-status-card { right: 10px; bottom: 64px; }
 }
 
 /* Compact main menu and selectable tutorial chapters. */
@@ -4769,6 +4763,122 @@ body.game-immersive #mapApp .agitator-panel { top: 10px; right: 10px; }
 .restaurant-soup-click:disabled { cursor: default; }
 .restaurant-soup-stage-image { display: block; width: 100%; height: 100%; object-fit: fill; image-rendering: pixelated; pointer-events: none; user-select: none; }
 body.game-immersive .phone-app .restaurant-soup-click { min-height: 0 !important; padding: 0 !important; }
+
+/* High resolution satellite map and clear game overlays. */
+.gangnam-map-svg { image-rendering: auto; }
+.map-satellite-base { pointer-events: none; }
+.map-cell-hover {
+  fill: transparent;
+  stroke: transparent;
+  stroke-width: 0;
+  cursor: cell;
+  pointer-events: all;
+  transition: fill .08s ease, stroke .08s ease;
+}
+.map-cell-hover:hover { fill: rgba(24, 112, 255, .30); stroke: rgba(193, 224, 255, .9); stroke-width: 1.35; }
+.map-cell-hover.selected { fill: rgba(26, 109, 255, .32); stroke: rgba(166, 209, 255, .95); stroke-width: 1.4; }
+.map-cell-hover.selected:hover { fill: rgba(26, 109, 255, .47); }
+.map-attribution {
+  position: absolute;
+  z-index: 8;
+  right: 6px;
+  bottom: 6px;
+  max-width: min(80%, 640px);
+  padding: 3px 6px;
+  border: 1px solid rgba(255, 255, 255, .8);
+  background: rgba(16, 25, 40, .78);
+  color: #fff;
+  font: 9px/1.35 var(--sans);
+  text-shadow: 0 1px 1px #000;
+}
+.map-attribution a { color: #fff; text-decoration: none; }
+.map-attribution a:hover { text-decoration: underline; }
+.map-player-pin,
+.map-vehicle-marker,
+.map-facility-marker,
+.map-restroom-marker,
+.map-social-pin,
+.map-watch-pin,
+.map-recorded-player-pin,
+.map-route-pin,
+.map-bystander-pin { filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .92)); }
+.map-player-pin .map-person-head { fill: #fff; stroke: var(--player-pin-color, #2257a5); stroke-width: 2; }
+.map-player-pin .map-person-body { fill: var(--player-pin-color, #2257a5); stroke: #fff; stroke-width: 1.5; stroke-linejoin: round; }
+.map-vehicle-marker .map-bus-body { fill: var(--player-pin-color, #1d67c7); stroke: #fff; stroke-width: 2; }
+.map-vehicle-marker .map-bus-window { fill: #d9f4ff; stroke: #123457; stroke-width: 1; }
+.map-vehicle-marker .map-bus-lower-window { fill: none; stroke: #fff; stroke-width: 1.7; }
+.map-vehicle-marker .map-bus-wheel { fill: #1c2431; stroke: #fff; stroke-width: .8; }
+.map-facility-marker-base { stroke: #fff !important; stroke-width: 2.2 !important; }
+.map-facility-marker-power .map-facility-marker-base { fill: #f4b91d !important; }
+.map-facility-marker-water .map-facility-marker-base { fill: #2299e2 !important; }
+.map-facility-marker-garage .map-facility-marker-base { fill: #d97b23 !important; }
+.map-facility-marker-restaurant .map-facility-marker-base { fill: #c84d32 !important; }
+.map-facility-marker-church .map-facility-marker-base { fill: #4e9b5c !important; }
+.map-facility-marker .map-facility-symbol { fill: #fff !important; stroke: #18202a !important; stroke-width: 2.5px !important; font-size: 11px !important; text-anchor: middle; }
+.map-player-pin text,
+.map-vehicle-marker text,
+.map-facility-marker > text,
+.map-route-pin text,
+.map-social-pin text,
+.map-watch-pin text,
+.map-recorded-player-pin text {
+  fill: #111 !important;
+  font: 700 10px var(--sans) !important;
+  paint-order: stroke;
+  stroke: #fff;
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+.map-destination-hit { fill: transparent; stroke: transparent; pointer-events: all; }
+.map-route-pin-shape { fill: var(--player-pin-color, #2675d6); stroke: #fff; stroke-width: 2; }
+.map-route-pin-center { fill: #fff; stroke: #15365d; stroke-width: 1; }
+.map-watch-pin path { fill: var(--watch-pin-color, #2478dc); stroke: #fff; stroke-width: 2; }
+.map-watch-pin circle { fill: #fff; stroke: #15365d; stroke-width: 1.2; }
+.map-watch-pin-halo { fill: rgba(255, 255, 255, .72) !important; stroke: var(--watch-pin-color, #2478dc) !important; stroke-width: 2 !important; }
+.map-recorded-player-pin > circle { fill: rgba(255, 255, 255, .9); stroke: var(--player-pin-color, #2257a5); stroke-width: 2; }
+.map-recorded-player-pin > path { fill: var(--player-pin-color, #2257a5); stroke: #fff; stroke-width: 1; }
+.map-restroom-marker path,
+.map-restroom-marker > rect:not(.map-restroom-door) { fill: #266fd4; stroke: #fff; stroke-width: 1.6; }
+.map-restroom-marker .map-restroom-door { fill: #f4fbff; stroke: #163f78; stroke-width: .9; }
+.map-agitator-active { fill: rgba(255, 221, 56, .18); stroke: rgba(255, 239, 120, .9); stroke-width: 1.5; stroke-dasharray: 5 3; pointer-events: none; }
+
+.subscription-app-icon { background: #c9b9ff !important; color: #29226f !important; }
+.subscription-intro { flex: 0 0 auto; margin: 0; padding: 10px 12px; border: 1px solid #a59b70; background: #fff1bd; color: #32372d; font-size: 12px; line-height: 1.5; }
+.subscription-editor { display: grid; flex: 0 0 auto; grid-template-columns: minmax(0, 1fr); gap: 7px; padding: 10px; border: 2px inset #eee; background: #d5d5d5; }
+.subscription-editor > label { font-weight: 700; }
+.subscription-editor select,
+.subscription-cell-control button,
+.subscription-save-button,
+.subscription-rule-row button { min-height: 34px; padding: 5px 9px; border: 2px outset #eee; border-radius: 0; background: #e6e6e6; color: #141414; font: 700 12px var(--sans); }
+.subscription-cell-control { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 7px; }
+.subscription-cell-control b { min-width: 0; color: #254c38; font: 11px var(--mono); overflow-wrap: anywhere; }
+.subscription-save-button { justify-self: start; background: #f0c750; }
+.subscription-section { display: grid; flex: 1 1 150px; min-height: 95px; grid-template-rows: auto minmax(0, 1fr); gap: 6px; margin: 0; }
+.subscription-section h3 { margin: 0; padding: 5px 8px; border-bottom: 1px solid #888; font-size: 13px; }
+.subscription-rules-list,
+.subscription-alerts-list { display: grid; align-content: start; gap: 5px; min-height: 0; overflow: auto; }
+.subscription-rule-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 7px; padding: 7px; border: 1px solid #aaa; background: #fff; }
+.subscription-rule-row > div { display: grid; gap: 3px; min-width: 0; }
+.subscription-rule-row small { color: #44534a; overflow-wrap: anywhere; }
+.subscription-rule-row button { min-height: 28px; }
+.subscription-alert-row { display: grid; gap: 4px; width: 100%; min-height: 54px; padding: 8px; border: 1px solid #8e9db1; background: #f5f8fc; color: #192738; text-align: left; cursor: pointer; }
+.subscription-alert-row.is-social { border-left: 5px solid #dc9824; }
+.subscription-alert-row.is-location { border-left: 5px solid #2878d4; }
+.subscription-alert-row small { color: #526578; font: 10px var(--mono); }
+.subscription-empty { margin: 0; padding: 9px; color: #5d625f; font-size: 12px; }
+
+body.game-immersive #gamePlayersAppList .player-list-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 5px; }
+body.game-immersive #gamePlayersAppList .player-location-tools { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 5px; }
+body.game-immersive #gamePlayersAppList .player-location-tools button { min-height: 30px; padding: 4px 7px; border: 2px outset #eee; background: #e5e5e5; color: #183963; font: 700 11px var(--sans); white-space: nowrap; cursor: pointer; }
+body.game-immersive #gamePlayersAppList .player-location-visibility-button[aria-pressed="true"] { background: #f7d7d5; color: #7a211d; }
+body.game-immersive #gamePlayersAppList .player-location-pin-button[aria-pressed="true"] { background: #d9e8ff; color: #163d7d; }
+@media (max-width: 760px) {
+  .map-attribution { right: 3px; bottom: 3px; max-width: 82%; font-size: 8px; }
+  .subscription-intro { font-size: 11px; }
+  .subscription-editor { padding: 7px; }
+  body.game-immersive #gamePlayersAppList .player-list-actions,
+  body.game-immersive #gamePlayersAppList .player-location-tools { justify-content: flex-start; }
+}
 @media (max-width: 760px) {
   .facility-app-icons { top: 8px; left: 125px; right: auto; width: 112px; grid-template-rows: repeat(3, 70px); gap: 2px; }
   .facility-shortcut .facility-shortcut-art { width: clamp(23px, 4.3vh, 30px); height: clamp(23px, 4.3vh, 30px); }
