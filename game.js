@@ -121,7 +121,7 @@ const state = {
   tutorialMiniGameActions: new Set(),
 };
 const TUTORIAL_STEPS = Object.freeze([
- {topic:"대중교통 이용",scene:"transit",situation:"시민은 지도를 열고 다른 참가자나 시설 핑을 목적지로 고릅니다.",target:"#openTransport",text:"목적지를 지정해야 버스가 출발하고 경로와 도착 시간이 표시됩니다. 참가자나 시설 핀을 골라 이동하세요."},
+ {topic:"대중교통 이용",scene:"transit",situation:"먼저 대중교통 앱을 연 뒤 목적지를 정합니다.",target:"#openTransport",text:"대중교통 앱을 열어 목적지를 고르세요. 참가자나 시설 핀을 선택해야 버스가 출발하고 경로와 도착 시간이 표시됩니다."},
  {topic:"대중교통 이용",scene:"transit",situation:"시민은 지도를 열고 다른 참가자나 시설 핑을 목적지로 고릅니다.",target:"#chooseTransitDestination",app:"transport",text:"이 버튼은 목적지 선택 지도를 엽니다. 지도에서 핀을 직접 눌러야 이동 경로가 정해집니다."},
  {topic:"대중교통 이용",scene:"transit",situation:"시민은 지도를 열고 다른 참가자나 시설 핑을 목적지로 고릅니다.",target:"#gangnamMap .map-facility-marker[data-transit-destination='true']",app:"map",text:"시설 핀을 누르면 버스가 그곳까지 이동합니다. 목적지와 경로가 맞는지 확인하세요."},
  {topic:"순간이동과 암살",scene:"mafia",situation:"마피아는 참가자 위치를 추적해 가까이 이동한 뒤 암살을 시도합니다.",target:"#openPlayers",home:true,text:"위치 정보는 추리 단서입니다. 마피아는 실시간 위치, 시민은 1분 30초 간격 기록과 500m 안의 실시간 위치를 확인합니다."},
@@ -778,7 +778,7 @@ function startTutorial(chapterIndex) {
   const startingActions = tutorialActionStepIndices(first, state.tutorialEndIndex);
   state.tutorialStepIndex = startingActions[Math.floor(Math.random() * startingActions.length)] ?? first;
   state.tutorialTargetRetryStep = -1;
-  state.tutorialNoticeNeedsClick = true;
+  state.tutorialNoticeNeedsClick = false;
   state.gameActionNavigation = null;
   document.querySelectorAll(".event-navigation-target, .recommended-navigation-target, .tutorial-step-target").forEach((element) => {
     element.classList.remove("event-navigation-target", "recommended-navigation-target", "tutorial-step-target");
@@ -2021,7 +2021,7 @@ function renderPlayersApp() {
   }
   const mafiaTargetPanel = $("mafiaTargetPanel");
   const bystanders = me?.role === "mafia" ? game.mafiaBystanders || [] : [];
-  mafiaTargetPanel.classList.toggle("hidden", me?.role !== "mafia" || detailMode || !bystanders.length);
+  mafiaTargetPanel.classList.toggle("hidden", me?.role !== "mafia");
   if (me?.role === "mafia" && bystanders.length) {
     $("mafiaBystanderList").innerHTML = bystanders.map((target) => {
       const closeEnough = Number(target.distance) <= 20;
@@ -2032,6 +2032,8 @@ function renderPlayersApp() {
       const approachButton = closeEnough ? "" : `<button class="secondary-button bystander-approach-button" type="button" data-bystander-approach data-target-x="${Number(target.x)}" data-target-y="${Number(target.y)}" ${!canAssassinate || transitPaused || onRouteToTarget ? "disabled" : ""}>${onRouteToTarget ? "행인 위치로 이동 중" : transitPaused ? "운행 중단" : "버스로 접근"}</button>`;
       return `<article class="mafia-bystander-row"><div><b>${witnessLabel}</b><small>${esc(target.location)} · ${target.distance}m</small></div><div class="player-app-actions">${approachButton}<button class="mafia-assassinate-button" type="button" data-assassinate-target="${esc(target.id)}" ${!canAssassinate || assassinationCooldown > 0 || !closeEnough ? "disabled" : ""}>${assassinationCooldown ? `암살 대기 ${formatTimer(assassinationCooldown)}` : closeEnough ? "암살하기" : "20m 안에서 암살"}</button></div></article>`;
     }).join("");
+  } else if (me?.role === "mafia") {
+    $("mafiaBystanderList").innerHTML = '<p class="map-empty">20m 안에 확인된 목격 행인이 없습니다.</p>';
   } else $("mafiaBystanderList").innerHTML = "";
   $("openBlockedFromPlayers").classList.toggle("hidden", detailMode);
 }
@@ -2258,8 +2260,9 @@ function chooseNextGameRecommendation(actions, avoid = "") {
 
 function syncGameRecommendationPool(actions) {
   const valid = new Set(actions);
-  const activeQuest = state.gameActionNavigation?.type === "recommendation" ? state.gameActionNavigation.label : "";
-  if (activeQuest) valid.add(activeQuest);
+  if (state.gameActionNavigation?.type === "recommendation" && !valid.has(state.gameActionNavigation.label)) {
+    state.gameActionNavigation = null;
+  }
   state.gameTaskbarRecommendationPool = state.gameTaskbarRecommendationPool.filter((action) => valid.has(action));
   state.gameTaskbarCompletedRecommendations = state.gameTaskbarCompletedRecommendations.filter((action) => valid.has(action));
   for (const action of actions) {
@@ -2303,12 +2306,6 @@ function recommendedGameActions(game, me) {
     if (game.players?.some((player) => player.alive)) add("\uAD00\uC804 \uCC44\uD305\uC744 \uD655\uC778\uD558\uC138\uC694.");
     return actions;
   }
-  if (vote?.status === "proposal") {
-    const approved = vote.approvals?.has?.(me.id);
-    const proposedByMe = vote.draft?.proposerId === me.id;
-    add(approved || proposedByMe ? "\uD22C\uD45C \uC81C\uC548 \uACB0\uACFC\uB97C \uAE30\uB2E4\uB9AC\uC138\uC694." : "\uD22C\uD45C \uC81C\uC548\uC744 \uD655\uC778\uD558\uC138\uC694.");
-    return actions;
-  }
   if (vote?.status === "active") {
     const ballot = vote.ballots?.get?.(me.id);
     const choices = Array.isArray(ballot?.choices) ? ballot.choices : [];
@@ -2320,20 +2317,12 @@ function recommendedGameActions(game, me) {
   }
   if (me.role === "mafia") {
     if (Number(game.myBloodRisk || 0) > 0) {
-      if (!waterActive && !task) {
-        const restroomNearby = (world.restrooms || []).some((restroom) => Number(restroom.distance) <= 10);
-        add(restroomNearby
-          ? (task?.action === "restroom.clean" ? "\uD608\uD754 \uC138\uCC99 \uC644\uB8CC\uB97C \uAE30\uB2E4\uB9AC\uC138\uC694." : "\uD654\uC7A5\uC2E4\uC5D0\uC11C \uD608\uD754\uC744 \uC9C0\uC6B0\uC138\uC694.")
-          : "\uAC00\uAE4C\uC6B4 \uD654\uC7A5\uC2E4\uB85C \uC774\uB3D9\uD558\uC138\uC694.");
-      } else if (waterActive) {
-        add("\uC218\uB3C4 \uACF5\uAE09\uC774 \uB418\uB3CC\uC544\uC624\uBA74 \uD608\uD754\uC744 \uC138\uCC99\uD558\uC138\uC694.");
-      } else if (task?.action === "restroom.clean") {
-        add("\uD608\uD754 \uC138\uCC99 \uC644\uB8CC\uB97C \uAE30\uB2E4\uB9AC\uC138\uC694.");
-      } else {
-        add("\uC9C4\uD589 \uC911\uC778 \uC791\uC5C5\uC774 \uB05D\uB098\uAE30\uB97C \uAE30\uB2E4\uB9AC\uC138\uC694.");
-      }
-      if (game.socialFeed?.length) add("\uC0C8 SNS \uC81C\uBCF4\uB97C \uD655\uC778\uD558\uC138\uC694.");
-      add("\uCC38\uAC00\uC790 \uC704\uCE58\uC640 \uAE30\uB85D\uC744 \uD655\uC778\uD558\uC138\uC694.");
+      const restroomNearby = (world.restrooms || []).some((restroom) => Number(restroom.distance) <= 10);
+      if (waterActive) add("수도 공급이 되돌아오면 혈흔을 세척하세요.");
+      else if (task?.action === "restroom.clean") add("혈흔 세척 완료를 기다리세요.");
+      else if (task) add("진행 중인 작업이 끝나기를 기다리세요.");
+      else if (restroomNearby) add("혈흔을 세척하세요.");
+      else add("가까운 화장실로 이동하세요.");
       return actions;
     }
     if (!task && !facilities.power?.active && powerReady) {
@@ -2358,15 +2347,17 @@ function recommendedGameActions(game, me) {
       add("\uBC84\uC2A4 \uC6B4\uD589\uC744 \uC911\uB2E8\uD558\uC138\uC694.");
     }
     const coordinates = new Map((game.nearbyCoordinates || []).map((player) => [player.id, player]));
-    const closeVictim = (game.assassinationTargets || []).some((target) => {
+    const closeCitizen = (game.assassinationTargets || []).some((target) => {
       const point = coordinates.get(target.id);
       return point?.alive && Number(point.distance) <= 20;
-    }) || (game.mafiaBystanders || []).some((target) => Number(target.distance) <= 20);
+    });
+    const closeWitness = (game.mafiaBystanders || []).some((target) => Number(target.distance) <= 20);
     const teleportReady = Number(game.teleportReadyAt || game.teleportClientReadyAt || 0) <= now;
     const assassinationReady = Number(game.assassinationReadyAt || game.assassinationClientReadyAt || 0) <= now;
-    if (closeVictim && assassinationReady) add("\uAC00\uAE4C\uC6B4 \uC2DC\uBBFC\uC744 \uC554\uC0B4\uD558\uC138\uC694.");
-    else if (!closeVictim && teleportReady) add("\uC2DC\uBBFC \uC704\uCE58\uB85C \uC21C\uAC04\uC774\uB3D9\uD558\uC138\uC694.");
-    if (game.socialFeed?.length) add("\uC0C8 SNS \uC81C\uBCF4\uB97C \uD655\uC778\uD558\uC138\uC694.");
+    if (closeWitness && assassinationReady) add("\uC778\uADFC \uBAA9\uACA9 \uD589\uC778\uC744 \uC554\uC0B4\uD558\uC138\uC694.");
+    else if (closeCitizen && assassinationReady) add("\uAC00\uAE4C\uC6B4 \uC2DC\uBBFC\uC744 \uC554\uC0B4\uD558\uC138\uC694.");
+    else if (!closeCitizen && !closeWitness && teleportReady) add("\uC2DC\uBBFC \uC704\uCE58\uB85C \uC21C\uAC04\uC774\uB3D9\uD558\uC138\uC694.");
+    if (state.appUnread.social) add("\uC0C8 SNS \uC81C\uBCF4\uB97C \uD655\uC778\uD558\uC138\uC694.");
     add("\uCC38\uAC00\uC790 \uC704\uCE58\uC640 \uAE30\uB85D\uC744 \uD655\uC778\uD558\uC138\uC694.");
   } else {
     const powerRepairNeeded = Boolean(facilities.power?.active || task?.action === "power.hack");
@@ -2407,7 +2398,7 @@ function recommendedGameActions(game, me) {
         if (!pending && !waitingRefresh && !(facilityId === "church" && state.prayerLocalHolding)) add(label + "\uC5D0\uC11C \uAC15\uD654\uD558\uC138\uC694.");
       }
     }
-    if (game.socialFeed?.length) add("\uC0C8 SNS \uC81C\uBCF4\uB97C \uD655\uC778\uD558\uC138\uC694.");
+    if (state.appUnread.social) add("\uC0C8 SNS \uC81C\uBCF4\uB97C \uD655\uC778\uD558\uC138\uC694.");
     add("\uCC38\uAC00\uC790 \uC704\uCE58\uC640 \uAE30\uB85D\uC744 \uD655\uC778\uD558\uC138\uC694.");
   }
 
@@ -2527,7 +2518,7 @@ function buildGameRecommendationSteps(label, game, me) {
     add("#gameQuickActionButtons [data-game-quick-action='restroom-clean']:not(:disabled)", "혈흔 세척", "도착하면 화장실 버튼으로 혈흔을 지우세요.", { waitFor: "task", action: "restroom.clean" });
     return steps;
   }
-  if (label.includes("혈흔을 지우세요")) {
+  if (label.includes("혈흔을 지우세요") || label.includes("혈흔을 세척하세요")) {
     add("#gameQuickActionButtons [data-game-quick-action='restroom-clean']:not(:disabled)", "혈흔 세척", "화장실 버튼을 누르고 세척이 끝날 때까지 기다리세요.", { waitFor: "task", action: "restroom.clean" });
     return steps;
   }
@@ -2545,6 +2536,10 @@ function buildGameRecommendationSteps(label, game, me) {
   }
   if (label.includes("순간이동")) {
     addApp("players", "#gamePlayersAppList [data-teleport-x]:not(:disabled)", "시민 위치 선택", "표시된 시민 위치를 누르면 순간이동합니다.");
+    return steps;
+  }
+  if (label.includes("목격 행인")) {
+    addApp("players", "#mafiaBystanderList [data-assassinate-target]:not(:disabled)", "인근 목격 행인 암살", "현장이나 혈흔을 본 행인을 선택해 제보를 막으세요.");
     return steps;
   }
   if (label.includes("암살")) {
@@ -2624,7 +2619,13 @@ function advanceGameRecommendationStep(navigation = state.gameActionNavigation) 
 
 function updateGameRecommendationProgress(game, me) {
   const navigation = state.gameActionNavigation;
-  if (!navigation || navigation.type !== "recommendation") return;
+  if (!navigation) return;
+  if (navigation.type === "vote" && navigation.event) {
+    const ballot = game?.voteState?.ballots?.get?.(me?.id);
+    if (game?.voteState?.status !== "active" || ballotDone(ballot)) state.gameActionNavigation = null;
+    return;
+  }
+  if (navigation.type !== "recommendation") return;
   const step = navigation.steps[navigation.index];
   if (!step) return;
   const world = game?.world || {};
@@ -2655,8 +2656,8 @@ function updateGameRecommendationProgress(game, me) {
 function renderGameQuestCard() {
   const card = $("gameQuestCard");
   if (!card) return;
-  card.classList.toggle("hidden", Boolean(state.tutorialMode));
-  if (state.tutorialMode) return;
+  card.classList.toggle("hidden", Boolean(state.tutorialMode || state.game?.ended));
+  if (state.tutorialMode || state.game?.ended) return;
   const navigation = state.gameActionNavigation;
   const title = $("gameQuestTitle");
   const stepText = $("gameQuestStep");
@@ -2664,7 +2665,8 @@ function renderGameQuestCard() {
   if (navigation?.event) {
     card.classList.add("is-event");
     title.textContent = actionNavigationLabel();
-    stepText.textContent = "긴급 안내를 따라 표시된 앱을 열어 확인하세요.";
+    const eventStep = navigation.steps?.[navigation.index];
+    stepText.textContent = `${eventStep?.title || "표시된 행동"} · ${eventStep?.hint || "현재 단계에서 필요한 버튼입니다."}`;
     progress.textContent = "긴급";
   } else if (navigation?.type === "recommendation") {
     card.classList.remove("is-event");
@@ -2748,8 +2750,8 @@ function closeGameActionPicker() {
 function actionNavigationLabel() {
   const navigation = state.gameActionNavigation;
   if (!navigation) return "";
-  if (navigation.type === "assassination") return navigation.index === 0 ? "\uC554\uC0B4 \uC774\uBCA4\uD2B8: SNS\uC640 \uC9C0\uB3C4\uB97C \uC5F4\uC5B4 \uD655\uC778\uD558\uC138\uC694" : "\uC9C0\uB3C4\uC5D0\uC11C \uC0AC\uAC74 \uC704\uCE58\uC640 \uC8FC\uBCC0\uC744 \uD655\uC778\uD558\uC138\uC694";
-  if (navigation.type === "vote") return "\uD22C\uD45C \uC774\uBCA4\uD2B8: \uD22C\uD45C \uCC44\uD305\uC744 \uC5EC\uC138\uC694";
+  if (navigation.type === "assassination") return navigation.steps?.[navigation.index]?.title || "\uC0AC\uAC74 \uC815\uBCF4\uB97C \uD655\uC778\uD558\uC138\uC694";
+  if (navigation.type === "vote") return navigation.steps?.[navigation.index]?.title || "\uD22C\uD45C \uC911: \uD22C\uD45C\uD558\uC138\uC694";
   if (navigation.type === "power") {
     if (navigation.stage === "route") return "\uC804\uB825 \uBCF5\uAD6C\uD558\uAE30: \uC9C0\uB3C4\uC5D0\uC11C \uAD00\uB9AC\uC18C\uB97C \uBAA9\uC801\uC9C0\uB85C \uACE0\uB974\uC138\uC694";
     if (navigation.stage === "pin") return "\uC804\uB825 \uBCF5\uAD6C\uD558\uAE30: \uC804\uB825 \uAD00\uB9AC\uC18C \uD551\uC744 \uB204\uB974\uC138\uC694";
@@ -2762,8 +2764,26 @@ function actionNavigationLabel() {
 
 function setEventNavigation(type, key) {
   if (type === "power" && currentPlayer()?.role !== "citizen") return;
-  if (type === "assassination") state.gameActionNavigation = { type, event: true, key, index: 0, steps: ["#openSNS", "#openMap"] };
-  else if (type === "vote") state.gameActionNavigation = { type, event: true, key, selector: "#openVote" };
+  if (type === "assassination") {
+    const steps = [
+      ...gameQuestAppStep("social", "#socialFeed", "SNS 제보 확인", "사건 시간과 위치를 읽으세요."),
+      gameQuestStep("#socialFeed", "SNS 제보 확인", "사건 시간과 위치를 읽으세요."),
+      ...gameQuestAppStep("map", "#gangnamMap", "지도에서 위치 대조", "SNS 제보 위치와 플레이어 기록을 비교하세요."),
+      gameQuestStep("#gangnamMap", "지도에서 위치 대조", "SNS 제보 위치와 플레이어 기록을 비교하세요."),
+    ];
+    state.gameActionNavigation = { type, event: true, key, index: 0, steps, selector: steps[0]?.selector || "#socialFeed" };
+  }
+  else if (type === "vote") {
+    const game = state.game;
+    const me = currentPlayer();
+    const vote = game?.voteState;
+    const ownBallot = vote?.ballots?.get?.(me?.id);
+    if (vote?.status !== "active" || !me?.alive || ballotDone(ownBallot)) return;
+    const selector = "#voteAppBody [data-vote-ballot]:not(:disabled)";
+    const steps = gameQuestAppStep("vote", selector, "투표 대상 선택", "생존자 한 명을 지목하거나 투표를 건너뛰세요.");
+    steps.push(gameQuestStep(selector, "투표 대상 선택", "생존자 한 명을 지목하거나 투표를 건너뛰세요.", { waitForBallot: true }));
+    state.gameActionNavigation = { type, event: true, key, index: 0, steps, selector: steps[0]?.selector || selector };
+  }
   else if (type === "power") state.gameActionNavigation = { type, event: true, key, stage: "start" };
   refreshActionNavigation();
 }
@@ -2788,7 +2808,6 @@ function detectGameNavigationEvents(game, me) {
     state.lastSystemGuideEventId = notice.id;
     const text = notice.text;
     if (text.includes("\uC554\uC0B4") || text.includes("\uC0AC\uB9DD")) setEventNavigation("assassination", notice.id);
-    else if (text.includes("\uD22C\uD45C") && (text.includes("\uC2DC\uC791") || text.includes("\uC81C\uC548"))) setEventNavigation("vote", notice.id);
     else if (text.includes("\uC804\uB825") && (text.includes("\uD574\uD0B9") || text.includes("\uC815\uC804"))) setEventNavigation("power", notice.id);
   }
   const powerTask = game.world?.facilityTask || game.facilityTask;
@@ -2805,7 +2824,9 @@ function detectGameNavigationEvents(game, me) {
   state.lastObservedPowerActive = powerActive;
   const vote = game.voteState;
   const voteStatus = vote?.status;
-  const voteKey = voteStatus && voteStatus !== "idle" ? `${vote.id || vote.startedAt || vote.proposalEndsAt || voteStatus}:${voteStatus}` : "";
+  const voteKey = voteStatus === "active" && me.alive && !ballotDone(vote.ballots?.get?.(me.id))
+    ? `${vote.id || vote.startedAt || voteStatus}:active`
+    : "";
   if (!voteKey && state.gameActionNavigation?.type === "vote") state.gameActionNavigation = null;
   if (voteKey && voteKey !== state.lastObservedVoteGuideKey) {
     state.lastObservedVoteGuideKey = voteKey;
@@ -2816,13 +2837,13 @@ function detectGameNavigationEvents(game, me) {
 function refreshActionNavigation() {
   document.querySelectorAll(".event-navigation-target, .recommended-navigation-target").forEach((element) => element.classList.remove("event-navigation-target", "recommended-navigation-target"));
   const notice = $("gameTaskbarNotice");
-  notice?.classList.toggle("event-navigation-target", Boolean(state.gameActionNavigation?.event));
   notice?.classList.toggle("tutorial-launch-target", Boolean(state.tutorialMode && state.tutorialNoticeNeedsClick));
   const navigation = state.gameActionNavigation;
   if (!navigation) return;
   let selector = navigation.selector;
-  if (navigation.type === "assassination") selector = navigation.steps[navigation.index];
+  if (navigation.type === "assassination") selector = navigation.steps[navigation.index]?.selector || navigation.steps[navigation.index] || "";
   if (navigation.type === "recommendation") selector = navigation.steps[navigation.index]?.selector || "";
+  if (navigation.type === "vote") selector = navigation.steps[navigation.index]?.selector || "";
   if (navigation.type === "power") {
     if (currentPlayer()?.role !== "citizen" || !currentPlayer()?.alive) {
       state.gameActionNavigation = null;
@@ -2833,9 +2854,17 @@ function refreshActionNavigation() {
     if (repairButton) {
       navigation.stage = "repair";
       selector = "#gameQuickActionButtons [data-game-quick-action='power-repair']";
+    } else if (state.game?.world?.transit?.direction === "route") {
+      navigation.stage = "await";
+      selector = "#transitArrivalStatus";
     } else if (navigation.stage === "route") selector = "#chooseTransitDestination";
     else if (navigation.stage === "pin") selector = "#gangnamMap .map-facility-marker[data-facility-id='power']";
-    else selector = "#openTransport";
+    else if (navigation.stage === "await") selector = "#openTransport";
+    else {
+      const openStep = gameQuestAppStep("transport", "#chooseTransitDestination", "목적지 선택 열기", "전력 관리소 핑으로 이동합니다.")[0];
+      if (openStep) selector = openStep.selector;
+      else { navigation.stage = "route"; selector = "#chooseTransitDestination"; }
+    }
   }
   navigation.selector = selector;
   if (!selector) return;
@@ -2869,7 +2898,12 @@ function advanceActionNavigationFromClick(target) {
     }, 0);
     return;
   }
-  if (navigation.type === "assassination") {
+  if (navigation.type === "vote") {
+    const step = navigation.steps[navigation.index];
+    if (step?.waitForBallot) return;
+    navigation.index += 1;
+    if (navigation.index >= navigation.steps.length) state.gameActionNavigation = null;
+  } else if (navigation.type === "assassination") {
     navigation.index += 1;
     if (navigation.index >= navigation.steps.length) state.gameActionNavigation = null;
   } else if (navigation.type === "power") {
@@ -2926,6 +2960,11 @@ function renderGame() {
   if (game.ended) {
     closeGameActionPicker();
     state.gameActionNavigation = null;
+    minimizePhoneAppWindows();
+    $("gameQuestCard")?.classList.add("hidden");
+    document.querySelectorAll(".event-navigation-target, .recommended-navigation-target, .tutorial-step-target").forEach((element) => {
+      element.classList.remove("event-navigation-target", "recommended-navigation-target", "tutorial-step-target");
+    });
   }
   updateProfileUI();
   const mafia = me.role === "mafia";
@@ -3044,7 +3083,7 @@ function renderGameActionPanel() {
     const assassinationSeconds = remaining(game.assassinationClientReadyAt);
     clocks.push(["순간이동 쿨타임", teleportSeconds ? formatTimer(teleportSeconds) : "사용 가능"]);
     clocks.push(["암살 쿨타임", assassinationSeconds ? formatTimer(assassinationSeconds) : "사용 가능"]);
-    if (game.myBloodRisk > 0) clocks.push(["\uD608\uD754 \uB178\uCD9C", "\uD654\uC7A5\uC2E4\uC5D0\uC11C \uC138\uCC99 \uD544\uC694"]);
+    if (game.myBloodRisk > 0) clocks.push(["\uD608\uD754 \uB178\uCD9C", `${Math.round(Number(game.myBloodRisk) || 0)}%`]);
   }
   if (transit?.direction === "route" && game.world?.clientTransitArrivalAt) {
     const arrivalSeconds = remaining(game.world.clientTransitArrivalAt);
@@ -3076,8 +3115,9 @@ function renderGameActionPanel() {
   if (me.role === "mafia") {
     const teleportSeconds = remaining(game.teleportClientReadyAt);
     const assassinationSeconds = remaining(game.assassinationClientReadyAt);
+    const nearbyWitnessCount = (game.mafiaBystanders || []).length;
     addButton("mafia-teleport", "플레이어 위치 순간이동", teleportSeconds ? `재사용 대기 ${formatTimer(teleportSeconds)}` : "참가자 프로필에서 위치로 이동", !me.alive, "teleport");
-    addButton("players", "암살 대상 찾기", assassinationSeconds ? `암살 재사용 대기 ${formatTimer(assassinationSeconds)}` : "참가자 프로필에서 암살 실행", !me.alive, "players");
+    addButton("players", nearbyWitnessCount ? "인근 목격 행인 확인" : "암살 대상 찾기", assassinationSeconds ? `암살 대기 ${formatTimer(assassinationSeconds)} · 목격 행인 ${nearbyWitnessCount}명` : `참가자와 목격 행인 확인 · 목격 행인 ${nearbyWitnessCount}명`, !me.alive, "players");
   } else {
     const impersonator = me.jobId === "impersonator" && me.role === "citizen";
     const bodyStatus = game.possessedBodyId
@@ -3182,7 +3222,7 @@ function renderGameActionPanel() {
       const detail = waterFacility?.active ? "수도 복구 후 혈흔 제거 가능"
         : ownCleanTask ? `혈흔 씻는 중 · ${formatTimer(facilityTaskSeconds)} 남음`
           : facilityTask ? `다른 시설 작업 대기 · ${formatTimer(facilityTaskSeconds)} 남음`
-            : "혈흔 1%당 1.2초 소요 · 75%면 1분 30초";
+            : "혈흔 1%당 1.2초 소요 · 세척을 시작하세요";
       addButton("restroom-clean", ownCleanTask ? "혈흔 씻는 중" : "혈흔 씻기", detail, cleanBusy, "restroom", restroom.id);
     }
   }
