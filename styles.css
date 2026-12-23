@@ -4607,8 +4607,11 @@ body.game-immersive #mapApp .gangnam-map-svg { width: 100%; height: 100%; }
 }
 .map-facility-marker.event-navigation-target,
 .map-player-pin.event-navigation-target,
-.map-route-pin.event-navigation-target,
-.map-facility-marker.recommended-navigation-target { filter: drop-shadow(0 0 9px #ff2525) !important; }
+.map-route-pin.event-navigation-target { filter: drop-shadow(0 0 9px #ff2525) !important; }
+.map-facility-marker.recommended-navigation-target,
+.map-player-pin.recommended-navigation-target,
+.map-route-pin.recommended-navigation-target,
+.map-region-selectable.recommended-navigation-target { filter: drop-shadow(0 0 9px #00ed4b) !important; }
 .game-action-picker {
   position: fixed;
   z-index: 10020;
@@ -4639,6 +4642,25 @@ body.game-immersive #mapApp .gangnam-map-svg { width: 100%; height: 100%; }
 .game-action-choice.recommended { border-color: #65ae72; background: #e7f7e8; box-shadow: inset 0 0 0 1px #65ae72; }
 .game-action-choice.recommended b::before { content: "\u2605 "; color: #27734e; }
 .game-action-empty { margin: 0; padding: 18px 12px; border: 1px dashed #aaa; color: #596354; text-align: center; }
+.game-quest-card {
+  display: grid;
+  gap: 7px;
+  margin: 2px 0 11px;
+  padding: 12px;
+  border: 3px outset #fff0b5;
+  background: linear-gradient(145deg, #fff5cc, #e7edda);
+  color: #1b251d;
+  box-shadow: 2px 3px 0 rgba(41, 45, 35, .2);
+}
+.game-quest-card.is-event { border-color: #ffd0c8; background: linear-gradient(145deg, #ffe4dc, #f0d4c9); }
+.game-quest-card.is-event .game-quest-card-heading { color: #8c2e25; }
+.game-quest-card-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: #51624c; font: 700 10px var(--mono); letter-spacing: .04em; }
+.game-quest-card-heading b { padding: 3px 6px; border: 1px solid #83947b; background: #f4f4ed; color: #31583e; font-size: 10px; white-space: nowrap; }
+.game-quest-card > strong { color: #20372a; font: 700 15px/1.35 var(--font-display); overflow-wrap: anywhere; }
+.game-quest-card > p { min-height: 30px; margin: 0; color: #485446; font-size: 11px; line-height: 1.45; overflow-wrap: anywhere; }
+.game-quest-card > button { min-height: 36px; padding: 6px 9px; border: 2px outset #fff; background: linear-gradient(#fff, #d8e2d2); color: #20372a; font: 700 11px var(--font-display); cursor: pointer; }
+.game-quest-card > button:hover { background: #cde8c8; }
+.game-quest-card > button:focus-visible { outline: 3px solid #00a83b; outline-offset: 2px; }
 .game-taskbar-notice { appearance: none; font-family: inherit; line-height: 1.35; text-align: left; cursor: pointer; }
 .game-taskbar-notice:hover { background: #fff3c3 !important; }
 body.game-immersive .phone-bottom #gameTaskbarNotice { display: block !important; width: auto; min-width: 0; flex: 1 1 auto; max-height: 32px; padding: 6px 9px; border: 2px inset #eee; background: #f0f0f0; color: #222; font-size: 11px; }
