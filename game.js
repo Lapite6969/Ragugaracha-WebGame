@@ -117,6 +117,7 @@ const state = {
   rooms: [],
   tutorialStepIndex: -1,
   tutorialMode: false,
+  tutorialMockMode: false,
   tutorialScene: "",
   tutorialTargetSelector: "",
   tutorialPrevious: null,
@@ -178,6 +179,32 @@ const TUTORIAL_STEPS = Object.freeze([
  {topic:"식당 · 혈흔 강화",scene:"restaurant",situation:"\uAD6D\uBB3C\uC774 \uC904\uC5B4\uB4DC\uB294 \uB3D9\uC548 0.7\uCD08 \uC548\uC5D0 \uC5F0\uC18D \uD074\uB9AD\uD574 \uADF8\uB987\uC744 \uBE44\uC6C1\uB2C8\uB2E4.",target:"#restaurantSoupClick",app:"restaurant",waitForMiniGame:"restaurant.soup",text:"\uC2DC\uC791 \uAD6D\uBB3C\uC740 5~15\uB2E8\uACC4\uC785\uB2C8\uB2E4. \uD074\uB9AD\uC744 0.7\uCD08 \uB118\uAC8C \uBA48\uCDB0\uC57C \uAD6D\uBB3C\uB7C9\uC774 \uC0C8\uB85C \uC815\uD574\uC9D1\uB2C8\uB2E4. \uBE48 \uADF8\uB987\uC744 \uB9CC\uB4E4\uBA74 \uAC15\uD654\uAC00 \uC801\uC6A9\uB418\uACE0, 3~6\uCD08 \uB9AC\uD544 \uB300\uAE30 \uC911 \uD074\uB9AD\uD558\uBA74 \uC0C8 \uAD6D\uBB3C\uB7C9\uC73C\uB85C \uB2E4\uC2DC \uC2DC\uC791\uD569\uB2C8\uB2E4."},
  {topic:"교회 · 빠른 위치 기록",scene:"church",situation:"교회 가까이에 도착하면 바탕 화면에 교회 앱이 나타납니다.",target:"#openChurchApp",home:true,text:"교회 반경 10m 안에서 전용 앱을 열 수 있습니다. 손을 초록 구역에 올린 뒤 놓지 않고 유지하세요."},
  {topic:"교회 · 빠른 위치 기록",scene:"church",situation:"내려오는 손을 초록 구역으로 끌어 올린 뒤 계속 유지합니다.",target:"#churchPrayerHand",app:"church",waitForPrayer:true,text:"손이 초록 구역에 들어온 순간부터 시간이 흐릅니다. 손을 놓거나 구역 밖으로 내려가면 진행 시간이 초기화됩니다. 실제 게임에서는 연속 30초마다 위치 기록 간격이 5초 짧아집니다."},
+ {topic:"시민 모의전",scene:"citizen-start",situation:"게임이 시작됐습니다. 당신은 시민입니다.",target:"#openPlayers",home:true,guide:"참가자 앱을 열어 시민 역할을 확인하세요. 시민의 목표는 단서를 모아 마피아를 투표로 지목하는 것입니다."},
+ {topic:"시민 모의전",scene:"citizen-start",situation:"참가자 목록에 생존자와 위치 정보가 보입니다.",target:"#gamePlayersAppList .game-player-name[data-open-player-detail='tutorial_mafia']",app:"players",guide:"참가자 이름을 눌러 위치와 기록을 확인하세요. 이 연습에서는 ‘의심 인물’의 기록을 살펴봅니다."},
+ {topic:"시민 모의전",scene:"social",situation:"행인이 사건을 봤다는 SNS 글을 올렸습니다.",target:"#openSNS",home:true,guide:"SNS 앱을 열고 목격 글을 읽으세요. 글의 시간과 장소가 추리 단서입니다."},
+ {topic:"시민 모의전",scene:"social",situation:"목격 글에 장소 핀이 붙어 있습니다.",target:"#socialFeed [data-social-pin]",app:"social",guide:"‘지도에 핀 표시’를 눌러 글에 적힌 장소를 지도에 표시하세요."},
+ {topic:"시민 모의전",scene:"social",situation:"지도에 목격 장소가 표시됐습니다.",target:"#gangnamMap",app:"map",guide:"목격 장소와 참가자 위치 기록을 비교하세요. 같은 장소에 있었다는 사실만으로 범인이라고 단정하지 마세요."},
+ {topic:"시민 모의전",scene:"citizen-transit",situation:"단서를 더 확인하려고 전력 관리소로 이동합니다.",target:"#openTransport",home:true,guide:"대중교통 앱을 여세요. 목적지를 지정하면 경로와 도착 시간이 표시됩니다."},
+ {topic:"시민 모의전",scene:"citizen-transit",situation:"목적지 선택 화면을 엽니다.",target:"#chooseTransitDestination",app:"transport",guide:"목적지 선택을 눌러 지도를 여세요."},
+ {topic:"시민 모의전",scene:"citizen-transit",situation:"전력 관리소 핑이 지도에 표시됩니다.",target:"#gangnamMap .map-facility-marker[data-facility-id='power']",app:"map",guide:"전력 관리소 핑을 눌러 버스를 출발시키세요. 이 연습에서는 가까운 곳으로 이동합니다."},
+ {topic:"시민 모의전",scene:"citizen-transit",situation:"버스가 전력 관리소로 이동합니다.",target:"#transitArrivalEta",app:"transport",waitForArrival:true,guide:"도착 카운트다운을 확인하세요. 도착하면 다음 행동이 안내됩니다."},
+ {topic:"시민 모의전",scene:"vote",situation:"위치와 목격 글을 비교해 의심 인물을 정했습니다.",target:"#openVote",home:true,guide:"투표 앱을 여세요. 근거를 붙여 한 명을 지목하는 투표를 제안합니다."},
+ {topic:"시민 모의전",scene:"vote",situation:"투표를 시작할 용의자를 정합니다.",target:"#voteAppBody [data-vote-open]",app:"vote",guide:"‘투표 제안하기’를 눌러 지목 대상을 고르세요."},
+ {topic:"시민 모의전",scene:"vote",situation:"의심 인물을 투표 대상으로 선택합니다.",target:"#voteAppBody [data-vote-nominee='tutorial_mafia']",app:"vote",guide:"‘의심 인물’을 선택하세요. 위치 기록과 목격 글이 근거입니다."},
+ {topic:"시민 모의전",scene:"vote",situation:"지목과 근거를 제안합니다.",target:"#voteAppBody [data-vote-submit]",app:"vote",guide:"제안을 제출하세요. 생존자 40%가 승인하면 2분 투표가 열립니다."},
+ {topic:"시민 모의전",scene:"vote",situation:"다른 생존자가 제안에 동의해 투표가 시작됐습니다.",target:"#voteAppBody [data-vote-approve]",app:"vote",guide:"제안 승인을 눌러 투표를 시작하세요. 실제 판에서는 투표 중 채팅으로 근거를 논의합니다."},
+ {topic:"시민 모의전",scene:"vote",situation:"2분 투표가 시작됐습니다. 의심 인물을 지목합니다.",target:"#voteAppBody [data-vote-ballot='tutorial_mafia']",app:"vote",guide:"‘의심 인물’에게 투표하세요. 생존자 과반이 마피아를 지목하면 시민 팀이 승리합니다."},
+ {topic:"마피아 모의전",scene:"mafia",situation:"게임이 시작됐습니다. 당신은 마피아입니다.",target:"#openPlayers",home:true,guide:"참가자 앱을 열어 역할을 확인하세요. 마피아의 목표는 시민 수를 줄여 시민과 같거나 많아지는 것입니다."},
+ {topic:"마피아 모의전",scene:"mafia",situation:"시민의 현재 위치가 참가자 목록에 표시됩니다.",target:"#gamePlayersAppList [data-teleport-x]",app:"players",guide:"시민의 위치와 거리를 확인한 뒤 순간이동하세요. 시작 직후에는 재사용 대기시간이 있습니다."},
+ {topic:"마피아 모의전",scene:"mafia",situation:"시민 가까이 도착했습니다.",target:"#gamePlayersAppList [data-assassinate-target]",app:"players",guide:"20m 안의 시민을 암살하세요. 암살하면 혈흔이 남고 행인이 현장을 볼 수 있습니다."},
+ {topic:"마피아 모의전",scene:"evidence",situation:"암살 직후입니다. 현장을 본 행인이 아직 주변에 있습니다.",target:"#openPlayers",home:true,guide:"참가자 앱을 열어 목격 행인을 확인하세요. 행인이 남아 있으면 SNS에 현장 위치가 제보될 수 있습니다."},
+ {topic:"마피아 모의전",scene:"evidence",situation:"목격 행인이 참가자 목록에 표시됩니다.",target:"#mafiaBystanderList [data-assassinate-target]",app:"players",guide:"‘암살 목격 행인’을 제거하세요. 그 다음에는 혈흔이 보이지 않도록 화장실로 이동합니다."},
+ {topic:"마피아 모의전",scene:"evidence",situation:"혈흔이 남아 있어 화장실로 이동해야 합니다.",target:"#openTransport",home:true,guide:"대중교통 앱을 열어 화장실을 목적지로 지정하세요. 혈흔이 오래 노출될수록 제보될 위험이 커집니다."},
+ {topic:"마피아 모의전",scene:"evidence",situation:"화장실 핑을 목적지로 고릅니다.",target:"#chooseTransitDestination",app:"transport",guide:"목적지 선택을 눌러 지도를 여세요."},
+ {topic:"마피아 모의전",scene:"evidence",situation:"가까운 화장실 핑이 표시됩니다.",target:"#gangnamMap .map-restroom-marker[data-transit-destination='true']",app:"map",guide:"화장실 핑을 눌러 이동을 시작하세요."},
+ {topic:"마피아 모의전",scene:"evidence",situation:"버스가 화장실로 이동합니다.",target:"#transitArrivalEta",app:"transport",waitForArrival:true,guide:"도착 시간을 확인하세요. 도착하면 혈흔 씻기 버튼이 나타납니다."},
+ {topic:"마피아 모의전",scene:"evidence",situation:"화장실에 도착했습니다. 혈흔을 씻어야 합니다.",target:"#gameQuickActionButtons [data-game-quick-action='restroom-clean']",home:true,guide:"‘혈흔 씻기’를 누르세요. 실제 게임은 혈흔 1%당 1.2초가 걸립니다. 이 모의전에서는 대기 시간을 짧게 줄였습니다."},
+ {topic:"마피아 모의전",scene:"evidence",situation:"혈흔 제거가 진행 중입니다.",target:"#gameActionClocks [data-action-clock='restroom.clean']",home:true,waitForTask:"restroom.clean",guide:"세척이 끝나면 증거가 사라집니다. 이후에도 위치와 목격 제보를 살피며 시민 수를 줄이세요."},
 ]);
 const TUTORIAL_CHAPTERS = Object.freeze([...new Set(TUTORIAL_STEPS.map((step) => step.topic))]);
 storeWrite("blockout_user_id", state.userId);
@@ -639,6 +666,7 @@ function prepareTutorialScene(scene) {
     game.messages=[{id:"tutorial-prior-assassination",authorId:"system",nickname:"SYSTEM",text:"민준이 암살당했습니다. 현장에 목격 행인이 남아 있습니다.",channel:"general",at:Date.now(),likes:new Set()}];
     game.mafiaBystanders=[{id:"tutorial_witness",kind:"crime",x:2002,y:2000,distance:2,location:"강남구 역삼동"}];
     game.world.restrooms=[{id:"tutorial-restroom",x:3000,y:2000,distance:1000}];
+    if(state.tutorialMockMode)game.world.restrooms[0]={id:"tutorial-restroom",x:2200,y:2000,distance:200};
     if(step?.target?.includes("restroom-clean")){game.myBloodRisk=35;game.world.restrooms[0]={id:"tutorial-restroom",x:2005,y:2000,distance:5};}
   }else if(scene==="power"){
     const mafiaAction=step?.target?.includes("power-hack")||step?.waitForTask==="power.hack";
@@ -655,6 +683,16 @@ function prepareTutorialScene(scene) {
     me.role="citizen";me.jobId="civilian";game.world.facilities.church={id:"church",name:"\uAD50\uD68C",x:3000,y:3000};game.world.position={x:3000,y:3000};me.position={...game.world.position};state.prayerUiOpen=false;state.tutorialPrayerComplete=false;
   }
   else if(scene==="social"){me.role="citizen";game.world.position={x:2200,y:1800};game.socialFeed=[{id:"tutorial-post",author:"목격자",avatarUrl:null,text:"역삼동 전력 관리소 근처에서 사건을 봤습니다.",location:"강남구 역삼동",x:2350,y:1850,kind:"crime",at:Date.now()}];}
+  else if(scene==="citizen-start"){
+    me.role="citizen";me.jobId="civilian";mafia.role="mafia";game.mafiaCount=1;
+    game.world.position={x:1000,y:1000};me.position={...game.world.position};
+    mafia.nickname="의심 인물";mafia.position={x:1200,y:1200};
+    game.nearbyCoordinates=[{id:mafia.id,nickname:mafia.nickname,x:1200,y:1200,distance:283,location:"강남구 역삼동",live:true,updatedAt:Date.now()}];
+  }else if(scene==="citizen-transit"){
+    me.role="citizen";me.jobId="civilian";mafia.role="mafia";game.mafiaCount=1;
+    game.world.position={x:1000,y:1000};me.position={...game.world.position};
+    game.world.facilities.power={id:"power",name:"전력 관리소",x:1100,y:1000,active:true,readyAt:Date.now()};
+  }
   else if(scene==="vote"){
     me.role="citizen";mafia.role="mafia";game.world.position={x:2200,y:1800};me.position={...game.world.position};
     const nomineeId=mafia.id, now=Date.now(), vote=game.voteState;
@@ -720,11 +758,18 @@ function tutorialTargetSelector(step) {
   return tutorialAppGate(step)?.selector || step?.target || "";
 }
 function tutorialSingleSentence(step, appGate = null) {
-  if (!step) return "다른 챕터를 골라 계속 연습하세요.";
+  if (!step) {
+    const topic = TUTORIAL_CHAPTERS[state.tutorialChapterIndex];
+    if (topic === "시민 모의전") return "결과: 시민이 투표로 마피아를 지목해 승리했습니다. 다음 판에는 위치와 SNS 단서를 모아 근거와 함께 투표하세요.";
+    if (topic === "마피아 모의전") return "결과: 암살과 증거 정리를 연습했습니다. 생존 마피아 수가 시민 수 이상이 되면 마피아 팀이 승리합니다.";
+    return "다른 챕터를 골라 계속 연습하세요.";
+  }
   const appNames = { players: "참가자", map: "지도", social: "SNS", transport: "대중교통", chat: "전체 채팅", vote: "투표", garage: "정비소", restaurant: "식당", church: "교회" };
   if (appGate) return `${appNames[step.app] || "앱"} ${appGate.kind === "open" ? "앱을 여세요." : "창을 선택하세요."}`;
+  if (step.guide) return step.guide;
   if (step.waitForArrival) return "도착까지 남은 시간을 확인하세요.";
   if (step.waitForTask) {
+    if (step.waitForTask === "restroom.clean" && state.tutorialMockMode) return "연습용 세척은 3초 안에 끝납니다. 실제 게임은 혈흔 1%당 1.2초가 걸립니다.";
     if (step.waitForTask === "restroom.clean") return "세척이 끝날 때까지 기다리세요.";
     if (step.waitForTask === "power.hack") return "해킹이 끝나면 전력 상태를 확인하세요.";
     if (step.waitForTask === "power.repair") return "복구가 끝나면 위치를 확인하세요.";
@@ -770,10 +815,19 @@ function renderTutorialStep() {
   state.tutorialTargetSelector = tutorialTargetSelector(step);
   if (!step) {
     state.tutorialNoticeNeedsClick = false;
-    $("tutorialProgressLabel").textContent = "챕터 완료";
+    const topic = TUTORIAL_CHAPTERS[state.tutorialChapterIndex];
+    const mockChapter = topic === "시민 모의전" || topic === "마피아 모의전";
+    if (mockChapter && state.game) {
+      state.game.ended = true;
+      state.game.phase = "ended";
+      state.game.endReason = tutorialSingleSentence(null);
+    }
+    $("tutorialProgressLabel").textContent = mockChapter ? "모의전 종료" : "챕터 완료";
     $("tutorialProgressTopic").textContent = TUTORIAL_CHAPTERS[state.tutorialChapterIndex] || "";
     $("tutorialScenario").textContent = "";
     $("tutorialExplanation").textContent = tutorialSingleSentence(null);
+    $("tutorialChapterButton").textContent = mockChapter ? "다른 챕터 선택" : "챕터 선택";
+    $("tutorialSkipButton").textContent = mockChapter ? "끝내기" : "나가기";
     return;
   }
   if (step.scene !== state.tutorialScene) {
@@ -784,9 +838,16 @@ function renderTutorialStep() {
     closeTutorialApps();
     renderGameActionPanel();
   }
-  $("tutorialProgressLabel").textContent = "챕터 " + (state.tutorialChapterIndex + 1) + " / " + TUTORIAL_CHAPTERS.length;
+  const chapterRange = currentTutorialChapterRange();
+  const chapterPosition = state.tutorialStepIndex - chapterRange.first + 1;
+  const mockChapter = step.topic === "시민 모의전" || step.topic === "마피아 모의전";
+  $("tutorialProgressLabel").textContent = mockChapter
+    ? `모의전 ${chapterPosition} / ${chapterRange.end - chapterRange.first}`
+    : `챕터 ${state.tutorialChapterIndex + 1} / ${TUTORIAL_CHAPTERS.length}`;
   $("tutorialProgressTopic").textContent = step.topic;
-  $("tutorialScenario").textContent = "";
+  $("tutorialScenario").textContent = step.situation || "";
+  $("tutorialChapterButton").textContent = "챕터 선택";
+  $("tutorialSkipButton").textContent = "나가기";
   const appGate = tutorialAppGate(step);
   $("tutorialExplanation").textContent = tutorialSingleSentence(step, appGate);
   if (state.tutorialNoticeNeedsClick) return;
@@ -843,6 +904,7 @@ function startTutorial(chapterIndex) {
     state.tutorialPrevious = { room: state.room, game: state.game, screen: state.screen === "tutorialChapterPicker" ? "homeScreen" : state.screen, quickActionsOpen: state.quickActionsOpen, socialMapPins: state.socialMapPins, selectedPlayerId: state.selectedPlayerId };
   }
   state.tutorialMode = true;
+  state.tutorialMockMode = topic === "시민 모의전" || topic === "마피아 모의전";
   clearFacilityPuzzleRefreshTimers();
   state.tutorialScene = "";
   state.tutorialMiniGameActions.clear();
@@ -1060,7 +1122,7 @@ function runTutorialGameAction(action,data={}) {
       ];
     }
   }
-  else if(action==="restroom.clean"){const duration=Math.round(Math.max(0,Math.min(100,Number(game.myBloodRisk)||0))*1200);game.facilityTask={action:"restroom.clean",facilityId:data.restroomId||"tutorial-restroom",clientCompletesAt:now+duration};}
+  else if(action==="restroom.clean"){const duration=Math.round(Math.max(0,Math.min(100,Number(game.myBloodRisk)||0))*1200);game.facilityTask={action:"restroom.clean",facilityId:data.restroomId||"tutorial-restroom",clientCompletesAt:now+(state.tutorialMockMode?Math.min(duration,3000):duration)};}
   else if(action==="facility.action"&&data.action==="garage.tire"){game.facilityTask={action:"garage.tire",facilityId:"garage",clientCompletesAt:now+4000};}
   else if(action==="facility.action"&&data.action==="restaurant.soup"){me.soupBloodBonus=(me.soupBloodBonus||0)+1;game.facilityCompletion={action:"restaurant.soup",at:now};}
   else if(action==="church.prayer.hold"){state.tutorialPrayerHeld=Boolean(data.holding);}
@@ -1148,6 +1210,7 @@ function restoreTutorialSession() {
   $("tutorialOverlay").setAttribute("aria-hidden", "true");
   document.body.classList.remove("tutorial-active");
   state.tutorialMode = false; state.tutorialTargetSelector = ""; state.tutorialScene = "";
+  state.tutorialMockMode = false;
   state.tutorialStepIndex = -1; state.tutorialChapterIndex = -1; state.tutorialEndIndex = 0;
   state.tutorialTargetRetryStep = -1;
   state.tutorialPickerFromTutorial = false;
@@ -1283,8 +1346,9 @@ function renderLobby() {
       ? `<button type="button" class="lobby-kick-button" data-kick-player="${esc(member.id)}">강퇴</button>`
       : "";
     const controlMode = member.controlMode === "manual" ? "manual" : "beginner";
+    const controlModeLabel = controlMode === "beginner" ? "켜짐" : "꺼짐";
     const controlModeButton = member.id === state.userId && !member.isBot
-      ? `<button type="button" class="lobby-control-mode-toggle ${controlMode === "beginner" ? "is-beginner" : "is-manual"}" data-control-mode-toggle aria-pressed="${controlMode === "beginner"}" title="현재 ${controlMode === "beginner" ? "켜짐 · AI가 앱을 열고 필요한 버튼을 순서대로 눌러 행동합니다. 채팅은 직접 입력합니다." : "꺼짐 · 이동과 능력을 직접 조작합니다."}" ${room.gameActive ? "disabled" : ""}>초보자 모드 · ${controlMode === "beginner" ? "켜짐" : "꺼짐"}</button>`
+      ? `<button type="button" class="lobby-control-mode-toggle ${controlMode === "beginner" ? "is-beginner" : "is-manual"}" data-control-mode-toggle aria-pressed="${controlMode === "beginner"}" aria-label="초보자 모드 ${controlModeLabel}" title="현재 ${controlMode === "beginner" ? "켜짐 · AI가 앱을 열고 필요한 버튼을 순서대로 눌러 행동합니다. 채팅은 직접 입력합니다." : "꺼짐 · 이동과 능력을 직접 조작합니다."}" ${room.gameActive ? "disabled" : ""}><span class="mode-button-label">초보자 모드</span><span class="mode-button-state ${controlMode === "beginner" ? "is-on" : "is-off"}">${controlModeLabel}</span></button>`
       : "";
     return `<div class="lobby-player-row">${avatarMarkup(member.nickname, member.avatarUrl, "avatar-block")}<span class="lobby-person"><b>${esc(member.nickname)}${member.id === state.userId ? " · 나" : ""}</b><small>${esc(status)}</small></span>${jobControl}${controlModeButton}${member.id === room.hostId ? "<i class=\"host-chip\">HOST</i>" : ""}${kickButton}</div>`;
   }).join("");
@@ -2302,9 +2366,6 @@ function ensureGameAppWindows() {
   $("gameWindowTaskbar")?.remove();
   if (!$("toggleQuickActions")) exitButton.insertAdjacentHTML("afterend", '<button class="phone-desktop-button quick-action-taskbar-button" id="toggleQuickActions" type="button" aria-controls="gameActionPanel" aria-pressed="true">빠른 행동</button>');
   if (!$("minimizeGameApps")) $("toggleQuickActions").insertAdjacentHTML("afterend", '<button class="phone-desktop-button" id="minimizeGameApps" type="button">바탕 화면</button>');
-  const desktopButton = $("minimizeGameApps");
-  const modeToggle = $("gameControlModeToggle");
-  if (desktopButton && modeToggle && desktopButton.nextElementSibling !== modeToggle) desktopButton.after(modeToggle);
   Object.entries(GAME_APP_WINDOWS).forEach(([view, spec]) => {
     const app = $(spec.id);
     app.dataset.appView = view;
@@ -3412,15 +3473,17 @@ function advanceActionNavigationFromClick(target) {
 
 function renderGameTaskbarNotice(game, me) {
   const notice = $("gameTaskbarNotice");
-  const modeToggle = $("gameControlModeToggle");
   if (!notice) return;
   if (!game || !me) {
+    notice.classList.remove("is-beginner", "is-manual");
+    notice.removeAttribute("aria-pressed");
     notice.textContent = "\uAC8C\uC784 \uC548\uB0B4\uB97C \uD655\uC778\uD558\uB824\uBA74 \uB204\uB974\uC138\uC694";
-    modeToggle?.classList.add("hidden");
     refreshActionNavigation();
     return;
   }
   if (state.tutorialMode) {
+    notice.classList.remove("is-beginner", "is-manual");
+    notice.removeAttribute("aria-pressed");
     const step = TUTORIAL_STEPS[state.tutorialStepIndex];
     notice.textContent = step
       ? `\uD29C\uD1A0\uB9AC\uC5BC \u00B7 ${step.topic} \u00B7 \uC704\uC758 \uC124\uBA85\uC744 \uB530\uB77C \uC870\uC791\uD558\uC138\uC694.`
@@ -3432,18 +3495,23 @@ function renderGameTaskbarNotice(game, me) {
     return;
   }
   const assisted = me.controlMode !== "manual" && Boolean(state.room?.online) && !game.ended;
-  if (modeToggle) {
-    modeToggle.classList.toggle("hidden", !state.room?.online || game.ended);
-    modeToggle.classList.toggle("is-beginner", assisted);
-    modeToggle.classList.toggle("is-manual", !assisted);
-    modeToggle.setAttribute("aria-pressed", String(assisted));
-    modeToggle.textContent = assisted ? "초보자 모드 · 켜짐" : "초보자 모드 · 꺼짐";
-    modeToggle.title = assisted
-      ? "현재 켜짐 · AI가 앱을 열고 필요한 버튼을 순서대로 눌러 행동합니다. 채팅은 직접 입력하세요. 누르면 꺼집니다."
-      : "현재 꺼짐 · 이동과 능력을 직접 조작합니다. 누르면 AI 대행이 켜집니다.";
+  const modeAvailable = Boolean(state.room?.online && !game.ended);
+  if (modeAvailable) {
+    const modeLabel = assisted ? "켜짐" : "꺼짐";
+    notice.classList.toggle("is-beginner", assisted);
+    notice.classList.toggle("is-manual", !assisted);
+    notice.setAttribute("aria-pressed", String(assisted));
+    notice.setAttribute("aria-label", `초보자 모드 ${modeLabel}. ${assisted ? "AI 대행 중, 누르면 직접 조작으로 바뀝니다." : "직접 조작 중, 누르면 AI 대행으로 바뀝니다."}`);
+    notice.innerHTML = `<span class="mode-button-label">초보자 모드</span><span class="mode-button-state ${assisted ? "is-on" : "is-off"}">${modeLabel}</span>`;
+    notice.title = assisted
+      ? `켜짐 · AI가 앱과 게임 버튼을 순서대로 조작합니다. 채팅은 직접 입력합니다. 현재: ${me.assistantStatus || "상황을 살피는 중"}`
+      : "꺼짐 · 이동·시설·직업 능력·투표를 직접 조작합니다.";
+  } else {
+    notice.classList.remove("is-beginner", "is-manual");
+    notice.removeAttribute("aria-pressed");
+    notice.removeAttribute("aria-label");
   }
   if (assisted) {
-    notice.textContent = `AI 대행 · ${me.assistantStatus || "상황을 살피는 중"} · 채팅은 직접`;
     state.gameActionNavigation = null;
     document.querySelectorAll(".event-navigation-target, .recommended-navigation-target").forEach((element) => element.classList.remove("event-navigation-target", "recommended-navigation-target"));
     refreshActionNavigation();
@@ -3459,17 +3527,22 @@ function renderGameTaskbarNotice(game, me) {
   if (!state.gameActionNavigation?.event && !state.tutorialMode && !state.gameActionNavigation?.type && state.gameTaskbarRecommendation) {
     startGameRecommendation(state.gameTaskbarRecommendation);
   }
-  if (state.gameActionNavigation?.event) notice.textContent = `\uAE34\uAE09 \uD589\uB3D9 \u00B7 ${actionNavigationLabel()}`;
+  let taskbarMessage = "";
+  if (state.gameActionNavigation?.event) taskbarMessage = `\uAE34\uAE09 \uD589\uB3D9 \u00B7 ${actionNavigationLabel()}`;
   else if (state.tutorialMode && state.tutorialStepIndex >= 0 && state.tutorialStepIndex < state.tutorialEndIndex) {
     const step = TUTORIAL_STEPS[state.tutorialStepIndex];
-    notice.textContent = `\uCD94\uCC9C \uD589\uB3D9 \u00B7 ${step?.situation || "\uD589\uB3D9 \uBAA9\uB85D\uC744 \uC5EC\uC138\uC694"}`;
+    taskbarMessage = `\uCD94\uCC9C \uD589\uB3D9 \u00B7 ${step?.situation || "\uD589\uB3D9 \uBAA9\uB85D\uC744 \uC5EC\uC138\uC694"}`;
   } else if (state.gameActionNavigation?.type === "recommendation") {
     const step = state.gameActionNavigation.steps[state.gameActionNavigation.index];
-    notice.textContent = `퀘스트 ${state.gameActionNavigation.index + 1}/${state.gameActionNavigation.steps.length} · ${step?.title || state.gameTaskbarRecommendation} · 눌러서 변경`;
-  } else if (systemNotice && now - systemNotice.at < 90_000) notice.textContent = `\uC54C\uB9BC \u00B7 ${systemNotice.text} \u00B7 \uB204\uB974\uBA74 \uD589\uB3D9 \uD655\uC778`;
-  else if (!state.gameTaskbarQuestEnabled) notice.textContent = "\uD034\uC2A4\uD2B8 \uC5C6\uC74C \u00B7 \uC0C1\uD669 \uC54C\uB9BC\uB294 \uC720\uC9C0\uB429\uB2C8\uB2E4.";
-  else if (me.role === "mafia" && game.myBloodRisk > 0) notice.textContent = "\uCD94\uCC9C \uD589\uB3D9 \u00B7 " + state.gameTaskbarRecommendation;
-  else notice.textContent = "\uCD94\uCC9C \uD589\uB3D9 \u00B7 " + (state.gameTaskbarRecommendation || "\uD604\uC7AC \uD560 \uC218 \uC788\uB294 \uD589\uB3D9\uC774 \uC5C6\uC2B5\uB2C8\uB2E4.");
+    taskbarMessage = `퀘스트 ${state.gameActionNavigation.index + 1}/${state.gameActionNavigation.steps.length} · ${step?.title || state.gameTaskbarRecommendation} · 눌러서 변경`;
+  } else if (systemNotice && now - systemNotice.at < 90_000) taskbarMessage = `\uC54C\uB9BC \u00B7 ${systemNotice.text}`;
+  else if (!state.gameTaskbarQuestEnabled) taskbarMessage = "\uD034\uC2A4\uD2B8 \uC5C6\uC74C \u00B7 \uC0C1\uD669 \uC54C\uB9BC\uB294 \uC720\uC9C0\uB429\uB2C8\uB2E4.";
+  else if (me.role === "mafia" && game.myBloodRisk > 0) taskbarMessage = "\uCD94\uCC9C \uD589\uB3D9 \u00B7 " + state.gameTaskbarRecommendation;
+  else taskbarMessage = "\uCD94\uCC9C \uD589\uB3D9 \u00B7 " + (state.gameTaskbarRecommendation || "\uD604\uC7AC \uD560 \uC218 \uC788\uB294 \uD589\uB3D9\uC774 \uC5C6\uC2B5\uB2C8\uB2E4.");
+  if (modeAvailable) notice.title = `${assisted
+    ? `켜짐 · AI가 앱과 게임 버튼을 순서대로 조작합니다. 채팅은 직접 입력합니다. 현재: ${me.assistantStatus || "상황을 살피는 중"}`
+    : "꺼짐 · 이동·시설·직업 능력·투표를 직접 조작합니다."} 추천 행동: ${taskbarMessage}`;
+  else notice.textContent = taskbarMessage;
   refreshActionNavigation();
   renderGameQuestCard();
   if (state.gameActionPickerOpen) renderGameActionPicker();
@@ -4314,12 +4387,14 @@ async function enterMatchmaking() {
 
 function buildRulesMarkup() {
   return `
-    <div class="rules-grid rules-overview-grid">
-      <article class="rule-card"><small class="rule-number">01</small><h3>이동</h3><p>지도에서 목적지를 고르세요.</p></article>
-      <article class="rule-card"><small class="rule-number">02</small><h3>추리</h3><p>위치 기록과 SNS 제보를 비교하세요.</p></article>
-      <article class="rule-card"><small class="rule-number">03</small><h3>행동</h3><p>필요한 능력과 시설을 이용하세요.</p></article>
-      <article class="rule-card"><small class="rule-number">04</small><h3>투표</h3><p>의심되는 마피아를 지목하세요.</p></article>
-    </div>
+    <h3 class="rules-flow-heading">한 판 진행 순서</h3>
+    <ol class="rules-match-flow">
+      <li><span>01</span><b>역할 확인</b><p>게임이 시작되면 참가자 앱에서 내 역할을 확인합니다.</p></li>
+      <li><span>02</span><b>이동</b><p>지도에서 목적지를 고릅니다. 시민은 버스, 마피아는 순간이동을 씁니다.</p></li>
+      <li><span>03</span><b>행동과 추리</b><p>시민은 위치 기록과 SNS를 비교합니다. 마피아는 시민을 암살하고 흔적을 관리합니다.</p></li>
+      <li><span>04</span><b>투표</b><p>용의자와 근거를 제안합니다. 생존자 40%가 승인하면 2분 투표와 토론이 시작됩니다.</p></li>
+      <li><span>05</span><b>승패 확인</b><p>시민은 마피아를 과반 지목하거나 시간이 끝나면 승리합니다. 마피아는 생존 마피아 수가 시민 수 이상이면 승리합니다.</p></li>
+    </ol>
     <div class="rules-grid rules-outcome-grid">
       <article class="rule-card rule-mafia"><small class="rule-number">MAFIA</small><h3>마피아 승리</h3><p>생존 마피아 수가 시민 수와 같거나 많아지면 승리합니다.</p></article>
       <article class="rule-card rule-citizen"><small class="rule-number">CITIZEN</small><h3>시민 승리</h3><p>마피아를 투표로 맞히거나, 전원 탈락시키거나, 시간까지 버티면 승리합니다.</p></article>
@@ -4975,18 +5050,19 @@ function setupEvents() {
       closeGameActionPicker();
       return;
     }
+    const me = currentPlayer();
+    if (!state.tutorialMode && isOnlineRoom() && me && state.game && !state.game.ended) {
+      closeGameActionPicker();
+      const nextMode = me.controlMode === "manual" ? "beginner" : "manual";
+      onlineSend("room.control.mode", { mode: nextMode });
+      toast(nextMode === "beginner"
+        ? "초보자 모드 켜짐 · 채팅을 제외한 게임 조작을 AI가 대신합니다."
+        : "초보자 모드 꺼짐 · 직접 게임을 조작합니다.");
+      return;
+    }
     renderGameTaskbarNotice(state.game, currentPlayer());
     restoreTutorialTargetHighlight();
     openGameActionPicker();
-  });
-  $("gameControlModeToggle").addEventListener("click", () => {
-    const me = currentPlayer();
-    if (!isOnlineRoom() || !me || state.game?.ended) return;
-    const nextMode = me.controlMode === "manual" ? "beginner" : "manual";
-    onlineSend("room.control.mode", { mode: nextMode });
-    toast(nextMode === "beginner"
-      ? "초보자 모드 켜짐 · AI가 앱을 열고 필요한 버튼을 순서대로 눌러 행동합니다. 채팅은 직접 입력하세요."
-      : "초보자 모드 꺼짐 · 이동·시설·직업 능력·투표를 직접 조작합니다.");
   });
   $("gameQuestChooseButton")?.addEventListener("click", openGameActionPicker);
   $("gameActionPickerClose").addEventListener("click", closeGameActionPicker);

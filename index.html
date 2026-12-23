@@ -15,7 +15,7 @@
     <meta name="twitter:description" content="강남의 지도 위에서 펼쳐지는 실시간 추격전. 마피아의 흔적을 좇고 시민과 함께 범인을 찾아보세요." />
     <link rel="icon" href="./assets/site-icon.svg?v=roach-20261222" type="image/svg+xml" />
     <link rel="preload" href="./assets/fonts/neodgm.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="./styles.css?v=win97-color-system-20261223a" />
+    <link rel="stylesheet" href="./styles.css?v=mode-merged-taskbar-20261223b" />
     <script src="https://accounts.google.com/gsi/client" async defer></script>
   </head>
   <body class="home-active">
@@ -256,7 +256,7 @@
                       <div class="skin-preview"><span class="skin-swatch skin-default">B</span><div><b>도트 프로필 스킨</b><small>웹 상점 결제 연동 준비 중</small></div><button id="phoneSkinShop">상점</button></div>
                     </section>
                   </div>
-                  <div class="phone-bottom"><button class="phone-exit-button" id="exitGameButton">대전 나가기</button><span id="phoneAppName">바탕 화면</span><button type="button" id="gameControlModeToggle" class="game-control-mode-toggle is-beginner hidden" aria-pressed="true">초보자 모드 · 켜짐</button><button type="button" id="gameTaskbarNotice" class="game-taskbar-notice" aria-haspopup="dialog" aria-controls="gameActionPicker" aria-expanded="false">추천 행동 · 참가자 위치를 확인하세요.</button><span class="game-taskbar-clock" id="gameClock">--:--</span></div>
+                  <div class="phone-bottom"><button class="phone-exit-button" id="exitGameButton">대전 나가기</button><span id="phoneAppName">바탕 화면</span><button type="button" id="gameTaskbarNotice" class="game-taskbar-notice" aria-controls="gameActionPicker" aria-expanded="false"><span class="mode-button-label">초보자 모드</span><span class="mode-button-state">켜짐</span></button><span class="game-taskbar-clock" id="gameClock">--:--</span></div>
                 </div>
               </div>
               <aside id="gameActionPanel" class="game-action-panel" aria-label="행동 실행과 대기 시간">
@@ -285,8 +285,10 @@
     <section class="screen tutorial-chapter-picker hidden" id="tutorialChapterPicker" role="region" aria-labelledby="tutorialPickerTitle">
       <section class="tutorial-chapter-window">
         <div class="window-titlebar"><span><i class="window-app-glyph" aria-hidden="true">?</i><span id="tutorialPickerTitle">튜토리얼 챕터 선택</span></span><button id="tutorialPickerClose" type="button" aria-label="닫기">×</button></div>
-        <p class="tutorial-picker-intro">연습할 챕터 하나를 고르세요.</p>
+        <p class="tutorial-picker-intro">처음이라면 시민·마피아 모의전으로 한 판의 흐름을 끝까지 연습하세요.</p>
         <div class="tutorial-chapter-list">
+          <button type="button" class="tutorial-match-chapter" data-tutorial-chapter="9"><span>추천</span><b>시민 모의전</b><small>단서 확인부터 투표 승리까지</small><i>→</i></button>
+          <button type="button" class="tutorial-match-chapter" data-tutorial-chapter="10"><span>연습</span><b>마피아 모의전</b><small>위치 추적부터 암살·증거 정리까지</small><i>→</i></button>
           <button type="button" data-tutorial-chapter="0"><span>01</span><b>대중교통 이용</b><i>→</i></button>
           <button type="button" data-tutorial-chapter="1"><span>02</span><b>순간이동과 암살</b><i>→</i></button>
           <button type="button" data-tutorial-chapter="2"><span>03</span><b>암살과 은폐</b><i>→</i></button>
@@ -331,6 +333,6 @@
     </div>
     <div id="toast" class="toast" role="status"></div>
     <script src="./online-client.js?v=google-ranking-identity-20261222" defer></script>
-    <script src="./game.js?v=ui-taskbar-20261223a" defer></script>
+    <script src="./game.js?v=mode-merged-taskbar-20261223b" defer></script>
   </body>
 </html>
