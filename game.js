@@ -6,6 +6,10 @@ const storeRead = (key, fallback) => { try { const value = localStorage.getItem(
 const storeWrite = (key, value) => { try { localStorage.setItem(key, value); } catch { /* private mode: keep this session in memory */ } };
 const makeId = (prefix = "id") => `${prefix}_${Math.random().toString(36).slice(2, 9)}${Date.now().toString(36).slice(-3)}`;
 const SKIP_BALLOT = "__skip__";
+const pointerFirstActivatedButtons = new WeakSet();
+const pendingPointerFirstActions = new Map();
+let pendingPointerClick = null;
+let pointerFirstActionDispatcherInstalled = false;
 const JOB_OPTIONS = Object.freeze([
   ["civilian", "일반인", false], ["impersonator", "사칭", true], ["power_worker", "전력직원", true],
   ["agitator", "선동가", true], ["social_admin", "SNS관리자", true], ["politician", "정치인", true], ["bus_union", "버스노조", true], ["racer", "레이서", true],
@@ -828,6 +832,16 @@ function tutorialTargetMatches(target,step=TUTORIAL_STEPS[state.tutorialStepInde
 }
 function captureTutorialClick(event) {
   if (!event.target?.closest) return;
+  if (pendingPointerClick && event.detail > 0 && Date.now() - pendingPointerClick.at < 10_000
+    && (!Number.isFinite(event.pointerId) || event.pointerId === pendingPointerClick.pointerId)) {
+    pendingPointerClick = null;
+    return;
+  }
+  const pointerActivatedButton = event.target.closest("button");
+  if (pointerActivatedButton && pointerFirstActivatedButtons.has(pointerActivatedButton)) {
+    pointerFirstActivatedButtons.delete(pointerActivatedButton);
+    return;
+  }
   if (state.tutorialMode && state.tutorialStepIndex < state.tutorialEndIndex) {
     const tutorialControl = event.target.closest("#tutorialSkipButton, #tutorialChapterButton");
     if (tutorialControl) return;
@@ -906,6 +920,69 @@ function captureTutorialKey(event) {
     event.preventDefault();
     closeTutorial();
   }
+}
+
+function bindPointerFirstAction(container, selector, actionKey, handler) {
+  if (!container) return;
+  const pointerActivations = new Map();
+  const resolveButton = (target) => target?.closest?.(selector) || null;
+  const allowedByTutorial = (button) => !state.tutorialMode || tutorialTargetMatches(button);
+  if (!pointerFirstActionDispatcherInstalled) {
+    document.addEventListener("pointerup", (event) => {
+      const pending = pendingPointerFirstActions.get(event.pointerId);
+      if (!pending) return;
+      pendingPointerFirstActions.delete(event.pointerId);
+      if (Math.hypot(event.clientX - pending.startX, event.clientY - pending.startY) > 12) return;
+      const button = resolvePointerActionAtPoint(pending, event.clientX, event.clientY);
+      if (!button || button.disabled || !pending.allowedByTutorial(button)) return;
+      pendingPointerClick = { pointerId: event.pointerId, at: Date.now() };
+      setTimeout(() => {
+        if (pendingPointerClick?.pointerId === event.pointerId) pendingPointerClick = null;
+      }, 1_500);
+      pointerFirstActivatedButtons.add(button);
+      setTimeout(() => pointerFirstActivatedButtons.delete(button), 1_500);
+      pending.pointerActivations.set(pending.key, Date.now());
+      const tutorialStepIndex = state.tutorialStepIndex;
+      const tutorialStep = state.tutorialMode ? TUTORIAL_STEPS[tutorialStepIndex] : null;
+      const isTutorialAppGate = Boolean(state.tutorialMode && tutorialAppGate(tutorialStep));
+      pending.handler(button, event);
+      if (state.tutorialMode && !isTutorialAppGate) {
+        advanceActionNavigationFromClick(button);
+        advanceTutorialFromTarget(tutorialStepIndex);
+      } else if (!state.tutorialMode) advanceActionNavigationFromClick(button);
+    });
+    document.addEventListener("pointercancel", (event) => pendingPointerFirstActions.delete(event.pointerId));
+    pointerFirstActionDispatcherInstalled = true;
+  }
+  container.addEventListener("pointerdown", (event) => {
+    if (event.button !== 0 || event.isPrimary === false) return;
+    const button = resolveButton(event.target);
+    if (!button || button.disabled || !allowedByTutorial(button)) return;
+    pendingPointerFirstActions.set(event.pointerId, {
+      container, selector, actionKey, key: actionKey(button), handler, allowedByTutorial,
+      pointerActivations, startX: event.clientX, startY: event.clientY,
+    });
+  });
+  container.addEventListener("click", (event) => {
+    const button = resolveButton(event.target);
+    if (!button || button.disabled) return;
+    const key = actionKey(button);
+    const pointerAt = pointerActivations.get(key);
+    if (pointerAt && Date.now() - pointerAt < 1_500) {
+      pointerActivations.delete(key);
+      return;
+    }
+    pointerActivations.delete(key);
+    if (!allowedByTutorial(button)) return;
+    handler(button, event);
+  });
+}
+
+function resolvePointerActionAtPoint(pending, x, y) {
+  const element = document.elementFromPoint(x, y);
+  const button = element?.closest?.(pending.selector) || null;
+  if (!button || !pending.container.contains(button) || pending.actionKey(button) !== pending.key) return null;
+  return button;
 }
 
 function runTutorialGameAction(action,data={}) {
@@ -4530,17 +4607,14 @@ function setupEvents() {
   $("phoneSkinShop").addEventListener("click", showSkinShop);
   $("saveNickname").addEventListener("click", () => setNickname($("profileNicknameInput").value));
   $("googleProfileConnect").addEventListener("click", connectGoogleProfile);
-  $("openVote").addEventListener("click", () => togglePhoneAppWindow("vote"));
-  $("openRulesApp").addEventListener("click", () => togglePhoneAppWindow("rules"));
-  $("openPlayers").addEventListener("click", () => togglePhoneAppWindow("players"));
-  $("openMap").addEventListener("click", () => togglePhoneAppWindow("map"));
-  $("openSNS").addEventListener("click", () => togglePhoneAppWindow("social"));
-  $("openTransport").addEventListener("click", () => togglePhoneAppWindow("transport"));
-  $("openGarageApp").addEventListener("click", () => togglePhoneAppWindow("garage"));
-  $("openRestaurantApp").addEventListener("click", () => togglePhoneAppWindow("restaurant"));
-  $("openChurchApp").addEventListener("click", () => togglePhoneAppWindow("church"));
-  $("gameQuickActionButtons").addEventListener("click", (event) => {
-    const button = event.target.closest("[data-game-quick-action]");
+  for (const [id, view] of [
+    ["openVote", "vote"], ["openRulesApp", "rules"], ["openPlayers", "players"], ["openMap", "map"],
+    ["openSNS", "social"], ["openTransport", "transport"], ["openGarageApp", "garage"],
+    ["openRestaurantApp", "restaurant"], ["openChurchApp", "church"],
+  ]) {
+    bindPointerFirstAction($(id), "button", () => `app:${view}`, () => togglePhoneAppWindow(view));
+  }
+  const runQuickAction = (button) => {
     if (!button || button.disabled) return;
     const action = button.dataset.gameQuickAction;
     if (action === "mafia-teleport") {
@@ -4559,7 +4633,8 @@ function setupEvents() {
     else if (action === "restroom-clean") onlineGameAction("restroom.clean", { restroomId: button.dataset.gameQuickTarget });
     else if (action === "impersonator-release") onlineGameAction("impersonator.release");
     else if (action === "bus-stop") onlineGameAction("transit.pause");
-  });
+  };
+  bindPointerFirstAction($("gameQuickActionButtons"), "[data-game-quick-action]", (button) => `quick:${button.dataset.gameQuickAction}`, runQuickAction);
   const prayerHand = $("churchPrayerHand");
   const prayerTrack = $("churchPrayerTrack");
   prayerHand.addEventListener("pointerdown", (event) => {
@@ -4586,6 +4661,28 @@ function setupEvents() {
   prayerHand.addEventListener("pointercancel", finishPrayerDrag);
   prayerHand.addEventListener("lostpointercapture", finishPrayerDrag);
   $("openBlockedFromPlayers").addEventListener("click", () => setPhoneView("blocked"));
+  const runPlayerAction = (button) => {
+    const assassination = button.matches("[data-assassinate-target]") ? button : null;
+    if (assassination) { onlineGameAction("mafia.assassinate", { targetId: assassination.dataset.assassinateTarget }); return; }
+    const routeTarget = button.matches("[data-open-transit-map]") ? button : null;
+    if (routeTarget) {
+      state.transitDestinationPickMode = true;
+      setPhoneView("map");
+      toast("지도에서 표시된 핑을 골라 대중교통 목적지로 정하세요.");
+      return;
+    }
+    const bodyButton = button.matches("[data-possess-body]") ? button : null;
+    if (bodyButton) { onlineGameAction("impersonator.possess", { targetId: bodyButton.dataset.possessBody }); return; }
+    const teleport = button.matches("[data-teleport-x]") ? button : null;
+    if (teleport) onlineGameAction("mafia.teleport", { x: Number(teleport.dataset.teleportX), y: Number(teleport.dataset.teleportY) });
+  };
+  bindPointerFirstAction($("gamePlayersAppList"), "[data-assassinate-target], [data-open-transit-map], [data-possess-body], [data-teleport-x]",
+    (button) => {
+      const targetId = button.dataset.assassinateTarget || button.dataset.possessBody;
+      if (targetId) return `player:${targetId}`;
+      if (button.dataset.teleportX !== undefined) return `player:teleport:${button.dataset.teleportX}:${button.dataset.teleportY}`;
+      return "player:route";
+    }, runPlayerAction);
   $("gamePlayersAppList").addEventListener("click", (event) => {
     const backToPlayers = event.target.closest("[data-player-list-back]");
     if (backToPlayers) {
@@ -4600,31 +4697,14 @@ function setupEvents() {
       renderPlayersApp();
       return;
     }
-    const assassination = event.target.closest("[data-assassinate-target]");
-    if (assassination && !assassination.disabled) { onlineGameAction("mafia.assassinate", { targetId: assassination.dataset.assassinateTarget }); return; }
-    const routeTarget = event.target.closest("[data-open-transit-map]");
-    if (routeTarget && !routeTarget.disabled) {
-      state.transitDestinationPickMode = true;
-      setPhoneView("map");
-      toast("지도에서 표시된 핑을 골라 대중교통 목적지로 정하세요.");
-      return;
-    }
-    const bodyButton = event.target.closest("[data-possess-body]");
-    if (bodyButton && !bodyButton.disabled) { onlineGameAction("impersonator.possess", { targetId: bodyButton.dataset.possessBody }); return; }
-    const teleport = event.target.closest("[data-teleport-x]");
-    if (teleport && !teleport.disabled) {
-      onlineGameAction("mafia.teleport", { x: Number(teleport.dataset.teleportX), y: Number(teleport.dataset.teleportY) });
-      return;
-    }
     const button = event.target.closest("[data-block-user]");
     if (button) blockPlayer(button.dataset.blockUser);
   });
-  $("mafiaBystanderList").addEventListener("click", (event) => {
-    const approach = event.target.closest("[data-bystander-approach]");
-    if (approach && !approach.disabled) {
+  const runBystanderAction = (button) => {
+    const approach = button.matches("[data-bystander-approach]") ? button : null;
+    if (approach) {
       const accepted = onlineGameAction("transport.destination", {
-        x: Number(approach.dataset.targetX),
-        y: Number(approach.dataset.targetY),
+        x: Number(approach.dataset.targetX), y: Number(approach.dataset.targetY),
       });
       if (accepted) {
         setPhoneView("transport");
@@ -4632,22 +4712,21 @@ function setupEvents() {
       }
       return;
     }
-    const assassination = event.target.closest("[data-assassinate-target]");
-    if (assassination && !assassination.disabled) {
-      onlineGameAction("mafia.assassinate", { targetId: assassination.dataset.assassinateTarget });
-    }
-  });
+    const assassination = button.matches("[data-assassinate-target]") ? button : null;
+    if (assassination) onlineGameAction("mafia.assassinate", { targetId: assassination.dataset.assassinateTarget });
+  };
+  bindPointerFirstAction($("mafiaBystanderList"), "[data-bystander-approach], [data-assassinate-target]",
+    (button) => button.dataset.assassinateTarget ? `bystander:${button.dataset.assassinateTarget}` : `bystander:approach:${button.dataset.targetX}:${button.dataset.targetY}`, runBystanderAction);
   $("onlineMatchButton").addEventListener("focus", () => $("profileMenu").classList.add("hidden"));
   $("exitGameButton").addEventListener("click", exitGameToLobby);
-  $("openMessenger").addEventListener("click", () => togglePhoneAppWindow("chat"));
-  document.querySelectorAll("[data-phone-home]").forEach((button) => button.addEventListener("click", () => closePhoneAppWindow(button.closest(".phone-app"))));
-  $("minimizeGameApps")?.addEventListener("click", minimizePhoneAppWindows);
-  $("toggleQuickActions")?.addEventListener("click", toggleQuickActions);
-  $("closeGameActionPanel")?.addEventListener("click", () => setQuickActionsOpen(false));
-  $("gameWindowTaskbar")?.addEventListener("click", (event) => {
-    const button = event.target.closest("[data-focus-game-window]");
-    if (button) focusPhoneAppWindow(button.dataset.focusGameWindow);
-  });
+  bindPointerFirstAction($("openMessenger"), "button", () => "app:chat", () => togglePhoneAppWindow("chat"));
+  document.querySelectorAll("[data-phone-home]").forEach((button) => bindPointerFirstAction(button, "button",
+    () => `app-home:${button.closest(".phone-app")?.id || "window"}`, () => closePhoneAppWindow(button.closest(".phone-app"))));
+  bindPointerFirstAction($("minimizeGameApps"), "button", () => "desktop:minimize", minimizePhoneAppWindows);
+  bindPointerFirstAction($("toggleQuickActions"), "button", () => "desktop:quick-actions", toggleQuickActions);
+  bindPointerFirstAction($("closeGameActionPanel"), "button", () => "desktop:close-quick-actions", () => setQuickActionsOpen(false));
+  bindPointerFirstAction($("gameWindowTaskbar"), "[data-focus-game-window]", (button) => `taskbar:${button.dataset.focusGameWindow}`,
+    (button) => focusPhoneAppWindow(button.dataset.focusGameWindow));
   $("lobbyPlayerList").addEventListener("change", (event) => {
     const select = event.target.closest("[data-job-select]");
     if (!select || !state.room || !select.value) return;
