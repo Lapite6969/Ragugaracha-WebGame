@@ -3486,11 +3486,11 @@ function renderMapApp() {
   const blackout = me?.role === "citizen" && Boolean(world.facilities?.power?.active);
   const coordinate = world.position || { x: 0, y: 0 };
   const point = (x, y) => `${Math.max(0, Math.min(600, Number(x) / 10))},${Math.max(0, Math.min(600, Number(y) / 10))}`;
-  const satelliteImage = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=14139025.0856,4507635.4436,14146589.608,4515199.9667&bboxSR=3857&imageSR=3857&size=2048,2048&format=jpg&f=image";
+  const satelliteImage = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=14139025.0856,4507635.4436,14146589.608,4515199.9667&bboxSR=3857&imageSR=3857&size=4096,4096&format=jpg&f=image";
   const mapRoot = $("gangnamMap");
   let mapSvg = mapRoot.querySelector(".gangnam-map-svg");
   if (!mapSvg) {
-    mapRoot.innerHTML = `<svg class="gangnam-map-svg" viewBox="0 0 600 600" preserveAspectRatio="xMidYMid meet" role="presentation"><rect width="600" height="600" class="map-land"/><image class="map-satellite-base" href="${satelliteImage.replaceAll("&", "&amp;")}" x="0" y="0" width="600" height="600" preserveAspectRatio="none"/><g class="map-safe-margin" id="mapDynamicLayer"></g></svg>`;
+    mapRoot.innerHTML = `<svg class="gangnam-map-svg" viewBox="0 0 600 600" preserveAspectRatio="xMidYMid meet" role="presentation"><rect width="600" height="600" class="map-land"/><image class="map-satellite-base" href="${satelliteImage.replaceAll("&", "&amp;")}" x="0" y="0" width="600" height="600" preserveAspectRatio="none"/><g class="map-safe-margin" id="mapDynamicLayer"></g></svg><div class="map-attribution"><a href="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer" target="_blank" rel="noopener noreferrer">Imagery © Esri, Vantor, Earthstar Geographics, and the GIS User Community</a></div>`;
     mapSvg = mapRoot.querySelector(".gangnam-map-svg");
   }
   const selectedSubscriptionCells = Array.isArray(state.selectedSubscriptionCells) ? state.selectedSubscriptionCells : [];
@@ -3524,7 +3524,7 @@ function renderMapApp() {
   const trackedById = new Map(tracked.map((player) => [player.id, player]));
   const playerColors = new Map(game.players.map((player, index) => [
     player.id,
-    `hsl(${Math.round((index * 137.508) % 360)} 78% 42%)`,
+    `hsl(${Math.round((index * 137.508) % 360)} 70% 41%)`,
   ]));
   const playerColor = (playerId) => playerColors.get(playerId) || "#315f9d";
   const visibleVehicles = blackout
@@ -3550,12 +3550,12 @@ function renderMapApp() {
     const [x, y] = point(vehicle.x, vehicle.y).split(",");
     const color = playerColor(vehicle.playerId);
     const riderName = trackedById.get(vehicle.playerId)?.nickname || vehicle.driver || "대중교통";
-    return `<g class="map-vehicle-marker" style="--player-pin-color:${color}" data-transit-destination="true" data-map-point-x="${vehicle.x}" data-map-point-y="${vehicle.y}"><circle class="map-destination-hit" cx="${x}" cy="${y}" r="19"/><rect class="map-bus-body" x="${Number(x) - 11}" y="${Number(y) - 8}" width="22" height="16" rx="2"/><rect class="map-bus-window" x="${Number(x) - 8}" y="${Number(y) - 5}" width="16" height="5"/><path class="map-bus-lower-window" d="M${Number(x) - 8} ${Number(y) + 2}h16"/><circle class="map-bus-wheel" cx="${Number(x) - 7}" cy="${Number(y) + 8}" r="2"/><circle class="map-bus-wheel" cx="${Number(x) + 7}" cy="${Number(y) + 8}" r="2"/><text x="${Number(x) + 14}" y="${Number(y) - 4}">${esc(riderName)}</text><title>${esc(riderName)} · 대중교통 ${esc(vehicle.id)}${vehicle.destinationLocation ? ` · 목적지 ${esc(vehicle.destinationLocation)}` : ""}</title></g>`;
+    return `<g class="map-vehicle-marker" style="--player-pin-color:${color}" data-transit-destination="true" data-map-point-x="${vehicle.x}" data-map-point-y="${vehicle.y}"><circle class="map-destination-hit" cx="${x}" cy="${y}" r="19"/><rect class="map-bus-body" x="${Number(x) - 13}" y="${Number(y) - 9}" width="26" height="18" rx="3"/><rect class="map-bus-window" x="${Number(x) - 10}" y="${Number(y) - 6}" width="20" height="6"/><path class="map-bus-lower-window" d="M${Number(x) - 10} ${Number(y) + 2}h20"/><circle class="map-bus-wheel" cx="${Number(x) - 8}" cy="${Number(y) + 9}" r="2.3"/><circle class="map-bus-wheel" cx="${Number(x) + 8}" cy="${Number(y) + 9}" r="2.3"/><text x="${Number(x) + 14}" y="${Number(y) - 4}">${esc(riderName)}</text><title>${esc(riderName)} · 대중교통 ${esc(vehicle.id)}${vehicle.destinationLocation ? ` · 목적지 ${esc(vehicle.destinationLocation)}` : ""}</title></g>`;
   }).join("");
   const playerMarkers = tracked.filter((player) => player.id !== state.userId && !riders.has(player.id)).map((player) => {
     const [x, y] = point(player.x, player.y).split(",");
     const color = playerColor(player.id);
-    return `<g class="map-player-pin ${player.alive ? "" : "dead"}" style="--player-pin-color:${color}" data-transit-destination="true" data-map-point-x="${player.x}" data-map-point-y="${player.y}"><circle class="map-destination-hit" cx="${x}" cy="${y}" r="14"/><circle class="map-person-head" cx="${x}" cy="${Number(y) - 4}" r="2.6"/><path class="map-person-body" d="M${Number(x) - 4} ${Number(y) + 5} L${Number(x) - 3} ${Number(y) - 1} Q${x} ${Number(y) - 4} ${Number(x) + 3} ${Number(y) - 1} L${Number(x) + 4} ${Number(y) + 5} L${Number(x) + 1.5} ${Number(y) + 5} L${x} ${Number(y) + 1} L${Number(x) - 1.5} ${Number(y) + 5} Z"/><text x="${Number(x) + 7}" y="${Number(y) - 4}">${esc(player.nickname)}</text><title>${esc(player.nickname)}</title></g>`;
+    return `<g class="map-player-pin ${player.alive ? "" : "dead"}" style="--player-pin-color:${color}" data-transit-destination="true" data-map-point-x="${player.x}" data-map-point-y="${player.y}"><circle class="map-destination-hit" cx="${x}" cy="${y}" r="14"/><circle class="map-person-halo" cx="${x}" cy="${Number(y) + 1}" r="8"/><circle class="map-person-head" cx="${x}" cy="${Number(y) - 4}" r="3.2"/><path class="map-person-body" d="M${Number(x) - 4} ${Number(y) + 5} L${Number(x) - 3} ${Number(y) - 1} Q${x} ${Number(y) - 4} ${Number(x) + 3} ${Number(y) - 1} L${Number(x) + 4} ${Number(y) + 5} L${Number(x) + 1.5} ${Number(y) + 5} L${x} ${Number(y) + 1} L${Number(x) - 1.5} ${Number(y) + 5} Z"/><text x="${Number(x) + 7}" y="${Number(y) - 4}">${esc(player.nickname)}</text><title>${esc(player.nickname)}</title></g>`;
   }).join("");
   const bystanderMarkers = me?.role === "mafia" ? (game.mafiaBystanders || []).map((target) => {
     const [x, y] = point(target.x, target.y).split(",");
@@ -3593,11 +3593,11 @@ function renderMapApp() {
     const [x, y] = point(facility.x, facility.y).split(",");
     const name = String(facility.name || "시설").replace(/^가상\s*/, "");
     const symbol = ({ power: "ϟ", water: "≈", garage: "⚒", restaurant: "●", church: "✚" })[facility.id] || "◆";
-    return `<g class="map-facility-marker map-facility-marker-${esc(facility.id)}" data-facility-id="${esc(facility.id)}" data-transit-destination="true" data-map-point-x="${facility.x}" data-map-point-y="${facility.y}"><circle class="map-destination-hit" cx="${x}" cy="${y}" r="17"/><rect class="map-facility-marker-base" x="${Number(x) - 9}" y="${Number(y) - 9}" width="18" height="18" rx="4"/><text class="map-facility-symbol" x="${x}" y="${Number(y) + 4}">${symbol}</text><text x="${Number(x) + 12}" y="${Number(y) + 4}">${esc(name)}</text></g>`;
+    return `<g class="map-facility-marker map-facility-marker-${esc(facility.id)}" data-facility-id="${esc(facility.id)}" data-transit-destination="true" data-map-point-x="${facility.x}" data-map-point-y="${facility.y}"><circle class="map-destination-hit" cx="${x}" cy="${y}" r="20"/><rect class="map-facility-marker-base" x="${Number(x) - 12}" y="${Number(y) - 12}" width="24" height="24" rx="6"/><text class="map-facility-symbol" x="${x}" y="${Number(y) + 5}">${symbol}</text><text x="${Number(x) + 15}" y="${Number(y) + 4}">${esc(name)}</text></g>`;
   }).join("");
   const ownColor = playerColor(state.userId);
   const ownMarker = riders.has(state.userId) ? ""
-    : `<g class="map-player-pin map-own-pin" style="--player-pin-color:${ownColor}"><circle class="map-person-head" cx="${ownX}" cy="${Number(ownY) - 4}" r="2.6"/><path class="map-person-body" d="M${Number(ownX) - 4} ${Number(ownY) + 5} L${Number(ownX) - 3} ${Number(ownY) - 1} Q${ownX} ${Number(ownY) - 4} ${Number(ownX) + 3} ${Number(ownY) - 1} L${Number(ownX) + 4} ${Number(ownY) + 5} L${Number(ownX) + 1.5} ${Number(ownY) + 5} L${ownX} ${Number(ownY) + 1} L${Number(ownX) - 1.5} ${Number(ownY) + 5} Z"/><text x="${Number(ownX) + 7}" y="${Number(ownY) - 4}">${esc(me?.nickname || "나")}</text><title>${esc(me?.nickname || "나")}</title></g>`;
+    : `<g class="map-player-pin map-own-pin" style="--player-pin-color:${ownColor}"><circle class="map-person-halo" cx="${ownX}" cy="${Number(ownY) + 1}" r="8"/><circle class="map-person-head" cx="${ownX}" cy="${Number(ownY) - 4}" r="3.2"/><path class="map-person-body" d="M${Number(ownX) - 4} ${Number(ownY) + 5} L${Number(ownX) - 3} ${Number(ownY) - 1} Q${ownX} ${Number(ownY) - 4} ${Number(ownX) + 3} ${Number(ownY) - 1} L${Number(ownX) + 4} ${Number(ownY) + 5} L${Number(ownX) + 1.5} ${Number(ownY) + 5} L${ownX} ${Number(ownY) + 1} L${Number(ownX) - 1.5} ${Number(ownY) + 5} Z"/><text x="${Number(ownX) + 7}" y="${Number(ownY) - 4}">${esc(me?.nickname || "나")}</text><title>${esc(me?.nickname || "나")}</title></g>`;
   const dynamicLayer = mapSvg.querySelector("#mapDynamicLayer");
   dynamicLayer.innerHTML = `<g class="map-interaction-layer">${mapCellHoverTargets}${activeRegionMarker}${regionHitTargets}</g>${routeLines}${restroomMarkers}${facilities}${vehicleMarkers}${bystanderMarkers}${playerMarkers}${socialPinMarkers}${subscriptionPinMarkers}${recordedPlayerPinMarkers}${ownMarker}${routePins}`;
   mapRoot.classList.toggle("is-destination-picking", destinationPicking);
