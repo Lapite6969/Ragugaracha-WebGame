@@ -157,7 +157,7 @@ const TUTORIAL_STEPS = Object.freeze([
  {topic:"전력시설 복구와 상수도 차단",scene:"water",situation:"상수도 차단 작업의 남은 시간이 표시됩니다.",target:"#gameActionClocks [data-action-clock='water.shut']",home:true,waitForTask:"water.shut",text:"차단이 끝나면 물 공급이 1분 30초 멈춥니다. 그동안 화장실에서 혈흔을 씻을 수 없습니다."},
  {topic:"SNS와 위치 특정",scene:"social",situation:"목격 게시글에는 사건을 본 위치가 표시될 수 있습니다.",target:"#openSNS",home:true,text:"SNS 목격 글은 사건의 시간과 장소 단서가 됩니다. 위치 기록과 함께 비교해 의심 대상을 좁히세요."},
  {topic:"SNS와 위치 특정",scene:"social",situation:"목격 게시글에는 사건을 본 위치가 표시될 수 있습니다.",target:"#socialFeed [data-social-pin]",app:"social",text:"게시글 핀을 누르면 목격 위치가 지도에 표시됩니다. 글의 내용과 위치를 지도에 연결하세요."},
- {topic:"SNS와 위치 특정",scene:"social",situation:"목격 게시글에는 사건을 본 위치가 표시될 수 있습니다.",target:"#openMap",home:true,text:"그 장소에 있었다고 바로 범인인 건 아닙니다. 다른 참가자의 위치 기록과 시간도 함께 비교하세요."},
+ {topic:"SNS와 위치 특정",scene:"social",situation:"SNS 핀을 지도에 표시했습니다. 지도에서 게시글의 위치를 확인하세요.",target:"#gangnamMap",app:"map",text:"게시글 핀이 지도에 표시됩니다. 위치를 확인한 뒤 지도 화면을 눌러 다음으로 가세요. 이 핀은 단서이며, 그 위치에 있었다고 바로 범인인 것은 아닙니다."},
  {topic:"투표와 승리",scene:"vote",situation:"시민은 단서를 바탕으로 용의자를 제안하고, 투표로 마피아를 지목합니다.",target:"#openVote",home:true,text:"투표는 추리를 결과로 확인하는 단계입니다. 게시글과 위치 기록처럼 설명할 수 있는 근거로 용의자를 제안하세요."},
  {topic:"투표와 승리",scene:"vote",situation:"시민은 단서를 바탕으로 용의자를 제안하고, 투표로 마피아를 지목합니다.",target:"#voteAppBody [data-vote-open]",app:"vote",text:"용의자 한 명과 근거를 붙여 제안을 올리세요. 다른 생존자들이 동의해야 투표가 열립니다."},
  {topic:"투표와 승리",scene:"vote",situation:"시민은 단서를 바탕으로 용의자를 제안하고, 투표로 마피아를 지목합니다.",target:"#voteAppBody [data-vote-nominee='tutorial_mafia']",app:"vote",text:"용의자의 위치와 단서를 비교하세요. 근거가 약하면 잘못 지목해 시민에게 불리할 수 있습니다."},
@@ -3913,6 +3913,7 @@ function buildRulesMarkup() {
     <section class="rules-section"><h3><span>03</span> 이동과 추리</h3><ol class="rules-flow">
       <li><b>지도</b><span>6km × 6km이며 한 칸은 500m × 500m입니다. 시민은 1분 30초 위치 기록과 500m 안 실시간 위치, 마피아는 전원의 실시간 위치를 봅니다. 정전 중에도 500m 안 실시간 위치는 유지되며, 그 밖의 좌표는 전력 관리소 외 숨겨집니다.</span></li>
       <li><b>마피아</b><span>시작 후 6분이 지나면 순간이동할 수 있고, 이후 재사용 대기도 6분입니다. 20m 안의 시민이나 목격 행인을 1초 간격으로 암살할 수 있습니다.</span></li>
+      <li><b>\uD589\uC778</b><span>500m \uD55C \uCE78\uC5D0 1,000~1,100\uBA85(\uCD5C\uC18C 1,000\uBA85, \uD3C9\uADE0 \uC57D 1,042\uBA85)\uC774 \uC704\uCE58\uB97C \uC62E\uAE30\uC9C0 \uC54A\uACE0 \uACE0\uC815 \uBC30\uCE58\uB429\uB2C8\uB2E4. \uAE30\uBCF8 \uBAA9\uACA9 \uBC94\uC704\uB294 10~30m\uC774\uBA70, \uC554\uC0B4\uC774\uB098 \uD608\uD754\uC744 \uBAA9\uACA9\uD558\uBA74 0.8~4\uCD08 \uB4A4 SNS\uC5D0 \uC54C\uB9BD\uB2C8\uB2E4.</span></li>
       <li><b>\uC2DC\uC124 \uD589\uB3D9</b><span>\uC2DC\uC124\uC5D0 \uB3C4\uCC29\uD55C \uB4A4 \uBE60\uB978 \uD589\uB3D9 \uCC3D\uC5D0\uC11C \uD574\uB2F9 \uD589\uB3D9\uC744 \uC120\uD0DD\uD558\uC138\uC694. \uC9C4\uD589 \uC0C1\uD669\uACFC \uD6A8\uACFC\uB294 \uCC3D\uC5D0\uC11C \uD655\uC778\uD560 \uC218 \uC788\uC2B5\uB2C8\uB2E4.</span></li>
       <li><b>투표</b><span>생존 인원의 40%가 승인하면 2분 투표가 열립니다. 게임 전체 투표 기회는 마피아 1명당 2회이며, 생존자의 절반 초과 표가 대상이나 건너뛰기에 모이면 즉시 결과를 처리합니다.</span></li>
     </ol></section>
@@ -4901,6 +4902,7 @@ function setupEvents() {
       else state.socialMapPins.add(postId);
       if (appWindowIsOpen("map")) renderMapApp();
       renderSocialApp();
+      if (state.tutorialMode && state.tutorialScene === "social" && state.socialMapPins.has(postId)) setPhoneView("map");
       return;
     }
     const deleteButton = event.target.closest("[data-delete-social-post]");
