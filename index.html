@@ -243,7 +243,7 @@
                       <div class="skin-preview"><span class="skin-swatch skin-default">B</span><div><b>도트 프로필 스킨</b><small>웹 상점 결제 연동 준비 중</small></div><button id="phoneSkinShop">상점</button></div>
                     </section>
                   </div>
-                  <div class="phone-bottom"><button class="phone-exit-button" id="exitGameButton">대전 나가기</button><span id="phoneAppName">바탕 화면</span><span id="gameTaskbarNotice">역할 정보는 본인에게만 표시됩니다.</span><span class="game-taskbar-clock" id="gameClock">--:--</span></div>
+                  <div class="phone-bottom"><button class="phone-exit-button" id="exitGameButton">대전 나가기</button><span id="phoneAppName">바탕 화면</span><button type="button" id="gameTaskbarNotice" class="game-taskbar-notice" aria-haspopup="dialog" aria-controls="gameActionPicker" aria-expanded="false">추천 행동 · 참가자 위치를 확인하세요.</button><span class="game-taskbar-clock" id="gameClock">--:--</span></div>
                 </div>
               </div>
               <aside id="gameActionPanel" class="game-action-panel" aria-label="행동 실행과 대기 시간">
@@ -289,6 +289,11 @@
         <div class="tutorial-guidance-actions"><button class="secondary-button" id="tutorialChapterButton" type="button">챕터 선택</button><button class="secondary-button" id="tutorialSkipButton" type="button">나가기</button></div>
       </section>
     </div>
+    <section class="game-action-picker hidden" id="gameActionPicker" role="dialog" aria-modal="false" aria-labelledby="gameActionPickerTitle">
+      <div class="window-titlebar"><span><i class="window-app-glyph" aria-hidden="true">?</i><b id="gameActionPickerTitle">행동 목록</b></span><button type="button" id="gameActionPickerClose" aria-label="닫기">×</button></div>
+      <p id="gameActionPickerHint">지금 할 수 있는 행동을 고르면 해당 버튼을 안내합니다.</p>
+      <div id="gameActionPickerList" class="game-action-picker-list"></div>
+    </section>
     <div class="desktop-taskbar" id="desktopTaskbar">
       <button class="taskbar-start" id="taskbarStartButton"><span class="taskbar-logo" aria-hidden="true">▦</span> 시작</button>
       <button class="taskbar-active-window" id="taskbarActiveWindow">라꾸까라차</button>

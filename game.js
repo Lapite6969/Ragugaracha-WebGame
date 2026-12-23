@@ -83,6 +83,12 @@ const state = {
   gameTaskbarRecommendation: "",
   gameTaskbarRecommendationUntil: 0,
   gameTaskbarMatchKey: 0,
+  gameActionNavigation: null,
+  gameActionPickerOpen: false,
+  lastSystemGuideEventId: "",
+  lastObservedPowerActive: null,
+  lastObservedPowerTaskKey: "",
+  lastObservedVoteGuideKey: "",
   prayerUiOpen: false,
   prayerLocalHolding: false,
   prayerLocalHeldAt: 0,
@@ -103,6 +109,7 @@ const state = {
   tutorialEndIndex: 0,
   tutorialTargetRetryStep: -1,
   tutorialPickerFromTutorial: false,
+  tutorialNoticeNeedsClick: false,
   tutorialTickerId: null,
   facilityPuzzles: { garage: null, restaurant: null },
   facilityPuzzlePending: null,
@@ -591,6 +598,7 @@ function closeTutorialApps() {
 }
 function prepareTutorialScene(scene) {
   const game=state.game;if(!game)return;
+  const step=TUTORIAL_STEPS[state.tutorialStepIndex];
   clearFacilityPuzzleRefreshTimers();
   state.facilityPuzzlePending = null;
   if (scene === "garage") state.facilityPuzzles.garage = null;
@@ -609,10 +617,14 @@ function prepareTutorialScene(scene) {
     me.role="mafia";game.world.position={x:2000,y:2000};me.position={...game.world.position};game.myBloodRisk=0;
     game.mafiaBystanders=[{id:"tutorial_witness",kind:"crime",x:2002,y:2000,distance:2,location:"강남구 역삼동"}];
     game.world.restrooms=[{id:"tutorial-restroom",x:3000,y:2000,distance:1000}];
+    if(step?.target?.includes("restroom-clean")){game.myBloodRisk=35;game.world.restrooms[0]={id:"tutorial-restroom",x:2005,y:2000,distance:5};}
   }else if(scene==="power"){
-    me.role="mafia";game.world.position={x:1350,y:1650};me.position={...game.world.position};game.world.facilities.power.active=false;
+    const mafiaAction=step?.target?.includes("power-hack")||step?.waitForTask==="power.hack";
+    me.role=mafiaAction?"mafia":"citizen";
+    const atPower=step?.target?.includes("power-repair")||step?.target?.includes("power-hack")||step?.waitForTask==="power.hack";
+    game.world.position=atPower?{x:1350,y:1650}:{x:1000,y:1000};me.position={...game.world.position};game.world.facilities.power.active=!mafiaAction;
     if(target){target.position={x:1420,y:2650};game.nearbyCoordinates=[{id:target.id,nickname:target.nickname,x:target.position.x,y:target.position.y,distance:70,location:"강남구 도곡동",live:true,updatedAt:Date.now()}];}
-  }else if(scene==="water"){me.role="citizen";game.world.position={x:3650,y:4350};me.position={...game.world.position};}
+  }else if(scene==="water"){me.role="citizen";game.world.position=step?.target?.includes("water-shut")?{x:4650,y:4350}:{x:3650,y:4350};me.position={...game.world.position};}
   else if(scene==="garage"){
     me.role="citizen";me.jobId="civilian";game.world.facilities.garage={id:"garage",name:"\uC815\uBE44\uC18C",x:2000,y:2000};game.world.position={x:2000,y:2000};me.position={...game.world.position};
   }else if(scene==="restaurant"){
@@ -621,14 +633,23 @@ function prepareTutorialScene(scene) {
     me.role="citizen";me.jobId="civilian";game.world.facilities.church={id:"church",name:"\uAD50\uD68C",x:3000,y:3000};game.world.position={x:3000,y:3000};me.position={...game.world.position};state.prayerUiOpen=false;state.tutorialPrayerComplete=false;
   }
   else if(scene==="social"){me.role="citizen";game.world.position={x:2200,y:1800};game.socialFeed=[{id:"tutorial-post",author:"목격자",avatarUrl:null,text:"역삼동 전력 관리소 근처에서 사건을 봤습니다.",location:"강남구 역삼동",x:2350,y:1850,kind:"crime",at:Date.now()}];}
-  else if(scene==="vote"){me.role="citizen";mafia.role="mafia";game.world.position={x:2200,y:1800};}
+  else if(scene==="vote"){
+    me.role="citizen";mafia.role="mafia";game.world.position={x:2200,y:1800};me.position={...game.world.position};
+    const nomineeId=mafia.id, now=Date.now(), vote=game.voteState;
+    vote.draft={proposerId:me.id,nominees:[nomineeId],evidenceText:"\uC704\uCE58 \uAE30\uB85D\uC744 \uD655\uC778\uD574 \uC81C\uC548\uD569\uB2C8\uB2E4."};
+    if(step?.target?.includes("data-vote-submit")){vote.status="draft";vote.approvals=new Set([me.id]);}
+    else if(step?.target?.includes("data-vote-approve")){vote.status="proposal";vote.approvals=new Set([mafia.id]);vote.proposalSeconds=60;}
+    else if(step?.target?.includes("data-vote-ballot")){vote.status="active";vote.approvals=new Set([me.id]);vote.startedAt=now;vote.clientEndsAt=now+120_000;vote.seconds=120;vote.eligibleVoterIds=game.players.filter(player=>player.alive).map(player=>player.id);vote.ballots=new Map();}
+    else {vote.status="idle";vote.draft=null;}
+  }
   game.teleportClientReadyAt=0;game.assassinationClientReadyAt=0;renderGame();
 }
 function restoreTutorialTargetHighlight() {
   if (!state.tutorialMode || state.tutorialStepIndex < 0 || state.tutorialStepIndex >= state.tutorialEndIndex) return;
+  document.querySelectorAll(".tutorial-step-target").forEach((element) => element.classList.remove("tutorial-step-target"));
+  if (state.tutorialNoticeNeedsClick) return;
   const selector = state.tutorialTargetSelector;
   if (!selector) return;
-  document.querySelectorAll(".tutorial-step-target").forEach((element) => element.classList.remove("tutorial-step-target"));
   const step = TUTORIAL_STEPS[state.tutorialStepIndex];
   const targets = step?.waitForMiniGame === "restaurant.soup"
     ? [...document.querySelectorAll(selector)]
@@ -670,6 +691,7 @@ function renderTutorialStep() {
   document.querySelectorAll(".tutorial-step-target").forEach((element) => element.classList.remove("tutorial-step-target"));
   state.tutorialTargetSelector = step?.target || "";
   if (!step) {
+    state.tutorialNoticeNeedsClick = false;
     $("tutorialProgressLabel").textContent = "챕터 완료";
     $("tutorialProgressTopic").textContent = TUTORIAL_CHAPTERS[state.tutorialChapterIndex] || "";
     $("tutorialScenario").textContent = "";
@@ -684,11 +706,12 @@ function renderTutorialStep() {
     closeTutorialApps();
     renderGameActionPanel();
   }
-  if (step.app) setPhoneView(step.app);
+  if (step.app && !state.tutorialNoticeNeedsClick) setPhoneView(step.app);
   $("tutorialProgressLabel").textContent = "챕터 " + (state.tutorialChapterIndex + 1) + " / " + TUTORIAL_CHAPTERS.length;
   $("tutorialProgressTopic").textContent = step.topic;
   $("tutorialScenario").textContent = step.situation;
   $("tutorialExplanation").textContent = step.text;
+  if (state.tutorialNoticeNeedsClick) return;
   const targets = step.waitForMiniGame === "restaurant.soup"
     ? [...document.querySelectorAll(step.target)]
     : [document.querySelector(step.target)].filter(Boolean);
@@ -711,6 +734,7 @@ function renderTutorialStep() {
 }
 
 function openTutorialChapterPicker() {
+  closeGameActionPicker();
   state.tutorialPickerFromTutorial = state.tutorialMode;
   if (state.tutorialMode) $("tutorialOverlay").classList.add("hidden");
   showScreen("tutorialChapterPicker");
@@ -747,9 +771,13 @@ function startTutorial(chapterIndex) {
   state.facilityPuzzlePending = null;
   state.facilityPuzzles = { garage: null, restaurant: null };
   state.tutorialChapterIndex = chapterIndex;
-  state.tutorialStepIndex = first;
   state.tutorialEndIndex = nextChapter < 0 ? TUTORIAL_STEPS.length : nextChapter;
+  const startingActions = tutorialActionStepIndices(first, state.tutorialEndIndex);
+  state.tutorialStepIndex = startingActions[Math.floor(Math.random() * startingActions.length)] ?? first;
   state.tutorialTargetRetryStep = -1;
+  state.tutorialNoticeNeedsClick = true;
+  state.gameActionNavigation = null;
+  state.gameActionPickerOpen = false;
   state.room = { id: "PRACTICE", name: "튜토리얼", hostId: state.userId, online: true, gameActive: true };
   state.game = createTutorialGame();
   state.quickActionsOpen = true;
@@ -770,17 +798,13 @@ function tutorialTargetMatches(target,step=TUTORIAL_STEPS[state.tutorialStepInde
   if(!target||!step?.target||typeof target.closest!=="function")return false;try{return Boolean(target.closest(step.target));}catch{return false;}
 }
 function captureTutorialClick(event) {
-  const picker = $("tutorialChapterPicker");
-  if (picker && !picker.classList.contains("hidden")) {
-    if (event.target.closest?.("#tutorialPickerClose, [data-tutorial-chapter]")) return;
-    event.preventDefault(); event.stopImmediatePropagation(); return;
-  }
-  if (!state.tutorialMode || event.target.closest?.("#tutorialSkipButton, #tutorialChapterButton")) return;
-  if (tutorialTargetMatches(event.target)) {
-    advanceTutorialFromTarget(state.tutorialStepIndex);
+  if (!event.target?.closest) return;
+  if (event.target.closest("#gameTaskbarNotice")) {
+    if (state.tutorialMode) state.tutorialNoticeNeedsClick = false;
     return;
   }
-  event.preventDefault(); event.stopImmediatePropagation();
+  advanceActionNavigationFromClick(event.target);
+  if (state.tutorialMode && tutorialTargetMatches(event.target)) advanceTutorialFromTarget(state.tutorialStepIndex);
 }
 function advanceTutorialFromTarget(stepIndex) {
   setTimeout(() => {
@@ -809,19 +833,21 @@ function advanceTutorialFromTarget(stepIndex) {
   }, 0);
 }
 function captureTutorialKey(event) {
-  const picker = $("tutorialChapterPicker");
-  if (picker && !picker.classList.contains("hidden")) {
-    if (event.key === "Escape") { event.preventDefault(); closeTutorialChapterPicker(); return; }
-    if (event.target.closest?.("#tutorialPickerClose, [data-tutorial-chapter]")) return;
-    if (["Tab", "Enter", " "].includes(event.key)) { event.preventDefault(); event.stopImmediatePropagation(); picker.querySelector("[data-tutorial-chapter]")?.focus(); }
+  if (event.key === "Escape" && state.gameActionPickerOpen) {
+    event.preventDefault();
+    closeGameActionPicker();
     return;
   }
-  if (!state.tutorialMode) return;
-  if (event.key === "Escape") { event.preventDefault(); closeTutorial(); return; }
-  if (event.target.closest?.("#tutorialSkipButton, #tutorialChapterButton")) return;
-  const target = document.querySelector(state.tutorialTargetSelector);
-  if (target && (event.target === target || target.contains(event.target))) return;
-  if (["Tab", "Enter", " "].includes(event.key)) { event.preventDefault(); event.stopImmediatePropagation(); target?.focus?.({ preventScroll: true }); }
+  const picker = $("tutorialChapterPicker");
+  if (event.key === "Escape" && picker && !picker.classList.contains("hidden")) {
+    event.preventDefault();
+    closeTutorialChapterPicker();
+    return;
+  }
+  if (event.key === "Escape" && state.tutorialMode) {
+    event.preventDefault();
+    closeTutorial();
+  }
 }
 
 function runTutorialGameAction(action,data={}) {
@@ -927,6 +953,9 @@ function startTutorialTicker() {
   },1000);
 }
 function restoreTutorialSession() {
+  closeGameActionPicker();
+  state.gameActionNavigation = null;
+  state.tutorialNoticeNeedsClick = false;
   stopChurchPrayerHold();
   state.prayerUiOpen = false;
   stopTutorialTicker();
@@ -2245,10 +2274,233 @@ function renderGameTaskbarNotice(game, me) {
   notice.textContent = `추천 행동 · ${state.gameTaskbarRecommendation}`;
 }
 
+function recommendationTargetSelector(action) {
+  const text = String(action || "");
+  if (text.includes("\uD22C\uD45C")) return "#openVote";
+  if (text.includes("SNS") || text.includes("\uAC8C\uC2DC\uAE00")) return "#openSNS";
+  if (text.includes("\uC774\uB3D9")) return "#openTransport";
+  if (text.includes("\uC9C0\uB3C4") || text.includes("\uC704\uCE58")) return "#openPlayers";
+  if (text.includes("\uC804\uB825") && text.includes("\uBCF5\uAD6C")) return "#gameQuickActionButtons [data-game-quick-action='power-repair']";
+  if (text.includes("\uC804\uB825") && text.includes("\uD574\uD0B9")) return "#gameQuickActionButtons [data-game-quick-action='power-hack']";
+  if (text.includes("\uC0C1\uC218\uB3C4")) return "#gameQuickActionButtons [data-game-quick-action='water-shut']";
+  if (text.includes("\uD608\uD754") || text.includes("\uD654\uC7A5\uC2E4")) return "#gameQuickActionButtons [data-game-quick-action='restroom-clean']";
+  if (text.includes("\uC815\uBE44\uC18C")) return "#openGarageApp";
+  if (text.includes("\uC2DD\uB2F9")) return "#openRestaurantApp";
+  if (text.includes("\uAD50\uD68C")) return "#openChurchApp";
+  if (text.includes("\uBC84\uC2A4") || text.includes("\uB300\uC911\uAD50\uD1B5") || text.includes("\uC774\uB3D9")) return "#openTransport";
+  return "#openPlayers";
+}
+
+function currentTutorialChapterRange() {
+  const topic = TUTORIAL_CHAPTERS[state.tutorialChapterIndex];
+  const first = TUTORIAL_STEPS.findIndex((step) => step.topic === topic);
+  const next = TUTORIAL_STEPS.findIndex((step, index) => index > first && step.topic !== topic);
+  return { first, end: next < 0 ? TUTORIAL_STEPS.length : next };
+}
+
+function tutorialActionStepIndices(first, end) {
+  const indices = [];
+  for (let index = first; index < end; index += 1) {
+    const step = TUTORIAL_STEPS[index];
+    if (step.waitForArrival || (step.waitForTask && step.target?.includes("#gameActionClocks"))) continue;
+    indices.push(index);
+  }
+  return indices.length ? indices : [first];
+}
+
+function renderGameActionPicker() {
+  const list = $("gameActionPickerList");
+  if (!list) return;
+  const tutorial = state.tutorialMode;
+  $("gameActionPickerTitle").textContent = tutorial ? "\uD29C\uD1A0\uB9AC\uC5BC \uD589\uB3D9 \uBAA9\uB85D" : "\uC9C0\uAE08 \uD560 \uC77C";
+  $("gameActionPickerHint").textContent = tutorial
+    ? "\uD589\uB3D9\uC744 \uACE0\uB974\uBA74 \uD574\uB2F9 \uBC84\uD2BC\uC73C\uB85C \uC548\uB0B4\uD569\uB2C8\uB2E4. \uC870\uC791\uC740 \uC81C\uD55C\uD558\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4."
+    : "\uD558\uACE0 \uC2F6\uC740 \uD589\uB3D9\uC744 \uB204\uB974\uBA74 \uD544\uC694\uD55C \uC571\uACFC \uBC84\uD2BC\uC744 \uC54C\uB824\uC90D\uB2C8\uB2E4.";
+  if (tutorial) {
+    const { first, end } = currentTutorialChapterRange();
+    list.innerHTML = tutorialActionStepIndices(first, end).map((index) => {
+      const step = TUTORIAL_STEPS[index];
+      return `<button type="button" class="game-action-choice" data-tutorial-action-step="${index}"><b>${esc(step.situation)}</b><small>${esc(step.text)}</small></button>`;
+    }).join("");
+    return;
+  }
+  const rows = recommendedGameActions(state.game, currentPlayer()).map((label) => ({ label, selector: recommendationTargetSelector(label), urgent: false }));
+  if (state.gameActionNavigation?.event) rows.unshift({ label: actionNavigationLabel(), selector: state.gameActionNavigation.selector || "#openPlayers", urgent: true });
+  list.innerHTML = rows.map((row, index) => `<button type="button" class="game-action-choice${row.urgent ? " urgent" : ""}" data-game-action-index="${index}" data-game-action-selector="${esc(row.selector)}"><b>${esc(row.label)}</b><small>${row.urgent ? "\uC774\uBCA4\uD2B8 \uD6C4 \uC6B0\uC120 \uC218\uD589" : "\uB204\uB974\uBA74 \uD574\uB2F9 \uBC84\uD2BC\uC73C\uB85C \uC548\uB0B4\uD569\uB2C8\uB2E4"}</small></button>`).join("");
+}
+
+function openGameActionPicker() {
+  const picker = $("gameActionPicker");
+  if (!picker || !state.game || state.game.ended) return;
+  state.gameActionPickerOpen = true;
+  renderGameActionPicker();
+  picker.classList.remove("hidden");
+  $("gameTaskbarNotice")?.setAttribute("aria-expanded", "true");
+  picker.querySelector("[data-tutorial-action-step], [data-game-action-index]")?.focus();
+}
+
+function closeGameActionPicker() {
+  state.gameActionPickerOpen = false;
+  $("gameActionPicker")?.classList.add("hidden");
+  $("gameTaskbarNotice")?.setAttribute("aria-expanded", "false");
+}
+
+function actionNavigationLabel() {
+  const navigation = state.gameActionNavigation;
+  if (!navigation) return "";
+  if (navigation.type === "assassination") return navigation.index === 0 ? "\uC554\uC0B4 \uC774\uBCA4\uD2B8: SNS\uC640 \uC9C0\uB3C4\uB97C \uC5F4\uC5B4 \uD655\uC778\uD558\uC138\uC694" : "\uC9C0\uB3C4\uC5D0\uC11C \uC0AC\uAC74 \uC704\uCE58\uC640 \uC8FC\uBCC0\uC744 \uD655\uC778\uD558\uC138\uC694";
+  if (navigation.type === "vote") return "\uD22C\uD45C \uC774\uBCA4\uD2B8: \uD22C\uD45C \uCC44\uD305\uC744 \uC5EC\uC138\uC694";
+  if (navigation.type === "power") {
+    if (navigation.stage === "route") return "\uC804\uB825 \uBCF5\uAD6C\uD558\uAE30: \uC9C0\uB3C4\uC5D0\uC11C \uAD00\uB9AC\uC18C\uB97C \uBAA9\uC801\uC9C0\uB85C \uACE0\uB974\uC138\uC694";
+    if (navigation.stage === "pin") return "\uC804\uB825 \uBCF5\uAD6C\uD558\uAE30: \uC804\uB825 \uAD00\uB9AC\uC18C \uD551\uC744 \uB204\uB974\uC138\uC694";
+    if (navigation.stage === "await") return "\uC804\uB825 \uAD00\uB9AC\uC18C\uB85C \uC774\uB3D9 \uC911. \uB3C4\uCC29\uD558\uBA74 \uBCF5\uAD6C\uD558\uC138\uC694";
+    if (navigation.stage === "repair") return "\uC804\uB825 \uBCF5\uAD6C\uD558\uAE30";
+    return "\uC804\uB825 \uBCF5\uAD6C\uD558\uAE30: \uC804\uB825 \uAD00\uB9AC\uC18C\uB85C \uC774\uB3D9\uD558\uC138\uC694";
+  }
+  return navigation.label || "\uCD94\uCC9C \uD589\uB3D9";
+}
+
+function setEventNavigation(type, key) {
+  if (type === "power" && currentPlayer()?.role !== "citizen") return;
+  if (type === "assassination") state.gameActionNavigation = { type, event: true, key, index: 0, steps: ["#openSNS", "#openMap"] };
+  else if (type === "vote") state.gameActionNavigation = { type, event: true, key, selector: "#openVote" };
+  else if (type === "power") state.gameActionNavigation = { type, event: true, key, stage: "start" };
+  refreshActionNavigation();
+}
+
+function detectGameNavigationEvents(game, me) {
+  if (!game || !me) return;
+  const matchKey = Number(game.startedAt || game.liveStartedAt || 0);
+  if (matchKey && state.gameTaskbarMatchKey !== matchKey) {
+    state.gameTaskbarMatchKey = matchKey;
+    state.gameTaskbarRecommendation = "";
+    state.gameTaskbarRecommendationUntil = 0;
+    state.gameActionNavigation = null;
+    state.lastSystemGuideEventId = "";
+    state.lastObservedPowerActive = null;
+    state.lastObservedPowerTaskKey = "";
+    state.lastObservedVoteGuideKey = "";
+  }
+  const notice = latestGameSystemNotice(game);
+  if (notice && notice.id !== state.lastSystemGuideEventId) {
+    state.lastSystemGuideEventId = notice.id;
+    const text = notice.text;
+    if (text.includes("\uC554\uC0B4") || text.includes("\uC0AC\uB9DD")) setEventNavigation("assassination", notice.id);
+    else if (text.includes("\uD22C\uD45C") && (text.includes("\uC2DC\uC791") || text.includes("\uC81C\uC548"))) setEventNavigation("vote", notice.id);
+    else if (text.includes("\uC804\uB825") && (text.includes("\uD574\uD0B9") || text.includes("\uC815\uC804"))) setEventNavigation("power", notice.id);
+  }
+  const powerTask = game.world?.facilityTask || game.facilityTask;
+  const powerTaskKey = powerTask?.action === "power.hack" ? `${powerTask.actorId || "mafia"}:${powerTask.completesAt || "pending"}` : "";
+  if (powerTaskKey && powerTaskKey !== state.lastObservedPowerTaskKey) setEventNavigation("power", `${matchKey}:power-task:${powerTaskKey}`);
+  if (!powerTaskKey && !game.world?.facilities?.power?.active) state.lastObservedPowerTaskKey = "";
+  else if (powerTaskKey) state.lastObservedPowerTaskKey = powerTaskKey;
+  const powerActive = Boolean(game.world?.facilities?.power?.active);
+  if (state.lastObservedPowerActive === null) {
+    state.lastObservedPowerActive = powerActive;
+    if (powerActive) setEventNavigation("power", `${matchKey}:power-active`);
+  }
+  else if (!state.lastObservedPowerActive && powerActive && !state.lastObservedPowerTaskKey) setEventNavigation("power", `${matchKey}:power:${Date.now()}`);
+  state.lastObservedPowerActive = powerActive;
+  const vote = game.voteState;
+  const voteStatus = vote?.status;
+  const voteKey = voteStatus && voteStatus !== "idle" ? `${vote.id || vote.startedAt || vote.proposalEndsAt || voteStatus}:${voteStatus}` : "";
+  if (!voteKey && state.gameActionNavigation?.type === "vote") state.gameActionNavigation = null;
+  if (voteKey && voteKey !== state.lastObservedVoteGuideKey) {
+    state.lastObservedVoteGuideKey = voteKey;
+    setEventNavigation("vote", voteKey);
+  }
+}
+
+function refreshActionNavigation() {
+  document.querySelectorAll(".event-navigation-target, .recommended-navigation-target").forEach((element) => element.classList.remove("event-navigation-target", "recommended-navigation-target"));
+  const notice = $("gameTaskbarNotice");
+  notice?.classList.toggle("event-navigation-target", Boolean(state.gameActionNavigation?.event));
+  notice?.classList.toggle("tutorial-launch-target", Boolean(state.tutorialMode && state.tutorialNoticeNeedsClick));
+  const navigation = state.gameActionNavigation;
+  if (!navigation) return;
+  let selector = navigation.selector;
+  if (navigation.type === "assassination") selector = navigation.steps[navigation.index];
+  if (navigation.type === "power") {
+    if (currentPlayer()?.role !== "citizen" || !currentPlayer()?.alive) {
+      state.gameActionNavigation = null;
+      notice?.classList.remove("event-navigation-target");
+      return;
+    }
+    const repairButton = $("gameQuickActionButtons")?.querySelector("[data-game-quick-action='power-repair']");
+    if (repairButton) {
+      navigation.stage = "repair";
+      selector = "#gameQuickActionButtons [data-game-quick-action='power-repair']";
+    } else if (navigation.stage === "route") selector = "#chooseTransitDestination";
+    else if (navigation.stage === "pin") selector = "#gangnamMap .map-facility-marker[data-facility-id='power']";
+    else selector = "#openTransport";
+  }
+  navigation.selector = selector;
+  if (!selector) return;
+  if (selector.includes("gameQuickActionButtons") && !state.quickActionsOpen) setQuickActionsOpen(true);
+  const target = document.querySelector(selector);
+  if (target) target.classList.add(navigation.event ? "event-navigation-target" : "recommended-navigation-target");
+}
+
+function advanceActionNavigationFromClick(target) {
+  const navigation = state.gameActionNavigation;
+  if (!navigation || !target?.closest || !navigation.selector) return;
+  let matched = false;
+  try { matched = Boolean(target.closest(navigation.selector)); } catch { matched = false; }
+  if (!matched) return;
+  if (navigation.type === "assassination") {
+    navigation.index += 1;
+    if (navigation.index >= navigation.steps.length) state.gameActionNavigation = null;
+  } else if (navigation.type === "power") {
+    if (navigation.stage === "start") navigation.stage = "route";
+    else if (navigation.stage === "route") navigation.stage = "pin";
+    else if (navigation.stage === "pin") navigation.stage = "await";
+    else if (navigation.stage === "repair") state.gameActionNavigation = null;
+  } else state.gameActionNavigation = null;
+  setTimeout(() => {
+    renderGameTaskbarNotice(state.game, currentPlayer());
+    refreshActionNavigation();
+  }, 0);
+}
+
+function renderGameTaskbarNotice(game, me) {
+  const notice = $("gameTaskbarNotice");
+  if (!notice) return;
+  if (!game || !me) {
+    notice.textContent = "\uAC8C\uC784 \uC548\uB0B4\uB97C \uD655\uC778\uD558\uB824\uBA74 \uB204\uB974\uC138\uC694";
+    refreshActionNavigation();
+    return;
+  }
+  detectGameNavigationEvents(game, me);
+  const now = Date.now();
+  const systemNotice = latestGameSystemNotice(game);
+  if (state.gameActionNavigation?.event) notice.textContent = `\uAE34\uAE09 \uD589\uB3D9 \u00B7 ${actionNavigationLabel()}`;
+  else if (state.tutorialMode && state.tutorialStepIndex >= 0 && state.tutorialStepIndex < state.tutorialEndIndex) {
+    const step = TUTORIAL_STEPS[state.tutorialStepIndex];
+    notice.textContent = `\uCD94\uCC9C \uD589\uB3D9 \u00B7 ${step?.situation || "\uD589\uB3D9 \uBAA9\uB85D\uC744 \uC5EC\uC138\uC694"}`;
+  } else if (me.role === "mafia" && game.myBloodRisk > 0) notice.textContent = `\uCD94\uCC9C \uD589\uB3D9 \u00B7 ${recommendedGameActions(game, me)[0]}`;
+  else if (systemNotice && now - systemNotice.at < 90_000) notice.textContent = `\uC54C\uB9BC \u00B7 ${systemNotice.text} \u00B7 \uB204\uB974\uBA74 \uD589\uB3D9 \uD655\uC778`;
+  else {
+    const actions = recommendedGameActions(game, me);
+    if (!actions.includes(state.gameTaskbarRecommendation) || now >= state.gameTaskbarRecommendationUntil) {
+      const choices = actions.filter((action) => action !== state.gameTaskbarRecommendation);
+      const pool = choices.length ? choices : actions;
+      state.gameTaskbarRecommendation = pool[Math.floor(Math.random() * pool.length)] || "\uC8FC\uBCC0 \uC704\uCE58\uB97C \uD655\uC778\uD558\uC138\uC694";
+      state.gameTaskbarRecommendationUntil = now + 90_000;
+    }
+    notice.textContent = `\uCD94\uCC9C \uD589\uB3D9 \u00B7 ${state.gameTaskbarRecommendation}`;
+  }
+  refreshActionNavigation();
+  if (state.gameActionPickerOpen) renderGameActionPicker();
+}
+
 function renderGame() {
   const game = state.game;
   const me = currentPlayer();
   if (!game || !me) return;
+  if (game.ended) {
+    closeGameActionPicker();
+    state.gameActionNavigation = null;
+  }
   updateProfileUI();
   const mafia = me.role === "mafia";
   const activeVote = game.voteState?.status === "active";
@@ -2276,6 +2528,7 @@ function renderGame() {
   syncFacilityPuzzleProgress(game);
   renderGameActionPanel();
   restoreTutorialTargetHighlight();
+  refreshActionNavigation();
 }
 
 function stopChurchPrayerHold(sendRelease = true) {
@@ -3251,6 +3504,7 @@ function startOnlineTicker() {
     if (appWindowIsOpen("transport")) renderTransportApp();
     if (appWindowIsOpen("social")) updateSocialAdminTimer();
     renderGameActionPanel();
+    refreshActionNavigation();
     const remaining = state.game.seconds;
     $("gameTimer").textContent = formatTimer(remaining);
     const activeVote = vote.status === "active";
@@ -3631,6 +3885,38 @@ function setupEvents() {
   });
   $("tutorialChapterButton").addEventListener("click", returnToTutorialChapters);
   $("tutorialSkipButton").addEventListener("click", closeTutorial);
+  $("gameTaskbarNotice").addEventListener("click", () => {
+    if (state.tutorialMode && state.tutorialNoticeNeedsClick) {
+      state.tutorialNoticeNeedsClick = false;
+      renderTutorialStep();
+    }
+    renderGameTaskbarNotice(state.game, currentPlayer());
+    restoreTutorialTargetHighlight();
+    openGameActionPicker();
+  });
+  $("gameActionPickerClose").addEventListener("click", closeGameActionPicker);
+  $("gameActionPickerList").addEventListener("click", (event) => {
+    const tutorialChoice = event.target.closest("[data-tutorial-action-step]");
+    if (tutorialChoice && state.tutorialMode) {
+      state.tutorialStepIndex = Number(tutorialChoice.dataset.tutorialActionStep);
+      state.tutorialScene = "";
+      state.tutorialNoticeNeedsClick = false;
+      closeGameActionPicker();
+      renderTutorialStep();
+      return;
+    }
+    const actionChoice = event.target.closest("[data-game-action-index]");
+    if (!actionChoice) return;
+    const selector = actionChoice.dataset.gameActionSelector || "#openPlayers";
+    const urgent = actionChoice.classList.contains("urgent");
+    if (urgent && state.gameActionNavigation) {
+      state.gameActionNavigation.selector = selector;
+    } else {
+      state.gameActionNavigation = { type: "recommendation", event: false, label: actionChoice.querySelector("b")?.textContent || "", selector };
+    }
+    closeGameActionPicker();
+    refreshActionNavigation();
+  });
   document.addEventListener("click", captureTutorialClick, true);
   document.addEventListener("keydown", captureTutorialKey, true);
   $("createRoomButton").addEventListener("click", startNewRoomModal);
