@@ -112,6 +112,7 @@ const state = {
   tutorialTargetRetryStep: -1,
   tutorialPickerFromTutorial: false,
   tutorialNoticeNeedsClick: false,
+  tutorialBlockedClickAt: 0,
   tutorialTickerId: null,
   facilityPuzzles: { garage: null, restaurant: null },
   facilityPuzzlePending: null,
@@ -801,12 +802,33 @@ function tutorialTargetMatches(target,step=TUTORIAL_STEPS[state.tutorialStepInde
 }
 function captureTutorialClick(event) {
   if (!event.target?.closest) return;
+  if (state.tutorialMode && state.tutorialStepIndex < state.tutorialEndIndex) {
+    const tutorialControl = event.target.closest("#tutorialSkipButton, #tutorialChapterButton");
+    if (tutorialControl) return;
+    const chapterPicker = $("tutorialChapterPicker");
+    if (chapterPicker && !chapterPicker.classList.contains("hidden")
+      && event.target.closest("#tutorialPickerClose, #tutorialChapterPicker [data-tutorial-chapter]")) return;
+    const taskbarNotice = event.target.closest("#gameTaskbarNotice");
+    if (state.tutorialNoticeNeedsClick && taskbarNotice) return;
+    if (!state.tutorialNoticeNeedsClick && tutorialTargetMatches(event.target)) {
+      advanceActionNavigationFromClick(event.target);
+      advanceTutorialFromTarget(state.tutorialStepIndex);
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    event.stopImmediatePropagation();
+    if (Date.now() - state.tutorialBlockedClickAt > 1_200) {
+      state.tutorialBlockedClickAt = Date.now();
+      toast("초록색 테두리로 안내된 버튼을 눌러 주세요.");
+    }
+    return;
+  }
   if (event.target.closest("#gameTaskbarNotice")) {
     if (state.tutorialMode) state.tutorialNoticeNeedsClick = false;
     return;
   }
   advanceActionNavigationFromClick(event.target);
-  if (state.tutorialMode && tutorialTargetMatches(event.target)) advanceTutorialFromTarget(state.tutorialStepIndex);
 }
 function advanceTutorialFromTarget(stepIndex) {
   setTimeout(() => {
@@ -3995,6 +4017,10 @@ function setupEvents() {
     if (state.tutorialMode && state.tutorialNoticeNeedsClick) {
       state.tutorialNoticeNeedsClick = false;
       renderTutorialStep();
+      renderGameTaskbarNotice(state.game, currentPlayer());
+      restoreTutorialTargetHighlight();
+      closeGameActionPicker();
+      return;
     }
     renderGameTaskbarNotice(state.game, currentPlayer());
     restoreTutorialTargetHighlight();
