@@ -179,21 +179,20 @@ const TUTORIAL_STEPS = Object.freeze([
  {topic:"식당 · 혈흔 강화",scene:"restaurant",situation:"\uAD6D\uBB3C\uC774 \uC904\uC5B4\uB4DC\uB294 \uB3D9\uC548 0.7\uCD08 \uC548\uC5D0 \uC5F0\uC18D \uD074\uB9AD\uD574 \uADF8\uB987\uC744 \uBE44\uC6C1\uB2C8\uB2E4.",target:"#restaurantSoupClick",app:"restaurant",waitForMiniGame:"restaurant.soup",text:"\uC2DC\uC791 \uAD6D\uBB3C\uC740 5~15\uB2E8\uACC4\uC785\uB2C8\uB2E4. \uD074\uB9AD\uC744 0.7\uCD08 \uB118\uAC8C \uBA48\uCDB0\uC57C \uAD6D\uBB3C\uB7C9\uC774 \uC0C8\uB85C \uC815\uD574\uC9D1\uB2C8\uB2E4. \uBE48 \uADF8\uB987\uC744 \uB9CC\uB4E4\uBA74 \uAC15\uD654\uAC00 \uC801\uC6A9\uB418\uACE0, 3~6\uCD08 \uB9AC\uD544 \uB300\uAE30 \uC911 \uD074\uB9AD\uD558\uBA74 \uC0C8 \uAD6D\uBB3C\uB7C9\uC73C\uB85C \uB2E4\uC2DC \uC2DC\uC791\uD569\uB2C8\uB2E4."},
  {topic:"교회 · 빠른 위치 기록",scene:"church",situation:"교회 가까이에 도착하면 바탕 화면에 교회 앱이 나타납니다.",target:"#openChurchApp",home:true,text:"교회 반경 10m 안에서 전용 앱을 열 수 있습니다. 손을 초록 구역에 올린 뒤 놓지 않고 유지하세요."},
  {topic:"교회 · 빠른 위치 기록",scene:"church",situation:"내려오는 손을 초록 구역으로 끌어 올린 뒤 계속 유지합니다.",target:"#churchPrayerHand",app:"church",waitForPrayer:true,text:"손이 초록 구역에 들어온 순간부터 시간이 흐릅니다. 손을 놓거나 구역 밖으로 내려가면 진행 시간이 초기화됩니다. 실제 게임에서는 연속 30초마다 위치 기록 간격이 5초 짧아집니다."},
- {topic:"시민 모의전",scene:"citizen-start",situation:"게임이 시작됐습니다. 당신은 시민입니다.",target:"#openPlayers",home:true,guide:"참가자 앱을 열어 시민 역할을 확인하세요. 시민의 목표는 단서를 모아 마피아를 투표로 지목하는 것입니다."},
- {topic:"시민 모의전",scene:"citizen-start",situation:"참가자 목록에 생존자와 위치 정보가 보입니다.",target:"#gamePlayersAppList .game-player-name[data-open-player-detail='tutorial_mafia']",app:"players",guide:"참가자 이름을 눌러 위치와 기록을 확인하세요. 이 연습에서는 ‘의심 인물’의 기록을 살펴봅니다."},
- {topic:"시민 모의전",scene:"social",situation:"행인이 사건을 봤다는 SNS 글을 올렸습니다.",target:"#openSNS",home:true,guide:"SNS 앱을 열고 목격 글을 읽으세요. 글의 시간과 장소가 추리 단서입니다."},
- {topic:"시민 모의전",scene:"social",situation:"목격 글에 장소 핀이 붙어 있습니다.",target:"#socialFeed [data-social-pin]",app:"social",guide:"‘지도에 핀 표시’를 눌러 글에 적힌 장소를 지도에 표시하세요."},
- {topic:"시민 모의전",scene:"social",situation:"지도에 목격 장소가 표시됐습니다.",target:"#gangnamMap",app:"map",guide:"목격 장소와 참가자 위치 기록을 비교하세요. 같은 장소에 있었다는 사실만으로 범인이라고 단정하지 마세요."},
- {topic:"시민 모의전",scene:"citizen-transit",situation:"단서를 더 확인하려고 전력 관리소로 이동합니다.",target:"#openTransport",home:true,guide:"대중교통 앱을 여세요. 목적지를 지정하면 경로와 도착 시간이 표시됩니다."},
- {topic:"시민 모의전",scene:"citizen-transit",situation:"목적지 선택 화면을 엽니다.",target:"#chooseTransitDestination",app:"transport",guide:"목적지 선택을 눌러 지도를 여세요."},
- {topic:"시민 모의전",scene:"citizen-transit",situation:"전력 관리소 핑이 지도에 표시됩니다.",target:"#gangnamMap .map-facility-marker[data-facility-id='power']",app:"map",guide:"전력 관리소 핑을 눌러 버스를 출발시키세요. 이 연습에서는 가까운 곳으로 이동합니다."},
- {topic:"시민 모의전",scene:"citizen-transit",situation:"버스가 전력 관리소로 이동합니다.",target:"#transitArrivalEta",app:"transport",waitForArrival:true,guide:"도착 카운트다운을 확인하세요. 도착하면 다음 행동이 안내됩니다."},
- {topic:"시민 모의전",scene:"vote",situation:"위치와 목격 글을 비교해 의심 인물을 정했습니다.",target:"#openVote",home:true,guide:"투표 앱을 여세요. 근거를 붙여 한 명을 지목하는 투표를 제안합니다."},
- {topic:"시민 모의전",scene:"vote",situation:"투표를 시작할 용의자를 정합니다.",target:"#voteAppBody [data-vote-open]",app:"vote",guide:"‘투표 제안하기’를 눌러 지목 대상을 고르세요."},
- {topic:"시민 모의전",scene:"vote",situation:"의심 인물을 투표 대상으로 선택합니다.",target:"#voteAppBody [data-vote-nominee='tutorial_mafia']",app:"vote",guide:"‘의심 인물’을 선택하세요. 위치 기록과 목격 글이 근거입니다."},
- {topic:"시민 모의전",scene:"vote",situation:"지목과 근거를 제안합니다.",target:"#voteAppBody [data-vote-submit]",app:"vote",guide:"제안을 제출하세요. 생존자 40%가 승인하면 2분 투표가 열립니다."},
- {topic:"시민 모의전",scene:"vote",situation:"다른 생존자가 제안에 동의해 투표가 시작됐습니다.",target:"#voteAppBody [data-vote-approve]",app:"vote",guide:"제안 승인을 눌러 투표를 시작하세요. 실제 판에서는 투표 중 채팅으로 근거를 논의합니다."},
- {topic:"시민 모의전",scene:"vote",situation:"2분 투표가 시작됐습니다. 의심 인물을 지목합니다.",target:"#voteAppBody [data-vote-ballot='tutorial_mafia']",app:"vote",guide:"‘의심 인물’에게 투표하세요. 생존자 과반이 마피아를 지목하면 시민 팀이 승리합니다."},
+ {topic:"시민 모의전",scene:"citizen-investigation",situation:"게임이 시작됐습니다. 당신은 시민입니다.",target:"#openPlayers",home:true,guide:"참가자 앱을 여세요. 시민은 목격 글과 위치 기록을 맞춰 마피아를 찾아야 합니다."},
+ {topic:"시민 모의전",scene:"citizen-investigation",situation:"사건 시각에 가까운 참가자 위치 기록을 확인합니다.",target:"#gamePlayersAppList .game-player-name[data-open-player-detail='tutorial_mafia']",app:"players",guide:"‘의심 인물’을 눌러 위치 기록을 여세요. 사건 시각에 역삼동 04-04에 있었는지 확인합니다."},
+ {topic:"시민 모의전",scene:"citizen-investigation",situation:"의심 인물의 기록 두 건이 사건 장소에 찍혀 있습니다.",target:"#gamePlayersAppList [data-player-list-back]",app:"players",guide:"역삼동 04-04 기록이 사건 전후로 이어집니다. 같은 장소에 있었다는 것만으로 확정하지 말고 다른 사람 기록과 비교하세요."},
+ {topic:"시민 모의전",scene:"citizen-investigation",situation:"다른 생존자의 위치 기록과 대조합니다.",target:"#gamePlayersAppList .game-player-name[data-open-player-detail='tutorial_player_1']",app:"players",guide:"‘민준’을 눌러 같은 시각의 위치 기록을 확인하세요."},
+ {topic:"시민 모의전",scene:"citizen-investigation",situation:"비교 참가자는 사건 시간에 삼성동에 있었습니다.",target:"#gamePlayersAppList [data-player-list-back]",app:"players",guide:"민준의 기록은 삼성동 07-06입니다. 이제 목격 글의 시각·장소와 의심 인물의 기록이 겹치는지 확인하세요."},
+ {topic:"시민 모의전",scene:"citizen-investigation",situation:"행인의 목격 글로 사건 시각과 장소를 확인합니다.",target:"#openSNS",home:true,guide:"SNS 앱을 여세요. 목격 글의 시각과 지번이 위치 기록과 맞는지 대조합니다."},
+ {topic:"시민 모의전",scene:"citizen-investigation",situation:"목격 글에 사건 장소 핀을 표시합니다.",target:"#socialFeed [data-social-pin]",app:"social",guide:"역삼동 04-04 목격 글의 ‘지도에 핀 표시’를 누르세요."},
+ {topic:"시민 모의전",scene:"citizen-investigation",situation:"지도에 사건 핀과 참가자 위치가 함께 보입니다.",target:"#gangnamMap",app:"map",guide:"핀은 목격 장소, 사람 표시는 위치 기록입니다. 의심 인물은 역삼동, 민준은 삼성동에 있었습니다. 이 정황으로 용의자를 좁히되 단독 증거로 단정하지 마세요."},
+ {topic:"시민 모의전",scene:"vote",situation:"목격 시각과 위치 기록이 겹친 의심 인물을 제안합니다.",target:"#openVote",home:true,guide:"투표 앱을 여세요. ‘역삼동 사건 시각에 의심 인물의 기록이 겹쳤다’는 근거로 제안합니다."},
+ {topic:"시민 모의전",scene:"vote",situation:"투표 제안에서 용의자를 고릅니다.",target:"#voteAppBody [data-vote-open]",app:"vote",guide:"‘투표 제안하기’를 눌러 용의자를 선택하세요."},
+ {topic:"시민 모의전",scene:"vote",situation:"위치 기록과 목격 장소가 겹친 인물을 지목합니다.",target:"#voteAppBody [data-vote-nominee='tutorial_mafia']",app:"vote",guide:"‘의심 인물’을 선택하세요. 사건 장소와 시각에 위치 기록이 겹친 참가자입니다."},
+ {topic:"시민 모의전",scene:"vote",situation:"근거를 적어 투표를 제안합니다.",target:"#voteAppBody [data-vote-submit]",app:"vote",guide:"위치 기록과 목격 글의 시각·장소가 겹친다는 근거를 제출하세요."},
+ {topic:"시민 모의전",scene:"vote",situation:"생존자 동의로 투표가 시작됐습니다.",target:"#voteAppBody [data-vote-approve]",app:"vote",guide:"제안 승인을 눌러 투표를 시작하세요. 실제 판에서는 투표 채팅으로 근거를 함께 확인합니다."},
+ {topic:"시민 모의전",scene:"vote",situation:"근거를 확인하고 용의자를 투표합니다.",target:"#voteAppBody [data-vote-ballot='tutorial_mafia']",app:"vote",guide:"의심 인물에게 투표하세요. 생존자 과반이 마피아를 지목하면 시민 팀이 승리합니다."},
  {topic:"마피아 모의전",scene:"mafia",situation:"게임이 시작됐습니다. 당신은 마피아입니다.",target:"#openPlayers",home:true,guide:"참가자 앱을 열어 역할을 확인하세요. 마피아의 목표는 시민 수를 줄여 시민과 같거나 많아지는 것입니다."},
  {topic:"마피아 모의전",scene:"mafia",situation:"시민의 현재 위치가 참가자 목록에 표시됩니다.",target:"#gamePlayersAppList [data-teleport-x]",app:"players",guide:"시민의 위치와 거리를 확인한 뒤 순간이동하세요. 시작 직후에는 재사용 대기시간이 있습니다."},
  {topic:"마피아 모의전",scene:"mafia",situation:"시민 가까이 도착했습니다.",target:"#gamePlayersAppList [data-assassinate-target]",app:"players",guide:"20m 안의 시민을 암살하세요. 암살하면 혈흔이 남고 행인이 현장을 볼 수 있습니다."},
@@ -201,7 +200,7 @@ const TUTORIAL_STEPS = Object.freeze([
  {topic:"마피아 모의전",scene:"evidence",situation:"목격 행인이 참가자 목록에 표시됩니다.",target:"#mafiaBystanderList [data-assassinate-target]",app:"players",guide:"‘암살 목격 행인’을 제거하세요. 그 다음에는 혈흔이 보이지 않도록 화장실로 이동합니다."},
  {topic:"마피아 모의전",scene:"evidence",situation:"혈흔이 남아 있어 화장실로 이동해야 합니다.",target:"#openTransport",home:true,guide:"대중교통 앱을 열어 화장실을 목적지로 지정하세요. 혈흔이 오래 노출될수록 제보될 위험이 커집니다."},
  {topic:"마피아 모의전",scene:"evidence",situation:"화장실 핑을 목적지로 고릅니다.",target:"#chooseTransitDestination",app:"transport",guide:"목적지 선택을 눌러 지도를 여세요."},
- {topic:"마피아 모의전",scene:"evidence",situation:"가까운 화장실 핑이 표시됩니다.",target:"#gangnamMap .map-restroom-marker[data-transit-destination='true']",app:"map",guide:"화장실 핑을 눌러 이동을 시작하세요."},
+ {topic:"마피아 모의전",scene:"evidence",situation:"지도에 파란 변기 모양 ‘화장실’ 핀이 표시됩니다.",target:"#gangnamMap .map-restroom-marker[data-transit-destination='true']",app:"map",guide:"‘화장실’이라고 적힌 파란 핀을 누르세요. 가까운 곳으로 버스가 출발합니다."},
  {topic:"마피아 모의전",scene:"evidence",situation:"버스가 화장실로 이동합니다.",target:"#transitArrivalEta",app:"transport",waitForArrival:true,guide:"도착 시간을 확인하세요. 도착하면 혈흔 씻기 버튼이 나타납니다."},
  {topic:"마피아 모의전",scene:"evidence",situation:"화장실에 도착했습니다. 혈흔을 씻어야 합니다.",target:"#gameQuickActionButtons [data-game-quick-action='restroom-clean']",home:true,guide:"‘혈흔 씻기’를 누르세요. 실제 게임은 혈흔 1%당 1.2초가 걸립니다. 이 모의전에서는 대기 시간을 짧게 줄였습니다."},
  {topic:"마피아 모의전",scene:"evidence",situation:"혈흔 제거가 진행 중입니다.",target:"#gameActionClocks [data-action-clock='restroom.clean']",home:true,waitForTask:"restroom.clean",guide:"세척이 끝나면 증거가 사라집니다. 이후에도 위치와 목격 제보를 살피며 시민 수를 줄이세요."},
@@ -665,9 +664,11 @@ function prepareTutorialScene(scene) {
     if(target){target.alive=false;target.spectating=true;target.position={x:2000,y:2000};}
     game.messages=[{id:"tutorial-prior-assassination",authorId:"system",nickname:"SYSTEM",text:"민준이 암살당했습니다. 현장에 목격 행인이 남아 있습니다.",channel:"general",at:Date.now(),likes:new Set()}];
     game.mafiaBystanders=[{id:"tutorial_witness",kind:"crime",x:2002,y:2000,distance:2,location:"강남구 역삼동"}];
-    game.world.restrooms=[{id:"tutorial-restroom",x:3000,y:2000,distance:1000}];
-    if(state.tutorialMockMode)game.world.restrooms[0]={id:"tutorial-restroom",x:2200,y:2000,distance:200};
-    if(step?.target?.includes("restroom-clean")){game.myBloodRisk=35;game.world.restrooms[0]={id:"tutorial-restroom",x:2005,y:2000,distance:5};}
+    game.world.restroomMapPoints=[];
+    game.world.restrooms=state.tutorialMockMode
+      ? [{id:"화장실",x:2200,y:2000,distance:200}]
+      : [{id:"화장실",x:3000,y:2000,distance:1000}];
+    if(step?.target?.includes("restroom-clean")){game.myBloodRisk=35;game.world.restrooms[0]={id:"화장실",x:2005,y:2000,distance:5};}
   }else if(scene==="power"){
     const mafiaAction=step?.target?.includes("power-hack")||step?.waitForTask==="power.hack";
     me.role=mafiaAction?"mafia":"citizen";
@@ -683,15 +684,26 @@ function prepareTutorialScene(scene) {
     me.role="citizen";me.jobId="civilian";game.world.facilities.church={id:"church",name:"\uAD50\uD68C",x:3000,y:3000};game.world.position={x:3000,y:3000};me.position={...game.world.position};state.prayerUiOpen=false;state.tutorialPrayerComplete=false;
   }
   else if(scene==="social"){me.role="citizen";game.world.position={x:2200,y:1800};game.socialFeed=[{id:"tutorial-post",author:"목격자",avatarUrl:null,text:"역삼동 전력 관리소 근처에서 사건을 봤습니다.",location:"강남구 역삼동",x:2350,y:1850,kind:"crime",at:Date.now()}];}
-  else if(scene==="citizen-start"){
+  else if(scene==="citizen-investigation"){
     me.role="citizen";me.jobId="civilian";mafia.role="mafia";game.mafiaCount=1;
     game.world.position={x:1000,y:1000};me.position={...game.world.position};
-    mafia.nickname="의심 인물";mafia.position={x:1200,y:1200};
-    game.nearbyCoordinates=[{id:mafia.id,nickname:mafia.nickname,x:1200,y:1200,distance:283,location:"강남구 역삼동",live:true,updatedAt:Date.now()}];
-  }else if(scene==="citizen-transit"){
-    me.role="citizen";me.jobId="civilian";mafia.role="mafia";game.mafiaCount=1;
-    game.world.position={x:1000,y:1000};me.position={...game.world.position};
-    game.world.facilities.power={id:"power",name:"전력 관리소",x:1100,y:1000,active:true,readyAt:Date.now()};
+    mafia.nickname="의심 인물";if(target)target.nickname="민준";
+    const incidentAt=Date.now()-90_000;
+    const comparePlaces=["강남구 삼성동 07-06","강남구 대치동 08-07","강남구 도곡동 05-09","강남구 청담동 02-03","강남구 논현동 03-02","강남구 압구정동 01-04","강남구 개포동 09-08","강남구 수서동 11-07"];
+    const coordinates=new Map([[state.userId,{x:1000,y:1000,location:"강남구 역삼동 03-04"}],[mafia.id,{x:1450,y:1250,location:"강남구 역삼동 04-04"}],[target?.id,{x:4300,y:4200,location:"강남구 삼성동 07-06"}]]);
+    game.players.forEach((player,index)=>{
+      const place=coordinates.get(player.id)||{x:2600+(index%3)*350,y:3300+Math.floor(index/3)*330,location:comparePlaces[index%comparePlaces.length]};
+      player.position={x:place.x,y:place.y};
+      player.locationVisible=true;
+      const recordLocation=player.id===mafia.id?"강남구 역삼동 04-04":place.location;
+      player.locationHistory=[
+        {at:incidentAt-90_000,location:recordLocation},
+        {at:incidentAt,location:recordLocation},
+      ];
+    });
+    game.nearbyCoordinates=game.players.filter(player=>player.id!==state.userId).map(player=>({id:player.id,nickname:player.nickname,x:player.position.x,y:player.position.y,distance:Math.round(Math.hypot(player.position.x-me.position.x,player.position.y-me.position.y)),location:player.locationHistory.at(-1)?.location||"강남구 위치",live:false,updatedAt:incidentAt,alive:player.alive}));
+    const incidentTime=new Date(incidentAt).toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"});
+    game.socialFeed=[{id:"tutorial-citizen-witness",author:"역삼동 목격자",avatarUrl:null,text:`${incidentTime} 역삼동 04-04 골목에서 암살 현장을 목격했습니다.`,location:"강남구 역삼동 04-04",x:1200,y:1000,kind:"crime",at:incidentAt+12_000}];
   }
   else if(scene==="vote"){
     me.role="citizen";mafia.role="mafia";game.world.position={x:2200,y:1800};me.position={...game.world.position};
@@ -4021,7 +4033,7 @@ function renderMapApp() {
     : [];
   const restroomMarkers = restroomPoints.map((restroom) => {
     const [x, y] = point(restroom.x, restroom.y).split(",");
-    return `<g class="map-restroom-marker" data-transit-destination="true" data-map-point-x="${restroom.x}" data-map-point-y="${restroom.y}"><circle class="map-destination-hit" cx="${x}" cy="${y}" r="17"/><path d="M${Number(x) - 6} ${Number(y) - 2} L${x} ${Number(y) - 8} L${Number(x) + 6} ${Number(y) - 2} Z"/><rect x="${Number(x) - 5}" y="${Number(y) - 2}" width="10" height="9"/><rect class="map-restroom-door" x="${Number(x) - 1.5}" y="${Number(y) + 2}" width="3" height="5"/><title>${esc(restroom.id || "화장실")} · 반경 10km</title></g>`;
+    return `<g class="map-restroom-marker" data-transit-destination="true" data-map-point-x="${restroom.x}" data-map-point-y="${restroom.y}"><circle class="map-destination-hit" cx="${x}" cy="${y}" r="20"/><path d="M${Number(x) - 8} ${Number(y) - 3} L${x} ${Number(y) - 11} L${Number(x) + 8} ${Number(y) - 3} Z"/><rect x="${Number(x) - 7}" y="${Number(y) - 3}" width="14" height="12" rx="1"/><rect class="map-restroom-door" x="${Number(x) - 2}" y="${Number(y) + 2}" width="4" height="7"/><text class="map-restroom-label" x="${Number(x) + 12}" y="${Number(y) - 5}">화장실</text><title>${esc(restroom.id || "화장실")} · 반경 10km</title></g>`;
   }).join("");
   const [ownX, ownY] = point(coordinate.x, coordinate.y).split(",");
   const power = world.facilities?.power;
@@ -5494,7 +5506,7 @@ function setupEvents() {
       else state.socialMapPins.add(postId);
       if (appWindowIsOpen("map")) renderMapApp();
       renderSocialApp();
-      if (state.tutorialMode && state.tutorialScene === "social" && state.socialMapPins.has(postId)) setPhoneView("map");
+      if (state.tutorialMode && ["social", "citizen-investigation"].includes(state.tutorialScene) && state.socialMapPins.has(postId)) setPhoneView("map");
       return;
     }
     const deleteButton = event.target.closest("[data-delete-social-post]");
