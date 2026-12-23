@@ -3486,11 +3486,11 @@ function renderMapApp() {
   const blackout = me?.role === "citizen" && Boolean(world.facilities?.power?.active);
   const coordinate = world.position || { x: 0, y: 0 };
   const point = (x, y) => `${Math.max(0, Math.min(600, Number(x) / 10))},${Math.max(0, Math.min(600, Number(y) / 10))}`;
-  const satelliteImage = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=14139025.0856,4507635.4436,14146589.608,4515199.9667&bboxSR=3857&imageSR=3857&size=4096,4096&format=jpg&f=image";
+  const satelliteImage = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=14139025.0856,4507635.4436,14146589.608,4515199.9667&bboxSR=3857&imageSR=3857&size=2048,2048&format=jpg&f=image";
   const mapRoot = $("gangnamMap");
   let mapSvg = mapRoot.querySelector(".gangnam-map-svg");
   if (!mapSvg) {
-    mapRoot.innerHTML = `<svg class="gangnam-map-svg" viewBox="0 0 600 600" preserveAspectRatio="xMidYMid meet" role="presentation"><rect width="600" height="600" class="map-land"/><image class="map-satellite-base" href="${satelliteImage.replaceAll("&", "&amp;")}" x="0" y="0" width="600" height="600" preserveAspectRatio="none"/><g class="map-safe-margin" id="mapDynamicLayer"></g></svg><div class="map-attribution"><a href="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer" target="_blank" rel="noopener noreferrer">Imagery © Esri, Vantor, Earthstar Geographics, and the GIS User Community</a></div>`;
+    mapRoot.innerHTML = `<svg class="gangnam-map-svg" viewBox="0 0 600 600" preserveAspectRatio="xMidYMid meet" role="presentation"><rect width="600" height="600" class="map-land"/><image class="map-satellite-base" href="${satelliteImage.replaceAll("&", "&amp;")}" x="0" y="0" width="600" height="600" preserveAspectRatio="none"/><g class="map-safe-margin" id="mapDynamicLayer"></g></svg>`;
     mapSvg = mapRoot.querySelector(".gangnam-map-svg");
   }
   const selectedSubscriptionCells = Array.isArray(state.selectedSubscriptionCells) ? state.selectedSubscriptionCells : [];
