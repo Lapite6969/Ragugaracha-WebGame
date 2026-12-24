@@ -158,6 +158,7 @@ const TUTORIAL_STEPS = Object.freeze([
  {topic:"버스 이용",scene:"transit",situation:"먼저 버스 앱을 연 뒤 목적지를 정합니다.",target:"#openTransport",text:"버스 앱을 열어 목적지를 고르세요. 참가자나 시설 핀을 선택해야 버스가 출발하고 경로와 도착 시간이 표시됩니다."},
  {topic:"버스 이용",scene:"transit",situation:"시민은 지도를 열고 다른 참가자나 시설 핀을 목적지로 고릅니다.",target:"#chooseTransitDestination",app:"transport",text:"이 버튼은 목적지 선택 지도를 엽니다. 지도에서 핀을 직접 눌러야 이동 경로가 정해집니다. 튜토리얼 이동은 4초로 줄였습니다."},
  {topic:"버스 이용",scene:"transit",situation:"시민은 지도를 열고 다른 참가자나 시설 핀을 목적지로 고릅니다.",target:"#gangnamMap .map-facility-marker[data-transit-destination='true']",app:"map",text:"시설 핀을 누르면 버스가 그곳까지 이동합니다. 목적지와 경로가 맞는지 확인하세요."},
+ {topic:"버스 이용",scene:"transit",situation:"선택한 목적지가 지도에 표시되었습니다.",target:"#confirmMapTransit",app:"map",text:"이동을 눌러 버스를 출발시키세요."},
  {topic:"순간이동과 암살",scene:"mafia",situation:"마피아는 참가자 위치를 추적해 가까이 이동한 뒤 암살을 시도합니다.",target:"#openPlayers",home:true,text:"위치 정보는 추리 단서입니다. 마피아는 실시간 위치, 시민은 1분 30초 간격 기록과 500m 안의 실시간 위치를 확인합니다."},
  {topic:"순간이동과 암살",scene:"mafia",situation:"마피아는 참가자 위치를 추적해 가까이 이동한 뒤 암살을 시도합니다.",target:"#gamePlayersAppList [data-teleport-x]",app:"players",text:"마피아는 시민 가까이 가야 암살할 수 있습니다. 튜토리얼 순간이동 대기시간은 4초입니다."},
  {topic:"순간이동과 암살",scene:"mafia",situation:"마피아는 참가자 위치를 추적해 가까이 이동한 뒤 암살을 시도합니다.",target:"#gamePlayersAppList [data-assassinate-target]",app:"players",text:"암살은 대상 20m 안에서 가능합니다. 튜토리얼 암살 대기시간은 4초입니다. 성공하면 피해자는 관전자가 됩니다."},
@@ -165,6 +166,7 @@ const TUTORIAL_STEPS = Object.freeze([
  {topic:"암살과 은폐",scene:"evidence",situation:"혈흔을 본 행인도 SNS에 위치 제보를 올릴 수 있습니다. 혈흔을 지우려면 화장실까지 이동해야 합니다.",target:"#openTransport",home:true,text:"혈흔을 본 행인도 SNS에 제보할 수 있어 위치가 드러날 수 있습니다. 화장실로 가서 혈흔 노출 시간을 줄이세요."},
  {topic:"암살과 은폐",scene:"evidence",situation:"지도에서 화장실 핀을 목적지로 선택합니다.",target:"#chooseTransitDestination",app:"transport",text:"화장실까지의 경로를 정하세요. 혈흔이 오래 노출될수록 행인에게 발견될 위험이 커집니다."},
  {topic:"암살과 은폐",scene:"evidence",situation:"지도에 가까운 화장실 핀이 표시됩니다.",target:"#gangnamMap .map-restroom-marker[data-transit-destination='true']",app:"map",text:"화장실 핀을 누르면 버스 목적지가 됩니다. 목적지를 지정해야 이동이 시작됩니다."},
+ {topic:"암살과 은폐",scene:"evidence",situation:"화장실이 목적지로 선택되었습니다.",target:"#confirmMapTransit",app:"map",text:"이동을 눌러 화장실로 출발하세요. 도착하면 혈흔을 씻습니다."},
  {topic:"암살과 은폐",scene:"evidence",situation:"버스 위치와 도착 카운트다운이 갱신됩니다.",target:"#transitArrivalEta",app:"transport",waitForArrival:true,text:"이동 중에는 혈흔이 계속 노출됩니다. 도착 시간을 확인하고 도착하면 바로 세척하세요."},
  {topic:"암살과 은폐",scene:"evidence",situation:"화장실에 도착했습니다. 세척 시간은 혈흔 수치에 비례합니다.",target:"#gameQuickActionButtons [data-game-quick-action='restroom-clean']",home:true,text:"‘혈흔 씻기’를 시작하세요. 실제 게임은 혈흔 1%당 1.2초가 걸립니다. 튜토리얼에서는 4초로 줄였습니다."},
  {topic:"암살과 은폐",scene:"evidence",situation:"혈흔 제거 작업의 남은 시간이 표시됩니다.",target:"#gameActionClocks [data-action-clock='restroom.clean']",home:true,waitForTask:"restroom.clean",text:"연습 세척은 4초 뒤 끝납니다. 작업이 끝나야 흔적이 지워집니다."},
@@ -172,12 +174,14 @@ const TUTORIAL_STEPS = Object.freeze([
  {topic:"전력시설 복구와 상수도 차단",scene:"power",situation:"전력 해킹 작업이 진행 중입니다.",target:"#gameActionClocks [data-action-clock='power.hack']",home:true,waitForTask:"power.hack",text:"튜토리얼 해킹은 4초 후 완료됩니다. 정전되면 전력 관리소와 500m 안 플레이어 위치는 보이고, 더 먼 좌표는 숨겨집니다."},
  {topic:"전력시설 복구와 상수도 차단",scene:"power",situation:"정전 중에도 시민 기준 500m 안 플레이어 위치는 계속 표시됩니다.",target:"#openMap",home:true,text:"전력 관리소 외 원거리 좌표는 숨겨지지만, 500m 안 플레이어는 실시간으로 보입니다. 복구하면 먼 위치도 다시 확인할 수 있습니다."},
  {topic:"전력시설 복구와 상수도 차단",scene:"power",situation:"지도에는 전력 관리소와 500m 안 참가자 핀이 표시됩니다.",target:"#gangnamMap .map-facility-marker[data-facility-id='power']",app:"map",pickTransitDestination:true,text:"전력 관리소 핀을 누르면 그곳이 목적지로 정해지고 버스 창이 열립니다."},
+ {topic:"전력시설 복구와 상수도 차단",scene:"power",situation:"전력 관리소가 목적지로 선택되었습니다.",target:"#confirmMapTransit",app:"map",text:"이동을 눌러 전력 관리소로 출발하세요."},
  {topic:"전력시설 복구와 상수도 차단",scene:"power",situation:"버스가 전력 관리소로 이동하며 도착 시간을 표시합니다.",target:"#transitArrivalEta",app:"transport",waitForArrival:true,text:"복구 행동은 도착한 뒤 쓸 수 있습니다. 도착 시간을 확인하고 기다린 뒤 빠른 행동을 여세요."},
  {topic:"전력시설 복구와 상수도 차단",scene:"power",situation:"전력 관리소에 도착했습니다. 튜토리얼 복구는 4초가 걸립니다.",target:"#gameQuickActionButtons [data-game-quick-action='power-repair']",home:true,text:"전력 복구를 시작하세요. 작업이 끝나면 시민 지도에 숨겨졌던 좌표가 다시 나타납니다."},
  {topic:"전력시설 복구와 상수도 차단",scene:"power",situation:"전력 복구 카운트다운이 끝나면 시민 지도 좌표가 다시 표시됩니다.",target:"#gameActionClocks [data-action-clock='power.repair']",home:true,waitForTask:"power.repair",text:"튜토리얼 복구는 4초가 걸립니다. 카운트다운이 끝난 뒤 지도를 확인해 좌표가 돌아왔는지 보세요."},
  {topic:"전력시설 복구와 상수도 차단",scene:"water",situation:"시민은 상수도를 차단해 마피아의 혈흔 은폐를 막을 수 있습니다.",target:"#openTransport",home:true,text:"시민은 상수도를 차단해 마피아가 혈흔을 씻지 못하게 합니다. 시설까지 이동해 차단하세요."},
  {topic:"전력시설 복구와 상수도 차단",scene:"water",situation:"상수도 관리소까지 버스로 이동합니다.",target:"#chooseTransitDestination",app:"transport",text:"상수도 차단은 시민 전용 행동입니다. 목적지 지도를 열어 상수도 관리소를 선택하세요."},
  {topic:"전력시설 복구와 상수도 차단",scene:"water",situation:"지도에서 상수도시설을 선택합니다.",target:"#gangnamMap .map-facility-marker[data-facility-id='water']",app:"map",text:"상수도 관리소 핀을 누르면 이동 경로가 설정됩니다. 핀을 선택해 버스를 출발시키세요."},
+ {topic:"전력시설 복구와 상수도 차단",scene:"water",situation:"상수도 관리소가 목적지로 선택되었습니다.",target:"#confirmMapTransit",app:"map",text:"이동을 눌러 상수도 관리소로 출발하세요."},
  {topic:"전력시설 복구와 상수도 차단",scene:"water",situation:"버스가 상수도시설로 이동하며 도착 시간을 표시합니다.",target:"#transitArrivalEta",app:"transport",waitForArrival:true,text:"상수도시설에 도착해야 차단 버튼이 나타납니다. 도착 시간을 확인하고 이동을 마치세요."},
  {topic:"전력시설 복구와 상수도 차단",scene:"water",situation:"시민이 상수도 차단을 시작합니다.",target:"#gameQuickActionButtons [data-game-quick-action='water-shut']",home:true,text:"마피아가 혈흔을 씻지 못하게 수도를 차단하세요. 튜토리얼 작업은 4초 걸립니다."},
  {topic:"전력시설 복구와 상수도 차단",scene:"water",situation:"상수도 차단 작업의 남은 시간이 표시됩니다.",target:"#gameActionClocks [data-action-clock='water.shut']",home:true,waitForTask:"water.shut",text:"차단이 끝나면 물 공급이 1분 30초 멈춥니다. 그동안 화장실에서 혈흔을 씻을 수 없습니다."},
@@ -1113,6 +1117,18 @@ function captureTutorialClick(event) {
   if (state.tutorialMode && state.tutorialStepIndex < state.tutorialEndIndex) {
     const tutorialControl = event.target.closest("#tutorialSkipButton, #tutorialChapterButton, #tutorialPreviousButton, #tutorialNextButton");
     if (tutorialControl) return;
+    if (event.target.closest("#cancelMapTransit")) {
+      const previousIndex = state.tutorialStepIndex - 1;
+      const previousStep = TUTORIAL_STEPS[previousIndex];
+      if (previousStep?.app === "map" && previousStep.target?.includes("#gangnamMap")) {
+        state.tutorialStepIndex = previousIndex;
+        state.tutorialNoticeNeedsClick = false;
+        state.tutorialTargetRetryStep = -1;
+        state.tutorialRenderedStepIndex = -1;
+        renderTutorialStep();
+      }
+      return;
+    }
     if (isTutorialRulesControl(event.target)) return;
     const chapterPicker = $("tutorialChapterPicker");
     if (chapterPicker && !chapterPicker.classList.contains("hidden")
@@ -4349,7 +4365,7 @@ function renderMapApp() {
   applyMapCamera();
   const selectedDestination = state.selectedMapTransitDestination;
   const transitCard = $("mapTransitActionCard");
-  transitCard?.classList.toggle("hidden", !selectedDestination);
+  transitCard?.classList.toggle("hidden", !selectedDestination || state.transitDestinationPickMode);
   if (selectedDestination) {
     $("mapTransitDestinationName").textContent = selectedDestination.label;
     $("mapTransitTravelTime").textContent = `버스로 이동 · ${formatTimer(selectedDestination.travelSeconds)}`;
@@ -5604,6 +5620,7 @@ function setupEvents() {
     if (assassination) { onlineGameAction("mafia.assassinate", { targetId: assassination.dataset.assassinateTarget }); return; }
     const routeTarget = button.matches("[data-open-transit-map]") ? button : null;
     if (routeTarget) {
+      state.selectedMapTransitDestination = null;
       state.transitDestinationPickMode = true;
       setPhoneView("map");
       toast("지도에서 표시된 핀을 버스 목적지로 고르세요.");
@@ -5864,6 +5881,7 @@ function setupEvents() {
   });
   $("transportApp").addEventListener("click", (event) => {
     if (event.target.closest("#chooseTransitDestination")) {
+      state.selectedMapTransitDestination = null;
       state.transitDestinationPickMode = true;
       setPhoneView("map");
       toast("지도에서 표시된 핀이나 시설을 선택하세요.");
