@@ -820,26 +820,60 @@ function positionTutorialInstructionBar() {
   const overlay = $("tutorialOverlay");
   if (!bar || !overlay || overlay.classList.contains("hidden")) return;
   const viewportWidth = document.documentElement.clientWidth;
-  const viewportHeight = document.documentElement.clientHeight;
-  const taskbarTop = $("desktopTaskbar")?.getBoundingClientRect().top ?? viewportHeight;
   const actionPanel = $("gameActionPanel");
   const actionRect = actionPanel?.getClientRects().length && !actionPanel.classList.contains("hidden")
     ? actionPanel.getBoundingClientRect()
     : null;
-  const margin = 12;
-  const rightEdge = actionRect ? Math.max(margin + 320, actionRect.left - margin) : viewportWidth - margin;
-  const width = Math.max(320, Math.min(780, rightEdge - margin));
-  const left = Math.max(margin, rightEdge - width);
-  const bottom = Math.max(8, viewportHeight - taskbarTop + 10);
-  const maxHeight = Math.max(150, taskbarTop - 22);
-  bar.style.setProperty("position", "fixed", "important");
-  bar.style.setProperty("left", `${Math.round(left)}px`, "important");
-  bar.style.setProperty("right", "auto", "important");
-  bar.style.setProperty("top", "auto", "important");
-  bar.style.setProperty("bottom", `${Math.round(bottom)}px`, "important");
-  bar.style.setProperty("width", `${Math.round(width)}px`, "important");
-  bar.style.setProperty("max-height", `${Math.round(maxHeight)}px`, "important");
-  bar.style.setProperty("transform", "none", "important");
+  // Measure after scaling and place the card in the first free corner so it
+  // does not cover the green tutorial target or the quick-action panel.
+  const rootZoom = Number.parseFloat(getComputedStyle(document.documentElement).zoom) || 1;
+  const actionLeft = actionRect ? actionRect.left / rootZoom : viewportWidth;
+  const rightLimit = Math.max(320, actionLeft - 24);
+  overlay.style.setProperty("--tutorial-card-width", `${Math.round(rightLimit)}px`);
+  ["inset", "right", "bottom", "width", "max-height", "transform"].forEach((property) => {
+    bar.style.removeProperty(property);
+  });
+  bar.style.setProperty("position", "absolute", "important");
+  bar.style.setProperty("left", "12px", "important");
+  bar.style.setProperty("top", "8px", "important");
+  const overlayRect = overlay.getBoundingClientRect();
+  const barRect = bar.getBoundingClientRect();
+  const margin = 12 * rootZoom;
+  const top = overlayRect.top + 8 * rootZoom;
+  const bottom = Math.max(top, overlayRect.bottom - barRect.height - 8 * rootZoom);
+  const left = overlayRect.left + margin;
+  const panelRightLimit = actionRect ? actionRect.left - 12 * rootZoom : overlayRect.right - margin;
+  const right = Math.max(left, Math.min(overlayRect.right - barRect.width - margin, panelRightLimit - barRect.width));
+  const candidates = [];
+  const addCandidate = (x, y) => candidates.push({ x, y });
+  const xStep = 48 * rootZoom;
+  const yStep = 36 * rootZoom;
+  for (let y = top; y <= bottom; y += yStep) {
+    for (let x = left; x <= right; x += xStep) addCandidate(x, y);
+    addCandidate(right, y);
+  }
+  addCandidate(left, bottom);
+  addCandidate(right, bottom);
+  const targetRects = [...document.querySelectorAll(".tutorial-step-target, .tutorial-step-target-group, .tutorial-launch-target, .recommended-navigation-target, .event-navigation-target")]
+    .filter((element) => element.getClientRects().length)
+    .map((element) => element.getBoundingClientRect());
+  const obstacles = [...targetRects, ...(actionRect ? [actionRect] : [])];
+  const overlapArea = (a, b) => {
+    const width = Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left));
+    const height = Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
+    return width * height;
+  };
+  const ranked = candidates.map((candidate, index) => {
+    const rect = { left: candidate.x, top: candidate.y, right: candidate.x + barRect.width, bottom: candidate.y + barRect.height };
+    const overlap = obstacles.reduce((total, obstacle, obstacleIndex) => total + overlapArea(rect, obstacle) * (obstacleIndex === targetRects.length ? 2 : 1), 0);
+    const lowerPositionBias = Math.max(0, overlayRect.bottom - rect.bottom) * 0.1;
+    const leftPositionBias = Math.max(0, rect.left - overlayRect.left) * 0.01;
+    const score = overlap * 1000 + lowerPositionBias + leftPositionBias;
+    return { ...candidate, index, score };
+  }).sort((a, b) => a.score - b.score || a.index - b.index);
+  const chosen = ranked[0];
+  bar.style.setProperty("left", `${Math.round((chosen.x - overlayRect.left) / rootZoom)}px`, "important");
+  bar.style.setProperty("top", `${Math.round((chosen.y - overlayRect.top) / rootZoom)}px`, "important");
 }
 function tutorialAppGate(step) {
   if (!step?.app) return null;
@@ -1079,6 +1113,7 @@ function renderTutorialStep() {
     state.tutorialTargetRetryStep = -1;
     target.scrollIntoView({ block: "center", inline: "nearest", behavior: "auto" });
     restoreTutorialTargetHighlight();
+    positionTutorialInstructionBar();
     target.focus?.({ preventScroll: true });
   } else {
     $("tutorialExplanation").textContent = "조작 버튼을 화면에 불러오고 있습니다.";
@@ -5663,6 +5698,14 @@ function setupEvents() {
   window.addEventListener("resize", () => {
     if (state.tutorialMode) positionTutorialInstructionBar();
   });
+  let tutorialPositionFrame = 0;
+  window.addEventListener("scroll", () => {
+    if (!state.tutorialMode || tutorialPositionFrame) return;
+    tutorialPositionFrame = requestAnimationFrame(() => {
+      tutorialPositionFrame = 0;
+      positionTutorialInstructionBar();
+    });
+  }, { capture: true, passive: true });
   document.addEventListener("pointerdown", unlockGameAudio, true);
   document.addEventListener("keydown", unlockGameAudio, true);
   $("homeBrand").addEventListener("click", (event) => {

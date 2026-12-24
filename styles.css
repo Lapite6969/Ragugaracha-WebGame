@@ -6555,17 +6555,50 @@ html {
   white-space: nowrap;
 }
 .tutorial-instruction-bar {
-  position: fixed !important;
-  top: auto !important;
-  bottom: 60px !important;
-  left: auto !important;
-  right: 12px !important;
+  position: absolute !important;
+  inset: auto !important;
+  left: 12px !important;
+  top: 8px !important;
   z-index: 10001 !important;
-  width: min(780px, calc(100vw - 24px)) !important;
-  max-height: calc(100vh - 82px);
+  box-sizing: border-box;
+  width: min(780px, var(--tutorial-card-width, calc(100vw - 24px))) !important;
+  max-height: calc(100dvh - 78px);
   overflow-x: hidden;
   overflow-y: auto;
+  margin: 0;
   transform: none !important;
+}
+.tutorial-overlay {
+  position: fixed !important;
+  inset: 0 0 48px !important;
+  z-index: 10000 !important;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-start;
+  box-sizing: border-box;
+  padding: 0 12px 8px;
+  overflow: visible;
+  pointer-events: none;
+}
+.tutorial-overlay.hidden { display: none !important; }
+.tutorial-instruction-bar .tutorial-guidance-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-content: center;
+  gap: 6px;
+  width: max-content;
+  max-width: 300px;
+}
+.tutorial-instruction-bar .tutorial-guidance-actions button {
+  flex: 0 0 auto;
+  min-height: 36px;
+  padding-inline: 10px;
+  white-space: nowrap;
+}
+@media (max-width: 900px) {
+  .tutorial-instruction-bar { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .tutorial-instruction-bar .tutorial-guidance-actions { width: 100%; max-width: none; justify-content: flex-start; }
 }
 .tutorial-instruction-bar #tutorialScenario {
   display: none !important;
