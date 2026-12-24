@@ -844,128 +844,7 @@ function scheduleTutorialInstructionLayout() {
     });
   });
 }
-let tutorialAppDockFrame = 0;
-function scheduleTutorialAppDock() {
-  if (!state.tutorialMode || tutorialAppDockFrame) return;
-  tutorialAppDockFrame = requestAnimationFrame(() => {
-    tutorialAppDockFrame = requestAnimationFrame(() => {
-      tutorialAppDockFrame = 0;
-      if (state.tutorialMode) fitTutorialAppWindows();
-    });
-  });
-}
-function fitTutorialAppWindows() {
-  const bar = $("tutorialInstructionBar");
-  const overlay = $("tutorialOverlay");
-  if (!bar || !overlay || overlay.classList.contains("hidden")) return;
-  const rootZoom = Number.parseFloat(getComputedStyle(document.documentElement).zoom) || 1;
-  const barRect = bar.getBoundingClientRect();
-  const overlayRect = overlay.getBoundingClientRect();
-  const visibleTaskbar = [...document.querySelectorAll("#desktopTaskbar, .phone-bottom")]
-    .filter((element) => element.getClientRects().length && getComputedStyle(element).display !== "none")
-    .map((element) => element.getBoundingClientRect())
-    .sort((a, b) => a.top - b.top)[0] || null;
-  const safeTop = overlayRect.top + 8 * rootZoom;
-  const safeBottom = Math.min(overlayRect.bottom, (visibleTaskbar?.top ?? overlayRect.bottom) - 8 * rootZoom);
-  const gap = 12 * rootZoom;
-  const upperBottom = Math.min(barRect.top - gap, safeBottom);
-  const lowerTop = Math.max(barRect.bottom + gap, safeTop);
-  const upperHeight = Math.max(0, upperBottom - safeTop);
-  const lowerHeight = Math.max(0, safeBottom - lowerTop);
-  const useUpperRegion = upperHeight >= lowerHeight;
-  const regionTop = useUpperRegion ? safeTop : lowerTop;
-  const regionBottom = useUpperRegion ? upperBottom : safeBottom;
-  document.querySelectorAll("#gameScreen .phone-app:not(.hidden)").forEach((app) => {
-    // Facility mini-games need their full playfield visible. Docking them into
-    // the strip above or below the tutorial card repeatedly changed their
-    // height (and made the restaurant window visibly jump during reflow).
-    // Restore their normal desktop size once, then leave geometry to the
-    // regular viewport resize handler.
-    if (["garage", "restaurant", "church"].includes(app.dataset.appView)) {
-      if (app.dataset.tutorialDockOriginalStyles != null) {
-        let original = {};
-        try { original = JSON.parse(app.dataset.tutorialDockOriginalStyles); } catch { /* stale tutorial state */ }
-        Object.entries(original).forEach(([property, entry]) => {
-          const value = typeof entry === "string" ? entry : entry?.value || "";
-          const priority = typeof entry === "string" ? "" : entry?.priority || "";
-          if (value) app.style.setProperty(property, value, priority);
-          else app.style.removeProperty(property);
-        });
-        delete app.dataset.tutorialDockOriginalStyles;
-        updatePhoneAppWindowScale(app);
-      }
-      return;
-    }
-    if (app.dataset.tutorialDockOriginalStyles == null) {
-      app.dataset.tutorialDockOriginalStyles = JSON.stringify(Object.fromEntries(
-        ["inset", "top", "left", "right", "bottom", "width", "height", "min-height", "max-height", "transform"]
-          .map((property) => [property, { value: app.style.getPropertyValue(property), priority: app.style.getPropertyPriority(property) }]),
-      ));
-    }
-    let original = {};
-    try { original = JSON.parse(app.dataset.tutorialDockOriginalStyles); } catch { /* stale tutorial state */ }
-    const originalValue = (property) => {
-      const entry = original[property];
-      return typeof entry === "string" ? entry : entry?.value || "";
-    };
-    Object.entries(original).forEach(([property, entry]) => {
-      const value = typeof entry === "string" ? entry : entry?.value || "";
-      const priority = typeof entry === "string" ? "" : entry?.priority || "";
-      if (value) app.style.setProperty(property, value, priority);
-      else app.style.removeProperty(property);
-    });
-    const parent = app.parentElement;
-    const parentRect = parent?.getBoundingClientRect();
-    if (!parentRect || parent.clientHeight <= 0 || parent.clientWidth <= 0) return;
-    const scaleY = parentRect.height / Math.max(1, parent.clientHeight) || rootZoom;
-    const scaleX = parentRect.width / Math.max(1, parent.clientWidth) || rootZoom;
-    const regionTopInParent = (regionTop - parentRect.top) / scaleY;
-    const regionBottomInParent = (regionBottom - parentRect.top) / scaleY;
-    const originalTop = Number.parseFloat(originalValue("top")) || app.offsetTop || 8;
-    const originalRect = app.getBoundingClientRect();
-    const originalHeight = Number.parseFloat(originalValue("height")) || originalRect.height / scaleY;
-    const originalWidth = Number.parseFloat(originalValue("width")) || originalRect.width / scaleX;
-    const availableHeight = Math.max(0, regionBottomInParent - regionTopInParent);
-    const minimumUsefulHeight = Math.min(128, availableHeight);
-    const topInParent = Math.max(regionTopInParent, Math.min(originalTop, regionBottomInParent - minimumUsefulHeight));
-    const fittedHeight = Math.max(0, Math.min(originalHeight, regionBottomInParent - topInParent));
-    const availableWidth = Math.max(180, parent.clientWidth - 16 * rootZoom);
-    const originalLeft = Number.parseFloat(originalValue("left")) || app.offsetLeft || 8;
-    const leftInParent = Math.max(8, Math.min(originalLeft, parent.clientWidth - Math.min(originalWidth, availableWidth) - 8));
-    app.style.setProperty("bottom", "auto", "important");
-    app.style.setProperty("right", "auto", "important");
-    app.style.setProperty("transform", "none", "important");
-    app.style.setProperty("min-height", "0", "important");
-    app.style.setProperty("max-height", "none", "important");
-    app.style.setProperty("left", Math.round(leftInParent) + "px", "important");
-    app.style.setProperty("top", Math.round(topInParent) + "px", "important");
-    app.style.setProperty("width", Math.round(Math.min(originalWidth, availableWidth)) + "px", "important");
-    app.style.setProperty("height", Math.round(fittedHeight) + "px", "important");
-    updatePhoneAppWindowScale(app);
-    const target = document.querySelector(".tutorial-step-target");
-    let scrollArea = null;
-    if (target && app.contains(target)) {
-      for (let ancestor = target.parentElement; ancestor && ancestor !== app; ancestor = ancestor.parentElement) {
-        const overflowY = getComputedStyle(ancestor).overflowY;
-        if ((overflowY === "auto" || overflowY === "scroll") && ancestor.scrollHeight > ancestor.clientHeight + 1) {
-          scrollArea = ancestor;
-          break;
-        }
-      }
-    }
-    if (!scrollArea) return;
-    const fittedRect = app.getBoundingClientRect();
-    const bodyRect = scrollArea.getBoundingClientRect();
-    const targetRect = target.getBoundingClientRect();
-    const headerBottom = app.querySelector(".phone-app-header")?.getBoundingClientRect().bottom ?? fittedRect.top;
-    const visibleTop = Math.max(bodyRect.top, headerBottom) + 8 * rootZoom;
-    const visibleBottom = Math.min(bodyRect.bottom, fittedRect.bottom) - 8 * rootZoom;
-    let scrollDelta = 0;
-    if (targetRect.top < visibleTop) scrollDelta = (targetRect.top - visibleTop) / scaleY;
-    else if (targetRect.bottom > visibleBottom) scrollDelta = (targetRect.bottom - visibleBottom) / scaleY;
-    if (scrollDelta) scrollArea.scrollTop += scrollDelta;
-  });
-}
+// Tutorial apps retain their normal desktop window geometry. User scrolling and map zoom/pan are never overridden here.
 function positionTutorialInstructionBar() {
   const bar = $("tutorialInstructionBar");
   const overlay = $("tutorialOverlay");
@@ -1064,8 +943,6 @@ function positionTutorialInstructionBar() {
   bar.style.setProperty("left", `${Math.round((best.left - overlayRect.left) / rootZoom)}px`, "important");
   bar.style.setProperty("top", `${Math.round((best.top - overlayRect.top) / rootZoom)}px`, "important");
   bar.classList.toggle("tutorial-instruction-compact", best.widthCss <= 240);
-
-  scheduleTutorialAppDock();
 }
 function tutorialAppGate(step) {
   if (!step?.app) return null;
@@ -1347,11 +1224,27 @@ function renderTutorialStep() {
   const target = targets[0];
   if (target) {
     state.tutorialTargetRetryStep = -1;
-    // Scrolling an absolutely positioned app control with scrollIntoView can
-    // move the whole game page on short screens. App content is fitted and
-    // scrolled by positionTutorialInstructionBar instead.
-    if (!target.closest(".phone-app")) {
-      target.scrollIntoView({ block: "center", inline: "nearest", behavior: "auto" });
+    // Reveal a tutorial target once when the step changes. Never repeat this
+    // from timer-driven renders: doing so fights manual scrolling in the
+    // participant list and can make the map appear to jump.
+    const revealKey = `${state.tutorialStepIndex}:${targetSelector}`;
+    if (state.tutorialAutoRevealKey !== revealKey) {
+      state.tutorialAutoRevealKey = revealKey;
+      const app = target.closest(".phone-app");
+      if (app) {
+        for (let ancestor = target.parentElement; ancestor && ancestor !== app; ancestor = ancestor.parentElement) {
+          const overflowY = getComputedStyle(ancestor).overflowY;
+          if ((overflowY !== "auto" && overflowY !== "scroll") || ancestor.scrollHeight <= ancestor.clientHeight + 1) continue;
+          const viewport = ancestor.getBoundingClientRect();
+          const targetRect = target.getBoundingClientRect();
+          const padding = 12;
+          if (targetRect.top < viewport.top + padding) ancestor.scrollTop -= viewport.top + padding - targetRect.top;
+          else if (targetRect.bottom > viewport.bottom - padding) ancestor.scrollTop += targetRect.bottom - (viewport.bottom - padding);
+          break;
+        }
+      } else {
+        target.scrollIntoView({ block: "center", inline: "nearest", behavior: "auto" });
+      }
     }
     restoreTutorialTargetHighlight();
     positionTutorialInstructionBar();
@@ -1413,6 +1306,7 @@ function startTutorial(chapterIndex) {
   state.tutorialChapterIndex = chapterIndex;
   state.tutorialEndIndex = nextChapter < 0 ? TUTORIAL_STEPS.length : nextChapter;
   state.tutorialStepIndex = first;
+  state.tutorialAutoRevealKey = "";
   state.tutorialTargetRetryStep = -1;
   state.tutorialNoticeNeedsClick = false;
   state.gameActionNavigation = null;
@@ -1430,6 +1324,8 @@ function startTutorial(chapterIndex) {
   $("tutorialOverlay").setAttribute("aria-hidden", "false");
   document.body.classList.add("tutorial-active");
   showScreen("gameScreen");
+  setQuickActionsOpen(true);
+  renderGameActionPanel();
   renderTutorialStep();
   startTutorialTicker();
 }
@@ -2627,6 +2523,34 @@ function placePhoneAppWindow(app, view) {
   app.dataset.appView = view;
   updatePhoneAppWindowScale(app);
 }
+function enlargeTutorialMapWindow(app) {
+  if (!app || !state.tutorialMode) return;
+  if (app.dataset.tutorialDockOriginalStyles == null) {
+    app.dataset.tutorialDockOriginalStyles = JSON.stringify(Object.fromEntries(
+      ["inset", "top", "left", "right", "bottom", "width", "height", "min-height", "max-height", "transform"]
+        .map((property) => [property, { value: app.style.getPropertyValue(property), priority: app.style.getPropertyPriority(property) }]),
+    ));
+  }
+  const parent = app.closest(".phone-screen");
+  const taskbar = app.closest(".phone-frame")?.querySelector(".phone-bottom");
+  const parentRect = parent?.getBoundingClientRect();
+  if (!parent || !parentRect || !parent.clientWidth || !parent.clientHeight) return;
+  const scaleY = parentRect.height / parent.clientHeight || 1;
+  const workspaceHeight = taskbar
+    ? Math.max(0, (taskbar.getBoundingClientRect().top - parentRect.top) / scaleY)
+    : parent.clientHeight;
+  const width = Math.max(1, Math.min(parent.clientWidth - 20, Math.round(parent.clientWidth * 0.88)));
+  const height = Math.max(1, Math.min(workspaceHeight - 20, Math.round(workspaceHeight * 0.88)));
+  app.style.setProperty("inset", "auto", "important");
+  app.style.setProperty("transform", "none", "important");
+  app.style.setProperty("left", `${Math.round((parent.clientWidth - width) / 2)}px`, "important");
+  app.style.setProperty("top", `${Math.max(8, Math.round((workspaceHeight - height) / 2))}px`, "important");
+  app.style.setProperty("right", "auto", "important");
+  app.style.setProperty("bottom", "auto", "important");
+  app.style.setProperty("width", `${width}px`, "important");
+  app.style.setProperty("height", `${height}px`, "important");
+  updatePhoneAppWindowScale(app);
+}
 function raisePhoneAppWindow(view) {
   const spec = GAME_APP_WINDOWS[view];
   if (!spec) return;
@@ -2658,6 +2582,7 @@ function focusPhoneAppWindow(view) {
   const wasHidden = app.classList.contains("hidden");
   app.classList.remove("hidden");
   placePhoneAppWindow(app, view);
+  if (view === "map" && state.tutorialMode) enlargeTutorialMapWindow(app);
   if (wasHidden && ["garage", "restaurant", "church"].includes(view)) {
     const body = app.querySelector(".facility-app-body");
     if (body) body.scrollTop = 0;
@@ -3021,10 +2946,14 @@ function togglePhoneAppWindow(view) {
   } else focusPhoneAppWindow(view);
 }
 function setQuickActionsOpen(open) {
-  state.quickActionsOpen = state.tutorialMode ? true : Boolean(open);
+  const keepOpenForTutorial = Boolean(state.tutorialMode && state.game && !state.game.ended && currentPlayer());
+  state.quickActionsOpen = keepOpenForTutorial ? true : Boolean(open);
   const panel = $("gameActionPanel");
   const canShow = Boolean(state.game && !state.game.ended && currentPlayer());
-  panel?.classList.toggle("hidden", !canShow || !state.quickActionsOpen);
+  const hidden = !canShow || !state.quickActionsOpen;
+  panel?.classList.toggle("hidden", hidden);
+  panel?.setAttribute("aria-hidden", String(hidden));
+  document.body.classList.toggle("tutorial-action-panel-open", keepOpenForTutorial);
   renderAppWindowTaskbar();
 }
 function toggleQuickActions() {
@@ -4387,8 +4316,12 @@ function renderGameActionPanel() {
   const me = currentPlayer();
   const panel = $("gameActionPanel");
   if (!panel) return;
-  if (state.tutorialMode && game && !game.ended && me) state.quickActionsOpen = true;
-  panel.classList.toggle("hidden", !game || !me || game.ended || !state.quickActionsOpen);
+  const keepOpenForTutorial = Boolean(state.tutorialMode && game && !game.ended && me);
+  if (keepOpenForTutorial) state.quickActionsOpen = true;
+  const hidden = !game || !me || game.ended || !state.quickActionsOpen;
+  panel.classList.toggle("hidden", hidden);
+  panel.setAttribute("aria-hidden", String(hidden));
+  document.body.classList.toggle("tutorial-action-panel-open", keepOpenForTutorial);
   renderAppWindowTaskbar();
   if (!game || !me || game.ended) {
     $("churchPrayerGame")?.classList.add("hidden");
@@ -5952,6 +5885,7 @@ function setupEvents() {
   setupFacilityPuzzleInteractions();
   window.addEventListener("resize", () => {
     if (state.tutorialMode) {
+      if (state.game?.currentApp === "map" && appWindowIsOpen("map")) enlargeTutorialMapWindow($("mapApp"));
       positionTutorialInstructionBar();
       scheduleTutorialInstructionLayout();
     }

@@ -6682,6 +6682,16 @@ body.tutorial-active .tutorial-instruction-bar {
   box-sizing: border-box;
   width: min(var(--tutorial-card-width, calc(100vw - 24px)), calc(100vw - 24px)) !important;
 }
+/* Tutorial steps keep the action window available even if another render path
+   tries to apply the shared .hidden utility while changing scenes. */
+body.tutorial-action-panel-open #gameActionPanel,
+body.tutorial-action-panel-open #gameActionPanel.hidden {
+  display: flex !important;
+  flex-direction: column;
+  visibility: visible !important;
+  opacity: 1 !important;
+  pointer-events: auto !important;
+}
 @media (max-width: 900px) {
   .tutorial-instruction-bar { grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .tutorial-instruction-bar .tutorial-guidance-actions { width: 100%; max-width: none; justify-content: flex-start; }
