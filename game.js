@@ -198,8 +198,8 @@ const TUTORIAL_STEPS = Object.freeze([
  {topic:"정비소 · 빠른 이동",scene:"garage",situation:"타이어를 차의 초록 표시가 있는 바퀴 자리로 옮깁니다.",target:"#garageTirePiece",app:"garage",waitForTask:"garage.tire",waitForMiniGame:"garage.tire",text:"타이어를 초록 표시가 있는 바퀴 자리로 끌어 놓으세요. 작업이 끝날 때마다 버스 1km 이동 시간이 0.2초 줄어듭니다. 누적 수치는 화면에 표시되지 않습니다."},
  {topic:"식당 · 혈흔 강화",scene:"restaurant",situation:"식당 가까이에 도착하면 바탕 화면에 식당 앱이 나타납니다.",target:"#openRestaurantApp",home:true,text:"시설 반경 10m 안에서 전용 앱이 보입니다. 식당 앱을 열어 순두부찌개를 먹는 작업을 시작하세요."},
  {topic:"식당 · 혈흔 강화",scene:"restaurant",situation:"그릇을 연달아 눌러 국물을 비웁니다.",target:"#restaurantSoupClick",app:"restaurant",waitForMiniGame:"restaurant.soup",text:"그릇을 연달아 눌러 국물을 비우세요. 시작 국물은 5~15단계이며, 비우면 강화가 적용됩니다."},
- {topic:"교회 · 빠른 위치 기록",scene:"church",situation:"교회 가까이에 도착하면 바탕 화면에 교회 앱이 나타납니다.",target:"#openChurchApp",home:true,text:"교회 반경 10m 안에서 전용 앱을 열 수 있습니다. 손을 초록 표시까지 끌어 올린 뒤 누른 채 유지하세요."},
- {topic:"교회 · 빠른 위치 기록",scene:"church",situation:"내려오는 손을 초록 표시까지 끌어 올린 뒤 계속 누릅니다.",target:"#churchPrayerHand",app:"church",waitForPrayer:true,text:"손이 초록 표시 안에 들어온 순간부터 시간이 흐릅니다. 손을 놓거나 표시 밖으로 내려가면 진행 시간이 초기화됩니다. 실제 게임에서는 연속 30초마다 위치 기록 간격이 5초 짧아집니다."},
+ {topic:"교회 · 빠른 위치 기록",scene:"church",situation:"교회 가까이에 도착하면 바탕 화면에 교회 앱이 나타납니다.",target:"#openChurchApp",home:true,text:"교회 반경 10m 안에서 전용 앱을 열 수 있습니다. 십자가를 초록 표시까지 끌어 올린 뒤 누른 채 유지하세요."},
+ {topic:"교회 · 빠른 위치 기록",scene:"church",situation:"십자가를 초록 표시까지 끌어 올린 뒤 계속 누릅니다.",target:"#churchPrayerHand",app:"church",waitForPrayer:true,text:"십자가가 초록 표시 안에 들어온 순간부터 시간이 흐릅니다. 십자가를 놓거나 표시 밖으로 내리면 진행 시간이 초기화됩니다. 실제 게임에서는 연속 30초마다 위치 기록 간격이 5초 짧아집니다."},
  {topic:"시민 모의전",scene:"citizen-investigation",situation:"게임이 시작됐습니다. 당신은 시민입니다.",target:"#openPlayers",home:true,guide:"참가자 앱을 여세요. 시민은 목격 글과 위치 기록을 맞춰 마피아를 찾아야 합니다."},
  {topic:"시민 모의전",scene:"citizen-investigation",situation:"사건 시각에 가까운 참가자 위치 기록을 확인합니다.",target:"#gamePlayersAppList .game-player-name[data-open-player-detail='tutorial_mafia']",app:"players",guide:"도윤을 눌러 위치 기록을 여세요. 사건 시각에 역삼동 04-04에 있었는지 확인합니다."},
  {topic:"시민 모의전",scene:"citizen-investigation",situation:"도윤의 기록은 목격 장소와 겹칩니다.",target:"#gamePlayersAppList [data-player-list-back]",app:"players",guide:"도윤은 사건 시각에 역삼동 04-04에 있었습니다. 목격 글과 기록이 같은 장소를 가리키므로, 다른 참가자의 알리바이도 비교하세요."},
@@ -513,6 +513,7 @@ function speakSystemText(text) {
 }
 
 function toast(message) {
+  if (state.tutorialMode) return;
   const element = $("toast");
   element.textContent = message;
   element.classList.add("visible");
@@ -712,6 +713,7 @@ function createTutorialGame() {
 function closeTutorialApps() {
   if (state.prayerLocalHolding) stopChurchPrayerHold();
   state.prayerUiOpen = false;
+  restoreTutorialDockedAppWindows();
   document.querySelectorAll("#gameScreen .phone-app").forEach(app=>app.classList.add("hidden"));
   document.body.classList.remove("game-app-open");
   if(state.game)state.game.currentApp="home";
@@ -815,15 +817,139 @@ function restoreTutorialTargetHighlight() {
   if (!targets.length) return;
   targets.forEach((target) => target.classList.add("tutorial-step-target"));
 }
+function restoreTutorialDockedAppWindows() {
+  document.querySelectorAll("#phoneHome.tutorial-target-layer, .phone-app.tutorial-target-layer")
+    .forEach((element) => element.classList.remove("tutorial-target-layer"));
+  document.querySelectorAll("#gameScreen .phone-app").forEach((app) => {
+    if (app.dataset.tutorialDockOriginalStyles == null) return;
+    let original = {};
+    try { original = JSON.parse(app.dataset.tutorialDockOriginalStyles); } catch { /* stale tutorial state */ }
+    Object.entries(original).forEach(([property, entry]) => {
+      const value = typeof entry === "string" ? entry : entry?.value || "";
+      const priority = typeof entry === "string" ? "" : entry?.priority || "";
+      if (value) app.style.setProperty(property, value, priority);
+      else app.style.removeProperty(property);
+    });
+    delete app.dataset.tutorialDockOriginalStyles;
+    updatePhoneAppWindowScale(app);
+  });
+}
+let tutorialInstructionLayoutFrame = 0;
+function scheduleTutorialInstructionLayout() {
+  if (!state.tutorialMode || tutorialInstructionLayoutFrame) return;
+  tutorialInstructionLayoutFrame = requestAnimationFrame(() => {
+    tutorialInstructionLayoutFrame = requestAnimationFrame(() => {
+      tutorialInstructionLayoutFrame = 0;
+      if (state.tutorialMode) positionTutorialInstructionBar();
+    });
+  });
+}
+let tutorialAppDockFrame = 0;
+function scheduleTutorialAppDock() {
+  if (!state.tutorialMode || tutorialAppDockFrame) return;
+  tutorialAppDockFrame = requestAnimationFrame(() => {
+    tutorialAppDockFrame = requestAnimationFrame(() => {
+      tutorialAppDockFrame = 0;
+      if (state.tutorialMode) fitTutorialAppWindows();
+    });
+  });
+}
+function fitTutorialAppWindows() {
+  const bar = $("tutorialInstructionBar");
+  const overlay = $("tutorialOverlay");
+  if (!bar || !overlay || overlay.classList.contains("hidden")) return;
+  const rootZoom = Number.parseFloat(getComputedStyle(document.documentElement).zoom) || 1;
+  const barRect = bar.getBoundingClientRect();
+  const overlayRect = overlay.getBoundingClientRect();
+  const visibleTaskbar = [...document.querySelectorAll("#desktopTaskbar, .phone-bottom")]
+    .filter((element) => element.getClientRects().length && getComputedStyle(element).display !== "none")
+    .map((element) => element.getBoundingClientRect())
+    .sort((a, b) => a.top - b.top)[0] || null;
+  const safeTop = overlayRect.top + 8 * rootZoom;
+  const safeBottom = Math.min(overlayRect.bottom, (visibleTaskbar?.top ?? overlayRect.bottom) - 8 * rootZoom);
+  const gap = 12 * rootZoom;
+  const upperBottom = Math.min(barRect.top - gap, safeBottom);
+  const lowerTop = Math.max(barRect.bottom + gap, safeTop);
+  const upperHeight = Math.max(0, upperBottom - safeTop);
+  const lowerHeight = Math.max(0, safeBottom - lowerTop);
+  const useUpperRegion = upperHeight >= lowerHeight;
+  const regionTop = useUpperRegion ? safeTop : lowerTop;
+  const regionBottom = useUpperRegion ? upperBottom : safeBottom;
+  document.querySelectorAll("#gameScreen .phone-app:not(.hidden)").forEach((app) => {
+    if (app.dataset.tutorialDockOriginalStyles == null) {
+      app.dataset.tutorialDockOriginalStyles = JSON.stringify(Object.fromEntries(
+        ["inset", "top", "left", "right", "bottom", "width", "height", "min-height", "max-height", "transform"]
+          .map((property) => [property, { value: app.style.getPropertyValue(property), priority: app.style.getPropertyPriority(property) }]),
+      ));
+    }
+    let original = {};
+    try { original = JSON.parse(app.dataset.tutorialDockOriginalStyles); } catch { /* stale tutorial state */ }
+    const originalValue = (property) => {
+      const entry = original[property];
+      return typeof entry === "string" ? entry : entry?.value || "";
+    };
+    Object.entries(original).forEach(([property, entry]) => {
+      const value = typeof entry === "string" ? entry : entry?.value || "";
+      const priority = typeof entry === "string" ? "" : entry?.priority || "";
+      if (value) app.style.setProperty(property, value, priority);
+      else app.style.removeProperty(property);
+    });
+    const parent = app.parentElement;
+    const parentRect = parent?.getBoundingClientRect();
+    if (!parentRect || parent.clientHeight <= 0 || parent.clientWidth <= 0) return;
+    const scaleY = parentRect.height / Math.max(1, parent.clientHeight) || rootZoom;
+    const scaleX = parentRect.width / Math.max(1, parent.clientWidth) || rootZoom;
+    const regionTopInParent = (regionTop - parentRect.top) / scaleY;
+    const regionBottomInParent = (regionBottom - parentRect.top) / scaleY;
+    const originalTop = Number.parseFloat(originalValue("top")) || app.offsetTop || 8;
+    const originalRect = app.getBoundingClientRect();
+    const originalHeight = Number.parseFloat(originalValue("height")) || originalRect.height / scaleY;
+    const originalWidth = Number.parseFloat(originalValue("width")) || originalRect.width / scaleX;
+    const availableHeight = Math.max(0, regionBottomInParent - regionTopInParent);
+    const minimumUsefulHeight = Math.min(128, availableHeight);
+    const topInParent = Math.max(regionTopInParent, Math.min(originalTop, regionBottomInParent - minimumUsefulHeight));
+    const fittedHeight = Math.max(0, Math.min(originalHeight, regionBottomInParent - topInParent));
+    const availableWidth = Math.max(180, parent.clientWidth - 16 * rootZoom);
+    const originalLeft = Number.parseFloat(originalValue("left")) || app.offsetLeft || 8;
+    const leftInParent = Math.max(8, Math.min(originalLeft, parent.clientWidth - Math.min(originalWidth, availableWidth) - 8));
+    app.style.setProperty("bottom", "auto", "important");
+    app.style.setProperty("right", "auto", "important");
+    app.style.setProperty("transform", "none", "important");
+    app.style.setProperty("min-height", "0", "important");
+    app.style.setProperty("max-height", "none", "important");
+    app.style.setProperty("left", Math.round(leftInParent) + "px", "important");
+    app.style.setProperty("top", Math.round(topInParent) + "px", "important");
+    app.style.setProperty("width", Math.round(Math.min(originalWidth, availableWidth)) + "px", "important");
+    app.style.setProperty("height", Math.round(fittedHeight) + "px", "important");
+    updatePhoneAppWindowScale(app);
+    const target = document.querySelector(".tutorial-step-target");
+    let scrollArea = null;
+    if (target && app.contains(target)) {
+      for (let ancestor = target.parentElement; ancestor && ancestor !== app; ancestor = ancestor.parentElement) {
+        const overflowY = getComputedStyle(ancestor).overflowY;
+        if ((overflowY === "auto" || overflowY === "scroll") && ancestor.scrollHeight > ancestor.clientHeight + 1) {
+          scrollArea = ancestor;
+          break;
+        }
+      }
+    }
+    if (!scrollArea) return;
+    const fittedRect = app.getBoundingClientRect();
+    const bodyRect = scrollArea.getBoundingClientRect();
+    const targetRect = target.getBoundingClientRect();
+    const headerBottom = app.querySelector(".phone-app-header")?.getBoundingClientRect().bottom ?? fittedRect.top;
+    const visibleTop = Math.max(bodyRect.top, headerBottom) + 8 * rootZoom;
+    const visibleBottom = Math.min(bodyRect.bottom, fittedRect.bottom) - 8 * rootZoom;
+    let scrollDelta = 0;
+    if (targetRect.top < visibleTop) scrollDelta = (targetRect.top - visibleTop) / scaleY;
+    else if (targetRect.bottom > visibleBottom) scrollDelta = (targetRect.bottom - visibleBottom) / scaleY;
+    if (scrollDelta) scrollArea.scrollTop += scrollDelta;
+  });
+}
 function positionTutorialInstructionBar() {
   const bar = $("tutorialInstructionBar");
   const overlay = $("tutorialOverlay");
   if (!bar || !overlay || overlay.classList.contains("hidden")) return;
-  const viewportWidth = document.documentElement.clientWidth;
-  const actionPanel = $("gameActionPanel");
-  const actionRect = actionPanel?.getClientRects().length && !actionPanel.classList.contains("hidden")
-    ? actionPanel.getBoundingClientRect()
-    : null;
   const visibleTaskbar = [...document.querySelectorAll("#desktopTaskbar, .phone-bottom")]
     .filter((element) => element.getClientRects().length && getComputedStyle(element).display !== "none")
     .map((element) => element.getBoundingClientRect())
@@ -831,58 +957,73 @@ function positionTutorialInstructionBar() {
   const rootZoom = Number.parseFloat(getComputedStyle(document.documentElement).zoom) || 1;
   const overlayRect = overlay.getBoundingClientRect();
   const margin = 12 * rootZoom;
-  const appGrid = $("phoneHome")?.querySelector(".phone-app-grid");
-  const appGridRect = appGrid?.getClientRects().length ? appGrid.getBoundingClientRect() : null;
-  const safeLeft = Math.max(overlayRect.left + margin, (appGridRect?.right ?? overlayRect.left) + margin);
-  const safeRight = Math.min(overlayRect.right - margin, actionRect ? actionRect.left - margin : overlayRect.right - margin);
-  const availableWidth = Math.max(260, (safeRight - safeLeft - margin) / rootZoom);
-  overlay.style.setProperty("--tutorial-card-width", `${Math.round(Math.min(viewportWidth - 24, availableWidth))}px`);
-  ["inset", "right", "bottom", "width", "max-height", "transform"].forEach((property) => {
+  const safeLeft = overlayRect.left + margin;
+  const safeRight = overlayRect.right - margin;
+  const availableWidth = Math.max(1, (safeRight - safeLeft) / rootZoom);
+  overlay.style.setProperty("--tutorial-card-width", `${Math.round(Math.min(780, availableWidth))}px`);
+  ["inset", "right", "bottom", "width", "max-height", "overflow-y", "transform"].forEach((property) => {
     bar.style.removeProperty(property);
   });
   bar.style.setProperty("position", "absolute", "important");
   bar.style.setProperty("left", "12px", "important");
   bar.style.setProperty("top", "8px", "important");
   const barRect = bar.getBoundingClientRect();
-  const safeBottom = Math.min(overlayRect.bottom, visibleTaskbar?.top ?? overlayRect.bottom);
-  const top = overlayRect.top + 8 * rootZoom;
-  const bottom = Math.max(top, safeBottom - barRect.height - 8 * rootZoom);
+  const safeTop = overlayRect.top + margin;
+  const safeBottom = Math.min(overlayRect.bottom, visibleTaskbar?.top ?? overlayRect.bottom) - margin;
   const left = safeLeft;
-  const right = Math.max(left, safeRight - barRect.width);
+  const targets = [...document.querySelectorAll(".tutorial-step-target, .tutorial-step-target-group")]
+    .filter((target) => target.getClientRects().length && !bar.contains(target))
+    .map((target) => target.getBoundingClientRect());
+  const step = TUTORIAL_STEPS[state.tutorialStepIndex];
+  const protectedSelectors = [];
+  if (step?.waitForPrayer) protectedSelectors.push("#churchPrayerTrack .church-prayer-safe-zone");
+  if (step?.waitForMiniGame === "garage.tire") protectedSelectors.push("#garageTargetSlot");
+  if (step?.waitForMiniGame === "restaurant.soup") protectedSelectors.push("#restaurantSoupCanvas");
+  if (step?.target?.includes("data-vote-submit")) protectedSelectors.push("#voteEvidenceText");
+  protectedSelectors.forEach((selector) => {
+    document.querySelectorAll(selector).forEach((element) => {
+      if (element.getClientRects().length && !bar.contains(element)) targets.push(element.getBoundingClientRect());
+    });
+  });
+  document.querySelectorAll("#phoneHome.tutorial-target-layer, .phone-app.tutorial-target-layer")
+    .forEach((element) => element.classList.remove("tutorial-target-layer"));
+  const activeTarget = document.querySelector(".tutorial-step-target, .tutorial-step-target-group");
+  const targetLayer = activeTarget?.closest(".phone-app") || activeTarget?.closest("#phoneHome");
+  targetLayer?.classList.add("tutorial-target-layer");
+  const safeWidth = Math.max(1, safeRight - safeLeft);
+  const safeHeight = Math.max(1, safeBottom - safeTop);
+  const cardWidth = Math.min(barRect.width, safeWidth);
+  const cardHeight = Math.min(barRect.height, safeHeight);
+  const clamp = (value, minimum, maximum) => Math.max(minimum, Math.min(maximum, value));
+  const xCandidates = new Set([safeLeft, safeRight - cardWidth, safeLeft + (safeWidth - cardWidth) / 2]);
+  const yCandidates = new Set([safeTop, safeBottom - cardHeight, safeTop + (safeHeight - cardHeight) / 2]);
+  targets.forEach((target) => {
+    xCandidates.add(clamp(target.left - cardWidth - margin, safeLeft, safeRight - cardWidth));
+    xCandidates.add(clamp(target.right + margin, safeLeft, safeRight - cardWidth));
+    yCandidates.add(clamp(target.top - cardHeight - margin, safeTop, safeBottom - cardHeight));
+    yCandidates.add(clamp(target.bottom + margin, safeTop, safeBottom - cardHeight));
+  });
   const candidates = [];
-  const addCandidate = (x, y) => candidates.push({ x, y });
-  const xStep = 48 * rootZoom;
-  const yStep = 36 * rootZoom;
-  for (let y = top; y <= bottom; y += yStep) {
-    for (let x = left; x <= right; x += xStep) addCandidate(x, y);
-    addCandidate(right, y);
-  }
-  addCandidate(left, bottom);
-  addCandidate(right, bottom);
-  const targetRects = [...document.querySelectorAll(".tutorial-step-target, .tutorial-step-target-group, .tutorial-launch-target, .recommended-navigation-target, .event-navigation-target")]
-    .filter((element) => element.getClientRects().length)
-    .map((element) => element.getBoundingClientRect());
-  const obstacles = [
-    ...targetRects.map((rect) => ({ rect, weight: 8 })),
-    ...(appGridRect ? [{ rect: appGridRect, weight: 4 }] : []),
-    ...(actionRect ? [{ rect: actionRect, weight: 8 }] : []),
-  ];
-  const overlapArea = (a, b) => {
-    const width = Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left));
-    const height = Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
-    return width * height;
-  };
-  const ranked = candidates.map((candidate, index) => {
-    const rect = { left: candidate.x, top: candidate.y, right: candidate.x + barRect.width, bottom: candidate.y + barRect.height };
-    const overlap = obstacles.reduce((total, obstacle) => total + overlapArea(rect, obstacle.rect) * obstacle.weight, 0);
-    const lowerPositionBias = Math.max(0, overlayRect.bottom - rect.bottom) * 0.1;
-    const leftPositionBias = Math.max(0, rect.left - overlayRect.left) * 0.01;
-    const score = overlap * 1000 + lowerPositionBias + leftPositionBias;
-    return { ...candidate, index, score };
-  }).sort((a, b) => a.score - b.score || a.index - b.index);
-  const chosen = ranked[0];
-  bar.style.setProperty("left", `${Math.round((chosen.x - overlayRect.left) / rootZoom)}px`, "important");
-  bar.style.setProperty("top", `${Math.round((chosen.y - overlayRect.top) / rootZoom)}px`, "important");
+  xCandidates.forEach((x) => yCandidates.forEach((y) => {
+    const left = clamp(x, safeLeft, safeRight - cardWidth);
+    const top = clamp(y, safeTop, safeBottom - cardHeight);
+    const right = left + cardWidth;
+    const bottom = top + cardHeight;
+    const overlap = targets.reduce((area, target) => {
+      const width = Math.max(0, Math.min(right, target.right + margin) - Math.max(left, target.left - margin));
+      const height = Math.max(0, Math.min(bottom, target.bottom + margin) - Math.max(top, target.top - margin));
+      return area + width * height;
+    }, 0);
+    candidates.push({ left, top, overlap, edgePreference: (safeRight - right) + (safeBottom - bottom) });
+  }));
+  const best = candidates.sort((a, b) => a.overlap - b.overlap || a.edgePreference - b.edgePreference)[0]
+    || { left: safeLeft, top: safeTop };
+  bar.style.setProperty("left", `${Math.round((best.left - overlayRect.left) / rootZoom)}px`, "important");
+  bar.style.setProperty("top", `${Math.round((best.top - overlayRect.top) / rootZoom)}px`, "important");
+  bar.style.setProperty("max-height", `${Math.max(1, Math.floor(safeHeight / rootZoom))}px`, "important");
+  bar.style.setProperty("overflow-y", "auto", "important");
+
+  scheduleTutorialAppDock();
 }
 function tutorialAppGate(step) {
   if (!step?.app) return null;
@@ -911,43 +1052,42 @@ function tutorialSingleSentence(step, appGate = null) {
       && ["transit", "evidence", "power", "water"].includes(step.scene)
       && target.includes("#gangnamMap")
       && (target.includes(".map-facility-marker") || target.includes(".map-restroom-marker"));
-    const appName = isTransitDestinationPin ? "대중교통" : (appNames[step.app] || "앱");
+    const appName = isTransitDestinationPin ? "버스 목적지 선택 화면" : (appNames[step.app] || "앱");
     const appInstruction = isTransitDestinationPin
-      ? `대중교통 앱 ${appGate.kind === "open" ? "을 여세요." : "창을 선택하세요."}`
+      ? `버스 목적지 선택 화면${appGate.kind === "open" ? "을 여세요." : "창을 선택하세요."}`
       : `${appName} ${appGate.kind === "open" ? "앱을 여세요." : "창을 선택하세요."}`;
-    const detail = String(step.guide || step.text || "").trim();
-    return detail ? `${appInstruction} ${detail}` : appInstruction;
+    return appInstruction;
   }
   if (step.guide) return step.guide;
   if (step.waitForArrival) return "도착까지 남은 시간을 확인하세요.";
-  if (step.waitForTask) {
-    if (step.waitForTask === "garage.tire") return "타이어를 초록 표시가 있는 바퀴 자리로 끌어 놓으세요.";
-    if (step.waitForTask === "restroom.clean") return "연습 세척은 4초 뒤 끝납니다. 실제 게임은 혈흔 1%당 1.2초가 걸립니다.";
-    if (step.waitForTask === "restroom.clean") return "세척이 끝날 때까지 기다리세요.";
-    if (step.waitForTask === "power.hack") return "해킹이 끝나면 전력 상태를 확인하세요.";
-    if (step.waitForTask === "power.repair") return "복구가 끝나면 위치를 확인하세요.";
-    if (step.waitForTask === "water.shut") return "차단이 끝나면 수도 상태를 확인하세요.";
-    return "작업이 끝날 때까지 기다리세요.";
-  }
-  if (step.waitForPrayer) return "손을 초록 표시까지 끌어 올리고 30초 동안 누르고 계세요.";
+  if (step.waitForTask) return "남은 시간을 확인하고 작업이 끝날 때까지 기다리세요.";
+  if (step.waitForPrayer) return "십자가를 초록 표시까지 끌어 올리고 30초 동안 누르고 계세요.";
   if (step.waitForMiniGame === "garage.tire") return "타이어를 초록 표시가 있는 바퀴 자리로 끌어 놓으세요.";
   if (step.waitForMiniGame === "restaurant.soup") return "그릇을 연달아 눌러 국물을 비우세요.";
   const target = String(step.target || "");
-  if (target.includes("chooseTransitDestination")) return "지도에서 목적지 핀을 고르세요.";
+  if (target.includes("chooseTransitDestination")) return "목적지 선택을 눌러 지도를 여세요.";
+  if (target.includes("confirmMapTransit")) return "이동을 눌러 버스를 출발시키세요.";
+  if (target.includes("transitArrivalEta")) return "도착까지 남은 시간을 확인하세요.";
   if (target.includes("data-assassinate-target")) return "20m 안의 대상을 골라 암살하세요.";
   if (target.includes("mafiaBystanderList")) return "현장을 본 행인을 찾아 암살하세요.";
   if (target.includes("data-teleport-x")) return "시민 위치를 확인하고 순간이동하세요.";
-  if (target.includes("data-facility-id='power'")) return "전력 관리소 핀을 누르면 그곳이 목적지로 정해지고 버스 창이 열립니다.";
-  if (target.includes("data-facility-id='water'")) return "상수도 시설 핀을 눌러 이동하세요.";
-  if (target.includes("map-restroom-marker")) return "화장실 핀을 눌러 이동하세요.";
+  if (target.includes("data-facility-id='power'")) return "전력 관리소 핀을 눌러 목적지로 정하세요.";
+  if (target.includes("data-facility-id='water'")) return "상수도 관리소 핀을 눌러 목적지로 정하세요.";
+  if (target.includes("map-restroom-marker")) return "화장실 핀을 눌러 목적지로 정하세요.";
+  if (target.includes("map-facility-marker")) return "시설 핀을 눌러 목적지로 정하세요.";
   if (target.includes("data-game-quick-action='power-hack'")) return "시민의 지도 시야를 끊으려 해킹하세요.";
   if (target.includes("data-game-quick-action='power-repair'")) return "숨은 위치를 보려면 전력을 복구하세요.";
   if (target.includes("data-game-quick-action='water-shut'")) return "마피아가 혈흔을 씻지 못하게 수도를 차단하세요.";
   if (target.includes("data-game-quick-action='restroom-clean'")) return "목격 단서가 되니 혈흔을 지우세요.";
-  if (target.includes("data-vote-")) return "의심되는 유저를 지목하고 투표를 하기 위해 투표를 제안하세요.";
+  if (target.includes("data-vote-open")) return "투표 제안하기를 누르세요.";
+  if (target.includes("data-vote-nominee")) return "도윤을 선택하세요.";
+  if (target.includes("data-vote-submit")) return "의심하는 이유를 입력하고 제출하세요.";
+  if (target.includes("data-vote-approve")) return "찬성하기를 누르세요.";
+  if (target.includes("data-vote-ballot")) return "도윤에게 투표하세요.";
+  if (target.includes("data-vote-")) return "투표 화면에서 현재 표시된 버튼을 누르세요.";
   if (target.includes("data-social-pin")) return "목격 글의 위치를 지도에 표시하세요.";
   if (target.includes("#gangnamMap")) return "지도에서 위치와 시설을 살펴보세요.";
-  if (target.includes("#openTransport")) return "버스 앱에서 이동을 시작하세요.";
+  if (target.includes("#openTransport")) return "버스 앱을 여세요.";
   if (target.includes("#openPlayers")) return "참가자 앱에서 위치를 확인하세요.";
   if (target.includes("#openSNS")) return "SNS 앱을 열어 제보를 확인하세요.";
   if (target.includes("#openMap")) return "지도 앱을 열어 위치를 살펴보세요.";
@@ -957,7 +1097,7 @@ function tutorialSingleSentence(step, appGate = null) {
   if (target.includes("#openVote")) return "투표 앱을 열어 용의자를 지목하세요.";
   if (step.scene === "garage") return "타이어를 초록 표시가 있는 바퀴 자리로 끌어 놓으세요.";
   if (step.scene === "restaurant") return "국물을 연속 클릭해 그릇을 비우세요.";
-  if (step.scene === "church") return "손을 초록 표시까지 끌어 올리고 30초 동안 누르고 계세요.";
+  if (step.scene === "church") return "십자가를 초록 표시까지 끌어 올리고 30초 동안 누르고 계세요.";
   if (step.scene === "vote") return "근거를 확인하고 용의자를 지목하세요.";
   if (step.scene === "social") return "목격 글과 위치 기록을 함께 살펴보세요.";
   return "화면의 표시된 버튼을 눌러 진행하세요.";
@@ -966,7 +1106,7 @@ function tutorialReasonForStep(step, appGate = null) {
   if (!step) return "";
   const target = String(step.target || "");
   const topic = String(step.topic || "");
-  let reason = "이 순서를 익혀 두면 실제 게임에서 필요한 정보를 놓치지 않고 다음 행동을 고를 수 있습니다.";
+  let reason = "이 과정을 알면 다음 행동을 고르기 쉽습니다.";
   if (topic === "게임의 진행") {
     if (target.includes(".match-bar") || target.includes(".phone-home-heading")) reason = "생존 인원과 내 역할을 알아야 승리 조건에 맞는 행동을 고를 수 있습니다.";
     else if (target.includes("#openPlayers")) reason = "참가자 상태와 위치 기록을 알아야 추리하거나 다음 행동을 정할 수 있습니다.";
@@ -982,6 +1122,18 @@ function tutorialReasonForStep(step, appGate = null) {
     else if (target.includes("#gameTaskbarNotice")) reason = "작업 표시줄 안내를 확인하면 지금 할 일을 놓치지 않습니다.";
     else if (target.includes("#exitGameButton")) reason = "나가기 버튼의 위치를 알아 두면 판을 마친 뒤 대기실로 돌아가기 쉽습니다.";
     else reason = "화면과 앱의 역할을 알면 실제 판에서 필요한 정보와 행동을 빠르게 찾을 수 있습니다.";
+  } else if (topic === "순간이동과 암살" || topic === "마피아 모의전") {
+    if (target.includes("data-teleport-x")) reason = "순간이동으로 암살 가능한 거리까지 빠르게 접근합니다.";
+    else if (target.includes("data-assassinate-target")) reason = "시민을 줄여 마피아 승리 조건에 다가갑니다.";
+    else if (target.includes("data-open-player-detail")) reason = "마피아는 시민의 위치를 실시간으로 추적할 수 있습니다.";
+    else reason = "마피아는 시민 수를 줄여 생존 시민과 같아지면 승리합니다.";
+  } else if (topic === "암살과 은폐") {
+    if (target.includes("mafiaBystanderList")) reason = "현장 목격 행인이 살아 있으면 사건 위치가 SNS에 제보됩니다.";
+    else if (target.includes("restroom-clean") || target.includes("restroom.clean")) reason = "혈흔이 남아 있으면 행인이 발견해 위치를 제보할 수 있습니다.";
+    else if (target.includes("transitArrivalEta") || target.includes("chooseTransitDestination") || target.includes("map-restroom-marker") || target.includes("openTransport")) reason = "혈흔은 버스 이동 중에도 노출되므로 화장실에 빨리 도착해야 합니다.";
+    else reason = "암살 뒤 남은 혈흔은 행인이 발견하면 위치 단서가 됩니다.";
+  } else if (topic === "전력시설 복구와 상수도 차단" && step.scene === "water") {
+    reason = "혈흔을 없앨 수단을 막아 마피아의 은폐를 어렵게 합니다.";
   } else if (target.includes("mafiaBystanderList")) {
     reason = "목격 행인이 남아 있으면 사건 장소를 SNS에 제보할 수 있습니다.";
   } else if (target.includes("restroom-clean")) {
@@ -997,7 +1149,7 @@ function tutorialReasonForStep(step, appGate = null) {
   } else if (target.includes("restaurantSoupClick") || target.includes("openRestaurantApp")) {
     reason = "국물을 비우면 나를 암살한 마피아에게 남는 혈흔 단서가 강해집니다.";
   } else if (target.includes("churchPrayerHand") || target.includes("openChurchApp")) {
-    reason = "기도를 이어 가면 참가자의 위치 기록이 더 자주 갱신됩니다.";
+    reason = "교회에서 십자가를 유지하면 참가자의 위치 기록이 더 자주 갱신됩니다.";
   } else if (target.includes("data-teleport-x")) {
     reason = "멀리 있는 시민에게 접근해 암살 가능한 거리 안으로 들어가기 위해 순간이동합니다.";
   } else if (target.includes("data-assassinate-target")) {
@@ -1020,6 +1172,8 @@ function tutorialReasonForStep(step, appGate = null) {
     reason = "투표로 마피아를 지목해야 시민 팀 승리로 이어집니다.";
   } else if (target.includes("data-vote-submit")) {
     reason = "근거를 제출해야 다른 생존자가 제안을 검토하고 승인할 수 있습니다.";
+  } else if (target.includes("data-vote-nominee")) {
+    reason = "사건 장소와 위치 기록이 일치하는 참가자를 제안 대상으로 정합니다.";
   } else if (target.includes("data-vote-open") || target.includes("#openVote")) {
     reason = "모은 단서를 용의자 제안으로 이어야 생존자들이 함께 판단할 수 있습니다.";
   } else if (target.includes("data-player-list-back") || target.includes("data-open-player-detail")) {
@@ -1041,10 +1195,7 @@ function tutorialReasonForStep(step, appGate = null) {
   } else if (target.includes("#exitGameButton")) {
     reason = "나가기 버튼의 위치를 알아 두면 판을 마친 뒤 대기실로 돌아가기 쉽습니다.";
   }
-  if (!appGate) return reason;
-  const appNames = { players: "참가자", map: "지도", social: "SNS", transport: "버스", chat: "채팅", vote: "투표", rules: "규칙", garage: "정비소", restaurant: "식당", church: "교회" };
-  const appName = appNames[step.app] || "해당";
-  return `${reason} 먼저 ${appName} 앱을 여세요.`;
+  return reason;
 }
 function renderTutorialStep() {
   const step = state.tutorialStepIndex >= state.tutorialEndIndex ? null : TUTORIAL_STEPS[state.tutorialStepIndex];
@@ -1066,6 +1217,7 @@ function renderTutorialStep() {
     $("tutorialProgressTopic").textContent = TUTORIAL_CHAPTERS[state.tutorialChapterIndex] || "";
     $("tutorialExplanation").textContent = tutorialSingleSentence(null);
     positionTutorialInstructionBar();
+    scheduleTutorialInstructionLayout();
     $("tutorialChapterButton").textContent = mockChapter ? "다른 챕터 선택" : "챕터 선택";
     $("tutorialSkipButton").textContent = mockChapter ? "끝내기" : "나가기";
     $("tutorialPreviousButton")?.classList.remove("hidden");
@@ -1112,13 +1264,19 @@ function renderTutorialStep() {
   $("tutorialReasonRow").classList.remove("hidden");
   $("tutorialExplanation").textContent = tutorialSingleSentence(step, appGate);
   positionTutorialInstructionBar();
+  scheduleTutorialInstructionLayout();
   if (state.tutorialNoticeNeedsClick) return;
   const targetSelector = state.tutorialTargetSelector;
   const targets = [...document.querySelectorAll(targetSelector)];
   const target = targets[0];
   if (target) {
     state.tutorialTargetRetryStep = -1;
-    target.scrollIntoView({ block: "center", inline: "nearest", behavior: "auto" });
+    // Scrolling an absolutely positioned app control with scrollIntoView can
+    // move the whole game page on short screens. App content is fitted and
+    // scrolled by positionTutorialInstructionBar instead.
+    if (!target.closest(".phone-app")) {
+      target.scrollIntoView({ block: "center", inline: "nearest", behavior: "auto" });
+    }
     restoreTutorialTargetHighlight();
     positionTutorialInstructionBar();
     target.focus?.({ preventScroll: true });
@@ -1161,6 +1319,7 @@ function closeTutorialChapterPicker() {
 function startTutorial(chapterIndex) {
   const topic = TUTORIAL_CHAPTERS[chapterIndex];
   if (!topic) return;
+  restoreTutorialDockedAppWindows();
   const first = TUTORIAL_STEPS.findIndex((step) => step.topic === topic);
   const nextChapter = TUTORIAL_STEPS.findIndex((step, index) => index > first && step.topic !== topic);
   if (!state.tutorialMode || !state.tutorialPrevious) {
@@ -1321,20 +1480,15 @@ function advanceTutorialFromTarget(stepIndex) {
     if (state.tutorialMode && state.tutorialStepIndex === stepIndex) {
       const step = TUTORIAL_STEPS[stepIndex];
       if (step?.waitForArrival && state.game?.world?.transit) {
-        toast("버스가 도착할 때까지 카운트다운을 확인해 주세요.");
         return;
       }
       if (step?.waitForPrayer && !state.tutorialPrayerComplete) {
-        toast("\uC190\uC744 \uC62C\uB824 \uC720\uC9C0\uD558\uBA74 \uC5F0\uC2B5\uC774 \uC644\uB8CC\uB429\uB2C8\uB2E4.");
         return;
       }
       if (step?.waitForMiniGame && !state.tutorialMiniGameActions.has(step.waitForMiniGame)) {
-        toast(step.waitForMiniGame === "garage.tire" ? "타이어를 지정된 바퀴 자리에 놓아 주세요." : "3초 안에 국물 그림을 연속 클릭해 비우세요. 리필 중 클릭하면 새 국물량으로 바뀝니다.");
         return;
       }
       if (step?.waitForTask && state.game?.facilityTask?.action === step.waitForTask) {
-        const seconds = Math.max(0, Math.ceil(((state.game.facilityTask.clientCompletesAt || Date.now()) - Date.now()) / 1000));
-        toast(`작업이 끝날 때까지 ${formatTimer(seconds)} 기다려 주세요.`);
         return;
       }
       state.tutorialStepIndex += 1;
@@ -1558,6 +1712,7 @@ function restoreTutorialSession() {
   $("tutorialOverlay").classList.add("hidden");
   $("tutorialOverlay").setAttribute("aria-hidden", "true");
   document.body.classList.remove("tutorial-active");
+  restoreTutorialDockedAppWindows();
   state.tutorialMode = false; state.tutorialTargetSelector = ""; state.tutorialScene = "";
   state.tutorialMockMode = false;
   state.tutorialStepIndex = -1; state.tutorialRenderedStepIndex = -1; state.tutorialChapterIndex = -1; state.tutorialEndIndex = 0;
@@ -2063,7 +2218,7 @@ function scheduleRestaurantSoupIdleReset(puzzle) {
     puzzle.remaining = next;
     puzzle.lastClickAt = 0;
     renderRestaurantSoupStage(next);
-    $("restaurantFacilityStatus").textContent = "그릇을 눌러 시작하세요.";
+    $("restaurantFacilityStatus").textContent = "";
   }, 700);
 }
 function initializeRestaurantPuzzle(force = false, reason = "") {
@@ -2082,7 +2237,7 @@ function initializeRestaurantPuzzle(force = false, reason = "") {
   state.facilityPuzzles.restaurant = puzzle;
   clickSurface.disabled = false;
   renderRestaurantSoupStage(initial);
-  $("restaurantFacilityStatus").textContent = "\uADF8\uB987\uC744 \uB20C\uB7EC \uC2DC\uC791\uD558\uC138\uC694.";
+  $("restaurantFacilityStatus").textContent = "";
 }
 function scheduleFacilityPuzzleRefresh(view) {
   const timers = state.facilityPuzzleRefreshTimers;
@@ -2153,7 +2308,7 @@ function facilityPuzzleActionComplete(action) {
     puzzle.refreshAt = 0;
     puzzle.lastClickAt = 0;
     $("restaurantSoupClick").disabled = false;
-    if (status) status.textContent = "그릇을 눌러 시작하세요.";
+    if (status) status.textContent = "";
     return;
   }
   if (status) status.textContent = view === "garage" ? `타이어 교체 완료! 강화가 적용되었습니다. ${state.tutorialMode ? 4 : 5}초 뒤 다시 할 수 있습니다.` : `한 그릇 완료! 강화가 적용되었습니다. ${state.tutorialMode ? 4 : 5}초 뒤 다시 할 수 있습니다.`;
@@ -2228,10 +2383,11 @@ function setupFacilityPuzzleInteractions() {
   const tire = $("garageTirePiece");
   const scene = $("garageScene");
   if (tire && scene) {
-    scene.addEventListener("pointerdown", (event) => {
+    tire.addEventListener("pointerdown", (event) => {
       const puzzle = state.facilityPuzzles.garage;
-      if (!tire.contains(event.target) || !puzzle || puzzle.complete || state.facilityPuzzlePending || !facilityAppAvailable("garage")) return;
+      if (!puzzle || puzzle.complete || state.facilityPuzzlePending || !facilityAppAvailable("garage")) return;
       event.preventDefault();
+      event.stopPropagation();
       puzzle.dragging = true;
       const tireBounds = tire.getBoundingClientRect();
       // Recenter the dragged tire under the pointer instead of preserving the grabbed corner.
@@ -2245,7 +2401,7 @@ function setupFacilityPuzzleInteractions() {
       const centerY = Math.max(halfHeight, Math.min(sceneBounds.height - halfHeight, event.clientY - sceneBounds.top));
       tire.style.left = `${centerX / Math.max(1, sceneBounds.width) * 100}%`;
       tire.style.top = `${centerY / Math.max(1, sceneBounds.height) * 100}%`;
-      try { scene.setPointerCapture(event.pointerId); } catch { /* synthetic assistant drags bubble through the same scene handlers */ }
+      try { tire.setPointerCapture(event.pointerId); } catch { /* synthetic assistant drags bubble through the same scene handlers */ }
       $("garageFacilityStatus").textContent = "타이어를 초록 표시가 있는 바퀴 자리로 끌어 놓으세요.";
     });
     const moveTireWithPointer = (event, puzzle) => {
@@ -2271,7 +2427,7 @@ function setupFacilityPuzzleInteractions() {
       moveTireWithPointer(event, puzzle);
       puzzle.dragging = false;
       puzzle.pointerId = null;
-      try { if (scene.hasPointerCapture(event.pointerId)) scene.releasePointerCapture(event.pointerId); } catch { /* capture may not exist for synthetic input */ }
+      try { if (tire.hasPointerCapture(event.pointerId)) tire.releasePointerCapture(event.pointerId); } catch { /* capture may not exist for synthetic input */ }
       const target = $("garageTargetSlot").getBoundingClientRect();
       const tireBounds = tire.getBoundingClientRect();
       const tireCenterX = tireBounds.left + tireBounds.width / 2;
@@ -2428,7 +2584,16 @@ function focusPhoneAppWindow(view) {
   document.body.classList.add("game-app-open");
   if (view === "garage") initializeGaragePuzzle();
   if (view === "restaurant") initializeRestaurantPuzzle();
-  if (view === "church") state.prayerUiOpen = true;
+  if (view === "church") {
+    state.prayerUiOpen = true;
+    if (state.tutorialMode) {
+      const practiceDuration = Math.ceil(TUTORIAL_ACTION_DELAY_MS / 1000);
+      const instruction = $("churchApp")?.querySelector(".facility-app-instruction");
+      if (instruction) instruction.textContent = `연습에서는 십자가를 초록 표시까지 끌어 올리고 ${practiceDuration}초 동안 누르고 계세요.`;
+      const timer = $("churchPrayerTimer");
+      if (timer && !state.prayerLocalHolding) timer.textContent = `십자가를 초록 표시까지 끌어 올리고 ${practiceDuration}초 동안 누르고 계세요.`;
+    }
+  }
   if (view === "chat") renderLiveChatApp();
   if (view === "players") renderPlayersApp();
   if (view === "map") renderMapApp();
@@ -2445,6 +2610,7 @@ function focusPhoneAppWindow(view) {
     if (state.tutorialMode) renderTutorialStep();
     else renderGameTaskbarNotice(state.game, currentPlayer());
   }
+  if (state.tutorialMode) scheduleTutorialInstructionLayout();
 }
 function assistantPayloadMatches(assistantAction, action, data = {}) {
   if (!assistantAction || String(assistantAction.action) !== String(action)) return false;
@@ -2863,6 +3029,7 @@ function setupGameAppWindowInteractions() {
     if (gesture?.pointerId !== event.pointerId) return;
     try { if (gesture.captureTarget.hasPointerCapture(event.pointerId)) gesture.captureTarget.releasePointerCapture(event.pointerId); } catch { /* capture may already have ended */ }
     state.appWindowGesture = null;
+    if (state.tutorialMode) requestAnimationFrame(positionTutorialInstructionBar);
   };
   document.addEventListener("pointerup", finishGesture, true);
   document.addEventListener("pointercancel", finishGesture, true);
@@ -2892,6 +3059,7 @@ function setupGameAppWindowInteractions() {
       app.style.height = `${appHeight}px`;
       updatePhoneAppWindowScale(app);
     }
+    if (state.tutorialMode) requestAnimationFrame(positionTutorialInstructionBar);
   });
 }
 
@@ -3484,7 +3652,7 @@ function buildGameRecommendationSteps(label, game, me) {
     return steps;
   }
   if (label.includes("교회에서 강화")) {
-    addApp("church", "#churchPrayerHand", "기도 유지", "손을 초록 표시까지 끌어 올리고 30초 동안 누르고 계세요.", { waitForPrayer: true });
+    addApp("church", "#churchPrayerHand", "십자가 유지", "십자가를 초록 표시까지 끌어 올리고 30초 동안 누르고 계세요.", { waitForPrayer: true });
     return steps;
   }
   if (label.includes("순간이동")) {
@@ -3975,9 +4143,7 @@ function renderGameTaskbarNotice(game, me) {
     notice.classList.remove("is-beginner", "is-manual");
     notice.removeAttribute("aria-pressed");
     const step = TUTORIAL_STEPS[state.tutorialStepIndex];
-    notice.textContent = step
-      ? `\uD29C\uD1A0\uB9AC\uC5BC \u00B7 ${step.topic} \u00B7 \uC704\uC758 \uC124\uBA85\uC744 \uB530\uB77C \uC870\uC791\uD558\uC138\uC694.`
-      : "\uD29C\uD1A0\uB9AC\uC5BC \uCC55\uD130\uAC00 \uB05D\uB0AC\uC2B5\uB2C8\uB2E4. \uCC55\uD130 \uC120\uD0DD\uC744 \uB204\uB974\uC138\uC694.";
+    notice.textContent = step ? "튜토리얼 진행 중" : "튜토리얼 챕터 완료";
     state.gameActionNavigation = null;
     document.querySelectorAll(".event-navigation-target, .recommended-navigation-target").forEach((element) => element.classList.remove("event-navigation-target", "recommended-navigation-target"));
     refreshActionNavigation();
@@ -4082,7 +4248,7 @@ function stopChurchPrayerHold(sendRelease = true, resetPosition = true) {
     hand.style.top = "78%";
   }
   if (fill) fill.style.width = "0%";
-  if (timer) timer.textContent = "손을 끌어 올려 유지하면 시작됩니다.";
+  if (timer) timer.textContent = "십자가를 끌어 올려 유지하면 시작됩니다.";
   if (wasHolding && sendRelease && state.game && !state.tutorialMode && !state.game.ended) {
     onlineGameAction("church.prayer.hold", { holding: false });
   } else if (wasHolding && sendRelease && state.tutorialMode) {
@@ -5703,16 +5869,28 @@ function setupEvents() {
   setupGameAppWindowInteractions();
   setupFacilityPuzzleInteractions();
   window.addEventListener("resize", () => {
-    if (state.tutorialMode) positionTutorialInstructionBar();
+    if (state.tutorialMode) {
+      positionTutorialInstructionBar();
+      scheduleTutorialInstructionLayout();
+    }
   });
   let tutorialPositionFrame = 0;
-  window.addEventListener("scroll", () => {
+  const scheduleTutorialPosition = () => {
     if (!state.tutorialMode || tutorialPositionFrame) return;
     tutorialPositionFrame = requestAnimationFrame(() => {
       tutorialPositionFrame = 0;
       positionTutorialInstructionBar();
     });
+  };
+  window.addEventListener("scroll", () => {
+    scheduleTutorialPosition();
   }, { capture: true, passive: true });
+  window.visualViewport?.addEventListener("resize", scheduleTutorialPosition, { passive: true });
+  window.visualViewport?.addEventListener("scroll", scheduleTutorialPosition, { passive: true });
+  if (window.ResizeObserver) {
+    const instructionBar = $("tutorialInstructionBar");
+    if (instructionBar) new ResizeObserver(scheduleTutorialPosition).observe(instructionBar);
+  }
   document.addEventListener("pointerdown", unlockGameAudio, true);
   document.addEventListener("keydown", unlockGameAudio, true);
   $("homeBrand").addEventListener("click", (event) => {
@@ -5939,12 +6117,12 @@ function setupEvents() {
   const finishPrayerDrag = (event) => {
     if (state.prayerDragPointerId !== event.pointerId) return;
     state.prayerDragPointerId = null;
+    // Prayer only counts while the pointer is held in the green zone.
+    // Releasing anywhere resets both the timer and the draggable immediately.
+    stopChurchPrayerHold(true, true);
   };
   prayerHand.addEventListener("pointerup", finishPrayerDrag);
-  prayerHand.addEventListener("pointercancel", (event) => {
-    finishPrayerDrag(event);
-    stopChurchPrayerHold(true, false);
-  });
+  prayerHand.addEventListener("pointercancel", finishPrayerDrag);
   prayerHand.addEventListener("lostpointercapture", finishPrayerDrag);
   $("openBlockedFromPlayers").addEventListener("click", () => setPhoneView("blocked"));
   const runPlayerAction = (button) => {

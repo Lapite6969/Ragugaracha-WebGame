@@ -4289,7 +4289,7 @@ body.game-immersive .game-quick-action small { overflow-wrap: anywhere; }
   touch-action: none;
   user-select: none;
 }
-.church-prayer-hand:active { cursor: grabbing; }
+.church-prayer-hand:active { cursor: grabbing; transform: translate(-50%, -50%) !important; }
 .church-prayer-hand svg { width: 30px; height: 30px; fill: currentColor; filter: drop-shadow(1px 1px 0 #eee); }
 .church-prayer-progress { height: 13px; overflow: hidden; border: 2px inset #ddd; background: #f6f4e9; }
 .church-prayer-progress i { display: block; width: 0; height: 100%; background: repeating-linear-gradient(90deg, #37a767 0 7px, #56ca7c 7px 12px); transition: width .12s linear; }
@@ -4608,7 +4608,9 @@ body.game-immersive #mapApp .gangnam-map-svg { width: 100%; height: 100%; }
 .tutorial-step-target{position:relative!important;z-index:10001!important;outline:4px solid #00ee49!important;outline-offset:3px!important;box-shadow:inset 0 0 0 2px #00ee49,0 0 0 2px #102d17,0 0 18px rgba(0,255,66,.95)!important}
 .tutorial-step-target-group{position:relative!important;z-index:10001!important;box-shadow:inset 0 0 0 4px #00ee49,0 0 0 2px #102d17,0 0 18px rgba(0,255,66,.95)!important}
 .map-player-pin text,.map-vehicle-marker text{paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round}
-.tutorial-step-target.restaurant-soup-click{position:absolute!important}
+.tutorial-step-target.restaurant-soup-click,
+.tutorial-step-target.garage-tire-piece,
+.tutorial-step-target.church-prayer-hand{position:absolute!important}
 .map-facility-marker.tutorial-step-target,.map-bus-marker.tutorial-step-target,.map-player-pin.tutorial-step-target{filter:drop-shadow(0 0 8px #00ff46)!important}
 .tutorial-launch-target,
 .recommended-navigation-target {
@@ -4775,7 +4777,7 @@ body.game-immersive #mapApp .agitator-panel { top: 10px; right: 10px; }
 .garage-target-slot { position: absolute; z-index: 2; width: 13.4%; aspect-ratio: 1; box-sizing: border-box; transform: translate(-50%, -50%); border: 4px solid #47f678; background: repeating-linear-gradient(135deg, rgba(85, 242, 124, .35) 0 5px, rgba(26, 138, 64, .2) 5px 9px); box-shadow: 0 0 0 2px #143522, 0 0 12px #47f678; pointer-events: none; }
 .garage-target-slot span { position: absolute; inset: 50% auto auto 50%; transform: translate(-50%, -50%); padding: 2px 3px; background: #06280f; color: #9affae; font: 700 9px var(--mono); }
 .garage-tire-piece { position: absolute; z-index: 3; width: 13.4%; aspect-ratio: 1; display: grid; place-items: center; padding: 0; transform: translate(-50%, -50%); border: 0; background: transparent; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; pointer-events: auto; filter: drop-shadow(2px 3px 0 #222); }
-.garage-tire-piece:active { cursor: grabbing; }
+.garage-tire-piece:active { cursor: grabbing; transform: translate(-50%, -50%) !important; }
 .garage-tire-piece:disabled { cursor: default; }
 .garage-tire-piece svg { width: 100%; height: 100%; fill: #252927; shape-rendering: crispEdges; pointer-events: none; }
 .garage-tire-piece .tire-hub { fill: #d6c879; }
@@ -6526,7 +6528,7 @@ body.game-immersive #phoneHome .phone-app-icon.tutorial-step-target {
   border: 4px solid #00ee49 !important;
   box-shadow: inset 0 0 0 2px #0b6f2a, 0 0 0 2px #102d17, 0 0 18px rgba(0, 255, 66, .95) !important;
 }
-.tutorial-step-target:not(.map-player-pin):not(.map-facility-marker):not(.map-bus-marker):not(.map-route-pin):not(.map-restroom-marker) {
+.tutorial-step-target:not(.map-player-pin):not(.map-facility-marker):not(.map-bus-marker):not(.map-route-pin):not(.map-restroom-marker):not(.garage-tire-piece):not(.church-prayer-hand) {
   outline: 0 !important;
   outline-offset: 0 !important;
   box-shadow: inset 0 0 0 4px #00ee49, 0 0 0 2px #102d17, 0 0 18px rgba(0, 255, 66, .95) !important;
@@ -6536,6 +6538,9 @@ body.game-immersive #phoneHome .phone-app-icon.tutorial-step-target {
   outline-offset: 0 !important;
   box-shadow: inset 0 0 0 5px #00ee49, 0 0 0 2px #102d17, 0 0 18px rgba(0, 255, 66, .95) !important;
 }
+
+.tutorial-active #phoneHome.tutorial-target-layer,
+.tutorial-active .phone-app.tutorial-target-layer { z-index: 24 !important; }
 
 .restaurant-soup-cooldown {
   display: flex !important;
@@ -6590,6 +6595,17 @@ body.game-immersive #phoneHome .phone-app-icon.tutorial-step-target {
   min-height: 36px;
   padding-inline: 10px;
   white-space: nowrap;
+}
+body.tutorial-active .facility-app-instruction,
+body.tutorial-active .facility-game-status,
+body.tutorial-active .transit-destination-status,
+body.tutorial-active #transitNextStepEta,
+body.tutorial-active #churchPrayerTimer {
+  display: none !important;
+}
+body.tutorial-active .tutorial-instruction-bar {
+  box-sizing: border-box;
+  width: min(var(--tutorial-card-width, calc(100vw - 24px)), calc(100vw - 24px)) !important;
 }
 @media (max-width: 900px) {
   .tutorial-instruction-bar { grid-template-columns: minmax(0, 1fr); gap: 8px; }
