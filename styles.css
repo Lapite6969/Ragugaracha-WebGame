@@ -5900,33 +5900,37 @@ body.game-immersive .phone-bottom #gameTaskbarNotice.is-manual {
   .home-title-row h1 { font-size: clamp(42px, 10vw, 70px) !important; }
 }
 
-/* Let the home wordmark break past its header bounds, like the supplied mockup. */
+/* Keep the roach at its original size and let the complete wordmark extend past the menu. */
 .home-title-row {
   position: relative !important;
   z-index: 1 !important;
   overflow: visible !important;
-  width: calc(100% + 24px) !important;
+  width: max-content !important;
+  max-width: none !important;
   margin-top: -2px !important;
   margin-bottom: 12px !important;
+  gap: clamp(12px, 2vw, 22px) !important;
+  flex: 0 0 auto !important;
 }
 .home-title-row h1 {
-  font-size: clamp(76px, 9vw, 116px) !important;
+  font-size: clamp(76px, 9vw, 112px) !important;
   line-height: .92 !important;
+  white-space: nowrap !important;
+  flex: 0 0 auto !important;
 }
 .home-title-row img {
-  width: clamp(62px, 6vw, 82px) !important;
-  height: clamp(48px, 4.8vw, 62px) !important;
+  width: clamp(38px, 5vw, 60px) !important;
+  height: clamp(32px, 4.5vw, 50px) !important;
   flex: 0 0 auto !important;
 }
 @media (max-width: 700px) {
   .home-title-row {
-    width: calc(100% + 28px) !important;
     gap: 8px !important;
   }
-  .home-title-row h1 { font-size: clamp(58px, 15vw, 76px) !important; }
+  .home-title-row h1 { font-size: clamp(58px, 15vw, 92px) !important; }
   .home-title-row img {
-    width: clamp(50px, 13vw, 64px) !important;
-    height: clamp(40px, 10vw, 50px) !important;
+    width: 38px !important;
+    height: 31px !important;
   }
 }
 
