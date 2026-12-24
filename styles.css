@@ -6561,9 +6561,10 @@ html {
   left: auto !important;
   right: 12px !important;
   z-index: 10001 !important;
-  width: min(560px, calc(100vw - 24px)) !important;
-  max-height: min(32vh, 240px);
-  overflow: auto;
+  width: min(780px, calc(100vw - 24px)) !important;
+  max-height: calc(100vh - 82px);
+  overflow-x: hidden;
+  overflow-y: auto;
   transform: none !important;
 }
 .tutorial-instruction-bar #tutorialScenario {

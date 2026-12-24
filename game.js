@@ -827,11 +827,11 @@ function positionTutorialInstructionBar() {
     ? actionPanel.getBoundingClientRect()
     : null;
   const margin = 12;
-  const rightEdge = actionRect ? Math.max(margin + 260, actionRect.left - margin) : viewportWidth - margin;
-  const width = Math.max(260, Math.min(560, rightEdge - margin));
+  const rightEdge = actionRect ? Math.max(margin + 320, actionRect.left - margin) : viewportWidth - margin;
+  const width = Math.max(320, Math.min(780, rightEdge - margin));
   const left = Math.max(margin, rightEdge - width);
   const bottom = Math.max(8, viewportHeight - taskbarTop + 10);
-  const maxHeight = Math.max(110, Math.min(240, taskbarTop - 22));
+  const maxHeight = Math.max(150, taskbarTop - 22);
   bar.style.setProperty("position", "fixed", "important");
   bar.style.setProperty("left", `${Math.round(left)}px`, "important");
   bar.style.setProperty("right", "auto", "important");
