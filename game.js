@@ -135,6 +135,21 @@ const state = {
   tutorialMiniGameActions: new Set(),
 };
 const TUTORIAL_STEPS = Object.freeze([
+ {topic:"게임의 진행",scene:"overview",passive:true,target:"#gameScreen .match-bar",guide:"게임은 이동·추리·투표·승패 확인 순서입니다. 게임 시간과 현재 단계를 확인합니다. 초록 테두리는 설명 대상이며, 앱 버튼은 작동하지 않습니다."},
+ {topic:"게임의 진행",scene:"overview",passive:true,target:"#phoneHome .phone-home-heading",guide:"생존 인원과 내 역할을 확인합니다. 시민은 기록과 제보로 마피아를 찾고, 마피아는 시민 수와 같아질 때까지 암살하면 승리합니다."},
+ {topic:"게임의 진행",scene:"overview",passive:true,target:"#openPlayers",guide:"참가자 앱은 생존 상태와 위치 기록을 확인하는 곳입니다. 창은 앱을 다시 누르거나 ×로 닫습니다."},
+ {topic:"게임의 진행",scene:"overview",passive:true,target:"#openMap",guide:"지도에서 플레이어와 시설 위치를 봅니다. 대중교통은 맵 이동의 필수 수단으로, 어몽어스처럼 맵을 오가며 위치를 확인하는 방식과 비슷합니다."},
+ {topic:"게임의 진행",scene:"overview",passive:true,target:"#openTransport",guide:"대중교통 앱에서 목적지를 고르고, 도착까지의 경로와 시간을 확인합니다."},
+ {topic:"게임의 진행",scene:"overview",passive:true,target:"#openMessenger",guide:"전체 채팅은 모든 생존자가 대화하는 곳입니다. 투표가 열리면 투표 채팅을 사용합니다."},
+ {topic:"게임의 진행",scene:"overview",passive:true,target:"#openSNS",guide:"SNS는 목격 행인의 증언 게시판입니다. 일반적인 마피아 게임의 낮 토론처럼 단서를 모으고, 게시글 위치와 참가자 기록을 비교합니다."},
+ {topic:"게임의 진행",scene:"overview",passive:true,target:"#openSubscriptions",guide:"구독 앱은 선택한 참가자와 지도 구역의 새 위치·게시글 알림을 모아 보여줍니다."},
+ {topic:"게임의 진행",scene:"overview",passive:true,target:"#openVote",guide:"투표 채팅에서 제안과 토론을 확인하고 투표합니다."},
+ {topic:"게임의 진행",scene:"overview",passive:true,target:"#openRulesApp",guide:"게임 규칙 앱에서 기본 진행과 세부 규칙을 다시 볼 수 있습니다."},
+ {topic:"게임의 진행",scene:"overview",passive:true,target:"#gameActionPanel .action-panel-titlebar",guide:"빠른 행동 창에는 지금 쓸 수 있는 능력과 시설 행동, 남은 시간이 표시됩니다."},
+ {topic:"게임의 진행",scene:"overview",passive:true,target:"#closeGameActionPanel",guide:"빠른 행동 창은 이 ×로 접고, 작업 표시줄의 빠른 행동 버튼으로 다시 엽니다."},
+ {topic:"게임의 진행",scene:"overview",passive:true,target:"#phoneAppName",guide:"작업 표시줄에는 현재 연 앱 이름이 나타납니다. 앱 아이콘을 다시 누르거나 창의 ×를 눌러 닫을 수 있습니다."},
+ {topic:"게임의 진행",scene:"overview",passive:true,target:"#gameTaskbarNotice",guide:"아래 안내 줄은 현재 상황에서 할 수 있는 행동을 알려줍니다. 오른쪽 시계에는 게임 종료까지 남은 시간이 표시됩니다."},
+ {topic:"게임의 진행",scene:"overview",passive:true,target:"#exitGameButton",guide:"대전 나가기는 진행 중인 게임을 떠나는 버튼입니다. 이 설명 챕터에서는 화면을 가리키기만 합니다."},
  {topic:"대중교통 이용",scene:"transit",situation:"먼저 대중교통 앱을 연 뒤 목적지를 정합니다.",target:"#openTransport",text:"대중교통 앱을 열어 목적지를 고르세요. 참가자나 시설 핀을 선택해야 버스가 출발하고 경로와 도착 시간이 표시됩니다."},
  {topic:"대중교통 이용",scene:"transit",situation:"시민은 지도를 열고 다른 참가자나 시설 핑을 목적지로 고릅니다.",target:"#chooseTransitDestination",app:"transport",text:"이 버튼은 목적지 선택 지도를 엽니다. 지도에서 핀을 직접 눌러야 이동 경로가 정해집니다."},
  {topic:"대중교통 이용",scene:"transit",situation:"시민은 지도를 열고 다른 참가자나 시설 핑을 목적지로 고릅니다.",target:"#gangnamMap .map-facility-marker[data-transit-destination='true']",app:"map",text:"시설 핀을 누르면 버스가 그곳까지 이동합니다. 목적지와 경로가 맞는지 확인하세요."},
@@ -850,6 +865,9 @@ function renderTutorialStep() {
     $("tutorialExplanation").textContent = tutorialSingleSentence(null);
     $("tutorialChapterButton").textContent = mockChapter ? "다른 챕터 선택" : "챕터 선택";
     $("tutorialSkipButton").textContent = mockChapter ? "끝내기" : "나가기";
+    $("tutorialPreviousButton")?.classList.remove("hidden");
+    if ($("tutorialPreviousButton")) $("tutorialPreviousButton").textContent = "\uC774\uC804 \uC124\uBA85";
+    $("tutorialNextButton")?.classList.add("hidden");
     return;
   }
   if (step.scene !== state.tutorialScene) {
@@ -865,11 +883,16 @@ function renderTutorialStep() {
   const mockChapter = step.topic === "시민 모의전" || step.topic === "마피아 모의전";
   $("tutorialProgressLabel").textContent = mockChapter
     ? `모의전 ${chapterPosition} / ${chapterRange.end - chapterRange.first}`
-    : `챕터 ${state.tutorialChapterIndex + 1} / ${TUTORIAL_CHAPTERS.length}`;
+    : `챕터 ${state.tutorialChapterIndex} / ${TUTORIAL_CHAPTERS.length - 1}`;
   $("tutorialProgressTopic").textContent = step.topic;
   $("tutorialScenario").textContent = step.situation || "";
   $("tutorialChapterButton").textContent = "챕터 선택";
   $("tutorialSkipButton").textContent = "나가기";
+  $("tutorialPreviousButton")?.classList.remove("hidden");
+  if ($("tutorialPreviousButton")) $("tutorialPreviousButton").textContent = "\uC774\uC804 \uC124\uBA85";
+  const nextButton = $("tutorialNextButton");
+  nextButton?.classList.toggle("hidden", !step.passive);
+  if (step.passive && nextButton) nextButton.textContent = state.tutorialStepIndex >= chapterRange.end - 1 ? "처음 설명" : "다음 설명";
   const appGate = tutorialAppGate(step);
   $("tutorialExplanation").textContent = tutorialSingleSentence(step, appGate);
   if (state.tutorialNoticeNeedsClick) return;
@@ -959,6 +982,23 @@ function returnToTutorialChapters() {
   openTutorialChapterPicker();
 }
 
+function moveTutorialStepBackward() {
+  if (!state.tutorialMode) return;
+  const { first, end } = currentTutorialChapterRange();
+  state.tutorialNoticeNeedsClick = false;
+  state.tutorialStepIndex = Math.max(first, Math.min(state.tutorialStepIndex, end) - 1);
+  renderTutorialStep();
+}
+
+function moveTutorialStepForward() {
+  const step = state.tutorialMode ? TUTORIAL_STEPS[state.tutorialStepIndex] : null;
+  if (!step?.passive) return;
+  const { first, end } = currentTutorialChapterRange();
+  state.tutorialNoticeNeedsClick = false;
+  state.tutorialStepIndex = state.tutorialStepIndex + 1 >= end ? first : state.tutorialStepIndex + 1;
+  renderTutorialStep();
+}
+
 function tutorialTargetMatches(target,step=TUTORIAL_STEPS[state.tutorialStepIndex]) {
   const selector=tutorialTargetSelector(step);
   if(!target||!selector||typeof target.closest!=="function")return false;try{return Boolean(target.closest(selector));}catch{return false;}
@@ -976,13 +1016,19 @@ function captureTutorialClick(event) {
     return;
   }
   if (state.tutorialMode && state.tutorialStepIndex < state.tutorialEndIndex) {
-    const tutorialControl = event.target.closest("#tutorialSkipButton, #tutorialChapterButton");
+    const tutorialControl = event.target.closest("#tutorialSkipButton, #tutorialChapterButton, #tutorialPreviousButton, #tutorialNextButton");
     if (tutorialControl) return;
     const chapterPicker = $("tutorialChapterPicker");
     if (chapterPicker && !chapterPicker.classList.contains("hidden")
       && event.target.closest("#tutorialPickerClose, #tutorialChapterPicker [data-tutorial-chapter]")) return;
     const taskbarNotice = event.target.closest("#gameTaskbarNotice");
     if (state.tutorialNoticeNeedsClick && taskbarNotice) return;
+    if (TUTORIAL_STEPS[state.tutorialStepIndex]?.passive) {
+      event.preventDefault();
+      event.stopPropagation();
+      event.stopImmediatePropagation();
+      return;
+    }
     if (!state.tutorialNoticeNeedsClick && tutorialTargetMatches(event.target)) {
       const step = TUTORIAL_STEPS[state.tutorialStepIndex];
       if (tutorialAppGate(step)) {
@@ -1038,6 +1084,14 @@ function advanceTutorialFromTarget(stepIndex) {
   }, 0);
 }
 function captureTutorialKey(event) {
+  const currentStep = state.tutorialMode ? TUTORIAL_STEPS[state.tutorialStepIndex] : null;
+  if (currentStep?.passive && ["Enter", " "].includes(event.key)
+    && !event.target?.closest?.("#tutorialPreviousButton, #tutorialNextButton, #tutorialChapterButton, #tutorialSkipButton")) {
+    event.preventDefault();
+    event.stopPropagation();
+    event.stopImmediatePropagation();
+    return;
+  }
   if (event.key === "Escape" && state.gameActionPickerOpen) {
     event.preventDefault();
     closeGameActionPicker();
@@ -1059,7 +1113,8 @@ function bindPointerFirstAction(container, selector, actionKey, handler) {
   if (!container) return;
   const pointerActivations = new Map();
   const resolveButton = (target) => target?.closest?.(selector) || null;
-  const allowedByTutorial = (button) => !state.tutorialMode || tutorialTargetMatches(button);
+  const allowedByTutorial = (button) => !state.tutorialMode
+    || (!TUTORIAL_STEPS[state.tutorialStepIndex]?.passive && tutorialTargetMatches(button));
   if (!pointerFirstActionDispatcherInstalled) {
     document.addEventListener("pointerup", (event) => {
       const pending = pendingPointerFirstActions.get(event.pointerId);
@@ -5098,6 +5153,8 @@ function setupEvents() {
   });
   $("tutorialChapterButton").addEventListener("click", returnToTutorialChapters);
   $("tutorialSkipButton").addEventListener("click", closeTutorial);
+  $("tutorialPreviousButton").addEventListener("click", moveTutorialStepBackward);
+  $("tutorialNextButton").addEventListener("click", moveTutorialStepForward);
   $("gameTaskbarNotice").addEventListener("click", () => {
     if (state.tutorialMode && state.tutorialNoticeNeedsClick) {
       state.tutorialNoticeNeedsClick = false;

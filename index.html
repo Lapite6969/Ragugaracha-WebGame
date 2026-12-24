@@ -15,7 +15,7 @@
     <meta name="twitter:description" content="강남의 지도 위에서 펼쳐지는 실시간 추격전. 마피아의 흔적을 좇고 시민과 함께 범인을 찾아보세요." />
     <link rel="icon" href="./assets/site-icon.svg?v=roach-20261222" type="image/svg+xml" />
     <link rel="preload" href="./assets/fonts/neodgm.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="./styles.css?v=tutorial-colors-20261224q" />
+    <link rel="stylesheet" href="./styles.css?v=tutorial-overview-20261224" />
     <script src="https://accounts.google.com/gsi/client" async defer></script>
   </head>
   <body class="home-active">
@@ -286,19 +286,20 @@
     <section class="screen tutorial-chapter-picker hidden" id="tutorialChapterPicker" role="region" aria-labelledby="tutorialPickerTitle">
       <section class="tutorial-chapter-window">
         <div class="window-titlebar"><span><i class="window-app-glyph" aria-hidden="true">?</i><span id="tutorialPickerTitle">튜토리얼 챕터 선택</span></span><button id="tutorialPickerClose" type="button" aria-label="닫기">×</button></div>
-        <p class="tutorial-picker-intro">처음이라면 시민·마피아 모의전으로 한 판의 흐름을 끝까지 연습하세요.</p>
+        <p class="tutorial-picker-intro">00 챕터에서 화면과 진행을 살펴보세요.</p>
         <div class="tutorial-chapter-list">
-          <button type="button" data-tutorial-chapter="0"><span>01</span><b>대중교통 이용</b><i>→</i></button>
-          <button type="button" data-tutorial-chapter="1"><span>02</span><b>순간이동과 암살</b><i>→</i></button>
-          <button type="button" data-tutorial-chapter="2"><span>03</span><b>암살과 은폐</b><i>→</i></button>
-          <button type="button" data-tutorial-chapter="3"><span>04</span><b>전력시설 복구와 상수도 차단</b><i>→</i></button>
-          <button type="button" data-tutorial-chapter="4"><span>05</span><b>SNS와 위치 특정</b><i>→</i></button>
-          <button type="button" data-tutorial-chapter="5"><span>06</span><b>투표와 승리</b><i>→</i></button>
-          <button type="button" data-tutorial-chapter="6"><span>07</span><b>정비소 · 빠른 이동</b><i>→</i></button>
-          <button type="button" data-tutorial-chapter="7"><span>08</span><b>식당 · 혈흔 강화</b><i>→</i></button>
-          <button type="button" data-tutorial-chapter="8"><span>09</span><b>교회 · 빠른 위치 기록</b><i>→</i></button>
-          <button type="button" data-tutorial-chapter="9"><span>10</span><b>시민 모의전</b><i>→</i></button>
-          <button type="button" data-tutorial-chapter="10"><span>11</span><b>마피아 모의전</b><i>→</i></button>
+          <button type="button" data-tutorial-chapter="0"><span>00</span><b>게임의 진행</b><i>&#8594;</i></button>
+          <button type="button" data-tutorial-chapter="1"><span>01</span><b>대중교통 이용</b><i>&#8594;</i></button>
+          <button type="button" data-tutorial-chapter="2"><span>02</span><b>순간이동과 암살</b><i>&#8594;</i></button>
+          <button type="button" data-tutorial-chapter="3"><span>03</span><b>암살과 은폐</b><i>&#8594;</i></button>
+          <button type="button" data-tutorial-chapter="4"><span>04</span><b>전력시설 복구와 상수도 차단</b><i>&#8594;</i></button>
+          <button type="button" data-tutorial-chapter="5"><span>05</span><b>SNS와 위치 특정</b><i>&#8594;</i></button>
+          <button type="button" data-tutorial-chapter="6"><span>06</span><b>투표와 승리</b><i>&#8594;</i></button>
+          <button type="button" data-tutorial-chapter="7"><span>07</span><b>정비소 · 빠른 이동</b><i>&#8594;</i></button>
+          <button type="button" data-tutorial-chapter="8"><span>08</span><b>식당 · 혈흔 강화</b><i>&#8594;</i></button>
+          <button type="button" data-tutorial-chapter="9"><span>09</span><b>교회 · 빠른 위치 기록</b><i>&#8594;</i></button>
+          <button type="button" data-tutorial-chapter="10"><span>10</span><b>시민 모의전</b><i>&#8594;</i></button>
+          <button type="button" data-tutorial-chapter="11"><span>11</span><b>마피아 모의전</b><i>&#8594;</i></button>
         </div>
       </section>
     </section>
@@ -309,6 +310,8 @@
           <span id="tutorialScenario"></span><p id="tutorialExplanation"></p>
         </div>
         <div class="tutorial-guidance-actions">
+          <button class="secondary-button" id="tutorialPreviousButton" type="button">이전 설명</button>
+          <button class="primary-button hidden" id="tutorialNextButton" type="button">다음 설명</button>
           <button class="primary-button" id="tutorialChapterButton" type="button">챕터 선택</button>
           <button class="secondary-button" id="tutorialSkipButton" type="button">나가기</button>
         </div>
@@ -334,6 +337,6 @@
     </div>
     <div id="toast" class="toast" role="status"></div>
     <script src="./online-client.js?v=google-ranking-identity-20261222" defer></script>
-    <script src="./game.js?v=rules-scroll-top-20261224b" defer></script>
+    <script src="./game.js?v=tutorial-overview-20261224" defer></script>
   </body>
 </html>
