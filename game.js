@@ -823,6 +823,15 @@ function positionTutorialBarAwayFrom(target) {
   const viewportWidth = document.documentElement.clientWidth;
   const viewportHeight = document.documentElement.clientHeight;
   const taskbarTop = $("desktopTaskbar")?.getBoundingClientRect().top ?? viewportHeight;
+  if (state.tutorialChapterIndex === 0) {
+    bar.style.width = `${Math.max(0, Math.min(860, viewportWidth - 28))}px`;
+    bar.style.left = "50%";
+    bar.style.top = `${Math.max(12, taskbarTop - bar.offsetHeight - 14)}px`;
+    bar.style.right = "auto";
+    bar.style.bottom = "auto";
+    bar.style.transform = "translateX(-50%)";
+    return;
+  }
   const targetRect = target.getBoundingClientRect();
   const margin = 12;
   const targetBox = { left: targetRect.left - 8, top: targetRect.top - 8, right: targetRect.right + 8, bottom: targetRect.bottom + 8 };

@@ -2153,6 +2153,7 @@ main {
 }
 .taskbar-start,
 .taskbar-active-window,
+.taskbar-credits,
 .taskbar-tray {
   min-height: 34px;
   border: 2px outset #eee;
@@ -2164,6 +2165,7 @@ main {
 .taskbar-start { min-width: 92px; display: flex; align-items: center; justify-content: center; gap: 6px; }
 .taskbar-logo { color: #000080; font-size: 20px; }
 .taskbar-active-window { min-width: 165px; padding: 4px 10px; text-align: left; }
+.taskbar-credits { flex: 0 0 auto; min-width: 92px; padding: 4px 8px; }
 .taskbar-notice {
   flex: 1 1 auto;
   min-width: 0;
@@ -2634,10 +2636,11 @@ body.game-immersive #gameScreen {
   .home-title-row { gap: 6px; margin-bottom: 10px; }
   .home-title-row h1 { font-size: clamp(33px, 8vw, 54px); }
   .start-menu-frame { width: min(480px, calc(100vw - 92px)); min-width: 0; }
-  .start-menu-button { min-height: 42px; grid-template-columns: 30px minmax(0,1fr) 18px; gap: 5px; }
+  .start-menu-button { min-height: 42px; grid-template-columns: minmax(0,1fr) 18px; gap: 5px; }
   .desktop-taskbar { height: 40px; gap: 4px; padding: 2px; }
   .taskbar-start { min-width: 70px; font-size: 11px; }
   .taskbar-active-window { min-width: 92px; max-width: 118px; padding: 4px; font-size: 11px; }
+  .taskbar-credits { min-width: 72px; padding: 4px 5px; font-size: 10px; }
   .taskbar-notice { padding: 6px; font-size: 10px; }
   .taskbar-tray { min-width: 56px; padding: 0 3px; font-size: 10px; }
   .screen#roomsScreen,
@@ -6030,6 +6033,7 @@ body.game-immersive .phone-bottom #gameTaskbarNotice.is-manual {
 
 /* The main menu no longer repeats the brand in a window title bar. */
 .start-menu-frame { padding-top: 8px !important; }
+.start-menu-button { grid-template-columns: minmax(0, 1fr) 25px !important; }
 .home-title-row h1 {
   font-size: clamp(56px, 8vw, 100px) !important;
 }
@@ -6087,13 +6091,20 @@ body.game-immersive .phone-bottom #gameTaskbarNotice.is-manual {
 }
 .desktop-taskbar .taskbar-start,
 .desktop-taskbar .taskbar-active-window,
+.desktop-taskbar .taskbar-credits,
 .desktop-taskbar .taskbar-tray {
   border: 2px outset #eee !important;
   background: #d4d4d4 !important;
   color: #111 !important;
 }
 .desktop-taskbar .taskbar-start:hover,
-.desktop-taskbar .taskbar-active-window:hover { background: #e5e5e5 !important; }
+.desktop-taskbar .taskbar-active-window:hover,
+.desktop-taskbar .taskbar-credits:hover { background: #e5e5e5 !important; }
+.desktop-taskbar #creditsButton {
+  border: 2px outset #eee !important;
+  background: linear-gradient(#dff4df, #88ce94) !important;
+  color: #111 !important;
+}
 .desktop-taskbar .taskbar-logo { color: #000080 !important; }
 .desktop-taskbar .taskbar-notice {
   border: 2px inset #eee !important;
