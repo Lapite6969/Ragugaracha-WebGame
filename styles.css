@@ -5913,7 +5913,7 @@ body.game-immersive .phone-bottom #gameTaskbarNotice.is-manual {
   flex: 0 0 auto !important;
 }
 .home-title-row h1 {
-  font-size: clamp(76px, 9vw, 112px) !important;
+  font-size: clamp(82px, 8vw, 112px) !important;
   line-height: .92 !important;
   white-space: nowrap !important;
   flex: 0 0 auto !important;
@@ -5927,7 +5927,7 @@ body.game-immersive .phone-bottom #gameTaskbarNotice.is-manual {
   .home-title-row {
     gap: 8px !important;
   }
-  .home-title-row h1 { font-size: clamp(58px, 15vw, 92px) !important; }
+  .home-title-row h1 { font-size: clamp(56px, 18vw, 118px) !important; }
   .home-title-row img {
     width: 38px !important;
     height: 31px !important;

@@ -4455,11 +4455,11 @@ function buildRulesMarkup() {
       <article><b>빠른 행동</b><p>직업 능력과 시설 버튼이 조건을 만족할 때 나타납니다. 버튼 아래에 재사용 대기시간과 진행 상태가 표시됩니다.</p></article>
       <article><b>\uC2DC\uC124</b><p>\uC2DC\uC124\uC5D0 \uB3C4\uCC29\uD558\uBA74 \uBE60\uB978 \uD589\uB3D9 \uCC3D\uC5D0 \uC0AC\uC6A9\uD560 \uC218 \uC788\uB294 \uD589\uB3D9\uC774 \uB098\uD0C0\uB0A9\uB2C8\uB2E4. \uC804\uB825\u00B7\uC0C1\uC218\uB3C4\uB294 \uCD94\uB9AC\uC5D0 \uC601\uD5A5\uC744 \uC8FC\uACE0, \uC815\uBE44\uC18C\u00B7\uC2DD\uB2F9\u00B7\uAD50\uD68C\uB294 \uC2DC\uBBFC \uAC15\uD654\uC5D0 \uC4F0\uC785\uB2C8\uB2E4.</p></article>
     </div></section>
-    <section class="rules-section"><h3><span>02</span> 직업 능력</h3><p class="rules-section-note">직업은 비공개입니다. 일반인은 여러 명, 특수 직업은 한 명만 선택할 수 있습니다.</p><div class="rules-job-list">
-      <div><b>일반인</b><span>고유 능력 없음</span></div><div><b>사칭</b><span>사망한 시민의 이름·사진·위치·채팅을 이어받음</span></div>
-      <div><b>전력관리자</b><span>마피아라면 게임 시작 10분 후부터 10분마다 원거리 해킹, 전력 장애 즉시 복구</span></div><div><b>선동가</b><span>5분마다 500m 구역 최대 4칸, 행인 시야 강화 6분</span></div>
-      <div><b>SNS관리자</b><span>게시글 검색·삭제, 전체 채팅에 메시지 상시 고정</span></div><div><b>정치인</b><span>최대 2표를 대상과 건너뛰기에 나눠 투표할 수 있습니다.</span></div>
-      <div><b>버스노조</b><span>7분마다 대중교통을 2분 30초 중단</span></div><div><b>레이서</b><span>대중교통으로 1km마다 10초 이동</span></div>
+    <section class="rules-section"><h3><span>02</span> 직업 능력</h3><p class="rules-section-note">직업은 비공개이며, 일반인 외에는 직업마다 한 명만 고를 수 있습니다.</p><div class="rules-job-list">
+      <div><b>일반인</b><span>능력 없음</span></div><div><b>사칭</b><span>사망한 시민의 이름·사진·위치·채팅을 이어받음</span></div>
+      <div><b>전력관리자</b><span>정전 즉시 복구. 마피아라면 시작 10분 뒤부터 10분마다 원격 해킹</span></div><div><b>선동가</b><span>5분마다 최대 4칸의 행인 시야를 6분간 강화</span></div>
+      <div><b>SNS관리자</b><span>게시글 검색·삭제, 전체 채팅에 메시지 고정</span></div><div><b>정치인</b><span>최대 2표를 대상과 건너뛰기에 나눠 투표 가능</span></div>
+      <div><b>버스노조</b><span>7분마다 대중교통을 2분 30초 중단</span></div><div><b>레이서</b><span>대중교통 속도 2배</span></div>
     </div></section>
     <section class="rules-section"><h3><span>03</span> 상세 설명</h3><ol class="rules-flow">
       <li><b>지도</b><span>지도 한 칸은 500m × 500m입니다. 마피아는 모든 플레이어 위치를 실시간으로 봅니다. 시민은 500m 안 플레이어 위치를 실시간으로 보고, 그 밖의 위치는 1분 30초마다 갱신되는 기록으로 확인합니다. 정전 중에는 시민에게 500m 안 플레이어와 전력 관리소만 보입니다.</span></li>
