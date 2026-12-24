@@ -876,6 +876,26 @@ function fitTutorialAppWindows() {
   const regionTop = useUpperRegion ? safeTop : lowerTop;
   const regionBottom = useUpperRegion ? upperBottom : safeBottom;
   document.querySelectorAll("#gameScreen .phone-app:not(.hidden)").forEach((app) => {
+    // Facility mini-games need their full playfield visible. Docking them into
+    // the strip above or below the tutorial card repeatedly changed their
+    // height (and made the restaurant window visibly jump during reflow).
+    // Restore their normal desktop size once, then leave geometry to the
+    // regular viewport resize handler.
+    if (["garage", "restaurant", "church"].includes(app.dataset.appView)) {
+      if (app.dataset.tutorialDockOriginalStyles != null) {
+        let original = {};
+        try { original = JSON.parse(app.dataset.tutorialDockOriginalStyles); } catch { /* stale tutorial state */ }
+        Object.entries(original).forEach(([property, entry]) => {
+          const value = typeof entry === "string" ? entry : entry?.value || "";
+          const priority = typeof entry === "string" ? "" : entry?.priority || "";
+          if (value) app.style.setProperty(property, value, priority);
+          else app.style.removeProperty(property);
+        });
+        delete app.dataset.tutorialDockOriginalStyles;
+        updatePhoneAppWindowScale(app);
+      }
+      return;
+    }
     if (app.dataset.tutorialDockOriginalStyles == null) {
       app.dataset.tutorialDockOriginalStyles = JSON.stringify(Object.fromEntries(
         ["inset", "top", "left", "right", "bottom", "width", "height", "min-height", "max-height", "transform"]
@@ -960,24 +980,32 @@ function positionTutorialInstructionBar() {
   const safeLeft = overlayRect.left + margin;
   const safeRight = overlayRect.right - margin;
   const availableWidth = Math.max(1, (safeRight - safeLeft) / rootZoom);
-  overlay.style.setProperty("--tutorial-card-width", `${Math.round(Math.min(780, availableWidth))}px`);
   ["inset", "right", "bottom", "width", "max-height", "overflow-y", "transform"].forEach((property) => {
     bar.style.removeProperty(property);
   });
   bar.style.setProperty("position", "absolute", "important");
   bar.style.setProperty("left", "12px", "important");
   bar.style.setProperty("top", "8px", "important");
-  const barRect = bar.getBoundingClientRect();
+  bar.style.setProperty("min-width", "0", "important");
+  bar.style.setProperty("transition", "none", "important");
   const safeTop = overlayRect.top + margin;
-  const safeBottom = Math.min(overlayRect.bottom, visibleTaskbar?.top ?? overlayRect.bottom) - margin;
-  const left = safeLeft;
+  const safeBottom = Math.min(overlayRect.bottom, visibleTaskbar?.top ?? overlayRect.bottom) - margin * 2;
   const targets = [...document.querySelectorAll(".tutorial-step-target, .tutorial-step-target-group")]
     .filter((target) => target.getClientRects().length && !bar.contains(target))
     .map((target) => target.getBoundingClientRect());
+  // Keep the persistent quick-action panel visible throughout the tutorial.
+  // The guide previously considered only the highlighted control, so its wide
+  // card could be laid over the right-hand panel and make it look as if it had
+  // disappeared. Treat the panel as a protected area in the same placement
+  // calculation used for highlighted targets.
+  const quickActionsPanel = $("gameActionPanel");
+  if (quickActionsPanel && !quickActionsPanel.classList.contains("hidden") && quickActionsPanel.getClientRects().length) {
+    targets.push(quickActionsPanel.getBoundingClientRect());
+  }
   const step = TUTORIAL_STEPS[state.tutorialStepIndex];
   const protectedSelectors = [];
-  if (step?.waitForPrayer) protectedSelectors.push("#churchPrayerTrack .church-prayer-safe-zone");
-  if (step?.waitForMiniGame === "garage.tire") protectedSelectors.push("#garageTargetSlot");
+  if (step?.waitForPrayer) protectedSelectors.push("#churchPrayerGame");
+  if (step?.waitForMiniGame === "garage.tire") protectedSelectors.push("#garageScene");
   if (step?.waitForMiniGame === "restaurant.soup") protectedSelectors.push("#restaurantSoupCanvas");
   if (step?.target?.includes("data-vote-submit")) protectedSelectors.push("#voteEvidenceText");
   protectedSelectors.forEach((selector) => {
@@ -992,36 +1020,50 @@ function positionTutorialInstructionBar() {
   targetLayer?.classList.add("tutorial-target-layer");
   const safeWidth = Math.max(1, safeRight - safeLeft);
   const safeHeight = Math.max(1, safeBottom - safeTop);
-  const cardWidth = Math.min(barRect.width, safeWidth);
-  const cardHeight = Math.min(barRect.height, safeHeight);
   const clamp = (value, minimum, maximum) => Math.max(minimum, Math.min(maximum, value));
-  const xCandidates = new Set([safeLeft, safeRight - cardWidth, safeLeft + (safeWidth - cardWidth) / 2]);
-  const yCandidates = new Set([safeTop, safeBottom - cardHeight, safeTop + (safeHeight - cardHeight) / 2]);
-  targets.forEach((target) => {
-    xCandidates.add(clamp(target.left - cardWidth - margin, safeLeft, safeRight - cardWidth));
-    xCandidates.add(clamp(target.right + margin, safeLeft, safeRight - cardWidth));
-    yCandidates.add(clamp(target.top - cardHeight - margin, safeTop, safeBottom - cardHeight));
-    yCandidates.add(clamp(target.bottom + margin, safeTop, safeBottom - cardHeight));
-  });
   const candidates = [];
-  xCandidates.forEach((x) => yCandidates.forEach((y) => {
-    const left = clamp(x, safeLeft, safeRight - cardWidth);
-    const top = clamp(y, safeTop, safeBottom - cardHeight);
-    const right = left + cardWidth;
-    const bottom = top + cardHeight;
-    const overlap = targets.reduce((area, target) => {
-      const width = Math.max(0, Math.min(right, target.right + margin) - Math.max(left, target.left - margin));
-      const height = Math.max(0, Math.min(bottom, target.bottom + margin) - Math.max(top, target.top - margin));
-      return area + width * height;
-    }, 0);
-    candidates.push({ left, top, overlap, edgePreference: (safeRight - right) + (safeBottom - bottom) });
-  }));
-  const best = candidates.sort((a, b) => a.overlap - b.overlap || a.edgePreference - b.edgePreference)[0]
-    || { left: safeLeft, top: safeTop };
+  // On phone-sized viewports, keep the guide short enough to reserve a clear
+  // strip for the quick-action panel. The guide remains scrollable when its
+  // text or controls need more room.
+  const maxHeightCss = Math.max(1, Math.min(safeHeight / rootZoom, window.innerWidth <= 360 ? 220 : Infinity));
+  bar.style.setProperty("max-height", `${Math.floor(maxHeightCss)}px`, "important");
+  bar.style.setProperty("overflow-y", "auto", "important");
+  const widths = [...new Set([
+    availableWidth, Math.min(780, availableWidth), 720, 640, 560, 480,
+    400, 360, 320, 280, 240, 200, 180, 176, 168, 160, 152, 140, 120,
+  ].map((width) => Math.max(1, Math.min(availableWidth, Math.floor(width)))))].sort((a, b) => b - a);
+  widths.forEach((widthCss) => {
+    bar.style.setProperty("width", `${widthCss}px`, "important");
+    const rect = bar.getBoundingClientRect();
+    const cardWidth = Math.min(rect.width, safeWidth);
+    const cardHeight = Math.min(rect.height, safeHeight);
+    const xCandidates = new Set([safeLeft, safeRight - cardWidth, safeLeft + (safeWidth - cardWidth) / 2]);
+    const yCandidates = new Set([safeTop, safeBottom - cardHeight, safeTop + (safeHeight - cardHeight) / 2]);
+    targets.forEach((target) => {
+      xCandidates.add(clamp(target.left - cardWidth - margin, safeLeft, safeRight - cardWidth));
+      xCandidates.add(clamp(target.right + margin, safeLeft, safeRight - cardWidth));
+      yCandidates.add(clamp(target.top - cardHeight - margin, safeTop, safeBottom - cardHeight));
+      yCandidates.add(clamp(target.bottom + margin, safeTop, safeBottom - cardHeight));
+    });
+    xCandidates.forEach((x) => yCandidates.forEach((y) => {
+      const left = clamp(x, safeLeft, safeRight - cardWidth);
+      const top = clamp(y, safeTop, safeBottom - cardHeight);
+      const right = left + cardWidth;
+      const bottom = top + cardHeight;
+      const overlap = targets.reduce((area, target) => {
+        const width = Math.max(0, Math.min(right, target.right + margin) - Math.max(left, target.left - margin));
+        const height = Math.max(0, Math.min(bottom, target.bottom + margin) - Math.max(top, target.top - margin));
+        return area + width * height;
+      }, 0);
+      candidates.push({ left, top, overlap, cardWidth, widthCss, edgePreference: (safeRight - right) + (safeBottom - bottom) });
+    }));
+  });
+  const best = candidates.sort((a, b) => a.overlap - b.overlap || b.widthCss - a.widthCss || a.edgePreference - b.edgePreference)[0]
+    || { left: safeLeft, top: safeTop, widthCss: availableWidth };
+  bar.style.setProperty("width", `${best.widthCss}px`, "important");
   bar.style.setProperty("left", `${Math.round((best.left - overlayRect.left) / rootZoom)}px`, "important");
   bar.style.setProperty("top", `${Math.round((best.top - overlayRect.top) / rootZoom)}px`, "important");
-  bar.style.setProperty("max-height", `${Math.max(1, Math.floor(safeHeight / rootZoom))}px`, "important");
-  bar.style.setProperty("overflow-y", "auto", "important");
+  bar.classList.toggle("tutorial-instruction-compact", best.widthCss <= 240);
 
   scheduleTutorialAppDock();
 }
@@ -1059,6 +1101,10 @@ function tutorialSingleSentence(step, appGate = null) {
     return appInstruction;
   }
   if (step.guide) return step.guide;
+  // Most action steps were authored with a target-specific instruction in
+  // `text`. Prefer that copy over generic selector fallbacks so the sentence
+  // changes with the button the player should use now.
+  if (step.text) return step.text;
   if (step.waitForArrival) return "도착까지 남은 시간을 확인하세요.";
   if (step.waitForTask) return "남은 시간을 확인하고 작업이 끝날 때까지 기다리세요.";
   if (step.waitForPrayer) return "십자가를 초록 표시까지 끌어 올리고 30초 동안 누르고 계세요.";
@@ -1106,6 +1152,24 @@ function tutorialReasonForStep(step, appGate = null) {
   if (!step) return "";
   const target = String(step.target || "");
   const topic = String(step.topic || "");
+  if (step.scene === "evidence") {
+    if (target.includes("#openTransport")) return "버스로 이동하는 동안에도 혈흔이 보여 화장실로 서둘러야 합니다.";
+    if (target.includes("chooseTransitDestination")) return "화장실에 도착하면 남은 혈흔을 씻을 수 있습니다.";
+    if (target.includes("map-restroom-marker")) return "화장실을 목적지로 골라야 씻기 작업을 시작할 수 있습니다.";
+    if (target.includes("confirmMapTransit")) return "화장실까지 이동해야 혈흔을 지울 수 있습니다.";
+    if (target.includes("transitArrivalEta")) return "도착 전까지 혈흔은 계속 노출됩니다.";
+    if (target.includes("restroom-clean")) return "혈흔을 씻으면 목격 단서가 줄어듭니다.";
+    if (target.includes("restroom.clean")) return "씻기가 끝나야 혈흔이 사라집니다.";
+  }
+  if (step.scene === "water") {
+    if (target.includes("#openTransport")) return "상수도 관리소에 도착해야 차단할 수 있습니다.";
+    if (target.includes("chooseTransitDestination")) return "시설 행동은 도착한 뒤에 사용할 수 있습니다.";
+    if (target.includes("facility-id='water'")) return "상수도 관리소를 목적지로 정합니다.";
+    if (target.includes("confirmMapTransit")) return "버스가 출발하면 상수도 관리소로 이동합니다.";
+    if (target.includes("transitArrivalEta")) return "차단은 상수도 관리소에 도착한 뒤 가능합니다.";
+    if (target.includes("water-shut")) return "수도가 끊기면 마피아는 화장실에서 혈흔을 씻지 못합니다.";
+    if (target.includes("water.shut")) return "작업이 끝나야 수도 공급이 차단됩니다.";
+  }
   let reason = "이 과정을 알면 다음 행동을 고르기 쉽습니다.";
   if (topic === "게임의 진행") {
     if (target.includes(".match-bar") || target.includes(".phone-home-heading")) reason = "생존 인원과 내 역할을 알아야 승리 조건에 맞는 행동을 고를 수 있습니다.";
@@ -1123,7 +1187,8 @@ function tutorialReasonForStep(step, appGate = null) {
     else if (target.includes("#exitGameButton")) reason = "나가기 버튼의 위치를 알아 두면 판을 마친 뒤 대기실로 돌아가기 쉽습니다.";
     else reason = "화면과 앱의 역할을 알면 실제 판에서 필요한 정보와 행동을 빠르게 찾을 수 있습니다.";
   } else if (topic === "순간이동과 암살" || topic === "마피아 모의전") {
-    if (target.includes("data-teleport-x")) reason = "순간이동으로 암살 가능한 거리까지 빠르게 접근합니다.";
+    if (target.includes("#openPlayers")) reason = "시민의 실시간 위치를 알아야 접근할 대상을 고를 수 있습니다.";
+    else if (target.includes("data-teleport-x")) reason = "순간이동으로 암살 가능한 거리까지 빠르게 접근합니다.";
     else if (target.includes("data-assassinate-target")) reason = "시민을 줄여 마피아 승리 조건에 다가갑니다.";
     else if (target.includes("data-open-player-detail")) reason = "마피아는 시민의 위치를 실시간으로 추적할 수 있습니다.";
     else reason = "마피아는 시민 수를 줄여 생존 시민과 같아지면 승리합니다.";
@@ -1133,7 +1198,9 @@ function tutorialReasonForStep(step, appGate = null) {
     else if (target.includes("transitArrivalEta") || target.includes("chooseTransitDestination") || target.includes("map-restroom-marker") || target.includes("openTransport")) reason = "혈흔은 버스 이동 중에도 노출되므로 화장실에 빨리 도착해야 합니다.";
     else reason = "암살 뒤 남은 혈흔은 행인이 발견하면 위치 단서가 됩니다.";
   } else if (topic === "전력시설 복구와 상수도 차단" && step.scene === "water") {
-    reason = "혈흔을 없앨 수단을 막아 마피아의 은폐를 어렵게 합니다.";
+    reason = target.includes("water-shut")
+      ? "수도 공급이 끊기면 마피아는 화장실에서 혈흔을 씻지 못합니다."
+      : "차단이 끝날 때까지 화장실을 사용할 수 없습니다.";
   } else if (target.includes("mafiaBystanderList")) {
     reason = "목격 행인이 남아 있으면 사건 장소를 SNS에 제보할 수 있습니다.";
   } else if (target.includes("restroom-clean")) {
@@ -1260,9 +1327,18 @@ function renderTutorialStep() {
   nextButton?.classList.toggle("hidden", !step.passive);
   if (step.passive && nextButton) nextButton.textContent = step.confirmLabel || (state.tutorialStepIndex >= chapterRange.end - 1 ? "처음 설명" : "다음 설명");
   const appGate = tutorialAppGate(step);
-  $("tutorialReason").textContent = tutorialReasonForStep(step, appGate);
-  $("tutorialReasonRow").classList.remove("hidden");
-  $("tutorialExplanation").textContent = tutorialSingleSentence(step, appGate);
+  const reasonText = appGate ? "" : tutorialReasonForStep(step, appGate);
+  const explanationText = tutorialSingleSentence(step, appGate);
+  const normalizeGuideText = (text) => String(text || "").toLowerCase().replace(/[\s\p{P}\p{S}]/gu, "");
+  const normalizedReason = normalizeGuideText(reasonText);
+  const normalizedExplanation = normalizeGuideText(explanationText);
+  const repeatedReason = normalizedReason && normalizedExplanation
+    && (normalizedReason === normalizedExplanation
+      || (Math.min(normalizedReason.length, normalizedExplanation.length) >= 12
+        && (normalizedReason.includes(normalizedExplanation) || normalizedExplanation.includes(normalizedReason))));
+  $("tutorialReasonRow").classList.toggle("hidden", !reasonText || repeatedReason);
+  $("tutorialReason").textContent = repeatedReason ? "" : reasonText;
+  $("tutorialExplanation").textContent = explanationText;
   positionTutorialInstructionBar();
   scheduleTutorialInstructionLayout();
   if (state.tutorialNoticeNeedsClick) return;
@@ -1281,7 +1357,8 @@ function renderTutorialStep() {
     positionTutorialInstructionBar();
     target.focus?.({ preventScroll: true });
   } else {
-    $("tutorialExplanation").textContent = "조작 버튼을 화면에 불러오고 있습니다.";
+    // Keep the step's actual instruction while a dynamic button is being rendered.
+    // Replacing it with a generic loading sentence leaves the player unsure what to do.
     const retryStep = state.tutorialStepIndex;
     if (state.tutorialTargetRetryStep !== retryStep) {
       state.tutorialTargetRetryStep = retryStep;
@@ -2490,7 +2567,7 @@ function setupFacilityPuzzleInteractions() {
     puzzle.remaining = Math.max(0, puzzle.remaining - 1);
     renderRestaurantSoupStage(puzzle.remaining);
     if (puzzle.remaining > 0) {
-      $("restaurantFacilityStatus").textContent = "국물 " + puzzle.remaining + "/" + puzzle.initial + " · 계속 눌러 국물을 비우세요.";
+      $("restaurantFacilityStatus").textContent = "국물 " + puzzle.remaining + "/" + puzzle.initial;
       return;
     }
     if (state.restaurantSoupIdleTimer) clearTimeout(state.restaurantSoupIdleTimer);
@@ -2578,8 +2655,13 @@ function focusPhoneAppWindow(view) {
     toast("시설 10m 안에서만 이 앱을 열 수 있습니다.");
     return;
   }
+  const wasHidden = app.classList.contains("hidden");
   app.classList.remove("hidden");
   placePhoneAppWindow(app, view);
+  if (wasHidden && ["garage", "restaurant", "church"].includes(view)) {
+    const body = app.querySelector(".facility-app-body");
+    if (body) body.scrollTop = 0;
+  }
   raisePhoneAppWindow(view);
   document.body.classList.add("game-app-open");
   if (view === "garage") initializeGaragePuzzle();
