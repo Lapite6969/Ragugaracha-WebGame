@@ -985,8 +985,15 @@ function returnToTutorialChapters() {
 function moveTutorialStepBackward() {
   if (!state.tutorialMode) return;
   const { first, end } = currentTutorialChapterRange();
+  const previousIndex = Math.max(first, Math.min(state.tutorialStepIndex, end) - 1);
+  state.tutorialStepIndex = previousIndex;
   state.tutorialNoticeNeedsClick = false;
-  state.tutorialStepIndex = Math.max(first, Math.min(state.tutorialStepIndex, end) - 1);
+  state.tutorialScene = "";
+  state.tutorialTargetRetryStep = -1;
+  state.tutorialMiniGameActions.clear();
+  state.tutorialPrayerComplete = false;
+  state.gameActionNavigation = null;
+  closeGameActionPicker();
   renderTutorialStep();
 }
 
