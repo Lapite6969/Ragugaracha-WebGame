@@ -4772,12 +4772,12 @@ body.game-immersive #mapApp .agitator-panel { top: 10px; right: 10px; }
 .garage-scene { position: relative; width: min(100%, 540px); margin-inline: auto; aspect-ratio: 360 / 230; border: 4px ridge #efefef; background: linear-gradient(135deg, #c9c5b5, #f0ead7 48%, #c4c0b1); box-shadow: inset 0 0 0 4px #8c897d, 4px 5px 0 #56574e; overflow: hidden; touch-action: none; user-select: none; }
 .garage-car-art { position: absolute; inset: 0; width: 100%; height: 100%; shape-rendering: crispEdges; }
 .garage-scene::after { position: absolute; z-index: 1; inset: 0; content: ""; pointer-events: none; opacity: .16; background-image: linear-gradient(rgba(38, 47, 36, .55) 1px, transparent 1px), linear-gradient(90deg, rgba(38, 47, 36, .55) 1px, transparent 1px); background-size: 12px 12px; mix-blend-mode: multiply; }
-.garage-target-slot { position: absolute; z-index: 2; width: 13.4%; aspect-ratio: 1; transform: translate(-50%, -50%); clip-path: polygon(25% 0, 75% 0, 100% 25%, 100% 75%, 75% 100%, 25% 100%, 0 75%, 0 25%); border: 0; background: repeating-linear-gradient(135deg, rgba(85, 242, 124, .82) 0 5px, rgba(26, 138, 64, .82) 5px 9px); box-shadow: 0 0 0 2px #143522, 0 0 12px #47f678; pointer-events: none; }
+.garage-target-slot { position: absolute; z-index: 2; width: 13.4%; aspect-ratio: 1; box-sizing: border-box; transform: translate(-50%, -50%); border: 4px solid #47f678; background: repeating-linear-gradient(135deg, rgba(85, 242, 124, .35) 0 5px, rgba(26, 138, 64, .2) 5px 9px); box-shadow: 0 0 0 2px #143522, 0 0 12px #47f678; pointer-events: none; }
 .garage-target-slot span { position: absolute; inset: 50% auto auto 50%; transform: translate(-50%, -50%); padding: 2px 3px; background: #06280f; color: #9affae; font: 700 9px var(--mono); }
-.garage-tire-piece { position: absolute; z-index: 3; width: 13.4%; aspect-ratio: 1; display: grid; place-items: center; padding: 0; transform: translate(-50%, -50%); border: 0; background: transparent; cursor: grab; touch-action: none; filter: drop-shadow(2px 3px 0 #222); }
+.garage-tire-piece { position: absolute; z-index: 3; width: 13.4%; aspect-ratio: 1; display: grid; place-items: center; padding: 0; transform: translate(-50%, -50%); border: 0; background: transparent; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; pointer-events: auto; filter: drop-shadow(2px 3px 0 #222); }
 .garage-tire-piece:active { cursor: grabbing; }
 .garage-tire-piece:disabled { cursor: default; }
-.garage-tire-piece svg { width: 100%; height: 100%; fill: #252927; shape-rendering: crispEdges; }
+.garage-tire-piece svg { width: 100%; height: 100%; fill: #252927; shape-rendering: crispEdges; pointer-events: none; }
 .garage-tire-piece .tire-hub { fill: #d6c879; }
 .restaurant-soup-canvas { position: relative; display: block; width: min(100%, 420px); aspect-ratio: 21 / 13; margin-inline: auto; overflow: hidden; border: 3px ridge #f4f4f4; background: repeating-linear-gradient(0deg, #d4d0c0 0 17px, #c8c4b5 17px 18px), repeating-linear-gradient(90deg, transparent 0 17px, rgba(43, 44, 35, .08) 17px 18px); }
 .restaurant-soup-targets { position: absolute; z-index: 2; inset: 0; }
@@ -4820,11 +4820,10 @@ body.game-immersive #mapApp .agitator-panel { top: 10px; right: 10px; }
 .tutorial-guidance-actions { max-width: 184px; gap: 4px; }
 .tutorial-guidance-actions button { min-height: 30px; padding-inline: 7px; font-size: 13px; }
 
-/* Tire hit-testing follows the visible SVG tire; the garage scene captures the full drag. */
-.garage-tire-piece { pointer-events: none; touch-action: none; user-select: none; -webkit-user-select: none; }
-.garage-tire-piece svg { pointer-events: auto; cursor: grab; }
-.garage-tire-piece svg path { pointer-events: visiblePainted; }
-.garage-tire-piece:active svg { cursor: grabbing; }
+/* The full tire square is draggable, including transparent corners around the SVG art. */
+.garage-tire-piece { pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; }
+.garage-tire-piece svg, .garage-tire-piece svg * { pointer-events: none; }
+.garage-tire-piece:active { cursor: grabbing; }
 
 @media (max-width: 760px) {
   .rules-overview-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -5451,6 +5450,23 @@ button:disabled { filter: saturate(.55); opacity: .62; }
 .tutorial-instruction-bar .tutorial-guidance-copy b,
 .tutorial-instruction-bar .tutorial-guidance-copy p { color: #fff !important; }
 .tutorial-instruction-bar .tutorial-guidance-copy span { color: #b8c3b8 !important; }
+.tutorial-instruction-bar .tutorial-guidance-copy .tutorial-reason {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  margin: 2px 0 0;
+  color: #ffe08a !important;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.tutorial-instruction-bar .tutorial-guidance-copy .tutorial-reason b,
+.tutorial-instruction-bar .tutorial-guidance-copy .tutorial-reason span {
+  color: #ffe08a !important;
+  font-size: 12px;
+}
+.tutorial-instruction-bar .tutorial-guidance-copy .tutorial-reason b { flex: 0 0 auto; }
+.tutorial-instruction-bar .tutorial-guidance-copy .tutorial-reason span { display: inline; }
 .lobby-control-mode-toggle.is-beginner, .game-control-mode-toggle.is-beginner { background: #36be65 !important; color: #062d14 !important; }
 .lobby-control-mode-toggle.is-manual, .game-control-mode-toggle.is-manual { background: #c9343e !important; color: #fff !important; }
 .start-match-button { background: linear-gradient(135deg, #5ccc7a, #169753) !important; color: #072c19 !important; border-color: #dbffe6 !important; }

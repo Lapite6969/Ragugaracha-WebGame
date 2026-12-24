@@ -201,19 +201,19 @@ const TUTORIAL_STEPS = Object.freeze([
  {topic:"교회 · 빠른 위치 기록",scene:"church",situation:"교회 가까이에 도착하면 바탕 화면에 교회 앱이 나타납니다.",target:"#openChurchApp",home:true,text:"교회 반경 10m 안에서 전용 앱을 열 수 있습니다. 손을 초록 표시까지 끌어 올린 뒤 누른 채 유지하세요."},
  {topic:"교회 · 빠른 위치 기록",scene:"church",situation:"내려오는 손을 초록 표시까지 끌어 올린 뒤 계속 누릅니다.",target:"#churchPrayerHand",app:"church",waitForPrayer:true,text:"손이 초록 표시 안에 들어온 순간부터 시간이 흐릅니다. 손을 놓거나 표시 밖으로 내려가면 진행 시간이 초기화됩니다. 실제 게임에서는 연속 30초마다 위치 기록 간격이 5초 짧아집니다."},
  {topic:"시민 모의전",scene:"citizen-investigation",situation:"게임이 시작됐습니다. 당신은 시민입니다.",target:"#openPlayers",home:true,guide:"참가자 앱을 여세요. 시민은 목격 글과 위치 기록을 맞춰 마피아를 찾아야 합니다."},
- {topic:"시민 모의전",scene:"citizen-investigation",situation:"사건 시각에 가까운 참가자 위치 기록을 확인합니다.",target:"#gamePlayersAppList .game-player-name[data-open-player-detail='tutorial_mafia']",app:"players",guide:"‘의심 인물’을 눌러 위치 기록을 여세요. 사건 시각에 역삼동 04-04에 있었는지 확인합니다."},
- {topic:"시민 모의전",scene:"citizen-investigation",situation:"의심 인물의 기록 두 건이 사건 장소에 찍혀 있습니다.",target:"#gamePlayersAppList [data-player-list-back]",app:"players",guide:"역삼동 04-04 기록이 사건 전후로 이어집니다. 같은 장소에 있었다는 것만으로 확정하지 말고 다른 사람 기록과 비교하세요."},
+ {topic:"시민 모의전",scene:"citizen-investigation",situation:"사건 시각에 가까운 참가자 위치 기록을 확인합니다.",target:"#gamePlayersAppList .game-player-name[data-open-player-detail='tutorial_mafia']",app:"players",guide:"도윤을 눌러 위치 기록을 여세요. 사건 시각에 역삼동 04-04에 있었는지 확인합니다."},
+ {topic:"시민 모의전",scene:"citizen-investigation",situation:"도윤의 기록은 목격 장소와 겹칩니다.",target:"#gamePlayersAppList [data-player-list-back]",app:"players",guide:"도윤은 사건 시각에 역삼동 04-04에 있었습니다. 목격 글과 기록이 같은 장소를 가리키므로, 다른 참가자의 알리바이도 비교하세요."},
  {topic:"시민 모의전",scene:"citizen-investigation",situation:"다른 생존자의 위치 기록과 대조합니다.",target:"#gamePlayersAppList .game-player-name[data-open-player-detail='tutorial_player_1']",app:"players",guide:"‘민준’을 눌러 같은 시각의 위치 기록을 확인하세요."},
- {topic:"시민 모의전",scene:"citizen-investigation",situation:"비교 참가자는 사건 시간에 삼성동에 있었습니다.",target:"#gamePlayersAppList [data-player-list-back]",app:"players",guide:"민준의 기록은 삼성동 07-06입니다. 이제 목격 글의 시각·장소와 의심 인물의 기록이 겹치는지 확인하세요."},
+ {topic:"시민 모의전",scene:"citizen-investigation",situation:"민준은 사건 시각에 다른 장소에 있었습니다.",target:"#gamePlayersAppList [data-player-list-back]",app:"players",guide:"민준은 사건 시각에 삼성동 07-06에 있었습니다. 목격 장소인 역삼동과 달라 알리바이가 확인됩니다."},
  {topic:"시민 모의전",scene:"citizen-investigation",situation:"행인의 목격 글로 사건 시각과 장소를 확인합니다.",target:"#openSNS",home:true,guide:"SNS 앱을 여세요. 목격 글의 시각과 지번이 위치 기록과 맞는지 대조합니다."},
  {topic:"시민 모의전",scene:"citizen-investigation",situation:"목격 글에 사건 장소 핀을 표시합니다.",target:"#socialFeed [data-social-pin]",app:"social",guide:"역삼동 04-04 목격 글의 ‘지도에 핀 표시’를 누르세요."},
- {topic:"시민 모의전",scene:"citizen-investigation",situation:"지도에 사건 핀과 참가자 위치가 함께 보입니다.",target:"#gangnamMap",app:"map",passive:true,confirmLabel:"확인했어요",guide:"핀은 목격 장소, 사람 표시는 위치 기록입니다. 의심 인물은 역삼동, 민준은 삼성동에 있었습니다. 이 정황으로 용의자를 좁히되 단독 증거로 단정하지 마세요."},
- {topic:"시민 모의전",scene:"vote",situation:"목격 시각과 위치 기록이 겹친 의심 인물을 제안합니다.",target:"#openVote",home:true,guide:"투표 앱을 여세요. ‘역삼동 사건 시각에 의심 인물의 기록이 겹쳤다’는 근거로 제안합니다."},
+ {topic:"시민 모의전",scene:"citizen-investigation",situation:"지도에서 목격 장소와 알리바이를 비교합니다.",target:"#gangnamMap",app:"map",passive:true,confirmLabel:"확인했어요",guide:"핀은 목격 장소입니다. 도윤은 같은 시각 역삼동 04-04, 민준은 삼성동 07-06에 있어 알리바이가 확인됩니다. 투표할 사람은 도윤입니다."},
+ {topic:"시민 모의전",scene:"vote",situation:"목격 장소와 기록이 일치한 도윤을 제안합니다.",target:"#openVote",home:true,guide:"투표 앱을 여세요. ‘도윤은 사건 시각에 역삼동 04-04, 민준은 삼성동 07-06에 있었다’는 근거로 제안합니다."},
  {topic:"시민 모의전",scene:"vote",situation:"투표 제안에서 용의자를 고릅니다.",target:"#voteAppBody [data-vote-open]",app:"vote",guide:"‘투표 제안하기’를 눌러 용의자를 선택하세요."},
- {topic:"시민 모의전",scene:"vote",situation:"위치 기록과 목격 장소가 겹친 인물을 지목합니다.",target:"#voteAppBody [data-vote-nominee='tutorial_mafia']",app:"vote",guide:"‘의심 인물’을 선택하세요. 사건 장소와 시각에 위치 기록이 겹친 참가자입니다."},
- {topic:"시민 모의전",scene:"vote",situation:"근거를 적어 투표를 제안합니다.",target:"#voteAppBody [data-vote-submit]",app:"vote",guide:"위치 기록과 목격 글의 시각·장소가 겹친다는 근거를 제출하세요."},
+ {topic:"시민 모의전",scene:"vote",situation:"사건 장소에 있었던 도윤을 지목합니다.",target:"#voteAppBody [data-vote-nominee='tutorial_mafia']",app:"vote",guide:"도윤을 선택하세요. 민준은 사건 시각에 삼성동에 있어 알리바이가 있고, 도윤의 기록은 목격 장소인 역삼동과 겹칩니다."},
+ {topic:"시민 모의전",scene:"vote",situation:"알리바이와 현장 기록을 근거로 투표를 제안합니다.",target:"#voteAppBody [data-vote-submit]",app:"vote",guide:"‘민준은 삼성동 07-06에 있어 알리바이가 있고, 도윤은 역삼동 04-04에 있었다’고 적어 제출하세요."},
  {topic:"시민 모의전",scene:"vote",situation:"투표 제안이 올라갔습니다. 승인이 모이면 투표가 시작됩니다.",target:"#voteAppBody [data-vote-approve]",app:"vote",guide:"제안 승인을 눌러 투표를 시작하세요. 실제 판에서는 투표 채팅으로 근거를 함께 확인합니다."},
- {topic:"시민 모의전",scene:"vote",situation:"근거를 확인하고 용의자를 투표합니다.",target:"#voteAppBody [data-vote-ballot='tutorial_mafia']",app:"vote",guide:"의심 인물에게 투표하세요. 생존자 과반이 마피아를 지목하면 시민 팀이 승리합니다."},
+ {topic:"시민 모의전",scene:"vote",situation:"기록이 현장과 겹친 도윤에게 투표합니다.",target:"#voteAppBody [data-vote-ballot='tutorial_mafia']",app:"vote",guide:"도윤에게 투표하세요. 민준의 알리바이와 도윤의 현장 기록을 비교해 지목한 것입니다."},
  {topic:"마피아 모의전",scene:"mafia",situation:"게임이 시작됐습니다. 당신은 마피아입니다.",target:"#openPlayers",home:true,guide:"참가자 앱을 여세요. 가까운 시민을 암살한 뒤 다른 시민 위치로 순간이동해 한 번 더 암살합니다."},
  {topic:"마피아 모의전",scene:"mafia",situation:"시민 A가 바로 가까이에 있습니다.",target:"#gamePlayersAppList [data-assassinate-target='tutorial_player_1']",app:"players",guide:"시민 A는 20m 안에 있습니다. 순간이동 없이 암살 버튼을 누르세요."},
  {topic:"마피아 모의전",scene:"mafia",situation:"첫 암살 뒤 시민 B의 위치를 찾습니다.",target:"#gamePlayersAppList .game-player-name[data-open-player-detail='tutorial_player_2']",app:"players",guide:"시민 B의 프로필을 열어 위치를 확인하세요. 마피아는 위치를 실시간으로 볼 수 있습니다."},
@@ -700,7 +700,7 @@ function showRankingWindow() {
 }
 
 function createTutorialGame() {
-  const names=["나","윤서","재민","하린","도현","서연","지후","수빈","현우","의심 인물"];
+  const names=["나","윤서","재민","하린","도현","서연","지후","수빈","현우","도윤"];
   const players=names.map((nickname,index)=>({id:index===0?state.userId:index===9?"tutorial_mafia":"tutorial_player_"+index,nickname:index===0?userNickname():nickname,avatarUrl:null,role:index===9?"mafia":"citizen",jobId:"civilian",alive:true,spectating:false,blocks:new Set(),position:{x:1000+index*170,y:1100+index*90},positionHistory:[],transit:null}));
   const now=Date.now();
   const game = {phase:"live",ended:false,seconds:1200,players,mafiaCount:1,world:{size:6000,position:{x:1000,y:1000},transit:null,vehicles:[],facilities:{power:{id:"power",name:"전력 관리소",x:1350,y:1650,active:false,readyAt:now},water:{id:"water",name:"상수도 관리소",x:4650,y:4350,active:false,readyAt:now}},restrooms:[],restroomMapPoints:[],dongGrid:[],legalDongs:[],transitPausedClientUntil:0},voteState:{status:"idle",attemptsUsed:0,maxAttempts:2,draft:null,approvals:new Set(),ballots:new Map(),eligibleVoterIds:[],seconds:0,proposalSeconds:0,lastResult:null},voteQuorum:4,voteChat:[],messages:[],socialFeed:[],assassinationTargets:[],mafiaCoordinates:[],nearbyCoordinates:[],mafiaBystanders:[],myBloodRisk:0,ownedPersonas:[],activePersonaId:state.userId,teleportClientReadyAt:0,assassinationClientReadyAt:0,socialDeleteClientReadyAt:0,transitStopClientReadyAt:0,facilityTask:null,currentApp:"home"};
@@ -715,7 +715,7 @@ function closeTutorialApps() {
   document.querySelectorAll("#gameScreen .phone-app").forEach(app=>app.classList.add("hidden"));
   document.body.classList.remove("game-app-open");
   if(state.game)state.game.currentApp="home";
-  state.quickActionsOpen=true;$("phoneAppName").textContent="바탕 화면";renderAppWindowTaskbar();
+  setQuickActionsOpen(true);$("phoneAppName").textContent="바탕 화면";renderAppWindowTaskbar();
 }
 function prepareTutorialScene(scene) {
   const game=state.game;if(!game)return;
@@ -728,7 +728,7 @@ function prepareTutorialScene(scene) {
   game.ended=false;game.phase="live";game.seconds=1200;game.assassinationTargets=[];game.mafiaCoordinates=[];game.nearbyCoordinates=[];game.mafiaBystanders=[];game.myBloodRisk=0;game.socialFeed=[];game.facilityTask=null;
   game.voteState={status:"idle",attemptsUsed:0,maxAttempts:2,draft:null,approvals:new Set(),ballots:new Map(),eligibleVoterIds:[],seconds:0,proposalSeconds:0,lastResult:null};game.voteQuorum=4;
   game.players.forEach(p=>{p.alive=true;p.role="citizen";p.jobId="civilian";p.position={x:1000,y:1000};});
-  if(target)target.nickname="민준";if(mafia)mafia.nickname="의심 인물";
+  if(target)target.nickname="민준";if(mafia)mafia.nickname="도윤";
   game.world.transit=null;game.world.vehicles=[];game.world.clientTransitArrivalAt=0;game.world.lastTransitArrival=null;game.world.position={x:1000,y:1000};game.world.facilities.power.active=false;game.world.facilities.water.active=false;game.world.facilities.power.readyAt=Date.now();game.world.facilities.water.readyAt=Date.now();game.world.restrooms=[];
   state.selectedPlayerId=null;state.transitDestinationPickMode=false;state.socialMapPins=new Set();
   if(scene==="transit"){me.role="citizen";}
@@ -774,7 +774,7 @@ function prepareTutorialScene(scene) {
   else if(scene==="citizen-investigation"){
     me.role="citizen";me.jobId="civilian";mafia.role="mafia";game.mafiaCount=1;
     game.world.position={x:1000,y:1000};me.position={...game.world.position};
-    mafia.nickname="의심 인물";if(target)target.nickname="민준";
+    mafia.nickname="도윤";if(target)target.nickname="민준";
     const incidentAt=Date.now()-90_000;
     const comparePlaces=["강남구 삼성동 07-06","강남구 대치동 08-07","강남구 도곡동 05-09","강남구 청담동 02-03","강남구 논현동 03-02","강남구 압구정동 01-04","강남구 개포동 09-08","강남구 수서동 11-07"];
     const coordinates=new Map([[state.userId,{x:1000,y:1000,location:"강남구 역삼동 03-04"}],[mafia.id,{x:1450,y:1250,location:"강남구 역삼동 04-04"}],[target?.id,{x:4300,y:4200,location:"강남구 삼성동 07-06"}]]);
@@ -795,7 +795,7 @@ function prepareTutorialScene(scene) {
   else if(scene==="vote"){
     me.role="citizen";mafia.role="mafia";game.world.position={x:2200,y:1800};me.position={...game.world.position};
     const nomineeId=mafia.id, now=Date.now(), vote=game.voteState;
-    vote.draft={proposerId:me.id,nominees:[nomineeId],evidenceText:"\uC704\uCE58 \uAE30\uB85D\uC744 \uD655\uC778\uD574 \uC81C\uC548\uD569\uB2C8\uB2E4."};
+    vote.draft={proposerId:me.id,nominees:[nomineeId],evidenceText:"민준은 사건 시각에 삼성동 07-06에 있어 알리바이가 있고, 도윤은 목격 장소인 역삼동 04-04에 있었습니다."};
     if(step?.target?.includes("data-vote-submit")){vote.status="draft";vote.approvals=new Set([me.id]);}
     else if(step?.target?.includes("data-vote-approve")){vote.status="proposal";vote.approvals=new Set([mafia.id]);vote.proposalSeconds=60;}
     else if(step?.target?.includes("data-vote-ballot")){vote.status="active";vote.approvals=new Set([me.id]);vote.startedAt=now;vote.clientEndsAt=now+120_000;vote.seconds=120;vote.eligibleVoterIds=game.players.filter(player=>player.alive).map(player=>player.id);vote.ballots=new Map();}
@@ -921,7 +921,7 @@ function tutorialSingleSentence(step, appGate = null) {
   if (target.includes("data-game-quick-action='power-repair'")) return "숨은 위치를 보려면 전력을 복구하세요.";
   if (target.includes("data-game-quick-action='water-shut'")) return "마피아가 혈흔을 씻지 못하게 수도를 차단하세요.";
   if (target.includes("data-game-quick-action='restroom-clean'")) return "목격 단서가 되니 혈흔을 지우세요.";
-  if (target.includes("data-vote-")) return "근거를 확인하고 투표를 마치세요.";
+  if (target.includes("data-vote-")) return "의심되는 유저를 지목하고 투표를 하기 위해 투표를 제안하세요.";
   if (target.includes("data-social-pin")) return "목격 글의 위치를 지도에 표시하세요.";
   if (target.includes("#gangnamMap")) return "지도에서 위치와 시설을 살펴보세요.";
   if (target.includes("#openTransport")) return "버스 앱에서 이동을 시작하세요.";
@@ -930,7 +930,7 @@ function tutorialSingleSentence(step, appGate = null) {
   if (target.includes("#openMap")) return "지도 앱을 열어 위치를 살펴보세요.";
   if (target.includes("#openGarageApp")) return "정비소 앱에서 타이어를 교체하세요.";
   if (target.includes("#openRestaurantApp")) return "식당 앱에서 국물을 비우세요.";
-  if (target.includes("#openChurchApp")) return "교회 앱에서 손을 올려 유지하세요.";
+  if (target.includes("#openChurchApp")) return "미션 수행을 위해 교회 앱을 들어가세요.";
   if (target.includes("#openVote")) return "투표 앱을 열어 용의자를 지목하세요.";
   if (step.scene === "garage") return "타이어를 초록 표시가 있는 바퀴 자리로 끌어 놓으세요.";
   if (step.scene === "restaurant") return "국물을 연속 클릭해 그릇을 비우세요.";
@@ -939,6 +939,90 @@ function tutorialSingleSentence(step, appGate = null) {
   if (step.scene === "social") return "목격 글과 위치 기록을 함께 살펴보세요.";
   return "화면의 표시된 버튼을 눌러 진행하세요.";
 }
+function tutorialReasonForStep(step, appGate = null) {
+  if (!step) return "";
+  const target = String(step.target || "");
+  const topic = String(step.topic || "");
+  let reason = "이 순서를 익혀 두면 실제 게임에서 필요한 정보를 놓치지 않고 다음 행동을 고를 수 있습니다.";
+  if (topic === "게임의 진행") {
+    if (target.includes(".match-bar") || target.includes(".phone-home-heading")) reason = "생존 인원과 내 역할을 알아야 승리 조건에 맞는 행동을 고를 수 있습니다.";
+    else if (target.includes("#openPlayers")) reason = "참가자 상태와 위치 기록을 알아야 추리하거나 다음 행동을 정할 수 있습니다.";
+    else if (target.includes("#openMap")) reason = "참가자와 시설의 위치를 알아야 이동 경로와 사건 동선을 살필 수 있습니다.";
+    else if (target.includes("#openTransport")) reason = "버스 목적지를 정해야 멀리 있는 참가자나 시설까지 이동할 수 있습니다.";
+    else if (target.includes("#openMessenger")) reason = "전체 채팅에서 정보를 나누면 서로의 추리를 맞춰 볼 수 있습니다.";
+    else if (target.includes("#openSNS")) reason = "행인의 목격 글이 사건의 시간과 장소를 알려주는 단서가 됩니다.";
+    else if (target.includes("#openSubscriptions")) reason = "관심 참가자와 칸의 새 기록을 놓치지 않도록 알림을 모아 볼 수 있습니다.";
+    else if (target.includes("#openVote")) reason = "모은 단서를 투표로 연결해 의심 인물을 함께 판단합니다.";
+    else if (target.includes("#openRulesApp")) reason = "규칙을 다시 확인하면 각 단계에서 가능한 행동을 판단하기 쉽습니다.";
+    else if (target.includes("#gameActionPanel") || target.includes("#closeGameActionPanel")) reason = "빠른 행동 창에서 지금 가능한 능력과 남은 시간을 확인할 수 있습니다.";
+    else if (target.includes("#phoneAppName")) reason = "현재 열린 앱을 알아야 창을 다시 찾거나 닫을 수 있습니다.";
+    else if (target.includes("#gameTaskbarNotice")) reason = "작업 표시줄 안내를 확인하면 지금 할 일을 놓치지 않습니다.";
+    else if (target.includes("#exitGameButton")) reason = "나가기 버튼의 위치를 알아 두면 판을 마친 뒤 대기실로 돌아가기 쉽습니다.";
+    else reason = "화면과 앱의 역할을 알면 실제 판에서 필요한 정보와 행동을 빠르게 찾을 수 있습니다.";
+  } else if (target.includes("mafiaBystanderList")) {
+    reason = "목격 행인이 남아 있으면 사건 장소를 SNS에 제보할 수 있습니다.";
+  } else if (target.includes("restroom-clean")) {
+    reason = "혈흔이 남으면 행인이 발견해 SNS에 올릴 수 있으므로 화장실에서 씻어야 합니다.";
+  } else if (target.includes("power-hack") || target.includes("power.hack")) {
+    reason = "정전은 시민의 먼 위치 정보를 가려 추리를 어렵게 합니다.";
+  } else if (target.includes("power-repair") || target.includes("power.repair")) {
+    reason = "정전을 끝내면 시민이 먼 위치 기록을 다시 확인할 수 있습니다.";
+  } else if (target.includes("water-shut") || target.includes("water.shut")) {
+    reason = "수도 공급을 막으면 마피아가 화장실에서 혈흔을 씻지 못합니다.";
+  } else if (target.includes("garageTirePiece") || target.includes("openGarageApp")) {
+    reason = "타이어를 교체하면 이후 버스 이동 시간이 짧아집니다.";
+  } else if (target.includes("restaurantSoupClick") || target.includes("openRestaurantApp")) {
+    reason = "국물을 비우면 나를 암살한 마피아에게 남는 혈흔 단서가 강해집니다.";
+  } else if (target.includes("churchPrayerHand") || target.includes("openChurchApp")) {
+    reason = "기도를 이어 가면 참가자의 위치 기록이 더 자주 갱신됩니다.";
+  } else if (target.includes("data-teleport-x")) {
+    reason = "멀리 있는 시민에게 접근해 암살 가능한 거리 안으로 들어가기 위해 순간이동합니다.";
+  } else if (target.includes("data-assassinate-target")) {
+    reason = "시민을 탈락시키면 마피아와 시민 수를 좁혀 마피아 승리 조건에 다가갑니다.";
+  } else if (target.includes("chooseTransitDestination")) {
+    reason = "목적지를 정해야 버스 경로와 도착 시간이 계산됩니다.";
+  } else if (target.includes("map-facility-marker") || target.includes("map-restroom-marker") || target.includes("facility-id='power'") || target.includes("facility-id='water'")) {
+    reason = "목적지 핀을 골라야 버스가 필요한 시설까지 이동합니다.";
+  } else if (target.includes("confirmMapTransit")) {
+    reason = "이동을 확인해야 버스가 출발하고 시설에 갈 수 있습니다.";
+  } else if (target.includes("transitArrivalEta")) {
+    reason = "시설 행동은 도착한 뒤에만 쓸 수 있으므로 이동이 끝났는지 확인합니다.";
+  } else if (target.includes("socialFeed") || target.includes("#openSNS")) {
+    reason = "목격 글의 시각과 장소를 위치 기록에 대조해야 의심 대상을 좁힐 수 있습니다.";
+  } else if (target.includes("#gangnamMap")) {
+    reason = "지도에서 목격 위치와 참가자 기록을 나란히 봐야 동선을 비교할 수 있습니다.";
+  } else if (target.includes("data-vote-approve")) {
+    reason = "생존자 동의가 모여야 정식 투표가 시작됩니다.";
+  } else if (target.includes("data-vote-ballot")) {
+    reason = "투표로 마피아를 지목해야 시민 팀 승리로 이어집니다.";
+  } else if (target.includes("data-vote-submit")) {
+    reason = "근거를 제출해야 다른 생존자가 제안을 검토하고 승인할 수 있습니다.";
+  } else if (target.includes("data-vote-open") || target.includes("#openVote")) {
+    reason = "모은 단서를 용의자 제안으로 이어야 생존자들이 함께 판단할 수 있습니다.";
+  } else if (target.includes("data-player-list-back") || target.includes("data-open-player-detail")) {
+    reason = "사건 시각의 위치 기록을 여러 참가자와 비교해야 한 사람만 보고 성급히 단정하지 않습니다.";
+  } else if (target.includes("#openTransport")) {
+    reason = "버스는 참가자와 시설 사이를 이동하는 수단이므로 목적지를 정해야 합니다.";
+  } else if (target.includes("#openPlayers")) {
+    reason = topic === "마피아 모의전"
+      ? "시민의 위치와 거리를 확인해야 안전하게 접근해 암살할 수 있습니다."
+      : "생존 상태와 위치 기록을 확인해야 사건 시각의 동선을 추리할 수 있습니다.";
+  } else if (target.includes("#openMap")) {
+    reason = "지도에서 참가자와 시설의 위치를 확인해야 이동과 추리를 계획할 수 있습니다.";
+  } else if (target.includes("#openRulesApp")) {
+    reason = "필요할 때 규칙을 다시 확인하면 다음 행동을 판단하기 쉽습니다.";
+  } else if (target.includes("#gameActionPanel") || target.includes("#closeGameActionPanel")) {
+    reason = "빠른 행동 창에서 현재 가능한 능력과 남은 시간을 확인할 수 있습니다.";
+  } else if (target.includes("#gameTaskbarNotice")) {
+    reason = "작업 표시줄 안내를 확인하면 지금 할 일을 놓치지 않습니다.";
+  } else if (target.includes("#exitGameButton")) {
+    reason = "나가기 버튼의 위치를 알아 두면 판을 마친 뒤 대기실로 돌아가기 쉽습니다.";
+  }
+  if (!appGate) return reason;
+  const appNames = { players: "참가자", map: "지도", social: "SNS", transport: "버스", chat: "채팅", vote: "투표", rules: "규칙", garage: "정비소", restaurant: "식당", church: "교회" };
+  const appName = appNames[step.app] || "해당";
+  return `${reason} 먼저 ${appName} 앱을 여세요.`;
+}
 function renderTutorialStep() {
   const step = state.tutorialStepIndex >= state.tutorialEndIndex ? null : TUTORIAL_STEPS[state.tutorialStepIndex];
   document.querySelectorAll(".tutorial-step-target").forEach((element) => element.classList.remove("tutorial-step-target"));
@@ -946,6 +1030,8 @@ function renderTutorialStep() {
   state.tutorialTargetSelector = tutorialTargetSelector(step);
   if (!step) {
     state.tutorialNoticeNeedsClick = false;
+    $("tutorialReasonRow")?.classList.add("hidden");
+    if ($("tutorialReason")) $("tutorialReason").textContent = "";
     const topic = TUTORIAL_CHAPTERS[state.tutorialChapterIndex];
     const mockChapter = topic === "시민 모의전" || topic === "마피아 모의전";
     if (mockChapter && state.game) {
@@ -994,6 +1080,8 @@ function renderTutorialStep() {
   nextButton?.classList.toggle("hidden", !step.passive);
   if (step.passive && nextButton) nextButton.textContent = step.confirmLabel || (state.tutorialStepIndex >= chapterRange.end - 1 ? "처음 설명" : "다음 설명");
   const appGate = tutorialAppGate(step);
+  $("tutorialReason").textContent = tutorialReasonForStep(step, appGate);
+  $("tutorialReasonRow").classList.remove("hidden");
   $("tutorialExplanation").textContent = tutorialSingleSentence(step, appGate);
   if (state.tutorialNoticeNeedsClick) return;
   const targetSelector = state.tutorialTargetSelector;
@@ -2120,9 +2208,10 @@ function setupFacilityPuzzleInteractions() {
       try { if (scene.hasPointerCapture(event.pointerId)) scene.releasePointerCapture(event.pointerId); } catch { /* capture may not exist for synthetic input */ }
       const target = $("garageTargetSlot").getBoundingClientRect();
       const tireBounds = tire.getBoundingClientRect();
-      const overlapWidth = Math.max(0, Math.min(tireBounds.right, target.right) - Math.max(tireBounds.left, target.left));
-      const overlapHeight = Math.max(0, Math.min(tireBounds.bottom, target.bottom) - Math.max(tireBounds.top, target.top));
-      const accepted = overlapWidth >= target.width * 0.42 && overlapHeight >= target.height * 0.42;
+      const tireCenterX = tireBounds.left + tireBounds.width / 2;
+      const tireCenterY = tireBounds.top + tireBounds.height / 2;
+      const accepted = tireCenterX >= target.left && tireCenterX <= target.right
+        && tireCenterY >= target.top && tireCenterY <= target.bottom;
       if (accepted) {
         tire.style.left = $("garageTargetSlot").style.left;
         tire.style.top = $("garageTargetSlot").style.top;
@@ -2567,8 +2656,7 @@ function minimizePhoneAppWindows() {
   if (state.prayerLocalHolding) stopChurchPrayerHold();
   state.prayerUiOpen = false;
   Object.values(GAME_APP_WINDOWS).forEach(({ id }) => $(id).classList.add("hidden"));
-  state.quickActionsOpen = false;
-  $("gameActionPanel")?.classList.add("hidden");
+  setQuickActionsOpen(!state.tutorialMode);
   if (state.game) state.game.currentApp = "home";
   $("phoneAppName").textContent = "바탕 화면";
   document.body.classList.remove("game-app-open");
@@ -2619,7 +2707,7 @@ function togglePhoneAppWindow(view) {
   } else focusPhoneAppWindow(view);
 }
 function setQuickActionsOpen(open) {
-  state.quickActionsOpen = Boolean(open);
+  state.quickActionsOpen = state.tutorialMode ? true : Boolean(open);
   const panel = $("gameActionPanel");
   const canShow = Boolean(state.game && !state.game.ended && currentPlayer());
   panel?.classList.toggle("hidden", !canShow || !state.quickActionsOpen);
@@ -3912,7 +4000,7 @@ function renderGame() {
   restoreTextInputState($("gameScreen"), textInputs);
 }
 
-function stopChurchPrayerHold(sendRelease = true) {
+function stopChurchPrayerHold(sendRelease = true, resetPosition = true) {
   const wasHolding = state.prayerLocalHolding;
   if (state.prayerHeartbeatId !== null) clearInterval(state.prayerHeartbeatId);
   if (state.prayerUiTickerId !== null) clearInterval(state.prayerUiTickerId);
@@ -3923,7 +4011,10 @@ function stopChurchPrayerHold(sendRelease = true) {
   const hand = $("churchPrayerHand");
   const fill = $("churchPrayerProgressFill");
   const timer = $("churchPrayerTimer");
-  if (hand) hand.style.top = "78%";
+  if (hand && resetPosition) {
+    hand.style.left = "50%";
+    hand.style.top = "78%";
+  }
   if (fill) fill.style.width = "0%";
   if (timer) timer.textContent = "손을 끌어 올려 유지하면 시작됩니다.";
   if (wasHolding && sendRelease && state.game && !state.tutorialMode && !state.game.ended) {
@@ -3982,6 +4073,7 @@ function renderGameActionPanel() {
   const me = currentPlayer();
   const panel = $("gameActionPanel");
   if (!panel) return;
+  if (state.tutorialMode && game && !game.ended && me) state.quickActionsOpen = true;
   panel.classList.toggle("hidden", !game || !me || game.ended || !state.quickActionsOpen);
   renderAppWindowTaskbar();
   if (!game || !me || game.ended) {
@@ -5746,24 +5838,40 @@ function setupEvents() {
   prayerHand.addEventListener("pointerdown", (event) => {
     if (!state.prayerUiOpen || !state.game || state.game.ended) return;
     event.preventDefault();
+    if (state.prayerLocalHolding) stopChurchPrayerHold(true, false);
+    const handBounds = prayerHand.getBoundingClientRect();
+    state.prayerDragOffsetX = event.clientX - (handBounds.left + handBounds.width / 2);
+    state.prayerDragOffsetY = event.clientY - (handBounds.top + handBounds.height / 2);
     state.prayerDragPointerId = event.pointerId;
     try { prayerHand.setPointerCapture(event.pointerId); } catch { /* synthetic assistant prayer hold does not own a native pointer */ }
   });
   prayerHand.addEventListener("pointermove", (event) => {
     if (state.prayerDragPointerId !== event.pointerId) return;
     const bounds = prayerTrack.getBoundingClientRect();
-    const ratio = Math.max(0.08, Math.min(0.9, (event.clientY - bounds.top) / Math.max(1, bounds.height)));
+    const handBounds = prayerHand.getBoundingClientRect();
+    const width = Math.max(1, bounds.width);
+    const height = Math.max(1, bounds.height);
+    const halfWidth = handBounds.width / 2;
+    const halfHeight = handBounds.height / 2;
+    const centerX = Math.max(halfWidth, Math.min(width - halfWidth, event.clientX - bounds.left - state.prayerDragOffsetX));
+    const centerY = Math.max(halfHeight, Math.min(height - halfHeight, event.clientY - bounds.top - state.prayerDragOffsetY));
+    const ratio = centerY / height;
+    const safeBoundary = height * 0.43 - halfHeight;
+    prayerHand.style.left = `${Math.round(centerX / width * 100)}%`;
     prayerHand.style.top = `${Math.round(ratio * 100)}%`;
     state.prayerHandRatio = ratio;
-    if (ratio <= 0.43) startChurchPrayerHold();
-    else stopChurchPrayerHold();
+    if (centerY <= safeBoundary) startChurchPrayerHold();
+    else stopChurchPrayerHold(true, false);
   });
   const finishPrayerDrag = (event) => {
     if (state.prayerDragPointerId !== event.pointerId) return;
     state.prayerDragPointerId = null;
   };
   prayerHand.addEventListener("pointerup", finishPrayerDrag);
-  prayerHand.addEventListener("pointercancel", finishPrayerDrag);
+  prayerHand.addEventListener("pointercancel", (event) => {
+    finishPrayerDrag(event);
+    stopChurchPrayerHold(true, false);
+  });
   prayerHand.addEventListener("lostpointercapture", finishPrayerDrag);
   $("openBlockedFromPlayers").addEventListener("click", () => setPhoneView("blocked"));
   const runPlayerAction = (button) => {
