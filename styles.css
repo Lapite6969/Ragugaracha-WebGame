@@ -6409,3 +6409,55 @@ body.game-immersive #gameQuestCard { display: none !important; }
   #lobbyScreen .lobby-control-mode-toggle { flex-basis: 138px !important; width: 138px !important; min-width: 138px !important; max-width: 138px !important; }
   #lobbyScreen .lobby-start-dock { grid-template-columns: minmax(0, 1fr) minmax(130px, 40%); }
 }
+
+/* Scale lobby controls with the resizable room window, not the viewport. */
+#lobbyScreen .window-titlebar {
+  min-height: clamp(34px, 3.7cqi, 42px);
+  padding: clamp(4px, .55cqi, 6px) clamp(8px, .9cqi, 10px);
+  font-size: clamp(13px, 1.25cqi, 15px);
+}
+#lobbyScreen .window-titlebar button { width: clamp(25px, 2.7cqi, 30px); height: clamp(24px, 2.55cqi, 28px); }
+#lobbyScreen .screen-heading { gap: clamp(6px, .8cqi, 9px); margin-bottom: clamp(5px, .7cqi, 8px); }
+#lobbyScreen .screen-heading h1 { font-size: clamp(17px, 1.8cqi, 22px); }
+#lobbyScreen .screen-heading p { font-size: clamp(11px, 1.1cqi, 13px); }
+#lobbyScreen .lobby-grid { gap: clamp(5px, .65cqi, 7px); }
+#lobbyScreen .panel { padding: clamp(6px, .75cqi, 8px); }
+#lobbyScreen .panel-head { margin-bottom: clamp(4px, .5cqi, 6px); }
+#lobbyScreen .panel-head h2 { font-size: clamp(14px, 1.45cqi, 17px); }
+#lobbyScreen .lobby-players-panel { gap: clamp(4px, .55cqi, 6px); }
+#lobbyScreen .lobby-player-list { min-height: clamp(58px, 6.5cqi, 70px); max-height: min(34vh, 30cqi, 290px); }
+#lobbyScreen .lobby-player-row { min-height: clamp(32px, 3.55cqi, 38px); gap: clamp(5px, .65cqi, 7px); padding-top: clamp(3px, .4cqi, 4px); padding-bottom: clamp(3px, .4cqi, 4px); }
+#lobbyScreen .lobby-player-row .avatar-block { width: clamp(30px, 3.35cqi, 36px); height: clamp(30px, 3.35cqi, 36px); font-size: clamp(12px, 1.35cqi, 15px); }
+#lobbyScreen .lobby-person b { font-size: clamp(12px, 1.25cqi, 14px) !important; }
+#lobbyScreen .lobby-person small { margin-top: clamp(2px, .3cqi, 3px); font-size: clamp(9px, .95cqi, 11px) !important; }
+#lobbyScreen .lobby-job-picker { gap: clamp(3px, .4cqi, 4px); }
+#lobbyScreen .lobby-job-picker select { min-height: clamp(25px, 2.75cqi, 30px); padding: 2px clamp(5px, .6cqi, 7px); font-size: clamp(10px, 1.05cqi, 12px); }
+#lobbyScreen .lobby-control-mode-toggle {
+  flex-basis: clamp(118px, 13cqi, 140px) !important;
+  width: clamp(118px, 13cqi, 140px) !important;
+  min-width: clamp(118px, 13cqi, 140px) !important;
+  max-width: clamp(118px, 13cqi, 140px) !important;
+  min-height: clamp(27px, 3cqi, 32px) !important;
+  padding: 3px clamp(4px, .55cqi, 6px) !important;
+}
+#lobbyScreen .lobby-control-mode-toggle .mode-button-label,
+#lobbyScreen .lobby-control-mode-toggle .mode-button-state { font-size: clamp(10px, 1.05cqi, 12px) !important; }
+#lobbyScreen .host-tools { gap: clamp(4px, .5cqi, 6px); margin-top: clamp(5px, .6cqi, 7px); padding: clamp(5px, .6cqi, 7px); }
+#lobbyScreen .host-tools label { font-size: clamp(9px, .95cqi, 11px); }
+#lobbyScreen .host-tools select,
+#lobbyScreen .host-tools button { min-height: clamp(27px, 2.9cqi, 32px); font-size: clamp(10px, 1.05cqi, 12px); }
+#lobbyScreen .lobby-advanced-settings > summary { padding: clamp(5px, .65cqi, 7px) clamp(7px, .8cqi, 9px); font-size: clamp(12px, 1.25cqi, 14px); }
+#lobbyScreen .lobby-advanced-content { gap: clamp(4px, .5cqi, 6px); padding: clamp(5px, .65cqi, 7px); }
+#lobbyScreen .room-preset-heading label { font-size: clamp(12px, 1.25cqi, 14px); }
+#lobbyScreen .room-preset-actions { gap: clamp(4px, .45cqi, 5px); margin-top: clamp(4px, .5cqi, 6px); }
+#lobbyScreen .room-preset-actions select,
+#lobbyScreen .room-preset-actions button { min-height: clamp(27px, 2.9cqi, 32px); font-size: clamp(10px, 1.05cqi, 12px); }
+#lobbyScreen .lobby-chat-feed { min-height: clamp(110px, 13cqi, 140px); }
+#lobbyScreen .lobby-start-dock {
+  grid-template-columns: minmax(0, 1fr) minmax(clamp(116px, 16cqi, 150px), 22%);
+  gap: clamp(6px, .8cqi, 9px);
+  margin: clamp(5px, .6cqi, 7px) -12px -10px;
+  padding: clamp(6px, .75cqi, 8px) clamp(9px, 1.2cqi, 12px);
+}
+#lobbyScreen .start-match-requirement { font-size: clamp(10px, 1.05cqi, 12px); }
+#lobbyScreen .start-match-button { min-height: clamp(34px, 3.6cqi, 40px); font-size: clamp(13px, 1.4cqi, 15px); }
