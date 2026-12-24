@@ -2129,7 +2129,6 @@ function setupFacilityPuzzleInteractions() {
         puzzle.initial = next;
         puzzle.remaining = next;
         renderRestaurantSoupStage(next);
-        soupClick.disabled = true;
         $("restaurantFacilityStatus").textContent = "\uB9AC\uD544 \uC804 \uD074\uB9AD\uC73C\uB85C \uC0C8 \uAD6D\uBB3C " + next + "/15\uC73C\uB85C \uCD08\uAE30\uD654\uD588\uC2B5\uB2C8\uB2E4. \uAC15\uD654 \uB4F1\uB85D \uC751\uB2F5\uC744 \uAE30\uB2E4\uB9BD\uB2C8\uB2E4.";
       }
       return;
@@ -3929,7 +3928,7 @@ function startChurchPrayerHold() {
     state.prayerHandRatio = Math.min(0.9, state.prayerHandRatio + drift);
     const hand = $("churchPrayerHand");
     if (hand) hand.style.top = `${Math.round(state.prayerHandRatio * 100)}%`;
-    if (state.prayerHandRatio > 0.43) { stopChurchPrayerHold(); return; }
+    if (state.prayerHandRatio > 0.47) { stopChurchPrayerHold(); return; }
     const practice = state.tutorialMode;
     const period = practice ? TUTORIAL_ACTION_DELAY_MS : 30_000;
     const progress = practice ? 1 : (elapsed % period) / period;
@@ -5710,7 +5709,6 @@ function setupEvents() {
   const finishPrayerDrag = (event) => {
     if (state.prayerDragPointerId !== event.pointerId) return;
     state.prayerDragPointerId = null;
-    stopChurchPrayerHold();
   };
   prayerHand.addEventListener("pointerup", finishPrayerDrag);
   prayerHand.addEventListener("pointercancel", finishPrayerDrag);
