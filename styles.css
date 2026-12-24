@@ -16,7 +16,7 @@
   --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans KR", sans-serif;
 }
 * { box-sizing: border-box; }
-html { min-width: 340px; background: var(--bg); }
+html { min-width: 340px; background: var(--bg); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body { margin: 0; min-height: 100vh; color: var(--text); font-family: var(--sans); background: radial-gradient(ellipse at 50% -20%, rgba(132, 157, 93, .13), transparent 48%), #101510; font-size: 13px; }
 button, input, textarea, select { font: inherit; }
 button { color: inherit; }
@@ -4817,9 +4817,11 @@ body.game-immersive #mapApp .agitator-panel { top: 10px; right: 10px; }
 .tutorial-guidance-actions { max-width: 184px; gap: 4px; }
 .tutorial-guidance-actions button { min-height: 30px; padding-inline: 7px; font-size: 13px; }
 
-/* Dragging from any point on the tire keeps the grabbed point under the pointer. */
-.garage-tire-piece { touch-action: none; user-select: none; -webkit-user-select: none; }
-.garage-tire-piece svg { pointer-events: none; }
+/* Tire hit-testing follows the visible SVG tire; the garage scene captures the full drag. */
+.garage-tire-piece { pointer-events: none; touch-action: none; user-select: none; -webkit-user-select: none; }
+.garage-tire-piece svg { pointer-events: auto; cursor: grab; }
+.garage-tire-piece svg path { pointer-events: visiblePainted; }
+.garage-tire-piece:active svg { cursor: grabbing; }
 
 @media (max-width: 760px) {
   .rules-overview-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -5562,6 +5564,11 @@ body.game-immersive .phone-app-icon small { font-size: 10px !important; }
 .game-action-picker-list > button { border: 2px outset #d8ecff !important; background: #e4f3ff !important; color: #123b58 !important; font-size: 15px !important; }
 .game-action-picker-list > button:hover, .game-action-picker-list > button[aria-current="true"] { background: #ffe7a2 !important; color: #17334b !important; }
 .profile-game-locked-note { border-color: #e5c964 !important; background: #fff0bb !important; color: #343117 !important; }
+
+/* Keep browser controls and pages on the same light Windows palette in private tabs too. */
+:root { color-scheme: light only; }
+html, body, input, textarea, select { color-scheme: light; }
+select option { background-color: #fff; color: #111; }
 @media (max-width: 700px) {
   .home-menu-grid { grid-template-columns: 1fr !important; }
   .home-menu-card { min-height: 72px; }
@@ -6233,6 +6240,21 @@ body.game-immersive #phoneHome .phone-app-icon .system-app-icon,
 body.game-immersive #phoneHome .phone-app-icon .chat-app-icon-wrap { grid-column: 1 !important; grid-row: 1 !important; width: 36px !important; height: 36px !important; }
 body.game-immersive #phoneHome .phone-app-icon b { grid-column: 1 !important; grid-row: 2 !important; align-self: center !important; color: inherit !important; font: 700 15px/1.1 var(--sans) !important; }
 body.game-immersive #phoneHome .phone-app-icon small { display: none !important; }
+/* Facility shortcuts occupy the third desktop column beside the two-column app grid. */
+body.game-immersive #phoneHome .facility-app-icons {
+  top: 50% !important;
+  left: calc(12px + min(22vw, 420px) + 12px) !important;
+  right: auto !important;
+  bottom: auto !important;
+  transform: translateY(-50%) !important;
+  width: 148px !important;
+}
+@media (max-width: 760px) {
+  body.game-immersive #phoneHome .facility-app-icons {
+    left: calc(8px + min(46vw, 350px) + 10px) !important;
+    width: min(112px, calc(100vw - 220px)) !important;
+  }
+}
 body.game-immersive .phone-exit-button { border: 2px outset #eee !important; background: #c0c0c0 !important; color: #111 !important; }
 body.game-immersive .game-player-app-row { border-left: 7px solid var(--player-color, #286fb4) !important; }
 body.game-immersive .game-player-app-row .player-app-avatar { border: 3px solid var(--player-color, #286fb4) !important; background: color-mix(in srgb, var(--player-color, #286fb4) 18%, white) !important; color: var(--player-color, #286fb4) !important; }
@@ -6460,14 +6482,6 @@ body.game-immersive #gameQuestCard { display: none !important; }
 }
 #lobbyScreen .start-match-requirement { font-size: clamp(10px, 1.05cqi, 12px); }
 #lobbyScreen .start-match-button { min-height: clamp(34px, 3.6cqi, 40px); font-size: clamp(13px, 1.4cqi, 15px); }
-#randomizeJobsButton {
-  border: 2px outset #eaffed !important;
-  background: linear-gradient(#d8ffe6, #75d99b) !important;
-  color: #123f26 !important;
-  font-weight: 700 !important;
-}
-#randomizeJobsButton:disabled { opacity: .58; }
-
 /* Keep desktop app shortcuts visibly available; tutorial highlighting stays inside the icon tile. */
 body.game-immersive #phoneHome .phone-app-icon {
   opacity: 1 !important;

@@ -1537,10 +1537,6 @@ function renderLobby() {
   $("mafiaCountDown").disabled = !isHost || room.mafiaCount <= 1;
   $("mafiaCountUp").disabled = !isHost || room.mafiaCount >= mafiaMaximum;
   const botCount = room.members.filter((member) => member.isBot).length;
-  const randomizeJobsButton = $("randomizeJobsButton");
-  randomizeJobsButton.classList.toggle("hidden", !isHost || !isOnlineRoom());
-  randomizeJobsButton.disabled = !isHost || !isOnlineRoom() || room.gameActive || room.members.length === 0;
-  randomizeJobsButton.title = "방의 모든 참가자와 봇에게 금지되지 않은 직업을 무작위로 배정합니다. 직업은 각자에게만 공개됩니다.";
   const botButton = $("addBotButton");
   botButton.textContent = `봇 추가 (${botCount}/29)`;
   botButton.title = `서로 다른 봇 ${room.availableBotCount ?? Math.max(0, 29 - botCount)}종을 더 추가할 수 있습니다.`;
@@ -1556,9 +1552,10 @@ function renderLobby() {
       return `<option value="${id}" ${banned || taken ? "disabled" : ""}>${label}${suffix}</option>`;
     }).join("");
     const selectedJobId = member.jobId || "";
+    const canRandomizeAllJobs = isHost && member.id === room.hostId && isOnlineRoom() && !room.gameActive;
     const status = member.isBot ? `봇 · ${member.botStyle || "참가자"}` : member.connected === false ? "오프라인" : "온라인 플레이어";
     const jobControl = canEditJob
-      ? `<label class="lobby-job-picker"><span>${member.id === state.userId ? `내 선택 · ${jobLabel(selectedJobId)} · 나만 표시` : `봇 선택 · ${jobLabel(selectedJobId)} · 방장만 표시`}</span><select data-job-select data-job-player-id="${esc(member.id)}" ${!isOnlineRoom() || room.gameActive ? "disabled" : ""}><option value="" selected disabled>${room.gameActive ? "게임 중 · 변경 불가" : "직업 선택 / 변경"}</option>${options}</select></label>`
+      ? `<label class="lobby-job-picker"><span>${member.id === state.userId ? `내 선택 · ${jobLabel(selectedJobId)} · 나만 표시` : `봇 선택 · ${jobLabel(selectedJobId)} · 방장만 표시`}</span><select data-job-select data-job-player-id="${esc(member.id)}" ${!isOnlineRoom() || room.gameActive ? "disabled" : ""}><option value="" selected disabled>${room.gameActive ? "게임 중 · 변경 불가" : "직업 선택 / 변경"}</option>${canRandomizeAllJobs ? '<option value="__random__">랜덤</option>' : ""}${options}</select></label>`
       : '<span class="lobby-job-private">직업 선택 · 비공개</span>';
     const kickButton = isHost && member.id !== state.userId && !room.gameActive
       ? `<button type="button" class="lobby-kick-button" data-kick-player="${esc(member.id)}">강퇴</button>`
@@ -1801,7 +1798,8 @@ function appWindowIsOpen(view) {
 function updatePhoneAppWindowScale(app) {
   if (!app) return;
   if (!app.clientWidth || !app.clientHeight) return;
-  const scale = Math.min(1.8, Math.max(.75, Math.sqrt((app.clientWidth / 900) * (app.clientHeight / 600))));
+  // Keep the 900×600 app design proportional and fit it to the tighter viewport dimension.
+  const scale = Math.min(1.8, Math.max(.55, Math.min(app.clientWidth / 900, app.clientHeight / 600)));
   app.style.setProperty("--app-window-scale", scale.toFixed(2));
   app.style.setProperty("--app-font-size", `${Math.max(12, 14 * scale).toFixed(1)}px`);
   app.style.setProperty("--app-small-size", `${Math.max(10, 11 * scale).toFixed(1)}px`);
@@ -1981,6 +1979,17 @@ function facilityPuzzleActionComplete(action) {
   const puzzle = state.facilityPuzzles[view];
   if (puzzle) puzzle.complete = true;
   state.facilityPuzzlePending = null;
+  if (view === "garage") {
+    const refreshTimer = state.facilityPuzzleRefreshTimers.garage;
+    if (refreshTimer) clearInterval(refreshTimer);
+    state.facilityPuzzleRefreshTimers.garage = null;
+    state.facilityPuzzles.garage = null;
+    const tire = $("garageTirePiece");
+    if (tire) tire.disabled = false;
+    if (appWindowIsOpen("garage") && facilityAppAvailable("garage")) initializeGaragePuzzle();
+    if (status) status.textContent = "버스 1km 이동 시간이 0.2초 줄었습니다. 다음 타이어를 놓으세요.";
+    return;
+  }
   if (view === "restaurant" && puzzle?.refillClickedWhilePending) {
     puzzle.complete = false;
     puzzle.phase = "eating";
@@ -2063,18 +2072,20 @@ function setupFacilityPuzzleInteractions() {
   const tire = $("garageTirePiece");
   const scene = $("garageScene");
   if (tire && scene) {
-    tire.addEventListener("pointerdown", (event) => {
+    scene.addEventListener("pointerdown", (event) => {
       const puzzle = state.facilityPuzzles.garage;
-      if (!puzzle || puzzle.complete || state.facilityPuzzlePending || !facilityAppAvailable("garage")) return;
+      if (!tire.contains(event.target) || !puzzle || puzzle.complete || state.facilityPuzzlePending || !facilityAppAvailable("garage")) return;
       event.preventDefault();
       puzzle.dragging = true;
       const tireBounds = tire.getBoundingClientRect();
       puzzle.grabOffsetX = Math.max(0, Math.min(tireBounds.width, event.clientX - tireBounds.left));
       puzzle.grabOffsetY = Math.max(0, Math.min(tireBounds.height, event.clientY - tireBounds.top));
-      try { tire.setPointerCapture(event.pointerId); } catch { /* synthetic assistant drags use the same handlers without native capture */ }
+      puzzle.pointerId = event.pointerId;
+      try { scene.setPointerCapture(event.pointerId); } catch { /* synthetic assistant drags bubble through the same scene handlers */ }
       $("garageFacilityStatus").textContent = "타이어를 초록 표시가 있는 바퀴 자리로 끌어 놓으세요.";
     });
     const moveTireWithPointer = (event, puzzle) => {
+      if (puzzle.pointerId != null && event.pointerId !== puzzle.pointerId) return;
       const bounds = scene.getBoundingClientRect();
       const tireBounds = tire.getBoundingClientRect();
       const halfWidth = tireBounds.width / 2;
@@ -2084,7 +2095,7 @@ function setupFacilityPuzzleInteractions() {
       tire.style.left = `${centerX / Math.max(1, bounds.width) * 100}%`;
       tire.style.top = `${centerY / Math.max(1, bounds.height) * 100}%`;
     };
-    tire.addEventListener("pointermove", (event) => {
+    scene.addEventListener("pointermove", (event) => {
       const puzzle = state.facilityPuzzles.garage;
       if (!puzzle?.dragging) return;
       moveTireWithPointer(event, puzzle);
@@ -2092,8 +2103,11 @@ function setupFacilityPuzzleInteractions() {
     const finishDrag = (event) => {
       const puzzle = state.facilityPuzzles.garage;
       if (!puzzle?.dragging) return;
+      if (puzzle.pointerId != null && event.pointerId !== puzzle.pointerId) return;
       moveTireWithPointer(event, puzzle);
       puzzle.dragging = false;
+      puzzle.pointerId = null;
+      try { if (scene.hasPointerCapture(event.pointerId)) scene.releasePointerCapture(event.pointerId); } catch { /* capture may not exist for synthetic input */ }
       const target = $("garageTargetSlot").getBoundingClientRect();
       const tireBounds = tire.getBoundingClientRect();
       const overlapWidth = Math.max(0, Math.min(tireBounds.right, target.right) - Math.max(tireBounds.left, target.left));
@@ -2109,18 +2123,20 @@ function setupFacilityPuzzleInteractions() {
         $("garageFacilityStatus").textContent = "맞는 자리와 다릅니다. 초록 표시된 바퀴에 놓아 주세요.";
       }
     };
-    tire.addEventListener("pointerup", finishDrag);
-    tire.addEventListener("pointercancel", () => {
+    scene.addEventListener("pointerup", finishDrag);
+    scene.addEventListener("pointercancel", (event) => {
       const puzzle = state.facilityPuzzles.garage;
       if (!puzzle?.dragging) return;
+      if (puzzle.pointerId != null && event.pointerId !== puzzle.pointerId) return;
       puzzle.dragging = false;
+      puzzle.pointerId = null;
       tire.style.left = `${puzzle.initial.x}%`;
       tire.style.top = `${puzzle.initial.y}%`;
     });
   }
   const soupClick = $("restaurantSoupClick");
   soupClick?.addEventListener("click", () => {
-    const puzzle = state.facilityPuzzles.restaurant;
+    let puzzle = state.facilityPuzzles.restaurant;
     if (!puzzle || !facilityAppAvailable("restaurant")) return;
     if (puzzle.phase === "submitting" && state.facilityPuzzlePending?.action === "restaurant.soup") {
       if (!puzzle.refillClickedWhilePending) {
@@ -2145,7 +2161,8 @@ function setupFacilityPuzzleInteractions() {
     const now = Date.now();
     if (puzzle.lastClickAt && now - Number(puzzle.lastClickAt) > 700) {
       initializeRestaurantPuzzle(true);
-      return;
+      puzzle = state.facilityPuzzles.restaurant;
+      if (!puzzle || puzzle.phase !== "eating") return;
     }
     puzzle.lastClickAt = now;
     scheduleRestaurantSoupIdleReset(puzzle);
@@ -2186,7 +2203,7 @@ function placePhoneAppWindow(app, view) {
   const workspaceHeight = taskbar && parentBounds
     ? Math.max(0, taskbar.getBoundingClientRect().top - parentBounds.top)
     : height;
-  const smallScreen = window.innerWidth <= 760;
+  const smallScreen = width <= 760;
   const visibleCount = Object.values(GAME_APP_WINDOWS).filter((spec) => !$(spec.id).classList.contains("hidden")).length;
   const desiredWidth = Math.min(smallScreen ? 520 : 820, width * (smallScreen ? .54 : width <= 1200 ? .55 : .58));
   const maxWindowHeight = Math.max(160, workspaceHeight - 8);
@@ -4484,6 +4501,13 @@ function renderMapApp() {
   }
 }
 
+function currentTransitStepMs(game, player = currentPlayer()) {
+  const serverValue = Number(game?.world?.transitStepMs);
+  if (Number.isFinite(serverValue) && serverValue > 0) return Math.max(1_000, serverValue);
+  const base = player?.jobId === "racer" ? 10_000 : 20_000;
+  return Math.max(1_000, base - Math.max(0, Number(player?.tireChanges || 0)) * 200);
+}
+
 function stageMapTransitDestination(pin) {
   const game = state.game;
   const me = currentPlayer();
@@ -4507,8 +4531,8 @@ function stageMapTransitDestination(pin) {
   const originY = Number.isFinite(Number(origin.y)) ? Number(origin.y) : 0;
   const distance = Math.hypot(x - originX, y - originY);
   const metersPerStep = 1000;
-  const secondsPerStep = me.jobId === "racer" ? 10 : 20;
-  const travelSeconds = distance < 1 ? 0 : Math.max(1, Math.ceil(distance / metersPerStep)) * secondsPerStep;
+  const secondsPerStep = currentTransitStepMs(game, me) / 1000;
+  const travelSeconds = distance < 1 ? 0 : Math.ceil(distance / metersPerStep * secondsPerStep);
   state.selectedMapTransitDestination = { x, y, label, travelSeconds };
   state.transitDestinationPickMode = false;
   renderMapApp();
@@ -4535,10 +4559,10 @@ function renderTransportApp() {
   const transit = game.world.transit;
   const me = currentPlayer();
   const isRacer = me?.jobId === "racer";
-  $("transitSpeedDescription").textContent = isRacer
-    ? "레이서 능력: 버스로 10초마다 1,000m 이동합니다."
-    : "버스는 20초마다 1,000m 이동합니다.";
-  const transitRate = isRacer ? "1,000m · 10초" : "1,000m · 20초";
+  const transitStepMs = currentTransitStepMs(game, me);
+  const transitStepSeconds = transitStepMs / 1000;
+  const transitStepLabel = Number.isInteger(transitStepSeconds) ? String(transitStepSeconds) : transitStepSeconds.toFixed(1);
+  $("transitSpeedDescription").textContent = `버스는 ${transitStepLabel}초마다 1,000m 이동합니다.`;
   const pausedSeconds = Math.max(0, Math.ceil(((game.world.transitPausedClientUntil || 0) - Date.now()) / 1000));
   $("transitStepClock").textContent = pausedSeconds ? `운행 중단 ${formatTimer(pausedSeconds)}` : transit ? "탑승 중" : "미탑승";
   $("transitStepClock").classList.toggle("is-riding", Boolean(transit));
@@ -5791,6 +5815,14 @@ function setupEvents() {
   $("lobbyPlayerList").addEventListener("change", (event) => {
     const select = event.target.closest("[data-job-select]");
     if (!select || !state.room || !select.value) return;
+    if (select.value === "__random__") {
+      if (isOnlineRoom() && state.room.hostId === state.userId && !state.room.gameActive && state.room.members.length) {
+        onlineSend("room.jobs.randomize");
+        toast("전원의 직업을 무작위로 배정했습니다. 각자 자신의 직업만 확인할 수 있습니다.");
+      }
+      select.value = state.room.members.find((member) => member.id === select.dataset.jobPlayerId)?.jobId || "";
+      return;
+    }
     if (isOnlineRoom()) onlineSend("room.job.select", { jobId: select.value, playerId: select.dataset.jobPlayerId });
   });
   $("lobbyPlayerList").addEventListener("click", (event) => {
@@ -5818,11 +5850,6 @@ function setupEvents() {
   });
   $("addBotButton").addEventListener("click", () => {
     if (state.room?.hostId === state.userId && !state.room.gameActive) onlineSend("room.bot.add");
-  });
-  $("randomizeJobsButton").addEventListener("click", () => {
-    if (state.room?.hostId !== state.userId || state.room.gameActive || !isOnlineRoom()) return;
-    onlineSend("room.jobs.randomize");
-    toast("전원의 직업을 무작위로 배정했습니다. 각자 자신의 직업만 확인할 수 있습니다.");
   });
   const gangnamMap = $("gangnamMap");
   gangnamMap.addEventListener("pointerdown", (event) => {
