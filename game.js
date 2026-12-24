@@ -487,14 +487,14 @@ function openModal({ title, body, kicker = "라꾸까라차 / 안내", confirmTe
   $("modalKicker").textContent = kicker;
   $("modalBody").innerHTML = body;
   $("modalBackdrop").classList.toggle("rules-modal-open", body.includes("rules-grid"));
-  const modalCard = $("modalBackdrop").querySelector(".modal-card");
-  if (modalCard) { modalCard.scrollTop = 0; modalCard.scrollLeft = 0; }
-  $("modalBody").scrollTop = 0;
-  $("modalBody").scrollLeft = 0;
   $("modalConfirm").textContent = confirmText;
   $("modalCancel").textContent = cancelText;
   $("modalActions").classList.toggle("single-action", hideCancel);
   $("modalBackdrop").classList.remove("hidden");
+  const modalCard = $("modalBackdrop").querySelector(".modal-card");
+  if (modalCard) { modalCard.scrollTop = 0; modalCard.scrollLeft = 0; }
+  $("modalBody").scrollTop = 0;
+  $("modalBody").scrollLeft = 0;
   const finish = (accepted) => {
     $("modalBackdrop").classList.add("hidden");
     if (accepted) onConfirm?.(); else onCancel?.();
@@ -509,7 +509,7 @@ function openModal({ title, body, kicker = "라꾸까라차 / 안내", confirmTe
     backdropPointerStarted = false;
     if (dismiss) finish(false);
   };
-  $("modalConfirm").focus();
+  $("modalConfirm").focus({ preventScroll: true });
 }
 
 function audit(event, roomId = state.room?.id || null, nickname = userNickname()) {
