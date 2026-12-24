@@ -2716,6 +2716,16 @@ body.game-immersive #gameScreen {
 .persona-switcher label { font-size: 11px; font-weight: 700; }
 .persona-switcher select { min-width: 0; min-height: 32px; padding: 4px 7px; border: 2px inset #eee; border-radius: 0; background: #fff; color: #111; font: inherit; font-size: 12px; }
 .persona-switcher small { grid-column: 1 / -1; color: #554d34; font-size: 10px; }
+.chat-pinned-notice { flex: 0 0 auto; display: grid; gap: 4px; margin: 8px 9px 0; padding: 9px 11px; border: 2px outset #e8d27b; background: #fff3aa; color: #211d12; }
+.chat-pinned-notice b { color: #573b08; font-size: 11px; }
+.chat-pinned-notice span { font-size: 13px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
+.chat-pin-form { flex: 0 0 auto; display: grid; gap: 5px; margin: 8px 9px 0; padding: 8px; border: 2px inset #eee; background: #e6e6e6; color: #111; }
+.chat-pin-form label { font-size: 11px; font-weight: 700; }
+.chat-pin-form > div { display: flex; gap: 6px; }
+.chat-pin-form input { flex: 1 1 0; min-width: 0; min-height: 34px; padding: 6px 8px; border: 2px inset #eee; border-radius: 0; background: #fff; color: #111; font: inherit; font-size: 12px; }
+.chat-pin-form button { flex: 0 0 auto; min-height: 34px; padding: 4px 10px; border: 2px outset #eee; background: #ffda57; color: #111; font: inherit; font-size: 11px; font-weight: 700; cursor: pointer; }
+.chat-pin-form button:disabled { opacity: .6; cursor: not-allowed; }
+.chat-pin-form small { color: #4d5549; font-size: 10px; }
 .live-chat-feed { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; align-items: stretch; gap: 7px; overflow: auto; padding: 9px; background: #c0c0c0; overscroll-behavior: contain; }
 .live-chat-message { display: flex; align-items: flex-start; gap: 8px; min-width: 0; padding: 8px; border: 2px inset #eee; background: #fff; color: #111; }
 .live-chat-message.own-message { background: #e5efff; }
@@ -5888,4 +5898,133 @@ body.game-immersive .phone-bottom #gameTaskbarNotice.is-manual {
 }
 @media (max-width: 700px) {
   .home-title-row h1 { font-size: clamp(42px, 10vw, 70px) !important; }
+}
+
+/* Let the home wordmark break past its header bounds, like the supplied mockup. */
+.home-title-row {
+  position: relative !important;
+  z-index: 1 !important;
+  overflow: visible !important;
+  width: calc(100% + 24px) !important;
+  margin-top: -2px !important;
+  margin-bottom: 12px !important;
+}
+.home-title-row h1 {
+  font-size: clamp(76px, 9vw, 116px) !important;
+  line-height: .92 !important;
+}
+.home-title-row img {
+  width: clamp(62px, 6vw, 82px) !important;
+  height: clamp(48px, 4.8vw, 62px) !important;
+  flex: 0 0 auto !important;
+}
+@media (max-width: 700px) {
+  .home-title-row {
+    width: calc(100% + 28px) !important;
+    gap: 8px !important;
+  }
+  .home-title-row h1 { font-size: clamp(58px, 15vw, 76px) !important; }
+  .home-title-row img {
+    width: clamp(50px, 13vw, 64px) !important;
+    height: clamp(40px, 10vw, 50px) !important;
+  }
+}
+
+/* Return the room controls and desktop taskbar to the neutral Win97 palette. */
+.desktop-taskbar {
+  border-color: #eee !important;
+  background: #c0c0c0 !important;
+  color: #111 !important;
+}
+.desktop-taskbar .taskbar-start,
+.desktop-taskbar .taskbar-active-window,
+.desktop-taskbar .taskbar-tray {
+  border: 2px outset #eee !important;
+  background: #d4d4d4 !important;
+  color: #111 !important;
+}
+.desktop-taskbar .taskbar-start:hover,
+.desktop-taskbar .taskbar-active-window:hover { background: #e5e5e5 !important; }
+.desktop-taskbar .taskbar-logo { color: #000080 !important; }
+.desktop-taskbar .taskbar-notice {
+  border: 2px inset #eee !important;
+  background: #f0f0f0 !important;
+  color: #222 !important;
+}
+#roomsScreen #showRankingButton,
+#roomsScreen #refreshRooms,
+#roomsScreen #createRoomButton {
+  border: 2px outset #eee !important;
+  background: linear-gradient(#f4f4f4, #c4c4c4) !important;
+  color: #111 !important;
+}
+#roomsScreen #showRankingButton:hover,
+#roomsScreen #refreshRooms:hover,
+#roomsScreen #createRoomButton:hover {
+  border-color: #777 !important;
+  background: #e5e5e5 !important;
+}
+#roomsScreen #refreshRooms span { color: #333 !important; }
+#roomsScreen .back-link {
+  border: 2px outset #eee !important;
+  background: #d4d4d4 !important;
+  color: #111 !important;
+}
+#roomsScreen .back-link:hover { border-color: #777 !important; background: #e5e5e5 !important; }
+body:not(.game-immersive) .modal-card {
+  border-color: #eee !important;
+  background: #c0c0c0 !important;
+  color: #111 !important;
+  box-shadow: 4px 4px 0 rgba(0, 0, 0, .35) !important;
+}
+body:not(.game-immersive) .modal-card h2,
+body:not(.game-immersive) .modal-card .modal-body { color: #111 !important; }
+body:not(.game-immersive) .modal-card .modal-input,
+body:not(.game-immersive) .modal-card .modal-select {
+  border: 2px inset #eee !important;
+  background: #fff !important;
+  color: #111 !important;
+}
+body:not(.game-immersive) .modal-card .modal-input:focus,
+body:not(.game-immersive) .modal-card .modal-select:focus { outline: 2px solid #000080 !important; }
+body:not(.game-immersive) .modal-card .modal-actions .secondary-button,
+body:not(.game-immersive) .modal-card .modal-actions .primary-button {
+  border: 2px outset #eee !important;
+  background: linear-gradient(#f4f4f4, #c4c4c4) !important;
+  color: #111 !important;
+}
+body:not(.game-immersive) .modal-card .modal-actions .secondary-button:hover,
+body:not(.game-immersive) .modal-card .modal-actions .primary-button:hover { background: #d6e9ff !important; }
+.room-secret-toggle {
+  border-color: #999 !important;
+  background: #dfdfdf !important;
+  color: #222 !important;
+}
+
+/* Make the beginner-mode state unmistakable and restore the in-game status card to gray. */
+#lobbyScreen .lobby-control-mode-toggle.is-beginner {
+  border-color: #eaffed !important;
+  background: #35c95b !important;
+  color: #062b12 !important;
+  opacity: 1 !important;
+}
+#lobbyScreen .lobby-control-mode-toggle.is-manual {
+  border-color: #ffe7e7 !important;
+  background: #c52d38 !important;
+  color: #fff !important;
+  opacity: 1 !important;
+}
+#lobbyScreen .lobby-control-mode-toggle .mode-button-label { color: inherit !important; }
+#lobbyScreen .lobby-control-mode-toggle .mode-button-state {
+  padding: 3px 8px !important;
+  border: 1px solid currentColor !important;
+  background: rgba(255, 255, 255, .8) !important;
+  text-shadow: none !important;
+}
+#lobbyScreen .lobby-control-mode-toggle .mode-button-state.is-on { color: #075b27 !important; }
+#lobbyScreen .lobby-control-mode-toggle .mode-button-state.is-off { color: #9b1420 !important; }
+body.game-immersive #phoneHome .phone-home-heading {
+  border-color: #eee !important;
+  background: #dfdfdf !important;
+  color: #111 !important;
 }

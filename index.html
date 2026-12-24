@@ -15,7 +15,7 @@
     <meta name="twitter:description" content="강남의 지도 위에서 펼쳐지는 실시간 추격전. 마피아의 흔적을 좇고 시민과 함께 범인을 찾아보세요." />
     <link rel="icon" href="./assets/site-icon.svg?v=roach-20261222" type="image/svg+xml" />
     <link rel="preload" href="./assets/fonts/neodgm.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="./styles.css?v=home-title-clean-20261224g" />
+    <link rel="stylesheet" href="./styles.css?v=home-title-popout-20261224k" />
     <script src="https://accounts.google.com/gsi/client" async defer></script>
   </head>
   <body class="home-active">
@@ -220,6 +220,8 @@
                     <section id="chatApp" class="phone-app hidden">
                       <div class="phone-app-header chat-header"><button class="phone-back" data-phone-home aria-label="바탕 화면">×</button><div><small>LIVE / PUBLIC</small><b>전체 채팅</b></div></div>
                       <div id="personaSwitcher" class="persona-switcher hidden"><label for="personaSelect">사용 프로필</label><select id="personaSelect"></select><small id="personaConstraintNotice"></small></div>
+                      <div id="gameChatPinnedNotice" class="chat-pinned-notice hidden" aria-live="polite"></div>
+                      <form id="chatPinForm" class="chat-pin-form hidden"><label for="chatPinInput">전체 채팅 상단 고정</label><div><input id="chatPinInput" maxlength="160" placeholder="고정할 메시지 입력" autocomplete="off" /><button type="submit">고정하기</button></div><small id="chatPinStatus"></small></form>
                       <div class="live-chat-feed" id="gameChatFeed" aria-live="polite"></div>
                       <form id="gameChatForm" class="live-chat-compose"><input id="gameChatInput" maxlength="240" placeholder="메시지 입력" autocomplete="off" required /><button class="primary-button compact-button" type="submit">보내기</button></form>
                     </section>
@@ -332,6 +334,6 @@
     </div>
     <div id="toast" class="toast" role="status"></div>
     <script src="./online-client.js?v=google-ranking-identity-20261222" defer></script>
-    <script src="./game.js?v=home-title-clean-20261224g" defer></script>
+    <script src="./game.js?v=job-abilities-20261224h" defer></script>
   </body>
 </html>

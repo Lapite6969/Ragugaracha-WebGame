@@ -11,7 +11,7 @@ const pendingPointerFirstActions = new Map();
 let pendingPointerClick = null;
 let pointerFirstActionDispatcherInstalled = false;
 const JOB_OPTIONS = Object.freeze([
-  ["civilian", "일반인", false], ["impersonator", "사칭", true], ["power_worker", "전력직원", true],
+  ["civilian", "일반인", false], ["impersonator", "사칭", true], ["power_worker", "전력관리자", true],
   ["agitator", "선동가", true], ["social_admin", "SNS관리자", true], ["politician", "정치인", true], ["bus_union", "버스노조", true], ["racer", "레이서", true],
 ]);
 const BUILTIN_ROOM_PRESETS = Object.freeze([
@@ -2685,7 +2685,7 @@ function castVote(playerId) {
   const me = currentPlayer();
   const existing = vote?.ballots.get(state.userId);
   const choices = ballotChoices(existing);
-  const maxBallots = me?.jobId === "politician" ? 3 : 1;
+  const maxBallots = me?.jobId === "politician" ? 2 : 1;
   if (!vote || game.ended || !me?.alive || vote.status !== "active" || ballotDone(existing) || choices.length >= maxBallots || (playerId !== SKIP_BALLOT && (!vote.draft.nominees.includes(playerId) || !findPlayer(playerId)?.alive))) return;
   if (isOnlineRoom()) { onlineGameAction("vote.ballot", { playerId }); return; }
   choices.push(playerId);
@@ -2863,7 +2863,7 @@ function recommendedGameActions(game, me) {
   if (vote?.status === "active") {
     const ballot = vote.ballots?.get?.(me.id);
     const choices = Array.isArray(ballot?.choices) ? ballot.choices : [];
-    const maxChoices = me.jobId === "politician" ? 3 : 1;
+    const maxChoices = me.jobId === "politician" ? 2 : 1;
     const submitted = Boolean(ballot?.done || choices.length >= maxChoices);
     if (!submitted) add("\uD22C\uD45C\uD558\uC138\uC694.");
     else add("\uD22C\uD45C \uACB0\uACFC\uB97C \uD655\uC778\uD558\uC138\uC694.");
@@ -3719,6 +3719,7 @@ function renderGameActionPanel() {
     bus: '<svg viewBox="0 0 24 24"><path d="M5 3h14a2 2 0 0 1 2 2v13h-2v3h-3v-3H8v3H5v-3H3V5a2 2 0 0 1 2-2zm0 3v6h14V6zm1 9v2h3v-2zm9 0v2h3v-2z"/></svg>',
     teleport: '<svg viewBox="0 0 24 24"><path d="M3 4h7v2H5v12h5v2H3zm11 0h7v16h-7v-2h5V6h-5zm-3 4 5 4-5 4v-3H8v-2h3z"/></svg>',
     players: '<svg viewBox="0 0 24 24"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm7-1a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM2 20v-2c0-3 3-5 7-5s7 2 7 5v2zm14-6c3 0 6 1.5 6 4v2h-4v-2c0-1.7-.7-3-2-4z"/></svg>',
+    chat: '<svg viewBox="0 0 24 24"><path d="M3 4h18v13H9l-6 4zm3 4v2h12V8zm0 4v2h8v-2z"/></svg>',
     eye: '<svg viewBox="0 0 24 24"><path d="M12 5C6 5 2 12 2 12s4 7 10 7 10-7 10-7-4-7-10-7zm0 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm0-2a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></svg>',
     search: '<svg viewBox="0 0 24 24"><path d="M10 3a7 7 0 1 0 4.5 12.4L20 21l1-1-5.5-5.5A7 7 0 0 0 10 3zm0 2a5 5 0 1 1 0 10 5 5 0 0 1 0-10z"/></svg>',
     vote: '<svg viewBox="0 0 24 24"><path d="M4 3h16v18H4zm3 3v2h10V6zm0 5v2h2v-2zm4 0v2h2v-2zm4 0v2h2v-2zm-8 4v2h2v-2zm4 0v2h2v-2zm4 0v2h2v-2z"/></svg>',
@@ -3765,12 +3766,13 @@ function renderGameActionPanel() {
     const seconds = remaining(game.socialDeleteClientReadyAt);
     clocks.push(["게시물 삭제", seconds ? formatTimer(seconds) : "사용 가능"]);
     addButton("social", "SNS 검색 · 삭제", seconds ? `게시글 삭제 대기 ${formatTimer(seconds)} · 검색 가능` : "게시글 검색 후 1개 삭제 가능", !me.alive, "search");
+    addButton("chat-pin", "전체 채팅 고정", "원하는 메시지를 상단에 상시 고정", !me.alive, "chat");
   }
   if (me.jobId === "politician") {
     const politicalBallot = game.voteState?.ballots?.get?.(me.id);
     const politicalChoices = ballotChoices(politicalBallot);
     const politicalDone = ballotDone(politicalBallot);
-    const detail = politicalDone ? "투표 완료 · 결과 대기 중" : `남은 표 ${Math.max(0, 3 - politicalChoices.length)} · 건너뛰기 가능`;
+    const detail = politicalDone ? "투표 완료 · 결과 대기 중" : `남은 표 ${Math.max(0, 2 - politicalChoices.length)} · 건너뛰기 가능`;
     addButton("vote", "정치인 투표", detail, !me.alive, "vote");
   }
   if (me.jobId === "bus_union") {
@@ -3790,6 +3792,7 @@ function renderGameActionPanel() {
   const nearPower = powerDistance <= 10;
   const nearWater = waterDistance <= 10;
   const powerCooldown = remaining(game.world?.facilityClientTimes?.powerReadyAt);
+  const powerWorkerHackCooldown = remaining(game.powerWorkerHackClientReadyAt);
   const waterCooldown = remaining(game.world?.facilityClientTimes?.waterReadyAt);
   const facilityTaskDeadline = Number(facilityTask?.clientCompletesAt || facilityTask?.completesAt || 0);
   const facilityTaskSeconds = facilityTaskDeadline ? remaining(facilityTaskDeadline) : 0;
@@ -3802,11 +3805,20 @@ function renderGameActionPanel() {
   if (facilityTask && facilityTaskDeadline) clocks.push([facilityTaskLabel, formatTimer(facilityTaskSeconds), facilityTask.action]);
   const isPowerWorker = me.jobId === "power_worker";
   const powerRepairNeeded = Boolean(powerFacility?.active || facilityTask?.action === "power.hack");
+  if (me.alive && me.role === "mafia" && isPowerWorker && !powerFacility?.active) {
+    const hackBusy = Boolean(facilityTask) || powerWorkerHackCooldown > 0;
+    const hackDetail = facilityTask
+      ? `시설 작업 대기 · ${formatTimer(facilityTaskSeconds)} 남음`
+      : powerWorkerHackCooldown
+        ? `첫 사용은 게임 시작 10분 후 · ${formatTimer(powerWorkerHackCooldown)} 남음`
+        : "원거리 전력 해킹 · 사용 후 10분 대기";
+    addButton("power-hack", "전력 원거리 해킹", hackDetail, hackBusy, "power");
+  }
   if (me.alive && isPowerWorker && powerRepairNeeded) {
     const repairInProgress = facilityTask?.action === "power.repair";
-    addButton("power-repair", repairInProgress ? "전력 복구 중" : "전력 원거리 복구", repairInProgress ? "전력 복구 작업 진행 중" : "쿨타임 없이 전력 해킹 즉시 복구", repairInProgress, "power");
+    addButton("power-repair", repairInProgress ? "전력 복구 중" : "전력 원거리 복구", repairInProgress ? "전력 복구 작업 진행 중" : "전력 장애를 원거리에서 즉시 복구", repairInProgress, "power");
   }
-  if (me.alive && me.role === "mafia" && nearPower && !powerFacility?.active) {
+  if (me.alive && me.role === "mafia" && !isPowerWorker && nearPower && !powerFacility?.active) {
     const powerBusy = facilityTask || powerCooldown > 0;
     const detail = powerBusy ? facilityTask ? `다른 시설 작업 대기 ${formatTimer(Math.max(0, Math.ceil((Number(facilityTask.clientCompletesAt || Date.now()) - Date.now()) / 1000)))}` : `재사용 대기 ${formatTimer(powerCooldown)}` : "전력 시설에서 정전을 일으킵니다";
     addButton("power-hack", "전력 해킹", detail, Boolean(powerBusy), "power");
@@ -3885,6 +3897,20 @@ function renderLiveChatApp() {
   input.disabled = game.ended || (!me.alive && !spectatorChat);
   submit.disabled = game.ended || (!me.alive && !spectatorChat);
   input.placeholder = spectatorChat ? "\uad00\uc804\uc790 \uc804\uc6a9 \ucc44\ud305" : required ? "\ub2e4\uc74c \uba54\uc2dc\uc9c0\uc5d0 \uacf5\ubc31 \ud3ec\ud568 " + required + "\uc790" : "\uba54\uc2dc\uc9c0 \uc785\ub825";
+  const canPinChat = me.alive && me.jobId === "social_admin" && !game.ended;
+  const pinForm = $("chatPinForm");
+  pinForm.classList.toggle("hidden", !canPinChat);
+  const pinned = game.pinnedChatMessage;
+  const pinnedNotice = $("gameChatPinnedNotice");
+  pinnedNotice.classList.toggle("hidden", !pinned?.text);
+  pinnedNotice.innerHTML = pinned?.text
+    ? `<b>상단 고정 · ${esc(pinned.nickname || "SNS 관리자")}</b><span>${esc(pinned.text)}</span>`
+    : "";
+  if (canPinChat) {
+    $("chatPinStatus").textContent = pinned?.text ? "고정 메시지를 새 내용으로 바꿀 수 있습니다." : "원하는 안내를 입력해 전체 채팅 맨 위에 고정하세요.";
+    $("chatPinInput").disabled = false;
+    pinForm.querySelector("button[type=submit]").disabled = false;
+  }
   $("gameChatFeed").innerHTML = (game.messages || []).map((message) => {
     const time = new Date(message.at).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
     if (message.system) return '<div class="live-chat-system"><time>' + time + "</time><b>" + esc(message.text) + "</b></div>";
@@ -4148,7 +4174,7 @@ function renderSocialApp() {
   const isSocialAdmin = me?.jobId === "social_admin";
   $("socialAdminTools").classList.toggle("hidden", !isSocialAdmin);
   const deleteCooldown = Math.max(0, Math.ceil(((game.socialDeleteClientReadyAt || Date.now()) - Date.now()) / 1000));
-  if (isSocialAdmin) $("socialAdminStatus").textContent = deleteCooldown ? `삭제 대기 ${formatTimer(deleteCooldown)}` : "검색 가능 · 게시물 삭제 4분마다";
+  if (isSocialAdmin) $("socialAdminStatus").textContent = `${deleteCooldown ? `검색 가능 · 삭제 대기 ${formatTimer(deleteCooldown)}` : "게시글 검색·삭제 가능"} · 전체 채팅 상단 고정 가능`;
   const query = isSocialAdmin ? $("socialSearchInput").value.trim().toLocaleLowerCase("ko") : "";
   const feed = $("socialFeed");
   const wasAtBottom = feed.scrollHeight - feed.scrollTop - feed.clientHeight < 50;
@@ -4190,7 +4216,7 @@ function renderSubscriptionsApp() {
 function updateSocialAdminTimer() {
   if (!appWindowIsOpen("social") || currentPlayer()?.jobId !== "social_admin") return;
   const remaining = Math.max(0, Math.ceil(((state.game.socialDeleteClientReadyAt || Date.now()) - Date.now()) / 1000));
-  $("socialAdminStatus").textContent = remaining ? `삭제 대기 ${formatTimer(remaining)}` : "검색 가능 · 게시물 삭제 4분마다";
+  $("socialAdminStatus").textContent = `${remaining ? `검색 가능 · 삭제 대기 ${formatTimer(remaining)}` : "게시글 검색·삭제 가능"} · 전체 채팅 상단 고정 가능`;
   document.querySelectorAll("[data-delete-social-post]").forEach((button) => { button.disabled = remaining > 0 || state.game.ended || !currentPlayer()?.alive; });
 }
 
@@ -4218,7 +4244,7 @@ function renderVoteApp() {
   }
   if (vote.status === "active") {
     const isPolitician = me.jobId === "politician";
-    const maxBallots = isPolitician ? 3 : 1;
+    const maxBallots = isPolitician ? 2 : 1;
     const ownBallot = vote.ballots.get(me.id);
     const ownChoices = ballotChoices(ownBallot);
     const ownDone = ballotDone(ownBallot);
@@ -4431,16 +4457,16 @@ function buildRulesMarkup() {
     </div></section>
     <section class="rules-section"><h3><span>02</span> 직업 능력</h3><p class="rules-section-note">직업은 비공개입니다. 일반인은 여러 명, 특수 직업은 한 명만 선택할 수 있습니다.</p><div class="rules-job-list">
       <div><b>일반인</b><span>고유 능력 없음</span></div><div><b>사칭</b><span>사망한 시민의 이름·사진·위치·채팅을 이어받음</span></div>
-      <div><b>전력직원</b><span>거리와 관계없이 전력 장애를 즉시 복구</span></div><div><b>선동가</b><span>5분마다 500m 구역 최대 4칸, 행인 시야 강화 6분</span></div>
-      <div><b>SNS관리자</b><span>검색 가능, 게시물 1개 삭제 후 4분 대기</span></div><div><b>정치인</b><span>최대 3표를 대상과 건너뛰기에 나눠 투표할 수 있습니다.</span></div>
+      <div><b>전력관리자</b><span>마피아라면 게임 시작 10분 후부터 10분마다 원거리 해킹, 전력 장애 즉시 복구</span></div><div><b>선동가</b><span>5분마다 500m 구역 최대 4칸, 행인 시야 강화 6분</span></div>
+      <div><b>SNS관리자</b><span>게시글 검색·삭제, 전체 채팅에 메시지 상시 고정</span></div><div><b>정치인</b><span>최대 2표를 대상과 건너뛰기에 나눠 투표할 수 있습니다.</span></div>
       <div><b>버스노조</b><span>7분마다 대중교통을 2분 30초 중단</span></div><div><b>레이서</b><span>대중교통으로 1km마다 10초 이동</span></div>
     </div></section>
-    <section class="rules-section"><h3><span>03</span> 이동과 추리</h3><ol class="rules-flow">
-      <li><b>지도</b><span>6km × 6km이며 한 칸은 500m × 500m입니다. 시민은 1분 30초 위치 기록과 500m 안 실시간 위치, 마피아는 전원의 실시간 위치를 봅니다. 정전 중에도 500m 안 실시간 위치는 유지되며, 그 밖의 좌표는 전력 관리소 외 숨겨집니다.</span></li>
-      <li><b>마피아</b><span>시작 후 6분이 지나면 순간이동할 수 있고, 이후 재사용 대기도 6분입니다. 20m 안의 시민이나 목격 행인을 1초 간격으로 암살할 수 있습니다.</span></li>
-      <li><b>\uD589\uC778</b><span>500m \uD55C \uCE78\uC5D0 1,000~1,100\uBA85(\uCD5C\uC18C 1,000\uBA85, \uD3C9\uADE0 \uC57D 1,042\uBA85)\uC774 \uC704\uCE58\uB97C \uC62E\uAE30\uC9C0 \uC54A\uACE0 \uACE0\uC815 \uBC30\uCE58\uB429\uB2C8\uB2E4. \uAE30\uBCF8 \uBAA9\uACA9 \uBC94\uC704\uB294 10~30m\uC774\uBA70, \uC554\uC0B4\uC774\uB098 \uD608\uD754\uC744 \uBAA9\uACA9\uD558\uBA74 0.8~4\uCD08 \uB4A4 SNS\uC5D0 \uC54C\uB9BD\uB2C8\uB2E4.</span></li>
-      <li><b>\uC2DC\uC124 \uD589\uB3D9</b><span>\uC2DC\uC124\uC5D0 \uB3C4\uCC29\uD55C \uB4A4 \uBE60\uB978 \uD589\uB3D9 \uCC3D\uC5D0\uC11C \uD574\uB2F9 \uD589\uB3D9\uC744 \uC120\uD0DD\uD558\uC138\uC694. \uC9C4\uD589 \uC0C1\uD669\uACFC \uD6A8\uACFC\uB294 \uCC3D\uC5D0\uC11C \uD655\uC778\uD560 \uC218 \uC788\uC2B5\uB2C8\uB2E4.</span></li>
-      <li><b>투표</b><span>생존 인원의 40%가 승인하면 2분 투표가 열립니다. 게임 전체 투표 기회는 마피아 1명당 2회이며, 생존자의 절반 초과 표가 대상이나 건너뛰기에 모이면 즉시 결과를 처리합니다.</span></li>
+    <section class="rules-section"><h3><span>03</span> 상세 설명</h3><ol class="rules-flow">
+      <li><b>지도</b><span>지도 한 칸은 500m × 500m입니다. 마피아는 모든 플레이어 위치를 실시간으로 봅니다. 시민은 500m 안 플레이어 위치를 실시간으로 보고, 그 밖의 위치는 1분 30초마다 갱신되는 기록으로 확인합니다. 정전 중에는 시민에게 500m 안 플레이어와 전력 관리소만 보입니다.</span></li>
+      <li><b>마피아</b><span>순간이동은 게임 시작 6분 후 처음 사용할 수 있으며, 사용 후 재사용 대기시간도 6분입니다. 20m 안의 시민이나 목격 행인을 1초 간격으로 암살할 수 있습니다.</span></li>
+      <li><b>행인</b><span>지도 한 칸마다 1,000명 남짓한 행인이 제자리에 있습니다. 기본 시야 10~30m 안에서 암살이나 혈흔을 목격하면 0.8~4초 뒤 SNS에 알립니다.</span></li>
+      <li><b>시설 행동</b><span>시설에 도착하면 이용할 수 있습니다. 정비소·식당·교회는 바탕 화면에 나타난 앱에서, 전력·상수도는 빠른 행동 창에서 진행하세요.</span></li>
+      <li><b>투표</b><span>생존 인원의 40%가 승인하면 2분 동안 투표가 열립니다. 투표 기회는 한 판에 마피아 1명당 2번입니다. 생존자의 절반을 넘는 표가 한 대상이나 건너뛰기에 모이면 즉시 결과가 나옵니다.</span></li>
     </ol></section>
     <div class="rules-score-strip"><b>마피아 승리 <strong>+100점</strong></b><b>시민 승리 <strong>+20점</strong></b></div>
     </details>`;
@@ -4798,6 +4824,7 @@ function applyOnlineSnapshot(snapshot) {
     nextGame.assassinationClientReadyAt = Date.now() + Math.max(0, Number(nextGame.assassinationReadyAt) - serverNow);
     nextGame.agitatorClientReadyAt = Date.now() + Math.max(0, Number(nextGame.agitatorReadyAt) - serverNow);
     nextGame.socialDeleteClientReadyAt = Date.now() + Math.max(0, Number(nextGame.socialDeleteReadyAt) - serverNow);
+    nextGame.powerWorkerHackClientReadyAt = Date.now() + Math.max(0, Number(nextGame.powerWorkerHackReadyAt) - serverNow);
     nextGame.transitStopClientReadyAt = Date.now() + Math.max(0, Number(nextGame.transitStopReadyAt) - serverNow);
     if (nextGame.facilityTask?.completesAt) {
       nextGame.facilityTask.clientCompletesAt = Date.now() + Math.max(0, Number(nextGame.facilityTask.completesAt) - serverNow);
@@ -5193,6 +5220,10 @@ function setupEvents() {
     } else if (action === "players") setPhoneView("players");
     else if (action === "transport") setPhoneView("transport");
     else if (action === "social") setPhoneView("social");
+    else if (action === "chat-pin") {
+      setPhoneView("chat");
+      window.setTimeout(() => $("chatPinInput")?.focus(), 0);
+    }
     else if (action === "vote") setPhoneView("vote");
     else if (action === "agitator") {
       setPhoneView("map");
@@ -5565,6 +5596,14 @@ function setupEvents() {
     const required = me.role === "mafia" ? active?.pendingLengths?.[0] : null;
     if (required && messageLength(text) !== required) { toast("현재 프로필의 다음 메시지는 공백 포함 " + required + "자여야 합니다."); return; }
     if (onlineGameAction("game.chat", { text })) input.value = "";
+  });
+  $("chatPinForm").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const me = currentPlayer();
+    const input = $("chatPinInput");
+    const text = input.value.trim();
+    if (!me?.alive || me.jobId !== "social_admin" || !text || state.game?.ended) return;
+    if (onlineGameAction("game.chat.pin", { text })) input.value = "";
   });
   $("personaSelect").addEventListener("change", (event) => {
     if (event.target.value) onlineGameAction("mafia.persona.select", { personaId: event.target.value });
