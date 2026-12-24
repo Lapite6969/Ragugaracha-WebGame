@@ -2927,7 +2927,8 @@ function resolveActiveVote(force = false) {
   const skipCount = counts.get(SKIP_BALLOT) || 0;
   const ranked = [...counts.entries()].filter(([id]) => id !== SKIP_BALLOT).sort((a, b) => b[1] - a[1]);
   const selected = ranked[0];
-  const tied = selected && ranked[1] && selected[1] === ranked[1][1];
+  const topCount = Math.max(0, ...counts.values());
+  const tied = topCount > 0 && [...counts.values()].filter((count) => count === topCount).length > 1;
   if (livingCount && skipCount > livingCount / 2) {
     vote.status = "idle";
     vote.draft = null;
@@ -2955,7 +2956,7 @@ function resolveActiveVote(force = false) {
   if (!force && doneCount < eligibleVoters.length) return;
   const reason = !selected || !selected[1]
     ? "과반 지목이 없어 투표가 무효 처리되었습니다."
-    : tied ? "동률로 투표가 무효 처리되었습니다."
+    : tied ? "동률로 투표가 스킵되었습니다."
       : "한 사람에게 과반 표가 모이지 않아 투표가 무효 처리되었습니다.";
   vote.status = "idle";
   vote.draft = null;

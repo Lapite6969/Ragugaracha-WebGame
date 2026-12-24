@@ -6461,3 +6461,32 @@ body.game-immersive #gameQuestCard { display: none !important; }
 }
 #lobbyScreen .start-match-requirement { font-size: clamp(10px, 1.05cqi, 12px); }
 #lobbyScreen .start-match-button { min-height: clamp(34px, 3.6cqi, 40px); font-size: clamp(13px, 1.4cqi, 15px); }
+
+/* Keep desktop app shortcuts visibly available; tutorial highlighting stays inside the icon tile. */
+body.game-immersive #phoneHome .phone-app-icon {
+  opacity: 1 !important;
+  filter: none !important;
+  background: rgba(244, 249, 255, .94) !important;
+  color: #102f4c !important;
+}
+body.game-immersive #phoneHome .phone-app-icon.is-relevant {
+  background: linear-gradient(#e7f4ff, #cbe5ff) !important;
+  color: #092f55 !important;
+}
+body.game-immersive #phoneHome .phone-app-icon.tutorial-step-target {
+  z-index: 10001 !important;
+  outline: 0 !important;
+  outline-offset: 0 !important;
+  border: 4px solid #00ee49 !important;
+  box-shadow: inset 0 0 0 2px #0b6f2a, 0 0 0 2px #102d17, 0 0 18px rgba(0, 255, 66, .95) !important;
+}
+.tutorial-step-target:not(.map-player-pin):not(.map-facility-marker):not(.map-bus-marker):not(.map-route-pin):not(.map-restroom-marker) {
+  outline: 0 !important;
+  outline-offset: 0 !important;
+  box-shadow: inset 0 0 0 4px #00ee49, 0 0 0 2px #102d17, 0 0 18px rgba(0, 255, 66, .95) !important;
+}
+.tutorial-step-target-group {
+  outline: 0 !important;
+  outline-offset: 0 !important;
+  box-shadow: inset 0 0 0 5px #00ee49, 0 0 0 2px #102d17, 0 0 18px rgba(0, 255, 66, .95) !important;
+}
