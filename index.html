@@ -15,7 +15,7 @@
     <meta name="twitter:description" content="강남의 지도 위에서 펼쳐지는 실시간 추격전. 마피아의 흔적을 좇고 시민과 함께 범인을 찾아보세요." />
     <link rel="icon" href="./assets/site-icon.svg?v=roach-20261222" type="image/svg+xml" />
     <link rel="preload" href="./assets/fonts/neodgm.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="./styles.css?v=auto-mode-lobby-fix-20261224" />
+    <link rel="stylesheet" href="./styles.css?v=restroom-radius-app-grid-20261224" />
     <script src="https://accounts.google.com/gsi/client" async defer></script>
   </head>
   <body class="home-active">
@@ -74,26 +74,26 @@
               <section class="panel lobby-players-panel">
                 <div class="panel-head"><div><h2>참가자</h2></div></div>
                 <div class="lobby-player-list" id="lobbyPlayerList"></div>
+                <div class="host-tools" id="hostTools"><label for="hostSelect">방장 넘기기 대상</label><select id="hostSelect"></select><button class="secondary-button compact-button" id="transferHost">방장 넘기기</button><button class="secondary-button compact-button hidden" id="addBotButton" type="button">봇 추가 (0/29)</button><button class="danger-outline-button compact-button hidden" id="disbandRoom">방 해산</button></div>
                 <details class="lobby-advanced-settings" id="lobbyAdvancedSettings">
                   <summary>세부 설정</summary>
                   <div class="lobby-advanced-content">
-                    <div class="host-tools" id="hostTools"><label for="hostSelect">방장 넘기기 대상</label><select id="hostSelect"></select><button class="secondary-button compact-button" id="transferHost">방장 넘기기</button><button class="secondary-button compact-button hidden" id="addBotButton" type="button">봇 추가 (0/29)</button><button class="danger-outline-button compact-button hidden" id="disbandRoom">방 해산</button></div>
                     <div class="duration-setting"><div><label for="gameDurationRange">게임 제한 시간</label><output id="gameDurationOutput" for="gameDurationRange">20분</output></div><input id="gameDurationRange" type="range" min="10" max="60" step="1" value="20" /><small>10분~1시간 · 기본 20분</small></div>
                     <div class="duration-setting mafia-setting"><div><label for="mafiaCountRange">마피아 수</label><output id="mafiaCountOutput" for="mafiaCountRange">1명</output></div><div class="mafia-count-controls"><button type="button" id="mafiaCountDown" aria-label="마피아 수 줄이기">−</button><input id="mafiaCountRange" type="range" min="1" max="5" step="1" value="1" /><button type="button" id="mafiaCountUp" aria-label="마피아 수 늘리기">＋</button></div><small id="mafiaCountHelp">지금 인원에서는 5명까지 둘 수 있습니다. 마피아를 1명 늘릴 때마다 투표 기회가 2번 늘어납니다.</small></div>
                     <div class="room-job-ban-setting" id="roomJobBanSettings"><div><h3>직업 금지</h3><p>금지된 직업은 선택할 수 없습니다.</p></div><div class="room-job-ban-list" id="roomJobBanList"></div></div>
                   </div>
                 </details>
                 <div class="room-preset-slot" id="roomPresetSlot"></div>
-                <div class="lobby-start-dock"><div id="startMatchRequirement" class="start-match-requirement" aria-live="polite"></div><button id="startMatchButton" class="primary-button start-match-button">게임 시작 <span>→</span></button></div>
               </section>
             <section class="panel lobby-chat-panel"><div class="panel-head"><div><h2>대기실 채팅</h2></div></div><div class="lobby-chat-feed" id="lobbyChatFeed" aria-live="polite"></div><form class="chat-compose" id="lobbyChatForm"><input id="lobbyChatInput" maxlength="160" placeholder="대기실에 메시지 보내기" autocomplete="off" /><button class="send-button" aria-label="보내기">↗</button></form></section>
           </div>
+          <div class="lobby-start-dock"><div id="startMatchRequirement" class="start-match-requirement" aria-live="polite"></div><button id="startMatchButton" class="primary-button start-match-button">게임 시작 <span>→</span></button></div>
           <footer class="page-footer"><span>게임에서는 지도·SNS와 전체 채팅으로 추리합니다.</span></footer>
         </section>
 
         <section id="gameScreen" class="screen hidden">
           <div class="match-bar"><div><span class="match-brand">라꾸까라차</span><div class="match-code"><b id="gameRoomCode">B-0000</b> <i>·</i> <span id="gamePhase">대기</span></div></div><div class="match-center"><span class="phase-pip"></span><b id="gameTimer">20:00</b><small>남은 시간</small></div></div>
-          <section class="game-quest-card game-task-card" id="gameQuestCard" aria-live="polite">
+          <section class="game-quest-card game-task-card hidden" id="gameQuestCard" aria-hidden="true">
             <div class="game-quest-card-heading"><span>지금 할 일</span><b id="gameQuestProgress">대기</b><time id="gameQuestTime">20:00</time></div>
             <strong id="gameQuestTitle">현재 상황을 확인하세요.</strong>
             <p id="gameQuestStep">참가자와 지도를 확인해 다음 행동을 정합니다.</p>
@@ -276,7 +276,7 @@
                       <div class="skin-preview"><span class="skin-swatch skin-default">B</span><div><b>도트 프로필 스킨</b><small>웹 상점 결제 연동 준비 중</small></div><button id="phoneSkinShop">상점</button></div>
                     </section>
                   </div>
-                  <div class="phone-bottom"><button class="phone-exit-button" id="exitGameButton">게임 나가기</button><span id="phoneAppName">바탕 화면</span><button type="button" id="gameControlModeToggle" class="game-control-mode-toggle hidden" aria-pressed="true"><span class="mode-button-label">AUTO 모드</span><span class="mode-button-state is-on">켜짐</span></button><button type="button" id="gameTaskbarNotice" class="game-taskbar-notice" aria-controls="gameActionPicker" aria-expanded="false">추천 행동을 확인하려면 누르세요</button><span class="game-taskbar-clock" id="gameClock">--:--</span></div>
+                  <div class="phone-bottom"><button class="phone-exit-button" id="exitGameButton">게임 나가기</button><span id="phoneAppName">바탕 화면</span><button type="button" id="gameControlModeToggle" class="game-control-mode-toggle hidden" aria-pressed="true"><span class="mode-button-label">AUTO 모드</span><span class="mode-button-state is-on">켜짐</span></button><button type="button" id="gameTaskbarNotice" class="game-taskbar-notice" aria-label="할 일 목록 열기" aria-controls="gameActionPicker" aria-expanded="false">할 일 목록</button><span class="game-taskbar-clock" id="gameClock">--:--</span></div>
                 </div>
               </div>
               <aside id="gameActionPanel" class="game-action-panel" aria-label="행동 실행과 대기 시간">
@@ -350,6 +350,6 @@
     </div>
     <div id="toast" class="toast" role="status"></div>
     <script src="./online-client.js?v=google-ranking-identity-20261222" defer></script>
-    <script src="./game.js?v=auto-mode-lobby-fix-20261224" defer></script>
+    <script src="./game.js?v=restroom-radius-app-grid-20261224" defer></script>
   </body>
 </html>

@@ -4602,7 +4602,7 @@ body.game-immersive #mapApp .gangnam-map-svg { width: 100%; height: 100%; }
 .tutorial-guidance-actions{display:flex;align-items:center;gap:7px}
 .tutorial-guidance-actions{flex-wrap:wrap;justify-content:flex-end;max-width:320px}
 .tutorial-guidance-actions button{min-height:38px;padding-inline:12px}
-.tutorial-step-target{position:relative!important;z-index:10001!important;outline:0!important;outline-offset:0!important;box-shadow:inset 0 0 0 4px #00ee49,0 0 0 2px #102d17,0 0 18px rgba(0,255,66,.95)!important}
+.tutorial-step-target{position:relative!important;z-index:10001!important;outline:4px solid #00ee49!important;outline-offset:3px!important;box-shadow:inset 0 0 0 2px #00ee49,0 0 0 2px #102d17,0 0 18px rgba(0,255,66,.95)!important}
 .tutorial-step-target-group{position:relative!important;z-index:10001!important;box-shadow:inset 0 0 0 4px #00ee49,0 0 0 2px #102d17,0 0 18px rgba(0,255,66,.95)!important}
 .map-player-pin text,.map-vehicle-marker text{paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round}
 .tutorial-step-target.restaurant-soup-click{position:absolute!important}
@@ -4645,6 +4645,7 @@ body.game-immersive #mapApp .gangnam-map-svg { width: 100%; height: 100%; }
   box-shadow: 5px 5px 0 rgba(0,0,0,.55);
 }
 .game-action-picker.hidden { display: none !important; }
+body:not(.game-immersive) #gameActionPicker { display: none !important; }
 .game-action-picker .window-titlebar { flex: 0 0 auto; min-height: 36px; padding: 4px 7px; background: linear-gradient(90deg,#000080,#2677c7); color: #fff; }
 .game-action-picker .window-titlebar > span { display: flex; align-items: center; gap: 8px; }
 .game-action-picker .window-titlebar b { color: #fff; font-size: 13px; }
@@ -6170,7 +6171,7 @@ body.game-immersive #phoneHome .phone-home-heading {
 /* Lobby: keep the participant roster and launch controls in reach. */
 #lobbyScreen .lobby-players-panel { display: flex; flex-direction: column; gap: 10px; }
 #lobbyScreen .lobby-player-list { flex: 1 1 auto; min-height: 90px; max-height: min(42vh, 430px); overflow: auto; margin: 0; padding: 0 5px; }
-#lobbyScreen .lobby-player-row { border-top: 1px solid #aaa; }
+#lobbyScreen .lobby-player-row { border-top: 1px solid #aaa; border-left: 6px solid var(--player-color, #246fb0); padding-left: 8px; }
 #lobbyScreen .avatar-block,
 #lobbyScreen .lobby-player-row .avatar-block { border: 2px solid var(--player-color, #246fb0) !important; background: color-mix(in srgb, var(--player-color, #246fb0) 18%, white) !important; color: var(--player-color, #246fb0) !important; }
 #lobbyScreen .lobby-person b { color: #111 !important; font-size: 16px !important; }
@@ -6184,7 +6185,7 @@ body.game-immersive #phoneHome .phone-home-heading {
 #lobbyScreen .room-preset-actions { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 7px; }
 #lobbyScreen .room-preset-actions select { min-width: 0; min-height: 38px; font-size: 14px; }
 #lobbyScreen .room-preset-actions button { min-height: 38px; font-size: 13px; }
-#lobbyScreen .lobby-start-dock { position: sticky; z-index: 20; bottom: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(190px, 34%); align-items: center; gap: 12px; margin: 0 -12px -12px; padding: 12px; border-top: 2px solid #888; background: #c0c0c0; box-shadow: 0 -4px 0 rgba(0,0,0,.08); }
+#lobbyScreen .lobby-start-dock { position: sticky; z-index: 20; bottom: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(190px, 34%); align-items: center; gap: 12px; margin: 10px -17px -14px; padding: 12px 17px; border-top: 2px solid #888; background: #c0c0c0; box-shadow: 0 -4px 0 rgba(0,0,0,.08); }
 #lobbyScreen .start-match-requirement { color: #172f43; font: 600 14px/1.35 var(--sans); }
 #lobbyScreen .start-match-button { min-height: 52px; margin: 0; font-size: 18px; }
 #lobbyScreen .start-match-button:disabled { border-color: #aaa !important; background: #d1d1d1 !important; color: #434343 !important; opacity: 1; cursor: not-allowed; }
@@ -6194,7 +6195,7 @@ body.game-immersive #gameTaskbarNotice { display: none !important; }
 body.game-immersive .game-task-card {
   position: fixed !important;
   z-index: 20000 !important;
-  top: max(10px, env(safe-area-inset-top)) !important;
+  top: max(54px, calc(env(safe-area-inset-top) + 44px)) !important;
   left: 50% !important;
   width: min(700px, calc(100vw - 36px)) !important;
   min-height: 86px;
@@ -6220,7 +6221,7 @@ body.game-immersive .game-task-card.is-event { border-color: #ffb9ac !important;
 
 /* Desktop app labels, player identity and readable map labels. */
 body.game-immersive #phoneAppGrid,
-body.game-immersive .phone-app-grid { display: grid !important; grid-template-columns: repeat(4, minmax(130px, 176px)) !important; gap: 12px !important; align-content: start; justify-content: start; }
+body.game-immersive .phone-app-grid { display: grid !important; width: 100% !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 12px !important; align-content: start; justify-content: stretch; }
 body.game-immersive .phone-app-icon { display: grid !important; grid-template-columns: 48px minmax(0, 1fr) !important; grid-template-rows: 1fr !important; align-items: center !important; justify-items: start !important; min-height: 72px !important; padding: 8px 10px !important; border: 2px outset #fff !important; background: rgba(20, 34, 48, .68) !important; color: #fff !important; opacity: .58; filter: saturate(.62); text-align: left; }
 body.game-immersive .phone-app-icon.is-relevant { opacity: 1; filter: none; background: rgba(244, 249, 255, .94) !important; color: #102f4c !important; }
 body.game-immersive .phone-app-icon img,
@@ -6231,6 +6232,7 @@ body.game-immersive .phone-app-icon small { display: none !important; }
 body.game-immersive .phone-exit-button { border: 2px outset #eee !important; background: #c0c0c0 !important; color: #111 !important; }
 body.game-immersive .game-player-app-row { border-left: 7px solid var(--player-color, #286fb4) !important; }
 body.game-immersive .game-player-app-row .player-app-avatar { border: 3px solid var(--player-color, #286fb4) !important; background: color-mix(in srgb, var(--player-color, #286fb4) 18%, white) !important; color: var(--player-color, #286fb4) !important; }
+body.game-immersive .vote-candidate-button:not(.vote-skip-button) { border-left: 7px solid var(--player-color, #286fb4) !important; }
 body.game-immersive #mapApp { overflow: hidden !important; }
 body.game-immersive #mapApp .map-app-content { flex: 1 1 auto !important; min-height: 0 !important; height: auto !important; overflow: hidden !important; padding: 0 !important; }
 body.game-immersive #mapApp .gangnam-map-wrap { position: relative !important; display: block !important; width: 100% !important; height: 100% !important; min-height: 0 !important; overflow: hidden !important; }
@@ -6239,6 +6241,7 @@ body.game-immersive #mapApp .gangnam-map-svg { width: 100% !important; height: 1
 body.game-immersive .map-player-pin text,
 body.game-immersive .map-vehicle-marker text,
 body.game-immersive .map-facility-marker text,
+body.game-immersive .map-route-pin text,
 body.game-immersive .map-restroom-label,
 body.game-immersive .map-social-pin text,
 body.game-immersive .map-watch-pin text { font: 600 14px var(--sans) !important; paint-order: stroke; stroke: #fff; stroke-width: 4px; stroke-linejoin: round; }
@@ -6269,10 +6272,69 @@ body.game-immersive .phone-app-header small { display: none !important; }
   body.game-immersive .phone-app-icon .chat-app-icon-wrap { width: 34px !important; height: 34px !important; }
   body.game-immersive .phone-app-icon b { font-size: 18px !important; }
   #lobbyScreen .lobby-start-dock { grid-template-columns: 1fr; }
+  #lobbyScreen .lobby-start-dock { margin-inline: -9px; padding-inline: 9px; }
   #lobbyScreen .room-preset-actions { grid-template-columns: 1fr 1fr; }
   #lobbyScreen .room-preset-actions select { grid-column: 1 / -1; }
   body.game-immersive .game-task-card { width: calc(100vw - 20px) !important; padding: 9px 10px !important; }
   body.game-immersive .game-task-card > strong { font-size: 17px; }
   body.game-immersive .game-task-card > p { font-size: 14px; }
   body.game-immersive .map-transit-action-card { right: 7px; bottom: 7px; width: calc(100% - 14px); }
+}
+
+/* Keep the one in-game action entry in the taskbar; tapping it toggles the list. */
+body.game-immersive .phone-bottom #gameTaskbarNotice {
+  display: inline-flex !important;
+  flex: 1 1 420px !important;
+  width: auto !important;
+  min-width: 120px !important;
+  max-width: none !important;
+  min-height: 36px !important;
+  max-height: none !important;
+  align-items: center;
+  justify-content: flex-start;
+  overflow: hidden !important;
+  padding: 6px 12px !important;
+  border: 2px inset #fff !important;
+  background: #fff1bd !important;
+  color: #17334a !important;
+  font: 700 14px/1.25 var(--sans) !important;
+  text-align: left !important;
+  text-overflow: ellipsis;
+  white-space: nowrap !important;
+  cursor: pointer;
+}
+body.game-immersive .phone-bottom #gameTaskbarNotice[aria-expanded="true"] {
+  border-color: #17334a !important;
+  background: #ffe08a !important;
+  box-shadow: inset 0 0 0 2px #fff !important;
+}
+body.game-immersive #gameQuestCard { display: none !important; }
+@media (max-width: 760px) {
+  body.game-immersive .phone-bottom #gameTaskbarNotice { flex: 1 1 auto !important; min-width: 90px !important; padding-inline: 6px !important; font-size: 12px !important; }
+}
+
+/* Make the three room actions easy to spot in the Win97 palette. */
+#lobbyScreen .start-match-button:not(:disabled) {
+  border: 3px outset #e8fff0 !important;
+  background: linear-gradient(#54c777, #168044) !important;
+  color: #fff !important;
+  text-shadow: 1px 1px #12492b;
+}
+#lobbyScreen .start-match-button:disabled {
+  border: 3px outset #fff0c5 !important;
+  background: linear-gradient(#ffe08b, #d3a135) !important;
+  color: #382a0b !important;
+}
+#roomsScreen #createRoomButton {
+  border: 3px outset #e5fff2 !important;
+  background: linear-gradient(#55ca83, #16804c) !important;
+  color: #fff !important;
+  text-shadow: 1px 1px #0b4d2d;
+  font-size: 17px !important;
+}
+#roomsScreen #showRankingButton {
+  border: 3px outset #fff3c9 !important;
+  background: linear-gradient(#ffe58e, #e6a928) !important;
+  color: #3a2807 !important;
+  font-size: 17px !important;
 }

@@ -153,8 +153,8 @@ const TUTORIAL_STEPS = Object.freeze([
  {topic:"게임의 진행",scene:"overview",passive:true,target:"#gameActionPanel .action-panel-titlebar",guide:"빠른 행동 창에는 지금 쓸 수 있는 능력과 시설 행동, 남은 시간이 표시됩니다."},
  {topic:"게임의 진행",scene:"overview",passive:true,target:"#closeGameActionPanel",guide:"빠른 행동 창은 이 ×로 접고, 작업 표시줄의 빠른 행동 버튼으로 다시 엽니다."},
  {topic:"게임의 진행",scene:"overview",passive:true,target:"#phoneAppName",guide:"작업 표시줄에는 현재 연 앱 이름이 나타납니다. 앱 아이콘을 다시 누르거나 창의 ×를 눌러 닫을 수 있습니다."},
- {topic:"게임의 진행",scene:"overview",passive:true,target:"#gameTaskbarNotice",guide:"아래 안내 줄은 현재 상황에서 할 수 있는 행동을 알려줍니다. 오른쪽 시계에는 게임 종료까지 남은 시간이 표시됩니다."},
- {topic:"게임의 진행",scene:"overview",passive:true,target:"#exitGameButton",guide:"대전 나가기는 진행 중인 게임을 떠나는 버튼입니다. 이 설명 챕터에서는 화면을 가리키기만 합니다."},
+ {topic:"게임의 진행",scene:"overview",passive:true,target:"#gameTaskbarNotice",guide:"작업 표시줄 오른쪽 할 일 버튼에서 현재 안내를 보고, 다시 누르면 행동 목록을 닫습니다."},
+ {topic:"게임의 진행",scene:"overview",passive:true,target:"#exitGameButton",guide:"게임 나가기는 진행 중인 게임을 떠나는 버튼입니다. 이 설명 챕터에서는 화면을 가리키기만 합니다."},
  {topic:"버스 이용",scene:"transit",situation:"먼저 버스 앱을 연 뒤 목적지를 정합니다.",target:"#openTransport",text:"버스 앱을 열어 목적지를 고르세요. 참가자나 시설 핀을 선택해야 버스가 출발하고 경로와 도착 시간이 표시됩니다."},
  {topic:"버스 이용",scene:"transit",situation:"시민은 지도를 열고 다른 참가자나 시설 핀을 목적지로 고릅니다.",target:"#chooseTransitDestination",app:"transport",text:"이 버튼은 목적지 선택 지도를 엽니다. 지도에서 핀을 직접 눌러야 이동 경로가 정해집니다. 튜토리얼 이동은 4초로 줄였습니다."},
  {topic:"버스 이용",scene:"transit",situation:"시민은 지도를 열고 다른 참가자나 시설 핀을 목적지로 고릅니다.",target:"#gangnamMap .map-facility-marker[data-transit-destination='true']",app:"map",text:"시설 핀을 누르면 버스가 그곳까지 이동합니다. 목적지와 경로가 맞는지 확인하세요."},
@@ -294,20 +294,26 @@ const PLAYER_UI_COLORS = Object.freeze([
 ]);
 function playerUiColor(playerId, roster = state.room?.members || state.game?.players || []) {
   const roomId = state.room?.id || "current";
-  const cacheKey = `${roomId}:${playerId}`;
-  const cached = state.playerColorAssignments.get(cacheKey);
-  if (cached) return cached;
-  const playerIndex = roster.findIndex((player) => player.id === playerId);
-  const used = new Set([...state.playerColorAssignments.entries()]
-    .filter(([key]) => key.startsWith(`${roomId}:`)).map(([, color]) => color));
-  const initialIndex = playerIndex >= 0 ? playerIndex % PLAYER_UI_COLORS.length : 0;
-  let selected = PLAYER_UI_COLORS[initialIndex];
-  for (let offset = 0; offset < PLAYER_UI_COLORS.length; offset += 1) {
-    const color = PLAYER_UI_COLORS[(initialIndex + offset) % PLAYER_UI_COLORS.length];
-    if (!used.has(color)) { selected = color; break; }
+  const members = [...new Map((roster || []).filter((player) => player?.id).map((player) => [player.id, player])).values()]
+    .sort((first, second) => String(first.id).localeCompare(String(second.id)));
+  const used = new Set();
+  for (const member of members) {
+    let hash = 2166136261;
+    const identity = `${roomId}:${member.id}`;
+    for (let index = 0; index < identity.length; index += 1) {
+      hash ^= identity.charCodeAt(index);
+      hash = Math.imul(hash, 16777619);
+    }
+    const start = (hash >>> 0) % PLAYER_UI_COLORS.length;
+    let color = PLAYER_UI_COLORS[start];
+    for (let offset = 0; offset < PLAYER_UI_COLORS.length && used.has(color); offset += 1) {
+      color = PLAYER_UI_COLORS[(start + offset + 1) % PLAYER_UI_COLORS.length];
+    }
+    used.add(color);
+    state.playerColorAssignments.set(`${roomId}:${member.id}`, color);
   }
-  state.playerColorAssignments.set(cacheKey, selected);
-  return selected;
+  const cacheKey = `${roomId}:${playerId}`;
+  return state.playerColorAssignments.get(cacheKey) || PLAYER_UI_COLORS[0];
 }
 function renderRoomPresetControls(room, isHost) {
   ensureRoomPresetControls();
@@ -338,13 +344,30 @@ function applyRoomPreset() {
   const preset = selectedRoomPreset();
   if (!room || !preset || room.hostId !== state.userId) return;
   if (room.members.length > preset.maxPlayers) { toast(`현재 ${room.members.length}명이 참가 중이라 ${preset.maxPlayers}명 프리셋을 적용할 수 없습니다.`); return; }
+  const currentBotCount = room.members.filter((member) => member.isBot).length;
+  const neededBots = Math.max(0, preset.maxPlayers - room.members.length);
+  const availableBots = Math.max(0, Number(room.availableBotCount ?? (29 - currentBotCount)) || 0);
+  const botsToAdd = Math.min(neededBots, availableBots, Math.max(0, 29 - currentBotCount));
   room.durationMinutes = preset.durationMinutes;
   room.maxPlayers = preset.maxPlayers;
   room.mafiaCount = Math.min(maxMafiaCountFor(preset.maxPlayers), preset.mafiaCount);
   room.bannedJobs = [...preset.bannedJobs];
+  clearTimeout(state.onlineSettingsTimer);
+  const settingsSent = onlineSend("room.settings", {
+    durationMinutes: room.durationMinutes,
+    mafiaCount: room.mafiaCount,
+    maxPlayers: room.maxPlayers,
+    bannedJobs: [...room.bannedJobs],
+  });
+  if (settingsSent) {
+    for (let index = 0; index < botsToAdd; index += 1) {
+      if (!onlineSend("room.bot.add")) break;
+    }
+  }
   renderLobby();
-  syncOnlineRoomSettings(true);
-  toast(`${preset.name} 프리셋을 적용했습니다.`);
+  toast(botsToAdd
+    ? `${preset.name} 프리셋 적용 · 봇 ${botsToAdd}명을 채웁니다.`
+    : `${preset.name} 프리셋을 적용했습니다.`);
 }
 function saveCurrentRoomPreset() {
   const room = state.room;
@@ -783,11 +806,7 @@ function restoreTutorialTargetHighlight() {
   const step = TUTORIAL_STEPS[state.tutorialStepIndex];
   const targets = [...document.querySelectorAll(selector)];
   if (!targets.length) return;
-  targets.forEach((target) => {
-    if (target.matches("[data-teleport-x], [data-assassinate-target]")) {
-      target.closest(".player-app-actions")?.classList.add("tutorial-step-target-group");
-    } else target.classList.add("tutorial-step-target");
-  });
+  targets.forEach((target) => target.classList.add("tutorial-step-target"));
   positionTutorialBarAwayFrom(targets[0]);
 }
 function positionTutorialBarAwayFrom(target) {
@@ -1452,6 +1471,7 @@ async function newRoom(name, options = {}) {
 }
 
 function renderLobby() {
+  closeGameActionPicker();
   if (!state.room) return;
   const room = state.room;
   room.maxPlayers = Math.min(30, Math.max(3, Number(room.maxPlayers) || 30));
@@ -1518,6 +1538,7 @@ function renderLobby() {
     if (member?.jobId) select.value = member.jobId;
   });
   const hostSelect = $("hostSelect");
+  $("hostTools").classList.toggle("hidden", !isHost);
   const previousHostSelection = hostSelect.value;
   const hostCandidates = room.members.filter((member) => !member.isBot && member.id !== state.userId && (!room.online || member.connected));
   hostSelect.innerHTML = hostCandidates.length
@@ -2158,6 +2179,7 @@ function raisePhoneAppWindow(view) {
   state.appWindowZIndex = 11 + orderedApps.length;
   if (state.game) state.game.currentApp = view;
   $("phoneAppName").textContent = spec.label;
+  updateRelevantAppIcons();
   renderAppWindowTaskbar();
 }
 function focusPhoneAppWindow(view) {
@@ -2478,6 +2500,7 @@ function minimizePhoneAppWindows() {
   if (state.game) state.game.currentApp = "home";
   $("phoneAppName").textContent = "바탕 화면";
   document.body.classList.remove("game-app-open");
+  updateRelevantAppIcons();
   renderAppWindowTaskbar();
 }
 function closePhoneAppWindow(app) {
@@ -2507,6 +2530,7 @@ function closePhoneAppWindow(app) {
     $("phoneAppName").textContent = "바탕 화면";
     document.body.classList.remove("game-app-open");
     renderAppWindowTaskbar();
+    updateRelevantAppIcons();
   }
   if (state.screen === "gameScreen" && state.game && !state.game.ended) {
     if (state.tutorialMode) renderTutorialStep();
@@ -3412,7 +3436,7 @@ function updateRelevantAppIcons() {
   const currentView = state.game?.currentApp && state.game.currentApp !== "home" ? state.game.currentApp : "";
   const fallbackView = state.game?.voteState?.status === "active" ? "vote" : currentView || (currentPlayer()?.role === "mafia" ? "players" : "map");
   const relevant = step?.app || selectorView || currentView || fallbackView;
-  document.querySelectorAll("#phoneAppGrid [data-game-app]").forEach((button) => {
+  document.querySelectorAll("#phoneHome .phone-app-grid [data-game-app]").forEach((button) => {
     const active = button.dataset.gameApp === relevant || button.dataset.gameApp === state.game?.currentApp;
     button.classList.toggle("is-relevant", active);
     button.classList.toggle("is-dimmed", !active);
@@ -3491,11 +3515,12 @@ function renderGameActionPicker() {
 
 function openGameActionPicker() {
   const picker = $("gameActionPicker");
-  if (!picker || !state.game || state.game.ended) return;
+  if (!picker || state.screen !== "gameScreen" || !state.game || state.game.ended) return;
   state.gameActionPickerOpen = true;
   renderGameActionPicker();
   picker.classList.remove("hidden");
   $("gameTaskbarNotice")?.setAttribute("aria-expanded", "true");
+  $("gameTaskbarNotice")?.setAttribute("aria-label", "할 일 목록 닫기");
   picker.querySelector("[data-tutorial-action-step], [data-game-action-index]")?.focus();
 }
 
@@ -3503,6 +3528,7 @@ function closeGameActionPicker() {
   state.gameActionPickerOpen = false;
   $("gameActionPicker")?.classList.add("hidden");
   $("gameTaskbarNotice")?.setAttribute("aria-expanded", "false");
+  $("gameTaskbarNotice")?.setAttribute("aria-label", "할 일 목록 열기");
 }
 
 function actionNavigationLabel() {
@@ -4255,7 +4281,7 @@ function renderMapApp() {
   const bystanderMarkers = me?.role === "mafia" ? (game.mafiaBystanders || []).map((target) => {
     const [x, y] = point(target.x, target.y).split(",");
     const clueType = target.kind === "blood" ? "혈흔 목격 행인" : "암살 목격 행인";
-    return `<g class="map-bystander-pin" data-transit-destination="true" data-map-point-x="${target.x}" data-map-point-y="${target.y}"><circle class="map-destination-hit" cx="${x}" cy="${y}" r="14"/><path d="M${x} ${Number(y) - 8} C${Number(x) - 7} ${Number(y) - 8}, ${Number(x) - 8} ${Number(y)}, ${x} ${Number(y) + 9} C${Number(x) + 8} ${Number(y)}, ${Number(x) + 7} ${Number(y) - 8}, ${x} ${Number(y) - 8} Z" /><circle cx="${x}" cy="${Number(y) - 2}" r="2.5" /><title>${clueType} · ${target.distance}m</title></g>`;
+    return `<g class="map-bystander-pin" data-transit-destination="true" data-map-destination-label="목격 행인" data-map-point-x="${target.x}" data-map-point-y="${target.y}"><circle class="map-destination-hit" cx="${x}" cy="${y}" r="14"/><path d="M${x} ${Number(y) - 8} C${Number(x) - 7} ${Number(y) - 8}, ${Number(x) - 8} ${Number(y)}, ${x} ${Number(y) + 9} C${Number(x) + 8} ${Number(y)}, ${Number(x) + 7} ${Number(y) - 8}, ${x} ${Number(y) - 8} Z" /><circle cx="${x}" cy="${Number(y) - 2}" r="2.5" /><title>${clueType} · ${target.distance}m</title></g>`;
   }).join("") : "";
   const socialPinMarkers = (blackout ? [] : game.socialFeed || []).filter((post) => state.socialMapPins.has(post.id) && post.x !== null && post.x !== undefined && post.y !== null && post.y !== undefined && Number.isFinite(Number(post.x)) && Number.isFinite(Number(post.y))).map((post, index) => {
     const [x, y] = point(post.x, post.y).split(",");
@@ -4269,12 +4295,12 @@ function renderMapApp() {
     return `<g class="map-watch-pin" style="--watch-pin-color:${pinColor}" data-transit-destination="true" data-map-destination-label="${esc(alert.location || pinLabel)}" data-map-point-x="${Number(alert.x)}" data-map-point-y="${Number(alert.y)}"><circle class="map-watch-pin-halo" cx="${x}" cy="${y}" r="13"/><path d="M${x} ${Number(y) + 9} C${Number(x) - 8} ${Number(y) + 4} ${Number(x) - 8} ${Number(y) - 8} ${x} ${Number(y) - 8} C${Number(x) + 8} ${Number(y) - 8} ${Number(x) + 8} ${Number(y) + 4} ${x} ${Number(y) + 9} Z"/><circle cx="${x}" cy="${Number(y) - 2}" r="2.5"/><text x="${Number(x) + 10}" y="${Number(y) - 5}">${pinLabel}</text><title>${esc(alert.text || pinLabel)}</title></g>`;
   }).join("");
   const restroomSource = world.restroomMapPoints?.length ? world.restroomMapPoints : world.restrooms || [];
-  const restroomPoints = !blackout && me?.role === "mafia"
-    ? restroomSource.filter((restroom) => Math.hypot(Number(restroom.x) - Number(coordinate.x), Number(restroom.y) - Number(coordinate.y)) <= 10_000)
+  const restroomPoints = me?.role === "mafia"
+    ? restroomSource.filter((restroom) => Math.hypot(Number(restroom.x) - Number(coordinate.x), Number(restroom.y) - Number(coordinate.y)) <= 1_500)
     : [];
   const restroomMarkers = restroomPoints.map((restroom) => {
     const [x, y] = point(restroom.x, restroom.y).split(",");
-    return `<g class="map-restroom-marker" data-transit-destination="true" data-map-point-x="${restroom.x}" data-map-point-y="${restroom.y}"><circle class="map-destination-hit" cx="${x}" cy="${y}" r="20"/><path d="M${Number(x) - 8} ${Number(y) - 3} L${x} ${Number(y) - 11} L${Number(x) + 8} ${Number(y) - 3} Z"/><rect x="${Number(x) - 7}" y="${Number(y) - 3}" width="14" height="12" rx="1"/><rect class="map-restroom-door" x="${Number(x) - 2}" y="${Number(y) + 2}" width="4" height="7"/><text class="map-restroom-label" x="${Number(x) + 12}" y="${Number(y) - 5}">화장실</text><title>화장실</title></g>`;
+    return `<g class="map-restroom-marker" role="button" aria-label="목적지" data-transit-destination="true" data-map-destination-label="목적지" data-map-point-x="${restroom.x}" data-map-point-y="${restroom.y}"><circle class="map-destination-hit" cx="${x}" cy="${y}" r="20"/><path d="M${Number(x) - 8} ${Number(y) - 3} L${x} ${Number(y) - 11} L${Number(x) + 8} ${Number(y) - 3} Z"/><rect x="${Number(x) - 7}" y="${Number(y) - 3}" width="14" height="12" rx="1"/><rect class="map-restroom-door" x="${Number(x) - 2}" y="${Number(y) + 2}" width="4" height="7"/></g>`;
   }).join("");
   const [ownX, ownY] = point(coordinate.x, coordinate.y).split(",");
   const power = world.facilities?.power;
@@ -4283,22 +4309,22 @@ function renderMapApp() {
     const [x, y] = point(facility.x, facility.y).split(",");
     const name = String(facility.name || "시설").replace(/^가상\s*/, "");
     const symbol = ({ power: "ϟ", water: "≈", garage: "⚒", restaurant: "●", church: "✚" })[facility.id] || "◆";
-    const labelX = Number(x) + (facility.id === "power" ? -16 : 15);
-    const labelY = Number(y) + (facility.id === "power" ? -15 : facility.id === "garage" ? 22 : 4);
+    const labelX = Number(x) + (facility.id === "power" ? -28 : facility.id === "garage" ? 26 : 15);
+    const labelY = Number(y) + (facility.id === "power" ? -22 : facility.id === "garage" ? 28 : 4);
     const labelAnchor = facility.id === "power" ? "end" : "start";
     return `<g class="map-facility-marker map-facility-marker-${esc(facility.id)}" data-facility-id="${esc(facility.id)}" data-transit-destination="true" data-map-destination-label="${esc(name)}" data-map-point-x="${facility.x}" data-map-point-y="${facility.y}"><circle class="map-destination-hit" cx="${x}" cy="${y}" r="20"/><rect class="map-facility-marker-base" x="${Number(x) - 12}" y="${Number(y) - 12}" width="24" height="24" rx="6"/><text class="map-facility-symbol" x="${x}" y="${Number(y) + 5}">${symbol}</text><text text-anchor="${labelAnchor}" x="${labelX}" y="${labelY}">${esc(name)}</text></g>`;
   }).join("");
   const ownColor = playerColor(state.userId);
   const ownMapName = `${me?.nickname || "나"} · 나`;
   const ownMarker = riders.has(state.userId) ? ""
-    : `<g class="map-player-pin map-own-pin" style="--player-pin-color:${ownColor}"><circle class="map-person-halo" cx="${ownX}" cy="${Number(ownY) + 1}" r="8"/><circle class="map-person-head" cx="${ownX}" cy="${Number(ownY) - 4}" r="3.2"/><path class="map-person-body" d="M${Number(ownX) - 4} ${Number(ownY) + 5} L${Number(ownX) - 3} ${Number(ownY) - 1} Q${ownX} ${Number(ownY) - 4} ${Number(ownX) + 3} ${Number(ownY) - 1} L${Number(ownX) + 4} ${Number(ownY) + 5} L${Number(ownX) + 1.5} ${Number(ownY) + 5} L${ownX} ${Number(ownY) + 1} L${Number(ownX) - 1.5} ${Number(ownY) + 5} Z"/><text x="${Number(ownX) + 7}" y="${Number(ownY) - 4}">${esc(ownMapName)}</text><title>${esc(ownMapName)}</title></g>`;
+      : `<g class="map-player-pin map-own-pin" style="--player-pin-color:${ownColor}" data-transit-destination="true" data-map-destination-label="나" data-player-id="${esc(state.userId)}" data-map-point-x="${Number(coordinate.x)}" data-map-point-y="${Number(coordinate.y)}"><circle class="map-destination-hit" cx="${ownX}" cy="${ownY}" r="14"/><circle class="map-person-halo" cx="${ownX}" cy="${Number(ownY) + 1}" r="8"/><circle class="map-person-head" cx="${ownX}" cy="${Number(ownY) - 4}" r="3.2"/><path class="map-person-body" d="M${Number(ownX) - 4} ${Number(ownY) + 5} L${Number(ownX) - 3} ${Number(ownY) - 1} Q${ownX} ${Number(ownY) - 4} ${Number(ownX) + 3} ${Number(ownY) - 1} L${Number(ownX) + 4} ${Number(ownY) + 5} L${Number(ownX) + 1.5} ${Number(ownY) + 5} L${ownX} ${Number(ownY) + 1} L${Number(ownX) - 1.5} ${Number(ownY) + 5} Z"/><text x="${Number(ownX) + 7}" y="${Number(ownY) - 4}">${esc(ownMapName)}</text><title>${esc(ownMapName)}</title></g>`;
   const queuedAssistantDestination = destinationPicking && me?.assistantAction?.action === "transport.destination"
     ? me.assistantAction.data
     : null;
   const assistantDestinationMarker = queuedAssistantDestination
     ? (() => {
       const [x, y] = point(queuedAssistantDestination.x, queuedAssistantDestination.y).split(",");
-      return `<g class="map-assistant-target" data-transit-destination="true" data-map-point-x="${Number(queuedAssistantDestination.x)}" data-map-point-y="${Number(queuedAssistantDestination.y)}"><circle class="map-destination-hit" cx="${x}" cy="${y}" r="19"/><circle cx="${x}" cy="${y}" r="9"/><path d="M${Number(x) - 5} ${Number(y)}h10M${x} ${Number(y) - 5}v10"/><title>AI가 고른 목적지</title></g>`;
+      return `<g class="map-assistant-target" data-transit-destination="true" data-map-destination-label="AI 목적지" data-map-point-x="${Number(queuedAssistantDestination.x)}" data-map-point-y="${Number(queuedAssistantDestination.y)}"><circle class="map-destination-hit" cx="${x}" cy="${y}" r="19"/><circle cx="${x}" cy="${y}" r="9"/><path d="M${Number(x) - 5} ${Number(y)}h10M${x} ${Number(y) - 5}v10"/><title>AI가 고른 목적지</title></g>`;
     })()
     : "";
   const dynamicLayer = mapSvg.querySelector("#mapDynamicLayer");
@@ -4526,7 +4552,8 @@ function renderVoteApp() {
       const tally = ballotTally(vote.ballots, id);
       const mine = ownChoices.filter((choice) => choice === id).length;
       const canChoose = me.alive && !ownDone && remainingBallots > 0 && !game.ended;
-      return `<button type="button" class="vote-candidate-button ${mine ? "selected" : ""}" data-vote-ballot="${esc(id)}" ${canChoose ? "" : "disabled"}><span>${esc(player?.nickname || "참가자")}${mine ? ` · 내 표 ${mine}` : ""}</span><b>${tally}표</b></button>`;
+      const candidateColor = player ? playerUiColor(player.id, state.room?.members || game.players) : "#286fb4";
+      return `<button type="button" class="vote-candidate-button ${mine ? "selected" : ""}" style="--player-color:${candidateColor}" data-vote-ballot="${esc(id)}" ${canChoose ? "" : "disabled"}><span>${esc(player?.nickname || "참가자")}${mine ? ` · 내 표 ${mine}` : ""}</span><b>${tally}표</b></button>`;
     }).join("");
     const skipTally = ballotTally(vote.ballots, SKIP_BALLOT);
     const mySkipCount = ownChoices.filter((choice) => choice === SKIP_BALLOT).length;
@@ -5386,6 +5413,10 @@ function setupEvents() {
       renderTutorialStep();
       renderGameTaskbarNotice(state.game, currentPlayer());
       restoreTutorialTargetHighlight();
+      closeGameActionPicker();
+      return;
+    }
+    if (state.gameActionPickerOpen) {
       closeGameActionPicker();
       return;
     }
