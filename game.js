@@ -487,6 +487,10 @@ function openModal({ title, body, kicker = "라꾸까라차 / 안내", confirmTe
   $("modalKicker").textContent = kicker;
   $("modalBody").innerHTML = body;
   $("modalBackdrop").classList.toggle("rules-modal-open", body.includes("rules-grid"));
+  const modalCard = $("modalBackdrop").querySelector(".modal-card");
+  if (modalCard) { modalCard.scrollTop = 0; modalCard.scrollLeft = 0; }
+  $("modalBody").scrollTop = 0;
+  $("modalBody").scrollLeft = 0;
   $("modalConfirm").textContent = confirmText;
   $("modalCancel").textContent = cancelText;
   $("modalActions").classList.toggle("single-action", hideCancel);
@@ -4286,7 +4290,11 @@ function renderVoteResultApp() {
 
 function renderRulesApp() {
   const body = $("rulesAppBody");
-  if (body) body.innerHTML = buildRulesMarkup();
+  if (body) {
+    body.innerHTML = buildRulesMarkup();
+    body.scrollTop = 0;
+    body.scrollLeft = 0;
+  }
 }
 
 function formatTimer(seconds) { return `${String(Math.max(0, Math.floor(seconds / 60))).padStart(2, "0")}:${String(Math.max(0, seconds % 60)).padStart(2, "0")}`; }
