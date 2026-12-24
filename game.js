@@ -824,6 +824,10 @@ function positionTutorialInstructionBar() {
   const actionRect = actionPanel?.getClientRects().length && !actionPanel.classList.contains("hidden")
     ? actionPanel.getBoundingClientRect()
     : null;
+  const visibleTaskbar = [...document.querySelectorAll("#desktopTaskbar, .phone-bottom")]
+    .filter((element) => element.getClientRects().length && getComputedStyle(element).display !== "none")
+    .map((element) => element.getBoundingClientRect())
+    .sort((a, b) => a.top - b.top)[0] || null;
   // Measure after scaling and place the card in the first free corner so it
   // does not cover the green tutorial target or the quick-action panel.
   const rootZoom = Number.parseFloat(getComputedStyle(document.documentElement).zoom) || 1;
@@ -839,8 +843,9 @@ function positionTutorialInstructionBar() {
   const overlayRect = overlay.getBoundingClientRect();
   const barRect = bar.getBoundingClientRect();
   const margin = 12 * rootZoom;
+  const safeBottom = Math.min(overlayRect.bottom, visibleTaskbar?.top ?? overlayRect.bottom);
   const top = overlayRect.top + 8 * rootZoom;
-  const bottom = Math.max(top, overlayRect.bottom - barRect.height - 8 * rootZoom);
+  const bottom = Math.max(top, safeBottom - barRect.height - 8 * rootZoom);
   const left = overlayRect.left + margin;
   const panelRightLimit = actionRect ? actionRect.left - 12 * rootZoom : overlayRect.right - margin;
   const right = Math.max(left, Math.min(overlayRect.right - barRect.width - margin, panelRightLimit - barRect.width));

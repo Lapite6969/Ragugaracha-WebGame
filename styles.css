@@ -6570,7 +6570,7 @@ html {
 }
 .tutorial-overlay {
   position: fixed !important;
-  inset: 0 0 48px !important;
+  inset: 0 !important;
   z-index: 10000 !important;
   display: flex;
   align-items: flex-end;
