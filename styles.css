@@ -5429,6 +5429,78 @@ button:disabled { filter: saturate(.55); opacity: .62; }
 .lobby-control-mode-toggle.is-manual, .game-control-mode-toggle.is-manual { background: #c9343e !important; color: #fff !important; }
 .start-match-button { background: linear-gradient(135deg, #5ccc7a, #169753) !important; color: #072c19 !important; border-color: #dbffe6 !important; }
 .start-match-button:hover { background: linear-gradient(135deg, #79df91, #28a866) !important; }
+
+/* High-contrast room actions, using the same raised Windows palette. */
+#roomsScreen #showRankingButton {
+  border: 2px outset #eff8ff !important;
+  background: linear-gradient(180deg, #d8edff, #9fcfff) !important;
+  color: #123d68 !important;
+  box-shadow: 2px 2px 0 #759db9 !important;
+}
+#roomsScreen #showRankingButton::first-letter { color: #bd7416; }
+#roomsScreen #showRankingButton:hover {
+  border-color: #fff !important;
+  background: linear-gradient(180deg, #e8f5ff, #b8dcff) !important;
+}
+#roomsScreen #createRoomButton {
+  border: 2px outset #fff1c2 !important;
+  background: linear-gradient(180deg, #ffdc7c, #efa92f) !important;
+  color: #172d45 !important;
+  box-shadow: 2px 2px 0 #a66c24 !important;
+}
+#roomsScreen #createRoomButton:hover {
+  border-color: #fff8de !important;
+  background: linear-gradient(180deg, #ffeaa4, #f8bd4a) !important;
+}
+#roomsScreen #showRankingButton:focus-visible,
+#roomsScreen #createRoomButton:focus-visible,
+#lobbyScreen .back-link#leaveLobbyTop:focus-visible,
+body:not(.game-immersive) .modal-card:has(#newRoomSecret) #modalConfirm:focus-visible {
+  outline: 3px solid #1476d4 !important;
+  outline-offset: 3px !important;
+}
+#lobbyScreen .back-link#leaveLobbyTop {
+  border: 2px outset #eff8ff !important;
+  background: linear-gradient(180deg, #d9edff, #9fcfff) !important;
+  color: #123d68 !important;
+  padding: 7px 11px !important;
+  font-weight: 700 !important;
+  box-shadow: 2px 2px 0 #759db9 !important;
+}
+#lobbyScreen .back-link#leaveLobbyTop:hover {
+  border-color: #fff !important;
+  background: linear-gradient(180deg, #e8f5ff, #b8dcff) !important;
+}
+body:not(.game-immersive) .modal-card .room-secret-toggle {
+  border: 2px solid #7294b2 !important;
+  background: linear-gradient(180deg, #e8f4ff, #d3e7f8) !important;
+  color: #18354e !important;
+  box-shadow: 2px 2px 0 #9aabb7 !important;
+}
+body:not(.game-immersive) .modal-card .room-secret-toggle:has(input:checked) {
+  border-color: #27834c !important;
+  background: linear-gradient(180deg, #e5fae8, #c3e9cb) !important;
+  box-shadow: 2px 2px 0 #6f9a7b !important;
+}
+body:not(.game-immersive) .modal-card .room-secret-toggle input { accent-color: #178147 !important; }
+body:not(.game-immersive) .modal-card:has(#newRoomSecret) .modal-actions #modalConfirm {
+  border: 2px outset #d8ffe2 !important;
+  background: linear-gradient(180deg, #43bb70, #16834b) !important;
+  color: #fff !important;
+  font-weight: 800 !important;
+  box-shadow: 2px 2px 0 #0d5731 !important;
+}
+body:not(.game-immersive) .modal-card:has(#newRoomSecret) .modal-actions #modalConfirm:hover {
+  border-color: #effff2 !important;
+  background: linear-gradient(180deg, #62d58a, #209a59) !important;
+}
+body:not(.game-immersive) .modal-card:has(#newRoomSecret) .modal-actions #modalConfirm:active,
+#roomsScreen #showRankingButton:active,
+#roomsScreen #createRoomButton:active,
+#lobbyScreen .back-link#leaveLobbyTop:active {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 #536878 !important;
+}
 .send-button { border: 2px outset #c5edff !important; background: #2b75ba !important; color: #fff !important; }
 .vote-candidate-button { border-color: #9fc3da !important; background: #edf7ff !important; color: #153a55 !important; font-size: 14px !important; }
 .vote-candidate-button.selected { border-color: #226ba4 !important; background: #cde7fa !important; }
