@@ -900,6 +900,41 @@ function positionTutorialInstructionBar() {
   targetLayer?.classList.add("tutorial-target-layer");
   const safeWidth = Math.max(1, safeRight - safeLeft);
   const safeHeight = Math.max(1, safeBottom - safeTop);
+  if (step?.target?.includes("#confirmMapTransit")) {
+    // The destination confirmation card lives at the bottom-right of the map.
+    // Keep the tutorial guide in a clear corner instead of stretching it across
+    // that card, which hides the destination text even when the Move button is
+    // technically still visible.
+    const widthCss = Math.min(760, safeWidth / rootZoom);
+    bar.style.setProperty("width", `${Math.floor(widthCss)}px`, "important");
+    bar.style.setProperty("max-height", `${Math.floor(safeHeight / rootZoom)}px`, "important");
+    bar.style.setProperty("overflow-y", "auto", "important");
+    const cardHeight = Math.min(bar.getBoundingClientRect().height, safeHeight);
+    const corners = [
+      { left: safeLeft, top: safeTop },
+      { left: safeRight - bar.getBoundingClientRect().width, top: safeTop },
+      { left: safeLeft, top: safeBottom - cardHeight },
+      { left: safeRight - bar.getBoundingClientRect().width, top: safeBottom - cardHeight },
+    ];
+    const overlapArea = (first, second) => {
+      if (!second) return 0;
+      const width = Math.max(0, Math.min(first.right, second.right) - Math.max(first.left, second.left));
+      const height = Math.max(0, Math.min(first.bottom, second.bottom) - Math.max(first.top, second.top));
+      return width * height;
+    };
+    const protectedRects = targets;
+    const placement = corners.map((corner, index) => {
+      const left = Math.max(safeLeft, Math.min(corner.left, safeRight - bar.getBoundingClientRect().width));
+      const top = Math.max(safeTop, Math.min(corner.top, safeBottom - cardHeight));
+      const rect = { left, top, right: left + bar.getBoundingClientRect().width, bottom: top + cardHeight };
+      const overlap = protectedRects.reduce((sum, targetRect) => sum + overlapArea(rect, targetRect), 0);
+      return { left, top, overlap, index };
+    }).sort((first, second) => first.overlap - second.overlap || first.index - second.index)[0];
+    bar.style.setProperty("left", `${Math.round((placement.left - overlayRect.left) / rootZoom)}px`, "important");
+    bar.style.setProperty("top", `${Math.round((placement.top - overlayRect.top) / rootZoom)}px`, "important");
+    bar.classList.toggle("tutorial-instruction-compact", widthCss <= 240);
+    return;
+  }
   const clamp = (value, minimum, maximum) => Math.max(minimum, Math.min(maximum, value));
   const candidates = [];
   // On phone-sized viewports, keep the guide short enough to reserve a clear
