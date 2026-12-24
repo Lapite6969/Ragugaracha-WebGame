@@ -335,7 +335,9 @@ function renderRoomPresetControls(room, isHost) {
   $("loadRoomPresetButton").disabled = !isHost || room.gameActive;
   $("saveRoomPresetButton").disabled = !isHost || room.gameActive;
   const banned = new Set(room.bannedJobs || []);
-  $("roomJobBanList").innerHTML = JOB_OPTIONS.filter(([, , unique]) => unique).map(([id, label]) => `<label class="room-job-ban-option"><input type="checkbox" data-banned-job="${id}" ${banned.has(id) ? "checked" : ""} ${!isHost || room.gameActive ? "disabled" : ""}><span>${label}</span></label>`).join("");
+  const randomizeAllDisabled = !isHost || room.gameActive || !isOnlineRoom() || !room.members.length;
+  const randomizeAllOption = `<label class="room-job-ban-option room-job-randomize-option"><input type="checkbox" data-randomize-all-jobs ${randomizeAllDisabled ? "disabled" : ""}><span>전원 랜덤 배정</span></label>`;
+  $("roomJobBanList").innerHTML = `${randomizeAllOption}${JOB_OPTIONS.filter(([, , unique]) => unique).map(([id, label]) => `<label class="room-job-ban-option"><input type="checkbox" data-banned-job="${id}" ${banned.has(id) ? "checked" : ""} ${!isHost || room.gameActive ? "disabled" : ""}><span>${label}</span></label>`).join("")}`;
 }
 function selectedRoomPreset() {
   const value = $("roomPresetSelect")?.value || "";
@@ -1552,10 +1554,9 @@ function renderLobby() {
       return `<option value="${id}" ${banned || taken ? "disabled" : ""}>${label}${suffix}</option>`;
     }).join("");
     const selectedJobId = member.jobId || "";
-    const canRandomizeAllJobs = isHost && member.id === room.hostId && isOnlineRoom() && !room.gameActive;
     const status = member.isBot ? `봇 · ${member.botStyle || "참가자"}` : member.connected === false ? "오프라인" : "온라인 플레이어";
     const jobControl = canEditJob
-      ? `<label class="lobby-job-picker"><span>${member.id === state.userId ? `내 선택 · ${jobLabel(selectedJobId)} · 나만 표시` : `봇 선택 · ${jobLabel(selectedJobId)} · 방장만 표시`}</span><select data-job-select data-job-player-id="${esc(member.id)}" ${!isOnlineRoom() || room.gameActive ? "disabled" : ""}><option value="" selected disabled>${room.gameActive ? "게임 중 · 변경 불가" : "직업 선택 / 변경"}</option>${canRandomizeAllJobs ? '<option value="__random__">랜덤</option>' : ""}${options}</select></label>`
+      ? `<label class="lobby-job-picker"><span>${member.id === state.userId ? `내 선택 · ${jobLabel(selectedJobId)} · 나만 표시` : `봇 선택 · ${jobLabel(selectedJobId)} · 방장만 표시`}</span><select data-job-select data-job-player-id="${esc(member.id)}" ${!isOnlineRoom() || room.gameActive ? "disabled" : ""}><option value="" selected disabled>${room.gameActive ? "게임 중 · 변경 불가" : "직업 선택 / 변경"}</option><option value="__random_self__">랜덤</option>${options}</select></label>`
       : '<span class="lobby-job-private">직업 선택 · 비공개</span>';
     const kickButton = isHost && member.id !== state.userId && !room.gameActive
       ? `<button type="button" class="lobby-kick-button" data-kick-player="${esc(member.id)}">강퇴</button>`
@@ -5664,6 +5665,24 @@ function setupEvents() {
   $("loadRoomPresetButton").addEventListener("click", applyRoomPreset);
   $("saveRoomPresetButton").addEventListener("click", saveCurrentRoomPreset);
   $("roomJobBanList").addEventListener("change", (event) => {
+    const randomizeAll = event.target.closest("[data-randomize-all-jobs]");
+    if (randomizeAll) {
+      if (!randomizeAll.checked) return;
+      if (!state.room || !isOnlineRoom() || state.room.hostId !== state.userId || state.room.gameActive || !state.room.members.length) {
+        randomizeAll.checked = false;
+        return;
+      }
+      randomizeAll.disabled = true;
+      onlineSend("room.jobs.randomize");
+      toast("전원 랜덤 배정을 요청했습니다. 각자 자신의 직업만 확인할 수 있습니다.");
+      window.setTimeout(() => {
+        if (randomizeAll.isConnected) {
+          randomizeAll.checked = false;
+          randomizeAll.disabled = !state.room || state.room.hostId !== state.userId || state.room.gameActive;
+        }
+      }, 600);
+      return;
+    }
     const checkbox = event.target.closest("[data-banned-job]");
     if (!checkbox || !state.room || state.room.hostId !== state.userId) return;
     const banned = new Set(state.room.bannedJobs || []);
@@ -5815,12 +5834,22 @@ function setupEvents() {
   $("lobbyPlayerList").addEventListener("change", (event) => {
     const select = event.target.closest("[data-job-select]");
     if (!select || !state.room || !select.value) return;
-    if (select.value === "__random__") {
-      if (isOnlineRoom() && state.room.hostId === state.userId && !state.room.gameActive && state.room.members.length) {
-        onlineSend("room.jobs.randomize");
-        toast("전원의 직업을 무작위로 배정했습니다. 각자 자신의 직업만 확인할 수 있습니다.");
+    if (select.value === "__random_self__") {
+      const member = state.room.members.find((candidate) => candidate.id === select.dataset.jobPlayerId);
+      const currentJobId = member?.jobId || "civilian";
+      const eligibleJobs = [...select.options]
+        .filter((option) => option.value && !option.disabled && !option.value.startsWith("__random_"))
+        .map((option) => option.value);
+      const alternatives = eligibleJobs.filter((jobId) => jobId !== currentJobId);
+      const choices = alternatives.length ? alternatives : eligibleJobs;
+      select.value = currentJobId;
+      if (!member || !choices.length) {
+        toast("선택할 수 있는 직업이 없습니다.");
+        return;
       }
-      select.value = state.room.members.find((member) => member.id === select.dataset.jobPlayerId)?.jobId || "";
+      const jobId = choices[Math.floor(Math.random() * choices.length)];
+      onlineSend("room.job.select", { jobId, playerId: member.id });
+      toast("랜덤 직업 배정을 요청했습니다.");
       return;
     }
     if (isOnlineRoom()) onlineSend("room.job.select", { jobId: select.value, playerId: select.dataset.jobPlayerId });
