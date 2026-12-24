@@ -6221,14 +6221,14 @@ body.game-immersive .game-task-card.is-event { border-color: #ffb9ac !important;
 
 /* Desktop app labels, player identity and readable map labels. */
 body.game-immersive #phoneAppGrid,
-body.game-immersive .phone-app-grid { position: absolute !important; inset: 50% auto auto 12px !important; transform: translateY(-50%) !important; width: min(25vw, 500px) !important; max-width: none !important; max-height: calc(100% - 120px) !important; overflow-y: auto !important; display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; grid-auto-rows: 88px !important; gap: 18px 16px !important; align-content: center; justify-content: stretch; }
-body.game-immersive .phone-app-icon { display: grid !important; grid-template-columns: 48px minmax(0, 1fr) !important; grid-template-rows: 1fr !important; align-items: center !important; justify-items: start !important; min-height: 72px !important; padding: 8px 10px !important; border: 2px outset #fff !important; background: rgba(20, 34, 48, .68) !important; color: #fff !important; opacity: .58; filter: saturate(.62); text-align: left; }
-body.game-immersive .phone-app-icon.is-relevant { opacity: 1; filter: none; background: rgba(244, 249, 255, .94) !important; color: #102f4c !important; }
-body.game-immersive .phone-app-icon img,
-body.game-immersive .phone-app-icon .system-app-icon,
-body.game-immersive .phone-app-icon .chat-app-icon-wrap { grid-column: 1 !important; grid-row: 1 !important; width: 42px !important; height: 42px !important; }
-body.game-immersive .phone-app-icon b { grid-column: 2 !important; grid-row: 1 !important; align-self: center !important; color: inherit !important; font: 700 18px/1.2 var(--sans) !important; }
-body.game-immersive .phone-app-icon small { display: none !important; }
+body.game-immersive #phoneHome .phone-app-grid { position: absolute !important; inset: 50% auto auto 12px !important; transform: translateY(-50%) !important; width: min(25vw, 500px) !important; max-width: none !important; height: auto !important; max-height: calc(100% - 120px) !important; overflow-y: auto !important; display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; grid-template-rows: none !important; grid-auto-rows: 88px !important; gap: 16px !important; align-content: start !important; justify-content: stretch; }
+body.game-immersive #phoneHome .phone-app-icon { box-sizing: border-box; display: grid !important; grid-template-columns: 42px minmax(0, 1fr) !important; grid-template-rows: 1fr !important; align-items: center !important; justify-items: start !important; width: 100%; height: 88px !important; min-height: 88px !important; padding: 8px 10px !important; border: 2px outset #fff !important; background: rgba(20, 34, 48, .68) !important; color: #fff !important; opacity: .58; filter: saturate(.62); text-align: left; }
+body.game-immersive #phoneHome .phone-app-icon.is-relevant { opacity: 1; filter: none; background: rgba(244, 249, 255, .94) !important; color: #102f4c !important; }
+body.game-immersive #phoneHome .phone-app-icon img,
+body.game-immersive #phoneHome .phone-app-icon .system-app-icon,
+body.game-immersive #phoneHome .phone-app-icon .chat-app-icon-wrap { grid-column: 1 !important; grid-row: 1 !important; width: 42px !important; height: 42px !important; }
+body.game-immersive #phoneHome .phone-app-icon b { grid-column: 2 !important; grid-row: 1 !important; align-self: center !important; color: inherit !important; font: 700 18px/1.2 var(--sans) !important; }
+body.game-immersive #phoneHome .phone-app-icon small { display: none !important; }
 body.game-immersive .phone-exit-button { border: 2px outset #eee !important; background: #c0c0c0 !important; color: #111 !important; }
 body.game-immersive .game-player-app-row { border-left: 7px solid var(--player-color, #286fb4) !important; }
 body.game-immersive .game-player-app-row .player-app-avatar { border: 3px solid var(--player-color, #286fb4) !important; background: color-mix(in srgb, var(--player-color, #286fb4) 18%, white) !important; color: var(--player-color, #286fb4) !important; }
@@ -6264,13 +6264,12 @@ body, body :is(p, li, label, .modal-body, .player-location-latest, .lobby-person
 body.game-immersive .phone-app :is(p, li, label, .player-location-latest, .vote-intro, .vote-result-note, .mission-objective, .social-post-body, .chat-bubble) { font-family: var(--sans) !important; font-size: 16px !important; line-height: 1.5 !important; }
 body.game-immersive .phone-app-header small { display: none !important; }
 @media (max-width: 760px) {
-  body.game-immersive #phoneAppGrid,
-  body.game-immersive .phone-app-grid { inset: 50% auto auto 8px !important; transform: translateY(-50%) !important; width: min(54vw, 420px) !important; max-width: none !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; grid-auto-rows: 72px !important; gap: 14px 10px !important; align-content: center; }
-  body.game-immersive .phone-app-icon { min-height: 62px !important; grid-template-columns: 40px minmax(0, 1fr) !important; padding: 6px !important; }
-  body.game-immersive .phone-app-icon img,
-  body.game-immersive .phone-app-icon .system-app-icon,
-  body.game-immersive .phone-app-icon .chat-app-icon-wrap { width: 34px !important; height: 34px !important; }
-  body.game-immersive .phone-app-icon b { font-size: 18px !important; }
+  body.game-immersive #phoneHome .phone-app-grid { inset: 50% auto auto 8px !important; transform: translateY(-50%) !important; width: min(54vw, 420px) !important; max-width: none !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; grid-template-rows: none !important; grid-auto-rows: 72px !important; gap: 12px 10px !important; align-content: start !important; }
+  body.game-immersive #phoneHome .phone-app-icon { height: 72px !important; min-height: 72px !important; grid-template-columns: 36px minmax(0, 1fr) !important; padding: 6px !important; }
+  body.game-immersive #phoneHome .phone-app-icon img,
+  body.game-immersive #phoneHome .phone-app-icon .system-app-icon,
+  body.game-immersive #phoneHome .phone-app-icon .chat-app-icon-wrap { width: 34px !important; height: 34px !important; }
+  body.game-immersive #phoneHome .phone-app-icon b { font-size: 16px !important; }
   #lobbyScreen .lobby-start-dock { grid-template-columns: 1fr; }
   #lobbyScreen .lobby-start-dock { margin-inline: -9px; padding-inline: 9px; }
   #lobbyScreen .room-preset-actions { grid-template-columns: 1fr 1fr; }
