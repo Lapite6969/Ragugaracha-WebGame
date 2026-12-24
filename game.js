@@ -410,6 +410,7 @@ function shuffle(items) {
   }
   return result;
 }
+const MASTER_AUDIO_GAIN = 0.75;
 function playSfx(name) {
   const url = SFX[name];
   if (!url) return;
@@ -417,7 +418,7 @@ function playSfx(name) {
   if (!audio) {
     audio = new Audio(url);
     audio.preload = "auto";
-    audio.volume = name === "key" ? .12 : name === "click" ? .2 : .36;
+    audio.volume = (name === "key" ? .12 : name === "click" ? .2 : .36) * MASTER_AUDIO_GAIN;
     sfxPlayers.set(name, audio);
   }
   audio.pause();
@@ -433,7 +434,7 @@ function playAudioToEnd(url, volume = .86) {
   return new Promise((resolve) => {
     const audio = new Audio(url);
     audio.preload = "auto";
-    audio.volume = volume;
+    audio.volume = volume * MASTER_AUDIO_GAIN;
     let finished = false;
     const finish = () => {
       if (finished) return;
@@ -489,7 +490,7 @@ function speakSystemText(text) {
         utterance.lang = "ko-KR";
         utterance.rate = 0.92;
         utterance.pitch = 0.88;
-        utterance.volume = 0.9;
+        utterance.volume = 0.9 * MASTER_AUDIO_GAIN;
         const koreanVoices = window.speechSynthesis.getVoices().filter((voice) => voice.lang.toLowerCase().startsWith("ko"));
         const preferredVoice = koreanVoices.find((voice) => /injoon|male|masculine|man/i.test(voice.name)) || koreanVoices[0];
         if (preferredVoice) utterance.voice = preferredVoice;
@@ -1505,6 +1506,7 @@ async function newRoom(name, options = {}) {
 function renderLobby() {
   closeGameActionPicker();
   if (!state.room) return;
+  const textInputs = captureTextInputState($("lobbyScreen"));
   const room = state.room;
   room.maxPlayers = Math.min(30, Math.max(3, Number(room.maxPlayers) || 30));
   room.bannedJobs = Array.isArray(room.bannedJobs) ? room.bannedJobs : [];
@@ -1535,6 +1537,10 @@ function renderLobby() {
   $("mafiaCountDown").disabled = !isHost || room.mafiaCount <= 1;
   $("mafiaCountUp").disabled = !isHost || room.mafiaCount >= mafiaMaximum;
   const botCount = room.members.filter((member) => member.isBot).length;
+  const randomizeJobsButton = $("randomizeJobsButton");
+  randomizeJobsButton.classList.toggle("hidden", !isHost || !isOnlineRoom());
+  randomizeJobsButton.disabled = !isHost || !isOnlineRoom() || room.gameActive || room.members.length === 0;
+  randomizeJobsButton.title = "방의 모든 참가자와 봇에게 금지되지 않은 직업을 무작위로 배정합니다. 직업은 각자에게만 공개됩니다.";
   const botButton = $("addBotButton");
   botButton.textContent = `봇 추가 (${botCount}/29)`;
   botButton.title = `서로 다른 봇 ${room.availableBotCount ?? Math.max(0, 29 - botCount)}종을 더 추가할 수 있습니다.`;
@@ -1590,8 +1596,11 @@ function renderLobby() {
       ? `${missingPlayers}명이 더 필요합니다. 친구를 초대하거나 봇을 추가하세요.`
       : isHost ? "시작 인원을 채웠습니다. 게임을 시작할 수 있습니다." : "방장이 게임을 시작할 때까지 기다려 주세요.";
   $("startMatchButton").title = room.members.length < minimumForMafiaCount ? `마피아 ${room.mafiaCount}명 설정은 참가자 ${minimumForMafiaCount}명부터 시작할 수 있습니다.` : "";
-  $("lobbyChatFeed").innerHTML = room.chat.slice(-45).map((message) => `<div class="lobby-chat-message"><b>${esc(message.nickname)}</b><small>${new Date(message.at).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" })}</small><p>${esc(message.text)}</p></div>`).join("");
-  $("lobbyChatFeed").scrollTop = $("lobbyChatFeed").scrollHeight;
+  const lobbyChatFeed = $("lobbyChatFeed");
+  const lobbyChatViewport = captureFeedViewport(lobbyChatFeed);
+  lobbyChatFeed.innerHTML = room.chat.slice(-45).map((message) => `<div class="lobby-chat-message" data-feed-scroll-key="${esc(String(message.id || `${message.at || 0}-${message.nickname || ""}-${message.text || ""}`))}"><b>${esc(message.nickname)}</b><small>${new Date(message.at).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" })}</small><p>${esc(message.text)}</p></div>`).join("");
+  restoreFeedViewport(lobbyChatFeed, lobbyChatViewport, "bottom", "bottom");
+  restoreTextInputState($("lobbyScreen"), textInputs);
 }
 
 function transferHost() {
@@ -1879,7 +1888,6 @@ function initializeGaragePuzzle() {
   tire.style.top = `${initial.y}%`;
   tire.disabled = false;
   $("garageFacilityStatus").textContent = "타이어를 초록 표시가 있는 바퀴 자리에 끌어다 놓으세요.";
-  $("garagePlayAgain")?.classList.add("hidden");
 }
 function renderRestaurantSoupStage(level) {
   const image = $("restaurantSoupStageImage");
@@ -1983,11 +1991,18 @@ function facilityPuzzleActionComplete(action) {
     if (status) status.textContent = "그릇을 눌러 시작하세요.";
     return;
   }
-  const retry = view === "garage" ? $("garagePlayAgain") : null;
   if (status) status.textContent = view === "garage" ? `타이어 교체 완료! 강화가 적용되었습니다. ${state.tutorialMode ? 4 : 5}초 뒤 다시 할 수 있습니다.` : `한 그릇 완료! 강화가 적용되었습니다. ${state.tutorialMode ? 4 : 5}초 뒤 다시 할 수 있습니다.`;
-  retry?.classList.add("hidden");
   if (view === "garage") $("garageTirePiece").disabled = true;
   scheduleFacilityPuzzleRefresh(view);
+}
+function scheduleGaragePuzzleRetry(delayMs = 1_200) {
+  const timers = state.facilityPuzzleRefreshTimers;
+  if (timers.garage) clearInterval(timers.garage);
+  timers.garage = setTimeout(() => {
+    timers.garage = null;
+    state.facilityPuzzles.garage = null;
+    if (appWindowIsOpen("garage") && facilityAppAvailable("garage")) initializeGaragePuzzle();
+  }, delayMs);
 }
 function submitFacilityPuzzle(action) {
   if (state.facilityPuzzlePending) return;
@@ -2008,8 +2023,8 @@ function submitFacilityPuzzle(action) {
     if (puzzle) puzzle.complete = false;
     if (view === "garage") $("garageTirePiece").disabled = false;
     if (view === "restaurant") $("restaurantSoupClick").disabled = true;
-    if (view === "garage") $("garagePlayAgain")?.classList.remove("hidden");
-    if (status) status.textContent = "\uC791\uC5C5 \uB4F1\uB85D\uC774 \uC2E4\uD328\uD574 \uC0C8 \uAD6D\uBB3C\uB7C9\uC73C\uB85C \uC7AC\uC2DC\uC791\uD569\uB2C8\uB2E4.";
+    if (status) status.textContent = view === "garage" ? "작업 등록 실패 · 잠시 뒤 새 타이어로 준비합니다." : "작업 등록이 실패해 새 국물량으로 재시작합니다.";
+    if (view === "garage") scheduleGaragePuzzleRetry();
     if (view === "restaurant") initializeRestaurantPuzzle(true);
   }
 }
@@ -2041,7 +2056,7 @@ function syncFacilityPuzzleProgress(game) {
     }
     if (status) status.textContent = "\uC791\uC5C5\uC774 \uC811\uC218\uB418\uC9C0 \uC54A\uC558\uC2B5\uB2C8\uB2E4. \uB2E4\uC2DC \uC2DC\uB3C4\uD574 \uC8FC\uC138\uC694.";
     $("garageTirePiece").disabled = false;
-    $("garagePlayAgain")?.classList.remove("hidden");
+    scheduleGaragePuzzleRetry();
   }
 }
 function setupFacilityPuzzleInteractions() {
@@ -2154,7 +2169,6 @@ function setupFacilityPuzzleInteractions() {
     $("restaurantFacilityStatus").textContent = "\uADF8\uB987\uC744 \uBE44\uC6E0\uC2B5\uB2C8\uB2E4. \uAC15\uD654 \uC791\uC5C5\uC744 \uB4F1\uB85D\uD569\uB2C8\uB2E4.";
     submitFacilityPuzzle("restaurant.soup");
   });
-  $("garagePlayAgain")?.addEventListener("click", initializeGaragePuzzle);
 }
 function placePhoneAppWindow(app, view) {
   if (!app) return;
@@ -3829,6 +3843,7 @@ function renderGame() {
   const game = state.game;
   const me = currentPlayer();
   if (!game || !me) return;
+  const textInputs = captureTextInputState($("gameScreen"));
   if (game.ended) {
     closeGameActionPicker();
     state.gameActionNavigation = null;
@@ -3868,6 +3883,7 @@ function renderGame() {
   renderGameActionPanel();
   restoreTutorialTargetHighlight();
   refreshActionNavigation();
+  restoreTextInputState($("gameScreen"), textInputs);
 }
 
 function stopChurchPrayerHold(sendRelease = true) {
@@ -4132,6 +4148,80 @@ function renderGameActionPanel() {
   restoreTutorialTargetHighlight();
 }
 
+function captureTextInputState(root) {
+  if (!root) return [];
+  return [...root.querySelectorAll("input, textarea")]
+    .filter((field) => field.tagName === "TEXTAREA" || ["text", "search", "password"].includes(field.type))
+    .map((field) => ({
+    element: field,
+    id: field.id,
+    value: field.value,
+    focused: field === document.activeElement,
+    selectionStart: typeof field.selectionStart === "number" ? field.selectionStart : null,
+    selectionEnd: typeof field.selectionEnd === "number" ? field.selectionEnd : null,
+    selectionDirection: field.selectionDirection || "none",
+    }));
+}
+
+function restoreTextInputState(root, savedInputs) {
+  if (!root || !savedInputs?.length) return;
+  for (const saved of savedInputs) {
+    const field = saved.id ? document.getElementById(saved.id) : null;
+    if (!field || !root.contains(field)) continue;
+    if (field.value !== saved.value) field.value = saved.value;
+    if (!saved.focused || field === saved.element || field.disabled || field.readOnly || !field.getClientRects().length) continue;
+    field.focus({ preventScroll: true });
+    if (saved.selectionStart !== null && typeof field.setSelectionRange === "function") {
+      try { field.setSelectionRange(saved.selectionStart, saved.selectionEnd, saved.selectionDirection); } catch { /* some input types do not expose a selection */ }
+    }
+  }
+}
+
+function captureFeedViewport(feed) {
+  const feedRect = feed.getBoundingClientRect();
+  const visibleItem = [...feed.querySelectorAll("[data-feed-scroll-key]")].find((item) => {
+    const rect = item.getBoundingClientRect();
+    return rect.bottom > feedRect.top && rect.top < feedRect.bottom;
+  });
+  const visibleRect = visibleItem?.getBoundingClientRect();
+  return {
+    initialized: feed.dataset.scrollInitialized === "true",
+    scrollTop: feed.scrollTop,
+    atTop: feed.scrollTop <= 2,
+    atBottom: feed.scrollHeight - feed.scrollTop - feed.clientHeight <= 2,
+    anchorKey: visibleItem?.dataset.feedScrollKey || "",
+    anchorOffset: visibleRect ? visibleRect.top - feedRect.top : 0,
+  };
+}
+
+function restoreFeedViewport(feed, viewport, firstRenderPosition = "top", followEdge = "") {
+  if (!viewport.initialized) {
+    feed.scrollTop = firstRenderPosition === "bottom" ? feed.scrollHeight : 0;
+    feed.dataset.scrollInitialized = "true";
+    return;
+  }
+  if (followEdge === "top" && viewport.atTop) {
+    feed.scrollTop = 0;
+    return;
+  }
+  if (followEdge === "bottom" && viewport.atBottom) {
+    feed.scrollTop = feed.scrollHeight;
+    return;
+  }
+  const anchor = viewport.anchorKey
+    ? [...feed.querySelectorAll("[data-feed-scroll-key]")].find((item) => item.dataset.feedScrollKey === viewport.anchorKey)
+    : null;
+  if (anchor) {
+    const feedRect = feed.getBoundingClientRect();
+    const nextRect = anchor.getBoundingClientRect();
+    const nextAnchorAbsoluteTop = feed.scrollTop + nextRect.top - feedRect.top;
+    feed.scrollTop = Math.max(0, nextAnchorAbsoluteTop - viewport.anchorOffset);
+  } else {
+    feed.scrollTop = Math.min(viewport.scrollTop, Math.max(0, feed.scrollHeight - feed.clientHeight));
+  }
+  feed.dataset.scrollInitialized = "true";
+}
+
 function renderLiveChatApp() {
   const game = state.game;
   const me = currentPlayer();
@@ -4173,17 +4263,19 @@ function renderLiveChatApp() {
     $("chatPinInput").disabled = false;
     pinForm.querySelector("button[type=submit]").disabled = false;
   }
-  $("gameChatFeed").innerHTML = (game.messages || []).map((message) => {
+  const feed = $("gameChatFeed");
+  const viewport = captureFeedViewport(feed);
+  feed.innerHTML = (game.messages || []).map((message) => {
     const time = new Date(message.at).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-    if (message.system) return '<div class="live-chat-system"><time>' + time + "</time><b>" + esc(message.text) + "</b></div>";
+    const scrollKey = String(message.id || `${message.at || 0}-${message.nickname || ""}-${message.text || ""}`);
+    if (message.system) return '<div class="live-chat-system" data-feed-scroll-key="' + esc(scrollKey) + '"><time>' + time + "</time><b>" + esc(message.text) + "</b></div>";
     const own = Boolean(message.own);
     const name = esc(message.nickname) + (message.spectatorOnly ? " \u00b7 \uad00\uc804\uc790" : "") + (message.controlledByMe && !own ? " · 내 전환 프로필" : "");
-    return '<article class="live-chat-message ' + (own ? "own-message" : "") + '">' +
+    return '<article class="live-chat-message ' + (own ? "own-message" : "") + '" data-feed-scroll-key="' + esc(scrollKey) + '">' +
       avatarMarkup(message.nickname, message.avatarUrl, "live-chat-avatar") +
       '<div class="live-chat-message-copy"><header><b>' + name + "</b><time>" + time + "</time></header><p>" + esc(message.text) + "</p></div></article>";
   }).join("") || '<div class="live-chat-empty">아직 대화가 없습니다.</div>';
-  const feed = $("gameChatFeed");
-  feed.scrollTop = feed.scrollHeight;
+  restoreFeedViewport(feed, viewport, "bottom", "bottom");
 }
 function normalizeMapCamera(camera = state.mapCamera) {
   const scale = Math.max(1, Math.min(5, Number(camera?.scale) || 1));
@@ -4504,16 +4596,17 @@ function renderSocialApp() {
   if (isSocialAdmin) $("socialAdminStatus").textContent = `${deleteCooldown ? `검색 가능 · 쿨타임 ${formatTimer(deleteCooldown)}` : "목격 글 검색·삭제 가능"} · 전체 채팅 상단 고정 가능`;
   const query = isSocialAdmin ? $("socialSearchInput").value.trim().toLocaleLowerCase("ko") : "";
   const feed = $("socialFeed");
-  const wasAtBottom = feed.scrollHeight - feed.scrollTop - feed.clientHeight < 50;
+  const viewport = captureFeedViewport(feed);
   const posts = game.socialFeed || [];
   const visiblePosts = [...posts].reverse().filter((post) => !query || `${post.author || "행인"} ${post.text || ""} ${post.location || ""}`.toLocaleLowerCase("ko").includes(query));
   feed.innerHTML = visiblePosts.map((post) => {
     const hasMapPoint = post.x !== null && post.x !== undefined && post.y !== null && post.y !== undefined && Number.isFinite(Number(post.x)) && Number.isFinite(Number(post.y));
     const pinned = state.socialMapPins.has(post.id);
     const pinButton = hasMapPoint ? `<button type="button" class="social-post-pin ${pinned ? "is-pinned" : ""}" data-social-pin="${esc(post.id)}" aria-pressed="${pinned}">${pinned ? "지도에 표시됨" : "지도에 표시"}</button>` : "";
-    return `<article class="social-post-card ${esc(post.kind || "post")}"><header>${avatarMarkup(post.author, post.avatarUrl, "social-avatar")}<div><b>${esc(post.author || "행인")}</b><small>${new Date(post.at).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit", second: "2-digit" })} · ${esc(post.location || "강남구")}</small></div><div class="social-post-actions">${pinButton}${isSocialAdmin ? `<button type="button" class="social-post-delete" data-delete-social-post="${esc(post.id)}" ${game.ended || !me.alive || deleteCooldown > 0 ? "disabled" : ""}>삭제</button>` : ""}</div></header><p>${esc(post.text)}</p></article>`;
+    const scrollKey = String(post.id || `${post.at || 0}-${post.author || ""}-${post.text || ""}`);
+    return `<article class="social-post-card ${esc(post.kind || "post")}" data-feed-scroll-key="${esc(scrollKey)}"><header>${avatarMarkup(post.author, post.avatarUrl, "social-avatar")}<div><b>${esc(post.author || "행인")}</b><small>${new Date(post.at).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit", second: "2-digit" })} · ${esc(post.location || "강남구")}</small></div><div class="social-post-actions">${pinButton}${isSocialAdmin ? `<button type="button" class="social-post-delete" data-delete-social-post="${esc(post.id)}" ${game.ended || !me.alive || deleteCooldown > 0 ? "disabled" : ""}>삭제</button>` : ""}</div></header><p>${esc(post.text)}</p></article>`;
   }).join("") || `<div class="social-empty">${query ? "검색 결과가 없습니다." : "아직 목격 글이 없습니다."}</div>`;
-  if (wasAtBottom) feed.scrollTop = feed.scrollHeight;
+  restoreFeedViewport(feed, viewport, "top", "top");
 }
 
 function renderSubscriptionsApp() {
@@ -4554,6 +4647,9 @@ function renderVoteApp() {
   const me = currentPlayer();
   const body = $("voteAppBody");
   const clock = $("voteAppClock");
+  const bodyViewport = captureFeedViewport(body);
+  const previousVoteChatFeed = body.querySelector(".vote-chat-feed");
+  const voteChatViewport = previousVoteChatFeed ? captureFeedViewport(previousVoteChatFeed) : null;
   document.querySelector(".phone")?.classList.toggle("phone-voting-active", vote.status === "active" && !game.ended);
   clock.textContent = vote.status === "active" ? formatTimer(vote.seconds) : "";
   if (game.ended) { body.innerHTML = '<div class="vote-empty-card"><b>투표가 종료되었습니다</b><p>이번 게임은 끝났습니다.</p></div>'; return; }
@@ -4578,7 +4674,7 @@ function renderVoteApp() {
     const ownDone = ballotDone(ownBallot);
     const remainingBallots = Math.max(0, maxBallots - ownChoices.length);
     const politicianControls = isPolitician
-      ? `<div class="politician-vote-power"><b>정치인 투표권</b><span>${ownChoices.length} / ${maxBallots}표 사용 · ${ownDone ? "투표 완료" : `남은 ${remainingBallots}표`}</span>${!ownDone && ownChoices.length > 0 ? '<button type="button" class="vote-secondary-button" data-vote-finish>선택 완료</button>' : ""}</div>`
+      ? `<div class="politician-vote-power" data-feed-scroll-key="vote-politician"><b>정치인 투표권</b><span>${ownChoices.length} / ${maxBallots}표 사용 · ${ownDone ? "투표 완료" : `남은 ${remainingBallots}표`}</span>${!ownDone && ownChoices.length > 0 ? '<button type="button" class="vote-secondary-button" data-vote-finish>선택 완료</button>' : ""}</div>`
       : "";
     const candidates = vote.draft.nominees.filter((id) => findPlayer(id)?.alive).map((id) => {
       const player = findPlayer(id);
@@ -4598,9 +4694,13 @@ function renderVoteApp() {
       : ballotDoneCount(vote, (vote.eligibleVoterIds || game.players.filter((player) => player.alive).map((player) => player.id)).filter((id) => findPlayer(id)?.alive));
     const messages = (game.voteChat || []).map((message) => {
       const identity = message.authorId === "system" ? "" : avatarMarkup(message.nickname, message.avatarUrl, "vote-chat-avatar");
-      return `<article class="vote-chat-message">${identity}<div class="vote-chat-message-copy"><b>${esc(message.nickname)}</b><p>${esc(message.text)}</p></div></article>`;
+      const scrollKey = String(message.id || `${message.at || 0}-${message.authorId || message.nickname || ""}-${message.text || ""}`);
+      return `<article class="vote-chat-message" data-feed-scroll-key="${esc(scrollKey)}">${identity}<div class="vote-chat-message-copy"><b>${esc(message.nickname)}</b><p>${esc(message.text)}</p></div></article>`;
     }).join("");
-    body.innerHTML = `<div class="vote-intro vote-active-intro"><b>투표 진행 중</b><p>남은 시간 ${formatTimer(vote.seconds)} · 투표 완료 ${doneCount} / ${livingCount}명</p><small>생존자 과반의 표가 모이면 바로 종료됩니다.</small></div><div class="vote-evidence-card"><b>지목 대상</b><p>${esc(vote.draft.nominees.filter((id) => findPlayer(id)?.alive).map((id) => findPlayer(id)?.nickname || "참가자").join(" · ") || "없음")}</p>${vote.draft.evidenceText ? `<p>${esc(vote.draft.evidenceText)}</p>` : ""}</div>${politicianControls}<div class="vote-candidate-list">${candidates}${skipButton}</div><div class="vote-chat-box"><b>투표 토론</b><div class="vote-chat-feed">${messages || '<small>아직 메시지가 없습니다.</small>'}</div>${me.alive ? `<form id="voteChatForm"><input id="voteChatInput" maxlength="240" placeholder="의견을 입력하세요" value="${esc(state.voteChatDraft)}" /><button type="submit">보내기</button></form>` : '<small>탈락한 참가자는 투표 채팅에 참여할 수 없습니다.</small>'}</div>${ownDone ? `<div class="vote-approved-note">내 투표 ${ownChoices.length}표가 반영되었습니다.</div>` : me.alive ? `<small class="vote-hint">${isPolitician ? "남은 표를 같은 대상이나 건너뛰기에 나눠 투표할 수 있습니다." : "한 사람을 지목하거나 투표를 건너뛰세요."}</small>` : '<div class="vote-empty-card">탈락했습니다. 투표 결과를 지켜보세요.</div>'}`;
+    body.innerHTML = `<div class="vote-intro vote-active-intro" data-feed-scroll-key="vote-intro"><b>투표 진행 중</b><p>남은 시간 ${formatTimer(vote.seconds)} · 투표 완료 ${doneCount} / ${livingCount}명</p><small>생존자 과반의 표가 모이면 바로 종료됩니다.</small></div><div class="vote-evidence-card" data-feed-scroll-key="vote-evidence"><b>지목 대상</b><p>${esc(vote.draft.nominees.filter((id) => findPlayer(id)?.alive).map((id) => findPlayer(id)?.nickname || "참가자").join(" · ") || "없음")}</p>${vote.draft.evidenceText ? `<p>${esc(vote.draft.evidenceText)}</p>` : ""}</div>${politicianControls}<div class="vote-candidate-list" data-feed-scroll-key="vote-candidates">${candidates}${skipButton}</div><div class="vote-chat-box" data-feed-scroll-key="vote-chat-box"><b>투표 토론</b><div class="vote-chat-feed">${messages || '<small>아직 메시지가 없습니다.</small>'}</div>${me.alive ? `<form id="voteChatForm"><input id="voteChatInput" maxlength="240" placeholder="의견을 입력하세요" value="${esc(state.voteChatDraft)}" /><button type="submit">보내기</button></form>` : '<small>탈락한 참가자는 투표 채팅에 참여할 수 없습니다.</small>'}</div>${ownDone ? `<div class="vote-approved-note" data-feed-scroll-key="vote-approved">내 투표 ${ownChoices.length}표가 반영되었습니다.</div>` : me.alive ? `<small class="vote-hint" data-feed-scroll-key="vote-hint">${isPolitician ? "남은 표를 같은 대상이나 건너뛰기에 나눠 투표할 수 있습니다." : "한 사람을 지목하거나 투표를 건너뛰세요."}</small>` : '<div class="vote-empty-card" data-feed-scroll-key="vote-hint">탈락했습니다. 투표 결과를 지켜보세요.</div>'}`;
+    restoreFeedViewport(body, bodyViewport, "top");
+    const nextVoteChatFeed = body.querySelector(".vote-chat-feed");
+    restoreFeedViewport(nextVoteChatFeed, voteChatViewport || captureFeedViewport(nextVoteChatFeed), "bottom", "bottom");
     return;
   }
   const retry = vote.attemptsUsed < (vote.maxAttempts || 2);
@@ -5720,6 +5820,11 @@ function setupEvents() {
   });
   $("addBotButton").addEventListener("click", () => {
     if (state.room?.hostId === state.userId && !state.room.gameActive) onlineSend("room.bot.add");
+  });
+  $("randomizeJobsButton").addEventListener("click", () => {
+    if (state.room?.hostId !== state.userId || state.room.gameActive || !isOnlineRoom()) return;
+    onlineSend("room.jobs.randomize");
+    toast("전원의 직업을 무작위로 배정했습니다. 각자 자신의 직업만 확인할 수 있습니다.");
   });
   const gangnamMap = $("gangnamMap");
   gangnamMap.addEventListener("pointerdown", (event) => {

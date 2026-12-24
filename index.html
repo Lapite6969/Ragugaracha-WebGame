@@ -15,7 +15,7 @@
     <meta name="twitter:description" content="강남의 지도 위에서 펼쳐지는 실시간 추격전. 마피아의 흔적을 좇고 시민과 함께 범인을 찾아보세요." />
     <link rel="icon" href="./assets/site-icon.svg?v=roach-20261222" type="image/svg+xml" />
     <link rel="preload" href="./assets/fonts/neodgm.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="./styles.css?v=tutorial-app-visibility-20261224" />
+    <link rel="stylesheet" href="./styles.css?v=host-random-jobs-20261224" />
     <script src="https://accounts.google.com/gsi/client" async defer></script>
   </head>
   <body class="home-active">
@@ -74,7 +74,7 @@
               <section class="panel lobby-players-panel">
                 <div class="panel-head"><div><h2>참가자</h2></div></div>
                 <div class="lobby-player-list" id="lobbyPlayerList"></div>
-                <div class="host-tools" id="hostTools"><label for="hostSelect">방장 넘기기 대상</label><select id="hostSelect"></select><button class="secondary-button compact-button" id="transferHost">방장 넘기기</button><button class="secondary-button compact-button hidden" id="addBotButton" type="button">봇 추가 (0/29)</button><button class="danger-outline-button compact-button hidden" id="disbandRoom">방 해산</button></div>
+                <div class="host-tools" id="hostTools"><label for="hostSelect">방장 넘기기 대상</label><select id="hostSelect"></select><button class="secondary-button compact-button" id="transferHost">방장 넘기기</button><button class="secondary-button compact-button hidden" id="randomizeJobsButton" type="button">전원 랜덤 직업</button><button class="secondary-button compact-button hidden" id="addBotButton" type="button">봇 추가 (0/29)</button><button class="danger-outline-button compact-button hidden" id="disbandRoom">방 해산</button></div>
                 <details class="lobby-advanced-settings" id="lobbyAdvancedSettings">
                   <summary>세부 설정</summary>
                   <div class="lobby-advanced-content">
@@ -162,7 +162,6 @@
                           <button id="garageTirePiece" class="garage-tire-piece" type="button" aria-label="타이어를 끌어 이동"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M22 2h20v4h8v5h6v8h5v20h-5v8h-6v5h-8v4H22v-4h-8v-5H8v-8H3V19h5v-8h6V6h8z" fill="#171b1a"/><path d="M22 7h20v4h7v5h5v8h4v12h-4v8h-5v5h-7v4H22v-4h-7v-5h-5v-8H6V24h4v-8h5v-5h7z" fill="#343936"/><path d="M22 13h20v4h5v6h4v18h-4v6h-5v4H22v-4h-5v-6h-4V23h4v-6h5z" fill="#242927"/><path d="M24 19h16v4h5v4h3v10h-3v4h-5v4H24v-4h-5v-4h-3V27h3v-4h5z" class="tire-hub"/><path d="M27 24h10v3h4v10h-4v3H27v-3h-4V27h4z" fill="#627565"/><path d="M30 27h4v4h4v4h-4v4h-4v-4h-4v-4h4z" fill="#e0d18a"/><path d="M22 16h5v3h-5zm15 0h5v3h-5zm9 8h3v5h-3zm0 12h3v5h-3zM22 46h5v3h-5zm15 0h5v3h-5zm-18-22h3v5h-3zm0 12h3v5h-3z" fill="#8e9588"/></svg></button>
                         </div>
                         <small id="garageFacilityStatus" class="facility-game-status" aria-live="polite">타이어를 초록 표시가 있는 바퀴 자리에 끌어다 놓으세요.</small>
-                        <button id="garagePlayAgain" class="secondary-button facility-retry-button hidden" type="button">다시 교체하기</button>
                       </div>
                     </section>
 
@@ -350,6 +349,6 @@
     </div>
     <div id="toast" class="toast" role="status"></div>
     <script src="./online-client.js?v=google-ranking-identity-20261222" defer></script>
-    <script src="./game.js?v=vote-tie-skips-20261224" defer></script>
+    <script src="./game.js?v=garage-input-focus-20261224" defer></script>
   </body>
 </html>
