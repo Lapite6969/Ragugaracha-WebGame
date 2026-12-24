@@ -5911,6 +5911,8 @@ body.game-immersive .phone-bottom #gameTaskbarNotice.is-manual {
   margin-bottom: 12px !important;
   gap: clamp(12px, 2vw, 22px) !important;
   flex: 0 0 auto !important;
+  transform: scale(1.9, 1.28) !important;
+  transform-origin: center center !important;
 }
 .home-title-row h1 {
   font-size: clamp(82px, 8vw, 112px) !important;
@@ -5922,16 +5924,23 @@ body.game-immersive .phone-bottom #gameTaskbarNotice.is-manual {
   width: clamp(38px, 5vw, 60px) !important;
   height: clamp(32px, 4.5vw, 50px) !important;
   flex: 0 0 auto !important;
+  transform: scale(.5263, .78125) rotate(-7deg) !important;
 }
 @media (max-width: 700px) {
   .home-title-row {
     gap: 8px !important;
+    transform: scale(1.5, 1.22) !important;
   }
   .home-title-row h1 { font-size: clamp(56px, 18vw, 118px) !important; }
   .home-title-row img {
     width: 38px !important;
     height: 31px !important;
+    transform: scale(.6667, .8197) rotate(-7deg) !important;
   }
+}
+@media (max-width: 450px) {
+  .home-title-row { transform: scale(1.45, 1.18) !important; }
+  .home-title-row img { transform: scale(.6897, .8475) rotate(-7deg) !important; }
 }
 
 /* Return the room controls and desktop taskbar to the neutral Win97 palette. */
