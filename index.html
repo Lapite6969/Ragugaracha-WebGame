@@ -167,7 +167,7 @@
                     <section id="restaurantApp" class="phone-app hidden">
                       <div class="phone-app-header"><button class="phone-back" data-phone-home aria-label="창 닫기">×</button><div><small>RESTAURANT / WORK</small><b>식당</b></div></div>
                       <div class="facility-app-body">
-                        <p class="facility-app-instruction">계속 눌러 국물을 비우세요. 0.7초 넘게 멈추면 국물이 다시 찹니다.</p>
+                        <p class="facility-app-instruction restaurant-soup-cooldown" aria-live="polite"><span id="restaurantSoupRefillCountdown" class="hidden"></span></p>
                         <div id="restaurantSoupCanvas" class="restaurant-soup-canvas" aria-label="국물 양이 변하는 순두부찌개">
                           <div id="restaurantSoupTargets" class="restaurant-soup-targets">
                             <button id="restaurantSoupClick" class="restaurant-soup-click" type="button" aria-label="순두부찌개 국물 먹기">
@@ -175,7 +175,7 @@
                             </button>
                           </div>
                         </div>
-                        <small id="restaurantFacilityStatus" class="facility-game-status" aria-live="polite">그릇을 눌러 시작하세요.</small>
+                        <small id="restaurantFacilityStatus" class="facility-game-status" aria-live="polite" hidden></small>
                       </div>
                     </section>
 

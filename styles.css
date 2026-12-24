@@ -6537,3 +6537,35 @@ body.game-immersive #phoneHome .phone-app-icon.tutorial-step-target {
   outline-offset: 0 !important;
   box-shadow: inset 0 0 0 5px #00ee49, 0 0 0 2px #102d17, 0 0 18px rgba(0, 255, 66, .95) !important;
 }
+
+/* Scale the entire site together with the browser viewport, including overlays and taskbars. */
+html {
+  zoom: var(--responsive-ui-scale, 1);
+}
+.restaurant-soup-cooldown {
+  display: flex !important;
+  min-height: 40px;
+  align-items: center;
+  justify-content: flex-end;
+}
+.restaurant-soup-cooldown #restaurantSoupRefillCountdown {
+  color: #173954;
+  font: 700 18px var(--mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.tutorial-instruction-bar {
+  position: fixed !important;
+  top: auto !important;
+  bottom: 60px !important;
+  left: auto !important;
+  right: 12px !important;
+  z-index: 10001 !important;
+  width: min(560px, calc(100vw - 24px)) !important;
+  max-height: min(32vh, 240px);
+  overflow: auto;
+  transform: none !important;
+}
+.tutorial-instruction-bar #tutorialScenario {
+  display: none !important;
+}
