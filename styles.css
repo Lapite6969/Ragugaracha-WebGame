@@ -3351,6 +3351,7 @@ body.game-immersive #gameScreen {
   cursor: pointer;
 }
 .game-immersive .player-location-latest { margin-top: 2px; color: #3b527b !important; }
+body.game-immersive .player-location-latest { font-size: 14px !important; line-height: 1.4 !important; }
 .game-immersive .player-location-history {
   grid-column: 1 / -1;
   box-sizing: border-box;
@@ -3369,6 +3370,11 @@ body.game-immersive #gameScreen {
 .game-immersive .player-location-history li { display: flex; flex-wrap: wrap; gap: 8px; padding: 4px 0; border-bottom: 1px dotted #aaa; }
 .game-immersive .player-location-history time { color: #525252; font: 11px var(--mono); font-variant-numeric: tabular-nums; }
 .game-immersive .player-location-history li span { color: #203966; font-weight: 700; }
+body.game-immersive .player-location-history > b,
+body.game-immersive .player-location-history li,
+body.game-immersive .player-location-history li span,
+body.game-immersive .player-location-history small { font-size: 14px !important; line-height: 1.45 !important; }
+body.game-immersive .player-location-history time { font-size: 13px !important; line-height: 1.45 !important; }
 
 /* Keep the device and its desktop controls as siblings; never stretch the phone to the viewport. */
 .game-immersive .game-layout {
@@ -3846,7 +3852,7 @@ body.game-immersive .phone-app-grid {
   height: min(556px, calc(100dvh - 60px)) !important;
   max-width: 148px !important;
   grid-template-columns: minmax(0, 1fr) !important;
-  grid-template-rows: repeat(7, minmax(0, 1fr)) !important;
+  grid-template-rows: repeat(8, minmax(0, 1fr)) !important;
   grid-auto-rows: unset !important;
   align-content: stretch !important;
   gap: 3px !important;
@@ -3857,7 +3863,7 @@ body.game-immersive .phone-app-icon {
   height: 100% !important;
   min-height: 0 !important;
   grid-template-columns: minmax(0, 1fr) !important;
-  grid-template-rows: minmax(24px, 1fr) clamp(12px, 2.1vh, 16px) clamp(10px, 1.6vh, 12px) !important;
+  grid-template-rows: minmax(26px, 1fr) 14px 11px !important;
   gap: 0 !important;
   padding: 2px !important;
   border: 1px solid transparent !important;
@@ -3874,9 +3880,9 @@ body.game-immersive .phone-app-icon:focus-visible {
 }
 body.game-immersive .phone-app-icon img,
 body.game-immersive .phone-app-icon .system-app-icon {
-  align-self: end;
-  width: clamp(28px, 5.5vh, 42px) !important;
-  height: clamp(28px, 5.5vh, 42px) !important;
+  align-self: center;
+  width: clamp(24px, 5.1vh, 40px) !important;
+  height: clamp(24px, 5.1vh, 40px) !important;
   border: 3px outset #f5f5f5 !important;
   background-color: #c0c0c0 !important;
   box-shadow: 2px 2px 0 #333 !important;
@@ -3892,8 +3898,8 @@ body.game-immersive .phone-app-icon b,
 body.game-immersive .phone-app-icon small {
   align-self: center;
   max-width: 140px;
-  line-height: 1.12 !important;
-  overflow: hidden;
+  line-height: 1.2 !important;
+  overflow: visible;
   color: #fff !important;
   text-shadow: 1px 1px #004c4c;
   white-space: nowrap;
@@ -4566,10 +4572,10 @@ body.game-immersive #mapApp .gangnam-map-svg { width: 100%; height: 100%; }
   position: relative;
   display: grid;
   place-items: center;
-  width: 42px;
-  height: 42px;
+  width: clamp(24px, 5.1vh, 40px);
+  height: clamp(24px, 5.1vh, 40px);
 }
-.game-immersive .chat-app-icon-wrap > img { width: 42px !important; height: 42px !important; }
+.game-immersive .chat-app-icon-wrap > img { width: clamp(24px, 5.1vh, 40px) !important; height: clamp(24px, 5.1vh, 40px) !important; }
 .room-secret-toggle {
   display: flex;
   align-items: flex-start;
@@ -4596,7 +4602,9 @@ body.game-immersive #mapApp .gangnam-map-svg { width: 100%; height: 100%; }
 .tutorial-guidance-actions{display:flex;align-items:center;gap:7px}
 .tutorial-guidance-actions{flex-wrap:wrap;justify-content:flex-end;max-width:320px}
 .tutorial-guidance-actions button{min-height:38px;padding-inline:12px}
-.tutorial-step-target{position:relative!important;z-index:10001!important;outline:4px solid #00ee49!important;outline-offset:3px!important;box-shadow:0 0 0 3px #102d17,0 0 18px rgba(0,255,66,.95)!important}
+.tutorial-step-target{position:relative!important;z-index:10001!important;outline:0!important;outline-offset:0!important;box-shadow:inset 0 0 0 4px #00ee49,0 0 0 2px #102d17,0 0 18px rgba(0,255,66,.95)!important}
+.tutorial-step-target-group{position:relative!important;z-index:10001!important;box-shadow:inset 0 0 0 4px #00ee49,0 0 0 2px #102d17,0 0 18px rgba(0,255,66,.95)!important}
+.map-player-pin text,.map-vehicle-marker text{paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round}
 .tutorial-step-target.restaurant-soup-click{position:absolute!important}
 .map-facility-marker.tutorial-step-target,.map-bus-marker.tutorial-step-target,.map-player-pin.tutorial-step-target{filter:drop-shadow(0 0 8px #00ff46)!important}
 .tutorial-launch-target,
@@ -4649,7 +4657,7 @@ body.game-immersive #mapApp .gangnam-map-svg { width: 100%; height: 100%; }
 .game-action-choice small { color: #596354; font-size: 10px; line-height: 1.4; }
 .game-action-choice.urgent { border-color: #ef9999; background: #ffe0df; }
 .game-action-choice.recommended { border-color: #65ae72; background: #e7f7e8; box-shadow: inset 0 0 0 1px #65ae72; }
-.game-action-choice.recommended b::before { content: "\u2605 "; color: #27734e; }
+.game-action-choice.recommended b::before { content: "★ "; color: #27734e; }
 .game-action-empty { margin: 0; padding: 18px 12px; border: 1px dashed #aaa; color: #596354; text-align: center; }
 .game-quest-card {
   display: grid;
@@ -4746,14 +4754,14 @@ body.game-immersive #mapApp .agitator-panel { top: 10px; right: 10px; }
 .facility-shortcut#openGarageApp { grid-row: 1; }
 .facility-shortcut#openRestaurantApp { grid-row: 2; }
 .facility-shortcut#openChurchApp { grid-row: 3; }
-.facility-shortcut { min-height: 0; justify-self: stretch; align-self: stretch; grid-template-columns: minmax(0, 1fr) !important; grid-template-rows: minmax(20px, 1fr) 13px 10px !important; justify-items: center; align-items: center; gap: 0; padding: 2px; border: 1px solid transparent; background: transparent; color: #fff; text-align: center; }
+.facility-shortcut { min-height: 0; justify-self: stretch; align-self: stretch; grid-template-columns: minmax(0, 1fr) !important; grid-template-rows: minmax(30px, 1fr) 15px 11px !important; justify-items: center; align-items: center; gap: 0; padding: 2px; border: 1px solid transparent; background: transparent; color: #fff; text-align: center; }
 .facility-shortcut:hover, .facility-shortcut:focus-visible { border: 1px dotted #fff; background: rgba(0, 0, 128, .32); outline: 0; }
-.facility-shortcut .facility-shortcut-art { align-self: end; width: clamp(24px, 4.3vh, 34px); height: clamp(24px, 4.3vh, 34px); border-radius: 0; border: 3px outset #f5f5f5; background: #e2e2e2; color: #122c80; font: 19px var(--mono); box-shadow: 2px 2px 0 #333; }
+.facility-shortcut .facility-shortcut-art { align-self: center; width: clamp(22px, 4.1vh, 32px); height: clamp(22px, 4.1vh, 32px); border-radius: 0; border: 3px outset #f5f5f5; background: #e2e2e2; color: #122c80; font: 19px var(--mono); box-shadow: 2px 2px 0 #333; }
 .garage-shortcut-art { background-color: #d5c45c !important; }
 .restaurant-shortcut-art { background-color: #f49b4c !important; }
 .church-shortcut-art { background-color: #b6a0e0 !important; }
-.facility-shortcut b { align-self: end; font-size: clamp(10px, 1.55vh, 12px); line-height: 1.05; }
-.facility-shortcut small { align-self: start; color: #eee !important; font-size: clamp(8px, 1.15vh, 9px); line-height: 1; }
+.facility-shortcut b { align-self: center; font-size: clamp(10px, 1.55vh, 12px); line-height: 1.2; }
+.facility-shortcut small { align-self: center; color: #eee !important; font-size: clamp(8px, 1.15vh, 9px); line-height: 1.2; }
 .facility-app-body { display: grid; gap: 10px; padding: 14px; overflow: auto; color: #161914; }
 .facility-app-instruction { margin: 0; padding: 9px 10px; border: 2px inset #ddd; background: #fff1b8; color: #30372f; font-size: 13px; line-height: 1.45; }
 .facility-game-status { min-height: 24px; color: #314632; font: 700 12px var(--mono); line-height: 1.5; }
@@ -4926,7 +4934,16 @@ body.game-immersive #gamePlayersAppList .player-location-visibility-button[aria-
   .restaurant-soup-canvas { width: min(100%, 420px); }
 }
 @media (max-width: 760px) {
-  .facility-shortcut { grid-template-rows: minmax(20px, 1fr) 13px 10px !important; }
+  .facility-shortcut { grid-template-rows: minmax(30px, 1fr) 15px 11px !important; }
+}
+@media (max-height: 480px) {
+  body.game-immersive .phone-app-icon { grid-template-rows: minmax(16px, 1fr) 10px 8px !important; }
+  body.game-immersive .phone-app-icon img,
+  body.game-immersive .phone-app-icon .system-app-icon,
+  body.game-immersive .phone-app-icon .chat-app-icon-wrap,
+  body.game-immersive .phone-app-icon .chat-app-icon-wrap > img { width: clamp(18px, 4.2vh, 21px) !important; height: clamp(18px, 4.2vh, 21px) !important; }
+  body.game-immersive .phone-app-icon b { font-size: 9px !important; }
+  body.game-immersive .phone-app-icon small { font-size: 8px !important; }
 }
 
 .lobby-control-mode-toggle {
@@ -5667,6 +5684,40 @@ body.game-immersive .phone-bottom #gameTaskbarNotice {
   line-height: 1.25 !important;
   overflow-wrap: anywhere;
 }
+
+/* Keep desktop shortcuts readable at every row height. */
+body.game-immersive .phone-app-grid {
+  grid-auto-rows: minmax(92px, auto) !important;
+  align-items: start;
+}
+body.game-immersive .phone-app-icon {
+  min-height: 88px !important;
+  height: auto !important;
+  padding: 6px 4px !important;
+  align-content: center;
+  justify-items: center;
+  row-gap: 4px !important;
+  line-height: 1.25 !important;
+}
+body.game-immersive .phone-app-icon img,
+body.game-immersive .phone-app-icon .system-app-icon,
+body.game-immersive .phone-app-icon b,
+body.game-immersive .phone-app-icon small {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+}
+body.game-immersive .phone-app-icon b,
+body.game-immersive .phone-app-icon small {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+body.game-immersive .phone-app-icon small { line-height: 1.3 !important; }
+body.game-immersive .map-bystander-pin,
+body.game-immersive .map-social-pin,
+body.game-immersive .map-watch-pin,
+body.game-immersive .map-route-pin { pointer-events: auto; }
 body.game-immersive .game-taskbar-clock,
 body.game-immersive .phone-exit-button,
 body.game-immersive .quick-action-taskbar-button {
@@ -6114,4 +6165,114 @@ body.game-immersive #phoneHome .phone-home-heading {
   border-color: #eee !important;
   background: #dfdfdf !important;
   color: #111 !important;
+}
+
+/* Lobby: keep the participant roster and launch controls in reach. */
+#lobbyScreen .lobby-players-panel { display: flex; flex-direction: column; gap: 10px; }
+#lobbyScreen .lobby-player-list { flex: 1 1 auto; min-height: 90px; max-height: min(42vh, 430px); overflow: auto; margin: 0; padding: 0 5px; }
+#lobbyScreen .lobby-player-row { border-top: 1px solid #aaa; }
+#lobbyScreen .avatar-block,
+#lobbyScreen .lobby-player-row .avatar-block { border: 2px solid var(--player-color, #246fb0) !important; background: color-mix(in srgb, var(--player-color, #246fb0) 18%, white) !important; color: var(--player-color, #246fb0) !important; }
+#lobbyScreen .lobby-person b { color: #111 !important; font-size: 16px !important; }
+#lobbyScreen .lobby-person small { color: #39434b !important; font-size: 13px !important; }
+#lobbyScreen .lobby-advanced-settings { border: 2px outset #eee; background: #d2d2d2; }
+#lobbyScreen .lobby-advanced-settings > summary { padding: 10px 12px; color: #102f50; cursor: pointer; font: 700 16px var(--sans); }
+#lobbyScreen .lobby-advanced-content { display: grid; gap: 8px; padding: 10px; border-top: 1px solid #888; }
+#lobbyScreen .lobby-advanced-settings:not([open]) .lobby-advanced-content { display: none; }
+#lobbyScreen #roomPresetControls { margin: 0; }
+#lobbyScreen .room-preset-heading label { color: #111; font-size: 16px; }
+#lobbyScreen .room-preset-actions { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 7px; }
+#lobbyScreen .room-preset-actions select { min-width: 0; min-height: 38px; font-size: 14px; }
+#lobbyScreen .room-preset-actions button { min-height: 38px; font-size: 13px; }
+#lobbyScreen .lobby-start-dock { position: sticky; z-index: 20; bottom: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(190px, 34%); align-items: center; gap: 12px; margin: 0 -12px -12px; padding: 12px; border-top: 2px solid #888; background: #c0c0c0; box-shadow: 0 -4px 0 rgba(0,0,0,.08); }
+#lobbyScreen .start-match-requirement { color: #172f43; font: 600 14px/1.35 var(--sans); }
+#lobbyScreen .start-match-button { min-height: 52px; margin: 0; font-size: 18px; }
+#lobbyScreen .start-match-button:disabled { border-color: #aaa !important; background: #d1d1d1 !important; color: #434343 !important; opacity: 1; cursor: not-allowed; }
+
+/* One persistent task card is the only in-game action guide. */
+body.game-immersive #gameTaskbarNotice { display: none !important; }
+body.game-immersive .game-task-card {
+  position: fixed !important;
+  z-index: 20000 !important;
+  top: max(10px, env(safe-area-inset-top)) !important;
+  left: 50% !important;
+  width: min(700px, calc(100vw - 36px)) !important;
+  min-height: 86px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 5px 16px;
+  padding: 12px 16px !important;
+  transform: translateX(-50%);
+  border: 3px solid #fff !important;
+  background: #fff1bd !important;
+  color: #122f47 !important;
+  box-shadow: 5px 5px 0 rgba(0,0,0,.38) !important;
+}
+body.game-immersive .game-task-card.hidden { display: none !important; }
+body.game-immersive .game-task-card .game-quest-card-heading { grid-column: 1; grid-row: 1; display: flex; align-items: center; gap: 10px; margin: 0; color: #173954; }
+body.game-immersive .game-task-card .game-quest-card-heading span { font: 700 14px var(--sans); }
+body.game-immersive .game-task-card .game-quest-card-heading b { font: 700 13px var(--sans); }
+body.game-immersive .game-task-card #gameQuestTime { margin-left: auto; color: #000080; font: 700 17px var(--mono); }
+body.game-immersive .game-task-card > strong { grid-column: 1; grid-row: 2; color: #102b42; font: 700 19px/1.3 var(--sans); }
+body.game-immersive .game-task-card > p { grid-column: 1; grid-row: 3; margin: 0; color: #253e50; font: 500 16px/1.4 var(--sans); }
+body.game-immersive .game-task-card > button { grid-column: 2; grid-row: 1 / 4; align-self: center; min-width: 112px; min-height: 48px; border: 3px outset #eee; background: linear-gradient(#fff, #d5e8f7); color: #092f55; font: 700 17px var(--sans); cursor: pointer; }
+body.game-immersive .game-task-card.is-event { border-color: #ffb9ac !important; background: #ffe0d8 !important; }
+
+/* Desktop app labels, player identity and readable map labels. */
+body.game-immersive #phoneAppGrid,
+body.game-immersive .phone-app-grid { display: grid !important; grid-template-columns: repeat(4, minmax(130px, 176px)) !important; gap: 12px !important; align-content: start; justify-content: start; }
+body.game-immersive .phone-app-icon { display: grid !important; grid-template-columns: 48px minmax(0, 1fr) !important; grid-template-rows: 1fr !important; align-items: center !important; justify-items: start !important; min-height: 72px !important; padding: 8px 10px !important; border: 2px outset #fff !important; background: rgba(20, 34, 48, .68) !important; color: #fff !important; opacity: .58; filter: saturate(.62); text-align: left; }
+body.game-immersive .phone-app-icon.is-relevant { opacity: 1; filter: none; background: rgba(244, 249, 255, .94) !important; color: #102f4c !important; }
+body.game-immersive .phone-app-icon img,
+body.game-immersive .phone-app-icon .system-app-icon,
+body.game-immersive .phone-app-icon .chat-app-icon-wrap { grid-column: 1 !important; grid-row: 1 !important; width: 42px !important; height: 42px !important; }
+body.game-immersive .phone-app-icon b { grid-column: 2 !important; grid-row: 1 !important; align-self: center !important; color: inherit !important; font: 700 18px/1.2 var(--sans) !important; }
+body.game-immersive .phone-app-icon small { display: none !important; }
+body.game-immersive .phone-exit-button { border: 2px outset #eee !important; background: #c0c0c0 !important; color: #111 !important; }
+body.game-immersive .game-player-app-row { border-left: 7px solid var(--player-color, #286fb4) !important; }
+body.game-immersive .game-player-app-row .player-app-avatar { border: 3px solid var(--player-color, #286fb4) !important; background: color-mix(in srgb, var(--player-color, #286fb4) 18%, white) !important; color: var(--player-color, #286fb4) !important; }
+body.game-immersive #mapApp { overflow: hidden !important; }
+body.game-immersive #mapApp .map-app-content { flex: 1 1 auto !important; min-height: 0 !important; height: auto !important; overflow: hidden !important; padding: 0 !important; }
+body.game-immersive #mapApp .gangnam-map-wrap { position: relative !important; display: block !important; width: 100% !important; height: 100% !important; min-height: 0 !important; overflow: hidden !important; }
+body.game-immersive #mapApp .gangnam-map { width: 100% !important; height: 100% !important; min-height: 0 !important; aspect-ratio: auto !important; }
+body.game-immersive #mapApp .gangnam-map-svg { width: 100% !important; height: 100% !important; object-fit: contain !important; }
+body.game-immersive .map-player-pin text,
+body.game-immersive .map-vehicle-marker text,
+body.game-immersive .map-facility-marker text,
+body.game-immersive .map-restroom-label,
+body.game-immersive .map-social-pin text,
+body.game-immersive .map-watch-pin text { font: 600 14px var(--sans) !important; paint-order: stroke; stroke: #fff; stroke-width: 4px; stroke-linejoin: round; }
+body.game-immersive .map-region-selectable.selected,
+body.game-immersive .map-cell-hover.selected { fill: rgba(255, 205, 31, .34) !important; stroke: #e8a900 !important; stroke-width: 4px !important; }
+body.game-immersive .map-region-selectable:hover,
+body.game-immersive .map-cell-hover:hover { fill: rgba(255, 205, 31, .2) !important; stroke: #e8a900 !important; stroke-width: 3px !important; }
+body.game-immersive .map-transit-action-card { position: absolute; z-index: 40; right: 14px; bottom: 14px; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 7px 10px; align-items: center; width: min(480px, calc(100% - 28px)); padding: 12px; border: 3px outset #eee; background: #f4f4f4; color: #111; box-shadow: 4px 4px 0 rgba(0,0,0,.35); }
+body.game-immersive .map-transit-action-card.hidden { display: none !important; }
+body.game-immersive .map-transit-action-card > div { display: grid; gap: 2px; }
+body.game-immersive .map-transit-action-card > div span { color: #3f5967; font: 13px var(--sans); }
+body.game-immersive .map-transit-action-card > div b { font: 700 17px var(--sans); }
+body.game-immersive .map-transit-action-card > strong { grid-column: 1; color: #173954; font: 700 16px var(--sans); }
+body.game-immersive .map-transit-action-card button { min-height: 38px; border: 2px outset #eee; background: #d6eaff; color: #123c60; font: 700 15px var(--sans); }
+body.game-immersive .map-transit-action-card #confirmMapTransit { grid-column: 2; grid-row: 1 / 3; background: #ffd14d; }
+body.game-immersive .map-transit-action-card #cancelMapTransit { grid-column: 3; grid-row: 1 / 3; }
+
+/* Keep Korean words intact and use a normal font for descriptions. */
+body, body :is(p, li, label, .modal-body, .player-location-latest, .lobby-person, .lobby-chat-message, .vote-intro, .rules-details) { word-break: keep-all; }
+body.game-immersive .phone-app :is(p, li, label, .player-location-latest, .vote-intro, .vote-result-note, .mission-objective, .social-post-body, .chat-bubble) { font-family: var(--sans) !important; font-size: 16px !important; line-height: 1.5 !important; }
+body.game-immersive .phone-app-header small { display: none !important; }
+@media (max-width: 760px) {
+  body.game-immersive #phoneAppGrid,
+  body.game-immersive .phone-app-grid { grid-template-columns: repeat(2, minmax(122px, 1fr)) !important; }
+  body.game-immersive .phone-app-icon { min-height: 62px !important; grid-template-columns: 40px minmax(0, 1fr) !important; padding: 6px !important; }
+  body.game-immersive .phone-app-icon img,
+  body.game-immersive .phone-app-icon .system-app-icon,
+  body.game-immersive .phone-app-icon .chat-app-icon-wrap { width: 34px !important; height: 34px !important; }
+  body.game-immersive .phone-app-icon b { font-size: 18px !important; }
+  #lobbyScreen .lobby-start-dock { grid-template-columns: 1fr; }
+  #lobbyScreen .room-preset-actions { grid-template-columns: 1fr 1fr; }
+  #lobbyScreen .room-preset-actions select { grid-column: 1 / -1; }
+  body.game-immersive .game-task-card { width: calc(100vw - 20px) !important; padding: 9px 10px !important; }
+  body.game-immersive .game-task-card > strong { font-size: 17px; }
+  body.game-immersive .game-task-card > p { font-size: 14px; }
+  body.game-immersive .map-transit-action-card { right: 7px; bottom: 7px; width: calc(100% - 14px); }
 }

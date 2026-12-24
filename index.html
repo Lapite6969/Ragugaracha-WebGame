@@ -15,7 +15,7 @@
     <meta name="twitter:description" content="강남의 지도 위에서 펼쳐지는 실시간 추격전. 마피아의 흔적을 좇고 시민과 함께 범인을 찾아보세요." />
     <link rel="icon" href="./assets/site-icon.svg?v=roach-20261222" type="image/svg+xml" />
     <link rel="preload" href="./assets/fonts/neodgm.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="./styles.css?v=room-action-colors-20261224" />
+    <link rel="stylesheet" href="./styles.css?v=auto-mode-lobby-fix-20261224" />
     <script src="https://accounts.google.com/gsi/client" async defer></script>
   </head>
   <body class="home-active">
@@ -56,30 +56,49 @@
 
         <section id="roomsScreen" class="screen hidden">
           <div class="window-titlebar"><span><i class="window-app-glyph" aria-hidden="true">▣</i> 온라인 대전</span><button id="roomsWindowClose" aria-label="온라인 대전 창 닫기">×</button></div>
-          <div class="screen-heading"><div><h1>사설방</h1><p>친구나 봇을 모아 한 판을 시작하세요.</p></div><div class="room-window-actions"><button class="secondary-button compact-button" id="showRankingButton">★ 순위</button><button class="quiet-button" id="refreshRooms">새로고침 <span>↻</span></button></div></div>
+          <div class="screen-heading"><div><h1>공개방</h1><p>친구나 봇을 모아 한 판을 시작하세요.</p></div><div class="room-window-actions"><button class="secondary-button compact-button" id="showRankingButton">★ 순위</button><button class="quiet-button" id="refreshRooms">새로고침 <span>↻</span></button></div></div>
           <div class="room-browser">
             <section class="room-list-card panel">
-              <div class="panel-head"><div><h2>열린 방</h2></div><button class="primary-button compact-button" id="createRoomButton">＋ 방 만들기</button></div>
-              <div class="room-list-tools"><span><i></i> 공개 참가 가능</span><span>초대 링크를 받으면 바로 참가할 수 있어요.</span></div>
+              <div class="panel-head"><div><h2>공개방</h2></div><button class="primary-button compact-button" id="createRoomButton">＋ 방 만들기</button></div>
               <div class="room-list" id="roomList"></div>
             </section>
           </div>
           <div id="rankingList" class="ranking-data-store hidden" aria-hidden="true"></div>
-          <footer class="page-footer"><span>방 목록과 점수는 현재 서버에서 관리됩니다.</span><div class="online-status-area"><span id="onlineConnectionStatus" role="status" aria-live="polite">온라인 서버 연결 확인 중</span><button class="quiet-button compact-button hidden" id="retryOnlineConnection" type="button">다시 연결</button></div></footer>
+          <footer class="page-footer"><span id="onlineConnectionStatus" role="status" aria-live="polite">온라인 서버 연결 확인 중</span><div class="online-status-area"><button class="quiet-button compact-button hidden" id="retryOnlineConnection" type="button">새로고침</button></div></footer>
         </section>
 
         <section id="lobbyScreen" class="screen hidden">
           <div class="window-titlebar"><span><i class="window-app-glyph" aria-hidden="true">▣</i> 대기실</span><button id="lobbyWindowClose" aria-label="대기실 창 닫기">×</button></div>
-          <div class="screen-heading lobby-title-row"><div><button class="back-link" id="leaveLobbyTop">← 대전 목록</button><div class="eyebrow"><i></i> PRIVATE ROOM / <span id="roomCodeLabel">B-0000</span></div><h1 id="lobbyRoomName">사설방</h1><p>방장 <b id="lobbyHostName">게스트</b> <span class="separator">·</span> <span id="lobbyPlayerCount">1 / 30</span>명 <span class="separator">·</span> <span id="lobbyDurationDisplay">20분</span></p></div><div class="lobby-top-actions"><button class="quiet-button" id="copyInvite">초대 링크 복사 <span>↗</span></button></div></div>
+          <div class="screen-heading lobby-title-row"><div><button class="back-link" id="leaveLobbyTop">← 방 목록</button><div class="eyebrow"><i></i> <span id="lobbyRoomTypeLabel">공개방</span> / <span id="roomCodeLabel">B-0000</span></div><h1 id="lobbyRoomName">공개방</h1><p>방장 <b id="lobbyHostName">게스트</b> <span class="separator">·</span> <span id="lobbyPlayerCount">1 / 30</span>명 <span class="separator">·</span> <span id="lobbyDurationDisplay">20분</span></p></div><div class="lobby-top-actions"><button class="quiet-button" id="copyInvite">초대 링크 복사 <span>↗</span></button></div></div>
           <div class="lobby-grid">
-              <section class="panel lobby-players-panel"><div class="panel-head"><div><span class="section-kicker">PLAYER ROSTER</span><h2>참가자</h2></div></div><div class="lobby-player-list" id="lobbyPlayerList"></div><div class="host-tools" id="hostTools"><label for="hostSelect">방장 위임</label><select id="hostSelect"></select><button class="secondary-button compact-button" id="transferHost">위임</button><button class="secondary-button compact-button hidden" id="addBotButton" type="button">봇 추가 (0/29)</button><button class="danger-outline-button compact-button hidden" id="disbandRoom">방 해산</button></div><div class="duration-setting"><div><label for="gameDurationRange">게임 제한 시간</label><output id="gameDurationOutput" for="gameDurationRange">20분</output></div><input id="gameDurationRange" type="range" min="10" max="60" step="1" value="20" /><small>10분~1시간 · 기본 20분</small></div><div class="duration-setting mafia-setting"><div><label for="mafiaCountRange">마피아 수</label><output id="mafiaCountOutput" for="mafiaCountRange">1명</output></div><div class="mafia-count-controls"><button type="button" id="mafiaCountDown" aria-label="마피아 수 줄이기">−</button><input id="mafiaCountRange" type="range" min="1" max="5" step="1" value="1" /><button type="button" id="mafiaCountUp" aria-label="마피아 수 늘리기">＋</button></div><small id="mafiaCountHelp">현재 인원 기준 최대 5명 · 추가 마피아마다 투표 기회 +2</small></div><button id="startMatchButton" class="primary-button start-match-button">게임 시작 <span>→</span></button></section>
-            <section class="panel lobby-chat-panel"><div class="panel-head"><div><span class="section-kicker">ROOM CHAT / LIVE</span><h2>대기실 채팅</h2></div><span class="live-dot-label"><i></i> LIVE</span></div><div class="lobby-chat-feed" id="lobbyChatFeed" aria-live="polite"></div><form class="chat-compose" id="lobbyChatForm"><input id="lobbyChatInput" maxlength="160" placeholder="대기실에 메시지 보내기" autocomplete="off" /><button class="send-button" aria-label="보내기">↗</button></form></section>
+              <section class="panel lobby-players-panel">
+                <div class="panel-head"><div><h2>참가자</h2></div></div>
+                <div class="lobby-player-list" id="lobbyPlayerList"></div>
+                <details class="lobby-advanced-settings" id="lobbyAdvancedSettings">
+                  <summary>세부 설정</summary>
+                  <div class="lobby-advanced-content">
+                    <div class="host-tools" id="hostTools"><label for="hostSelect">방장 넘기기 대상</label><select id="hostSelect"></select><button class="secondary-button compact-button" id="transferHost">방장 넘기기</button><button class="secondary-button compact-button hidden" id="addBotButton" type="button">봇 추가 (0/29)</button><button class="danger-outline-button compact-button hidden" id="disbandRoom">방 해산</button></div>
+                    <div class="duration-setting"><div><label for="gameDurationRange">게임 제한 시간</label><output id="gameDurationOutput" for="gameDurationRange">20분</output></div><input id="gameDurationRange" type="range" min="10" max="60" step="1" value="20" /><small>10분~1시간 · 기본 20분</small></div>
+                    <div class="duration-setting mafia-setting"><div><label for="mafiaCountRange">마피아 수</label><output id="mafiaCountOutput" for="mafiaCountRange">1명</output></div><div class="mafia-count-controls"><button type="button" id="mafiaCountDown" aria-label="마피아 수 줄이기">−</button><input id="mafiaCountRange" type="range" min="1" max="5" step="1" value="1" /><button type="button" id="mafiaCountUp" aria-label="마피아 수 늘리기">＋</button></div><small id="mafiaCountHelp">지금 인원에서는 5명까지 둘 수 있습니다. 마피아를 1명 늘릴 때마다 투표 기회가 2번 늘어납니다.</small></div>
+                    <div class="room-job-ban-setting" id="roomJobBanSettings"><div><h3>직업 금지</h3><p>금지된 직업은 선택할 수 없습니다.</p></div><div class="room-job-ban-list" id="roomJobBanList"></div></div>
+                  </div>
+                </details>
+                <div class="room-preset-slot" id="roomPresetSlot"></div>
+                <div class="lobby-start-dock"><div id="startMatchRequirement" class="start-match-requirement" aria-live="polite"></div><button id="startMatchButton" class="primary-button start-match-button">게임 시작 <span>→</span></button></div>
+              </section>
+            <section class="panel lobby-chat-panel"><div class="panel-head"><div><h2>대기실 채팅</h2></div></div><div class="lobby-chat-feed" id="lobbyChatFeed" aria-live="polite"></div><form class="chat-compose" id="lobbyChatForm"><input id="lobbyChatInput" maxlength="160" placeholder="대기실에 메시지 보내기" autocomplete="off" /><button class="send-button" aria-label="보내기">↗</button></form></section>
           </div>
           <footer class="page-footer"><span>게임에서는 지도·SNS와 전체 채팅으로 추리합니다.</span></footer>
         </section>
 
         <section id="gameScreen" class="screen hidden">
-          <div class="match-bar"><div><span class="match-brand">라꾸까라차</span><div class="match-code">ROOM <b id="gameRoomCode">B-0000</b> <i>·</i> <span id="gamePhase">LOBBY</span></div></div><div class="match-center"><span class="phase-pip"></span><b id="gameTimer">20:00</b><small>남은 시간</small></div></div>
+          <div class="match-bar"><div><span class="match-brand">라꾸까라차</span><div class="match-code"><b id="gameRoomCode">B-0000</b> <i>·</i> <span id="gamePhase">대기</span></div></div><div class="match-center"><span class="phase-pip"></span><b id="gameTimer">20:00</b><small>남은 시간</small></div></div>
+          <section class="game-quest-card game-task-card" id="gameQuestCard" aria-live="polite">
+            <div class="game-quest-card-heading"><span>지금 할 일</span><b id="gameQuestProgress">대기</b><time id="gameQuestTime">20:00</time></div>
+            <strong id="gameQuestTitle">현재 상황을 확인하세요.</strong>
+            <p id="gameQuestStep">참가자와 지도를 확인해 다음 행동을 정합니다.</p>
+            <button type="button" id="gameQuestChooseButton">실행</button>
+          </section>
           <div class="game-layout">
             <section class="phone-area">
               <div class="phone-device-row">
@@ -89,16 +108,16 @@
                   <div class="phone-status"><span id="phoneClock">23:17</span><span class="phone-status-icons">▮ ▮ ▴</span></div>
                   <div class="phone-screen">
                     <section id="phoneHome" class="phone-home">
-                      <div class="phone-wallpaper-grid"></div><div class="phone-home-heading"><span>LOCAL NET / LIVE</span><b id="phoneModeLabel">실시간 대화</b><small id="phoneParticipantCount">접속 대기</small><strong id="phoneRoleBadge" class="phone-role-badge">역할 확인 중</strong></div>
+                        <div class="phone-wallpaper-grid"></div><div class="phone-home-heading"><b id="phoneModeLabel">실시간 대화</b><small id="phoneParticipantCount">접속 대기</small><strong id="phoneRoleBadge" class="phone-role-badge">역할 확인 중</strong></div>
                       <div class="phone-app-grid">
-                        <button class="phone-app-icon" id="openPlayers"><span class="system-app-icon players-app-icon">♟</span><b>참가자</b><small>생존 · 위치</small></button>
-                        <button class="phone-app-icon" id="openMap"><span class="system-app-icon map-app-icon">▦</span><b>강남 지도</b><small>참가자 · 시설</small></button>
-                        <button class="phone-app-icon" id="openMessenger"><span class="chat-app-icon-wrap"><img src="./assets/app-chat.svg" alt="" /><i class="app-notification-dot hidden" id="chatNotificationDot" aria-label="새 전체 채팅"></i></span><b>전체 채팅</b><small>실시간 대화</small></button>
-                        <button class="phone-app-icon" id="openSNS"><span class="system-app-icon sns-app-icon">@<i class="app-notification-dot hidden" id="socialNotificationDot" aria-label="새 SNS 게시글"></i></span><b>SNS</b><small>목격 · 게시물</small></button>
-                        <button class="phone-app-icon" id="openSubscriptions" type="button"><span class="system-app-icon subscription-app-icon">◎<i class="app-notification-dot hidden" id="subscriptionNotificationDot" aria-label="새 구독 알림"></i></span><b>구독</b><small>위치 · SNS 알림</small></button>
-                        <button class="phone-app-icon" id="openTransport"><span class="system-app-icon transport-app-icon">▰</span><b>대중교통</b><small>1,000m · 20초</small></button>
-                        <button class="phone-app-icon" id="openVote"><span class="system-app-icon vote-app-icon">✓<i class="app-notification-dot hidden" id="voteNotificationDot" aria-label="새 투표 제안"></i></span><b>투표 채팅</b><small>개시 · 토론 · 투표</small></button>
-                        <button class="phone-app-icon" id="openRulesApp"><span class="system-app-icon rules-app-icon">?</span><b>게임 규칙</b><small>플레이 방법</small></button>
+                        <button class="phone-app-icon" id="openPlayers" data-game-app="players"><span class="system-app-icon players-app-icon">♟</span><b>참가자</b></button>
+                        <button class="phone-app-icon" id="openMap" data-game-app="map"><span class="system-app-icon map-app-icon">▦</span><b>지도</b></button>
+                        <button class="phone-app-icon" id="openMessenger" data-game-app="chat"><span class="chat-app-icon-wrap"><img src="./assets/app-chat.svg" alt="" /><i class="app-notification-dot hidden" id="chatNotificationDot" aria-label="새 전체 채팅"></i></span><b>채팅</b></button>
+                        <button class="phone-app-icon" id="openSNS" data-game-app="social"><span class="system-app-icon sns-app-icon">@<i class="app-notification-dot hidden" id="socialNotificationDot" aria-label="새 목격 글"></i></span><b>SNS</b></button>
+                        <button class="phone-app-icon" id="openSubscriptions" type="button" data-game-app="subscriptions"><span class="system-app-icon subscription-app-icon">◎<i class="app-notification-dot hidden" id="subscriptionNotificationDot" aria-label="새 알림"></i></span><b>알림 설정</b></button>
+                        <button class="phone-app-icon" id="openTransport" data-game-app="transport"><span class="system-app-icon transport-app-icon">▰</span><b>버스</b></button>
+                        <button class="phone-app-icon" id="openVote" data-game-app="vote"><span class="system-app-icon vote-app-icon">✓<i class="app-notification-dot hidden" id="voteNotificationDot" aria-label="새 투표 제안"></i></span><b>투표</b></button>
+                        <button class="phone-app-icon" id="openRulesApp" data-game-app="rules"><span class="system-app-icon rules-app-icon">?</span><b>규칙</b></button>
                       </div>
                       <div class="facility-app-icons hidden" id="facilityAppIcons" aria-label="주변 시설 앱">
                         <button class="phone-app-icon facility-shortcut facility-shortcut-unavailable" id="openGarageApp" type="button" disabled aria-hidden="true"><span class="system-app-icon facility-shortcut-art garage-shortcut-art" aria-hidden="true">⚒</span><b>정비소</b><small>이동 강화</small></button>
@@ -110,7 +129,7 @@
                     <section id="garageApp" class="phone-app hidden">
                       <div class="phone-app-header"><button class="phone-back" data-phone-home aria-label="창 닫기">×</button><div><small>GARAGE / WORK</small><b>정비소</b></div></div>
                       <div class="facility-app-body">
-                        <p class="facility-app-instruction">타이어를 초록 표시가 있는 바퀴 자리로 끌어오세요.</p>
+                        <p class="facility-app-instruction">타이어를 초록 표시가 있는 바퀴 자리에 끌어다 놓으세요.</p>
                         <div id="garageScene" class="garage-scene" aria-label="픽셀 자동차와 타이어 교체 위치">
                           <svg class="garage-car-art" viewBox="0 0 360 230" role="img" aria-label="위에서 본 픽셀 자동차">
                             <rect width="360" height="230" fill="#ded9c8" />
@@ -142,7 +161,7 @@
                           <div id="garageTargetSlot" class="garage-target-slot hidden" aria-label="지정된 타이어 설치 위치"><span>설치</span></div>
                           <button id="garageTirePiece" class="garage-tire-piece" type="button" aria-label="타이어를 끌어 이동"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M22 2h20v4h8v5h6v8h5v20h-5v8h-6v5h-8v4H22v-4h-8v-5H8v-8H3V19h5v-8h6V6h8z" fill="#171b1a"/><path d="M22 7h20v4h7v5h5v8h4v12h-4v8h-5v5h-7v4H22v-4h-7v-5h-5v-8H6V24h4v-8h5v-5h7z" fill="#343936"/><path d="M22 13h20v4h5v6h4v18h-4v6h-5v4H22v-4h-5v-6h-4V23h4v-6h5z" fill="#242927"/><path d="M24 19h16v4h5v4h3v10h-3v4h-5v4H24v-4h-5v-4h-3V27h3v-4h5z" class="tire-hub"/><path d="M27 24h10v3h4v10h-4v3H27v-3h-4V27h4z" fill="#627565"/><path d="M30 27h4v4h4v4h-4v4h-4v-4h-4v-4h4z" fill="#e0d18a"/><path d="M22 16h5v3h-5zm15 0h5v3h-5zm9 8h3v5h-3zm0 12h3v5h-3zM22 46h5v3h-5zm15 0h5v3h-5zm-18-22h3v5h-3zm0 12h3v5h-3z" fill="#8e9588"/></svg></button>
                         </div>
-                        <small id="garageFacilityStatus" class="facility-game-status" aria-live="polite">표시된 위치에 타이어를 끌어다 놓으세요.</small>
+                        <small id="garageFacilityStatus" class="facility-game-status" aria-live="polite">타이어를 초록 표시가 있는 바퀴 자리에 끌어다 놓으세요.</small>
                         <button id="garagePlayAgain" class="secondary-button facility-retry-button hidden" type="button">다시 교체하기</button>
                       </div>
                     </section>
@@ -150,7 +169,7 @@
                     <section id="restaurantApp" class="phone-app hidden">
                       <div class="phone-app-header"><button class="phone-back" data-phone-home aria-label="창 닫기">×</button><div><small>RESTAURANT / WORK</small><b>식당</b></div></div>
                       <div class="facility-app-body">
-                        <p class="facility-app-instruction">국물을 0.7초 안에 연속 클릭해 비우세요. 비운 뒤 3~6초 리필 대기 중 클릭하면 새 국물량으로 초기화됩니다.</p>
+                        <p class="facility-app-instruction">계속 눌러 국물을 비우세요. 0.7초 넘게 멈추면 국물이 다시 찹니다.</p>
                         <div id="restaurantSoupCanvas" class="restaurant-soup-canvas" aria-label="국물 양이 변하는 순두부찌개">
                           <div id="restaurantSoupTargets" class="restaurant-soup-targets">
                             <button id="restaurantSoupClick" class="restaurant-soup-click" type="button" aria-label="순두부찌개 국물 먹기">
@@ -158,59 +177,59 @@
                             </button>
                           </div>
                         </div>
-                        <small id="restaurantFacilityStatus" class="facility-game-status" aria-live="polite">국물 5~15단계 중 하나가 시작됩니다. 0.7초 안에 연속 클릭해 비우세요.</small>
+                        <small id="restaurantFacilityStatus" class="facility-game-status" aria-live="polite">그릇을 눌러 시작하세요.</small>
                       </div>
                     </section>
 
                     <section id="churchApp" class="phone-app hidden">
                       <div class="phone-app-header"><button class="phone-back" data-phone-home aria-label="창 닫기">×</button><div><small>CHURCH / PRAYER</small><b>교회</b></div></div>
                       <div class="facility-app-body">
-                        <p class="facility-app-instruction">손을 초록 구역에 올려 유지하세요. 구역을 벗어나면 시간이 초기화됩니다.</p>
+                        <p class="facility-app-instruction">손을 초록 표시까지 끌어 올리고 30초 동안 누르고 계세요.</p>
                         <section id="churchPrayerGame" class="church-prayer-game" aria-label="기도 손 유지 게임">
                           <div id="churchPrayerTrack" class="church-prayer-track">
                             <div class="church-prayer-safe-zone" aria-hidden="true"></div>
-                            <button id="churchPrayerHand" class="church-prayer-hand" type="button" aria-label="기도하는 손을 초록 구역으로 끌어 올리기">
+                            <button id="churchPrayerHand" class="church-prayer-hand" type="button" aria-label="기도하는 손을 초록 표시로 끌어 올리기">
                               <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M12 4 9 7l4 6-2 2-5-5-3 3 7 8 1 7h10l2-10-4-10-3 1-1-5zM14 5l2 8 3-1 3 7-1 7h-6l-1-6-6-7 2-2 5 5 3-3-4-6z"/><path d="M13 3h5v3h-5zM5 2h3v5H5z"/></svg>
                             </button>
                           </div>
                           <div class="church-prayer-progress" role="progressbar" aria-label="기도 유지 진행"><i id="churchPrayerProgressFill"></i></div>
-                          <small id="churchPrayerTimer">손을 올리면 유지 시간이 시작됩니다.</small>
+                          <small id="churchPrayerTimer">손을 초록 표시까지 끌어 올리고 30초 동안 누르고 계세요.</small>
                         </section>
                       </div>
                     </section>
 
                     <section id="playersApp" class="phone-app hidden">
-                      <div class="phone-app-header"><button class="phone-back" data-phone-home aria-label="바탕 화면">×</button><div><small>PLAYER LIST</small><b>참가자</b></div></div>
-                      <div class="desktop-app-content"><section id="mafiaTargetPanel" class="mafia-target-panel hidden"><h3>주변 목격 행인</h3><div id="mafiaBystanderList"></div></section><h3 class="player-list-heading" id="playersListHeading">참가자</h3><div id="gamePlayersAppList" class="game-players-app-list"></div><button class="secondary-button wide-button" id="openBlockedFromPlayers">차단 관리</button></div>
+                      <div class="phone-app-header"><button class="phone-back" data-phone-home aria-label="바탕 화면">×</button><div><b>참가자</b></div></div>
+                      <div class="desktop-app-content"><section id="mafiaTargetPanel" class="mafia-target-panel hidden"><h3 id="mafiaTargetPanelHeading">근처 목격 행인 0명</h3><div id="mafiaBystanderList"></div></section><h3 class="player-list-heading" id="playersListHeading">참가자</h3><div id="gamePlayersAppList" class="game-players-app-list"></div><button class="secondary-button wide-button" id="openBlockedFromPlayers">채팅 차단 관리</button></div>
                     </section>
 
                     <section id="mapApp" class="phone-app hidden">
-                      <div class="phone-app-header"><button class="phone-back" data-phone-home aria-label="바탕 화면">×</button></div>
-                      <div id="transitMapPicker" class="transit-map-picker hidden"><b>목적지 핑 선택</b><span>지도에 표시된 플레이어·시설·차량 핑을 누르세요.</span><button id="cancelTransitMapPick" type="button">취소</button></div>
-                      <div id="subscriptionMapPicker" class="transit-map-picker subscription-map-picker hidden"><b>구독 격자 선택</b><span id="subscriptionMapPickerText">관심 구역을 지도에서 선택하세요. 선택한 칸은 파란색으로 표시됩니다.</span><button id="finishSubscriptionMapPick" type="button">선택 완료</button><button id="cancelSubscriptionMapPick" type="button">취소</button></div>
+                      <div class="phone-app-header"><button class="phone-back" data-phone-home aria-label="바탕 화면">×</button><div><b>지도</b></div></div>
+                      <div id="subscriptionMapPicker" class="transit-map-picker subscription-map-picker hidden"><b>지도에서 칸 고르기</b><span id="subscriptionMapPickerText">관심 칸을 지도에서 선택하세요. 선택한 칸은 노란색으로 표시됩니다.</span><button id="finishSubscriptionMapPick" type="button">선택 완료</button><button id="cancelSubscriptionMapPick" type="button">취소</button></div>
                       <div class="map-app-content">
-                        <div class="gangnam-map-wrap"><div id="gangnamMap" class="gangnam-map" role="img" aria-label="Gangnam district map"></div><div id="agitatorPanel" class="agitator-panel hidden"><h3>선동가 · 지역 시야</h3><small id="agitatorRegionStatus">지도에서 500m 구역을 선택하세요.</small><button id="activateAgitatorBoost" type="button">선택 지역 최소 시야 +10m</button><small id="agitatorCooldownStatus"></small></div></div>
+                        <div class="gangnam-map-wrap"><div id="gangnamMap" class="gangnam-map" role="img" aria-label="Gangnam district map"></div><div id="agitatorPanel" class="agitator-panel hidden"><h3>선동가 · 지역 시야</h3><small id="agitatorRegionStatus">지도에서 500m 칸을 선택하세요.</small><button id="activateAgitatorBoost" type="button">선택 지역 최소 시야 +10m</button><small id="agitatorCooldownStatus"></small></div></div>
                       </div>
+                      <section id="mapTransitActionCard" class="map-transit-action-card hidden" aria-live="polite"><div><span>선택한 목적지</span><b id="mapTransitDestinationName">목적지</b></div><strong id="mapTransitTravelTime">버스로 이동 · 00:00</strong><button type="button" id="confirmMapTransit">이동</button><button type="button" id="cancelMapTransit">취소</button></section>
                     </section>
 
                     <section id="transportApp" class="phone-app hidden">
-                      <div class="phone-app-header"><button class="phone-back" data-phone-home aria-label="바탕 화면">×</button><div><small>PUBLIC TRANSIT</small><b>대중교통</b></div><span class="transit-step-clock" id="transitStepClock"></span></div>
-                      <div class="transport-app-content"><p id="transitSpeedDescription">대중교통은 20초마다 1,000m 이동합니다.</p><button id="chooseTransitDestination" type="button" class="secondary-button">지도에서 목적지 핑 선택</button><small id="transitDestinationStatus" class="transit-destination-status">지도에 표시된 플레이어·시설 핑을 누르세요.</small><div id="transitArrivalStatus" class="transit-arrival-status" aria-live="polite"><b id="transitArrivalEta">미탑승 · 목적지를 선택하세요</b><small id="transitNextStepEta">목적지는 지도 핑을 눌러 선택합니다.</small></div><button id="stopTransit" type="button" class="secondary-button">하차</button><div id="busUnionControls" class="bus-union-controls hidden"><b>버스노조</b><button id="activateTransitStop" type="button">운행 중단 · 2분 30초</button><small id="transitStopStatus"></small></div><div id="transitVehicleList" class="transit-vehicle-list"></div></div>
+                      <div class="phone-app-header"><button class="phone-back" data-phone-home aria-label="바탕 화면">×</button><div><b>버스</b></div><span class="transit-step-clock" id="transitStepClock"></span></div>
+                      <div class="transport-app-content"><p id="transitSpeedDescription">버스는 20초마다 1,000m 이동합니다.</p><button id="chooseTransitDestination" type="button" class="secondary-button">지도에서 목적지 고르기</button><small id="transitDestinationStatus" class="transit-destination-status">가고 싶은 곳의 핀을 누르면 출발합니다.</small><div id="transitArrivalStatus" class="transit-arrival-status" aria-live="polite"><b id="transitArrivalEta">미탑승 · 목적지를 선택하세요</b><small id="transitNextStepEta">가고 싶은 곳의 핀을 누르면 출발합니다.</small></div><button id="stopTransit" type="button" class="secondary-button">내리기</button><div id="busUnionControls" class="bus-union-controls hidden"><b>버스노조</b><button id="activateTransitStop" type="button">운행 중단 · 2분 30초</button><small id="transitStopStatus"></small></div><div id="transitVehicleList" class="transit-vehicle-list"></div></div>
                     </section>
 
                     <section id="socialApp" class="phone-app hidden">
-                      <div class="phone-app-header"><button class="phone-back" data-phone-home aria-label="바탕 화면">×</button><div><small>GANGNAM SOCIAL / LIVE</small><b>SNS</b></div><span class="live-dot-label"><i></i> LIVE</span></div>
-                      <div id="socialAdminTools" class="social-admin-tools hidden"><input id="socialSearchInput" type="search" maxlength="80" placeholder="게시글 검색" autocomplete="off" /><small id="socialAdminStatus"></small></div>
-                      <p class="social-posting-disabled">플레이어는 글을 작성할 수 없습니다. 목격 기록과 시스템 알림만 표시됩니다.</p>
+                      <div class="phone-app-header"><button class="phone-back" data-phone-home aria-label="바탕 화면">×</button><div><b>SNS</b></div></div>
+                      <div id="socialAdminTools" class="social-admin-tools hidden"><input id="socialSearchInput" type="search" maxlength="80" placeholder="목격 글 검색" autocomplete="off" /><small id="socialAdminStatus"></small></div>
+                      <p class="social-posting-disabled">행인의 목격 글과 게임 알림이 올라옵니다. 참가자는 글을 쓸 수 없습니다.</p>
                       <div class="social-feed" id="socialFeed" aria-live="polite"></div>
                     </section>
 
                     <section id="subscriptionApp" class="phone-app hidden">
-                      <div class="phone-app-header"><button class="phone-back" data-phone-home aria-label="바탕 화면">×</button><div><small>LOCATION WATCH / ALERTS</small><b>구독</b></div></div>
-                      <p class="subscription-intro">참가자와 지도 칸을 고르면, 그 칸에 위치 기록이나 SNS 글이 생길 때 자동으로 알리고 지도에 핑을 남깁니다.</p>
+                      <div class="phone-app-header"><button class="phone-back" data-phone-home aria-label="바탕 화면">×</button><div><b>알림 설정</b></div></div>
+                      <p class="subscription-intro">참가자와 지도 칸을 골라 두세요. 그 칸에 새 위치 기록이나 목격 글이 생기면 알려 주고 핀을 찍습니다.</p>
                       <div class="subscription-editor">
                         <label for="subscriptionTarget">관심 참가자</label><select id="subscriptionTarget"></select>
-                        <div class="subscription-cell-control"><b id="subscriptionSelectedCellLabel">선택한 지도 칸 없음</b><button type="button" id="pickSubscriptionCells">지도에서 칸 고르기</button></div>
+                        <div class="subscription-cell-control"><b id="subscriptionSelectedCellLabel">아직 고른 칸이 없습니다.</b><button type="button" id="pickSubscriptionCells">지도에서 칸 고르기</button></div>
                         <button type="button" class="subscription-save-button" id="saveSubscription">구독 저장</button>
                       </div>
                       <section class="subscription-section"><h3>내 구독</h3><div id="subscriptionRulesList" class="subscription-rules-list"></div></section>
@@ -218,7 +237,7 @@
                     </section>
 
                     <section id="chatApp" class="phone-app hidden">
-                      <div class="phone-app-header chat-header"><button class="phone-back" data-phone-home aria-label="바탕 화면">×</button><div><small>LIVE / PUBLIC</small><b>전체 채팅</b></div></div>
+                      <div class="phone-app-header chat-header"><button class="phone-back" data-phone-home aria-label="바탕 화면">×</button><div><b>채팅</b></div></div>
                       <div id="personaSwitcher" class="persona-switcher hidden"><label for="personaSelect">사용 프로필</label><select id="personaSelect"></select><small id="personaConstraintNotice"></small></div>
                       <div id="gameChatPinnedNotice" class="chat-pinned-notice hidden" aria-live="polite"></div>
                       <form id="chatPinForm" class="chat-pin-form hidden"><label for="chatPinInput">전체 채팅 상단 고정</label><div><input id="chatPinInput" maxlength="160" placeholder="고정할 메시지 입력" autocomplete="off" /><button type="submit">고정하기</button></div><small id="chatPinStatus"></small></form>
@@ -227,17 +246,17 @@
                     </section>
 
                     <section id="voteApp" class="phone-app hidden">
-                      <div class="phone-app-header"><button class="phone-back" data-phone-home aria-label="바탕 화면">×</button><div><small>ROOM BALLOT</small><b>투표 채팅</b></div><span class="vote-app-clock" id="voteAppClock"></span></div>
+                      <div class="phone-app-header"><button class="phone-back" data-phone-home aria-label="바탕 화면">×</button><div><b>투표</b></div><span class="vote-app-clock" id="voteAppClock"></span></div>
                       <div class="vote-app-scroll" id="voteAppBody"></div>
                     </section>
 
                     <section id="voteResultApp" class="phone-app hidden">
-                      <div class="phone-app-header"><button class="phone-back" data-phone-home aria-label="창 닫기">×</button><div><small>ROOM BALLOT / RESULT</small><b>투표 결과</b></div></div>
+                      <div class="phone-app-header"><button class="phone-back" data-phone-home aria-label="창 닫기">×</button><div><b>투표 결과</b></div></div>
                       <div class="vote-result-window-body"><b id="voteResultWindowTitle">투표가 종료되었습니다</b><p id="voteResultWindowText"></p></div>
                     </section>
 
                     <section id="rulesApp" class="phone-app hidden">
-                      <div class="phone-app-header"><button class="phone-back" data-phone-home aria-label="창 닫기">×</button><div><small>HOW TO PLAY</small><b>게임 규칙</b></div></div>
+                      <div class="phone-app-header"><button class="phone-back" data-phone-home aria-label="창 닫기">×</button><div><b>규칙</b></div></div>
                       <div class="rules-app-body" id="rulesAppBody"></div>
                     </section>
 
@@ -257,21 +276,15 @@
                       <div class="skin-preview"><span class="skin-swatch skin-default">B</span><div><b>도트 프로필 스킨</b><small>웹 상점 결제 연동 준비 중</small></div><button id="phoneSkinShop">상점</button></div>
                     </section>
                   </div>
-                  <div class="phone-bottom"><button class="phone-exit-button" id="exitGameButton">대전 나가기</button><span id="phoneAppName">바탕 화면</span><button type="button" id="gameControlModeToggle" class="game-control-mode-toggle hidden" aria-pressed="true"><span class="mode-button-label">초보자 모드</span><span class="mode-button-state is-on">켜짐</span></button><button type="button" id="gameTaskbarNotice" class="game-taskbar-notice" aria-controls="gameActionPicker" aria-expanded="false">추천 행동을 확인하려면 누르세요</button><span class="game-taskbar-clock" id="gameClock">--:--</span></div>
+                  <div class="phone-bottom"><button class="phone-exit-button" id="exitGameButton">게임 나가기</button><span id="phoneAppName">바탕 화면</span><button type="button" id="gameControlModeToggle" class="game-control-mode-toggle hidden" aria-pressed="true"><span class="mode-button-label">AUTO 모드</span><span class="mode-button-state is-on">켜짐</span></button><button type="button" id="gameTaskbarNotice" class="game-taskbar-notice" aria-controls="gameActionPicker" aria-expanded="false">추천 행동을 확인하려면 누르세요</button><span class="game-taskbar-clock" id="gameClock">--:--</span></div>
                 </div>
               </div>
               <aside id="gameActionPanel" class="game-action-panel" aria-label="행동 실행과 대기 시간">
                 <div class="window-titlebar action-panel-titlebar"><span><i class="window-app-glyph" aria-hidden="true">▣</i> 빠른 행동</span><button class="action-panel-close" id="closeGameActionPanel" type="button" aria-label="빠른 행동 닫기">×</button></div>
                 <div class="game-action-panel-body">
-                <section class="game-quest-card" id="gameQuestCard" aria-live="polite">
-                  <div class="game-quest-card-heading"><span>현재 퀘스트</span><b id="gameQuestProgress">선택</b></div>
-                  <strong id="gameQuestTitle">할 일을 고르세요</strong>
-                  <p id="gameQuestStep">가능한 행동 하나를 추천해 드립니다.</p>
-                  <button type="button" id="gameQuestChooseButton">퀘스트 선택</button>
-                </section>
                 <div id="gameActionClocks" class="game-action-clocks"></div>
                 <div id="gameQuickActionButtons" class="game-quick-action-buttons"></div>
-                <small class="game-action-hint">능력 결과와 주변 단서는 각 앱에서 확인하세요.</small>
+                <small class="game-action-hint">결과는 참가자·지도·SNS 앱에 나옵니다.</small>
                 </div>
               </aside>
               </div>
@@ -282,14 +295,14 @@
       </main>
     </div>
 
-    <div class="game-cutin hidden" id="gameCutin" role="status" aria-live="assertive" aria-atomic="true"><div class="pixel-curtain" id="pixelCurtain" aria-hidden="true"></div><div class="cutin-stage"><span class="cutin-eyebrow" id="cutinEyebrow">LOCAL NET / ALERT</span><h2 id="cutinTitle">게임 시작</h2><p id="cutinSubtitle">게임이 시작되었습니다</p></div></div>
+    <div class="game-cutin hidden" id="gameCutin" role="status" aria-live="assertive" aria-atomic="true"><div class="pixel-curtain" id="pixelCurtain" aria-hidden="true"></div><div class="cutin-stage"><span class="cutin-eyebrow" id="cutinEyebrow">게임 안내</span><h2 id="cutinTitle">게임 시작</h2><p id="cutinSubtitle">게임이 시작되었습니다</p></div></div>
     <section class="screen tutorial-chapter-picker hidden" id="tutorialChapterPicker" role="region" aria-labelledby="tutorialPickerTitle">
       <section class="tutorial-chapter-window">
         <div class="window-titlebar"><span><i class="window-app-glyph" aria-hidden="true">?</i><span id="tutorialPickerTitle">튜토리얼 챕터 선택</span></span><button id="tutorialPickerClose" type="button" aria-label="닫기">×</button></div>
         <p class="tutorial-picker-intro">00 챕터에서 화면과 진행을 살펴보세요.</p>
         <div class="tutorial-chapter-list">
           <button type="button" data-tutorial-chapter="0"><span>00</span><b>게임의 진행</b><i>&#8594;</i></button>
-          <button type="button" data-tutorial-chapter="1"><span>01</span><b>대중교통 이용</b><i>&#8594;</i></button>
+          <button type="button" data-tutorial-chapter="1"><span>01</span><b>버스 이용</b><i>&#8594;</i></button>
           <button type="button" data-tutorial-chapter="2"><span>02</span><b>순간이동과 암살</b><i>&#8594;</i></button>
           <button type="button" data-tutorial-chapter="3"><span>03</span><b>암살과 은폐</b><i>&#8594;</i></button>
           <button type="button" data-tutorial-chapter="4"><span>04</span><b>전력시설 복구와 상수도 차단</b><i>&#8594;</i></button>
@@ -319,7 +332,7 @@
     </div>
     <section class="game-action-picker hidden" id="gameActionPicker" role="dialog" aria-modal="false" aria-labelledby="gameActionPickerTitle">
       <div class="window-titlebar"><span><i class="window-app-glyph" aria-hidden="true">?</i><b id="gameActionPickerTitle">행동 목록</b></span><button type="button" id="gameActionPickerClose" aria-label="닫기">×</button></div>
-      <p id="gameActionPickerHint">지금 할 수 있는 행동을 고르면 해당 버튼을 안내합니다.</p>
+      <p id="gameActionPickerHint">추천 행동을 고르면 필요한 앱과 버튼을 안내합니다.</p>
       <div id="gameActionPickerList" class="game-action-picker-list"></div>
     </section>
     <div class="desktop-taskbar" id="desktopTaskbar">
@@ -337,6 +350,6 @@
     </div>
     <div id="toast" class="toast" role="status"></div>
     <script src="./online-client.js?v=google-ranking-identity-20261222" defer></script>
-    <script src="./game.js?v=tutorial-backtrack-reset-20261224" defer></script>
+    <script src="./game.js?v=auto-mode-lobby-fix-20261224" defer></script>
   </body>
 </html>
