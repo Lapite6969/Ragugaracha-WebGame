@@ -6221,7 +6221,7 @@ body.game-immersive .game-task-card.is-event { border-color: #ffb9ac !important;
 
 /* Desktop app labels, player identity and readable map labels. */
 body.game-immersive #phoneAppGrid,
-body.game-immersive .phone-app-grid { position: absolute !important; inset: 12px auto 58px 12px !important; width: min(25vw, 500px) !important; max-width: none !important; max-height: none !important; overflow-y: auto !important; display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; grid-auto-rows: 88px !important; gap: 10px !important; align-content: start; justify-content: stretch; }
+body.game-immersive .phone-app-grid { position: absolute !important; inset: 50% auto auto 12px !important; transform: translateY(-50%) !important; width: min(25vw, 500px) !important; max-width: none !important; max-height: calc(100% - 120px) !important; overflow-y: auto !important; display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; grid-auto-rows: 88px !important; gap: 18px 16px !important; align-content: center; justify-content: stretch; }
 body.game-immersive .phone-app-icon { display: grid !important; grid-template-columns: 48px minmax(0, 1fr) !important; grid-template-rows: 1fr !important; align-items: center !important; justify-items: start !important; min-height: 72px !important; padding: 8px 10px !important; border: 2px outset #fff !important; background: rgba(20, 34, 48, .68) !important; color: #fff !important; opacity: .58; filter: saturate(.62); text-align: left; }
 body.game-immersive .phone-app-icon.is-relevant { opacity: 1; filter: none; background: rgba(244, 249, 255, .94) !important; color: #102f4c !important; }
 body.game-immersive .phone-app-icon img,
@@ -6265,7 +6265,7 @@ body.game-immersive .phone-app :is(p, li, label, .player-location-latest, .vote-
 body.game-immersive .phone-app-header small { display: none !important; }
 @media (max-width: 760px) {
   body.game-immersive #phoneAppGrid,
-  body.game-immersive .phone-app-grid { inset: 8px auto 52px 8px !important; width: min(54vw, 420px) !important; max-width: none !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; grid-auto-rows: 72px !important; gap: 7px !important; }
+  body.game-immersive .phone-app-grid { inset: 50% auto auto 8px !important; transform: translateY(-50%) !important; width: min(54vw, 420px) !important; max-width: none !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; grid-auto-rows: 72px !important; gap: 14px 10px !important; align-content: center; }
   body.game-immersive .phone-app-icon { min-height: 62px !important; grid-template-columns: 40px minmax(0, 1fr) !important; padding: 6px !important; }
   body.game-immersive .phone-app-icon img,
   body.game-immersive .phone-app-icon .system-app-icon,

@@ -140,7 +140,7 @@ const state = {
 };
 const TUTORIAL_ACTION_DELAY_MS = 4_000;
 const TUTORIAL_STEPS = Object.freeze([
- {topic:"게임의 진행",scene:"overview",passive:true,target:"#gameScreen .match-bar",guide:"게임은 이동·추리·투표·승패 확인 순서입니다. 게임 시간과 현재 단계를 확인합니다. 초록 테두리는 설명 대상이며, 앱 버튼은 작동하지 않습니다."},
+ {topic:"게임의 진행",scene:"overview",passive:true,target:"#gameScreen .match-bar",guide:"게임은 이동·추리·투표·승패 확인 순서입니다. 초록 테두리는 설명 대상이며, 앱 버튼은 작동하지 않습니다."},
  {topic:"게임의 진행",scene:"overview",passive:true,target:"#phoneHome .phone-home-heading",guide:"생존 인원과 내 역할을 확인합니다. 시민은 기록과 제보로 마피아를 찾고, 마피아는 시민 수와 같아질 때까지 암살하면 승리합니다."},
  {topic:"게임의 진행",scene:"overview",passive:true,target:"#openPlayers",guide:"참가자 앱은 생존 상태와 위치 기록을 확인하는 곳입니다. 창은 앱을 다시 누르거나 ×로 닫습니다."},
  {topic:"게임의 진행",scene:"overview",passive:true,target:"#openMap",guide:"지도에서 참가자와 시설 위치를 봅니다. 버스는 맵 이동의 필수 수단으로, 어몽어스처럼 맵을 오가며 위치를 확인하는 방식과 비슷합니다."},
@@ -815,20 +815,36 @@ function positionTutorialBarAwayFrom(target) {
   if (!bar || !overlay || overlay.classList.contains("hidden") || !target) return;
   const viewportWidth = document.documentElement.clientWidth;
   const viewportHeight = document.documentElement.clientHeight;
-  const barWidth = bar.offsetWidth;
-  const barHeight = bar.offsetHeight;
   const taskbarTop = $("desktopTaskbar")?.getBoundingClientRect().top ?? viewportHeight;
   const targetRect = target.getBoundingClientRect();
   const margin = 12;
   const targetBox = { left: targetRect.left - 8, top: targetRect.top - 8, right: targetRect.right + 8, bottom: targetRect.bottom + 8 };
   const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+  const appGrid = document.querySelector("#phoneHome .phone-app-grid");
+  const actionPanel = $("gameActionPanel");
+  const appRect = appGrid?.getClientRects().length ? appGrid.getBoundingClientRect() : null;
+  const actionRect = actionPanel?.getClientRects().length ? actionPanel.getBoundingClientRect() : null;
+  const laneLeft = appRect ? Math.min(viewportWidth - margin, appRect.right + margin) : margin;
+  const laneRight = actionRect && actionRect.left > laneLeft ? actionRect.left - margin : viewportWidth - margin;
+  const laneWidth = laneRight - laneLeft;
+  bar.style.width = laneWidth >= 340 ? `${Math.min(900, laneWidth)}px` : "";
+  const barWidth = bar.offsetWidth;
+  const barHeight = bar.offsetHeight;
+  const maxTop = Math.max(margin, taskbarTop - barHeight - margin);
+  const laneX = clamp(laneLeft, margin, viewportWidth - barWidth - margin);
+  const rightX = Math.max(margin, viewportWidth - barWidth - margin);
   const candidates = [
+    [laneX, margin], [laneX, clamp((maxTop - margin) / 2, margin, maxTop)], [laneX, maxTop],
     [clamp((viewportWidth - barWidth) / 2, margin, viewportWidth - barWidth - margin), margin],
-    [clamp((viewportWidth - barWidth) / 2, margin, viewportWidth - barWidth - margin), Math.max(margin, taskbarTop - barHeight - margin)],
-    [margin, margin], [viewportWidth - barWidth - margin, margin],
-    [margin, Math.max(margin, taskbarTop - barHeight - margin)],
-    [viewportWidth - barWidth - margin, Math.max(margin, taskbarTop - barHeight - margin)],
-  ].map(([left, top]) => ({ left, top, overlap: Math.max(0, Math.min(left + barWidth, targetBox.right) - Math.max(left, targetBox.left)) * Math.max(0, Math.min(top + barHeight, targetBox.bottom) - Math.max(top, targetBox.top)) }));
+    [clamp((viewportWidth - barWidth) / 2, margin, viewportWidth - barWidth - margin), maxTop],
+    [rightX, margin], [rightX, maxTop], [margin, margin], [margin, maxTop],
+  ].map(([left, top]) => {
+    const overlapArea = (rect) => rect
+      ? Math.max(0, Math.min(left + barWidth, rect.right) - Math.max(left, rect.left))
+        * Math.max(0, Math.min(top + barHeight, rect.bottom) - Math.max(top, rect.top))
+      : 0;
+    return { left, top, overlap: overlapArea(targetBox) + overlapArea(appRect) + overlapArea(actionRect) };
+  });
   candidates.sort((a, b) => a.overlap - b.overlap);
   const chosen = candidates[0];
   bar.style.left = `${Math.round(chosen.left)}px`;
