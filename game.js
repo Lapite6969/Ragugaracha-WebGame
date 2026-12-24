@@ -4413,11 +4413,10 @@ function buildRulesMarkup() {
   return `
     <h3 class="rules-flow-heading">한 판 진행 순서</h3>
     <ol class="rules-match-flow">
-      <li><span>01</span><b>역할 확인</b><p>게임이 시작되면 참가자 앱에서 내 역할을 확인합니다.</p></li>
-      <li><span>02</span><b>이동</b><p>지도에서 목적지를 고릅니다. 시민은 버스, 마피아는 순간이동을 씁니다.</p></li>
-      <li><span>03</span><b>행동과 추리</b><p>시민은 위치 기록과 SNS를 비교합니다. 마피아는 시민을 암살하고 흔적을 관리합니다.</p></li>
-      <li><span>04</span><b>투표</b><p>용의자와 근거를 제안합니다. 생존자 40%가 승인하면 2분 투표와 토론이 시작됩니다.</p></li>
-      <li><span>05</span><b>승패 확인</b><p>시민은 마피아를 과반 지목하거나 시간이 끝나면 승리합니다. 마피아는 생존 마피아 수가 시민 수 이상이면 승리합니다.</p></li>
+      <li><span>01</span><b>이동</b><p>지도에서 목적지를 골라 버스로 이동합니다.</p></li>
+      <li><span>02</span><b>행동과 추리</b><p>시민은 위치 기록과 SNS를 비교합니다. 마피아는 시민을 암살하고 흔적을 관리합니다.</p></li>
+      <li><span>03</span><b>투표</b><p>의심되는 마피아를 골라 투표를 합니다.</p></li>
+      <li><span>04</span><b>승패 확인</b><p>마피아 수가 과반이 될 때까지 암살하면 승리합니다. 또는 시민이 모든 마피아를 투표를 통해 지목하면 승리합니다.</p></li>
     </ol>
     <div class="rules-grid rules-outcome-grid">
       <article class="rule-card rule-mafia"><small class="rule-number">MAFIA</small><h3>마피아 승리</h3><p>생존 마피아 수가 시민 수와 같거나 많아지면 승리합니다.</p></article>
@@ -5045,7 +5044,6 @@ function setupEvents() {
     else if (state.screen === "lobbyScreen" && state.room) leaveLobby();
     else showScreen("homeScreen");
   });
-  $("closeMainMenu").addEventListener("click", () => $("startMenuWindow").classList.add("hidden"));
   $("taskbarStartButton").addEventListener("click", () => {
     if (state.screen !== "homeScreen") showScreen("homeScreen");
     $("startMenuWindow").classList.remove("hidden");

@@ -5622,7 +5622,7 @@ body :is(.map-facility-marker text, .map-player-marker text, .map-bus-marker tex
 .rules-flow-heading { margin: 0 0 9px; color: #123f6d; font-size: 20px !important; }
 .rules-match-flow {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
   margin: 0 0 14px;
   padding: 0;
@@ -5879,4 +5879,13 @@ body.game-immersive .phone-bottom #gameTaskbarNotice.is-manual {
 .home-tagline {
   color: #fff !important;
   text-shadow: 1px 1px #004d4d !important;
+}
+
+/* The main menu no longer repeats the brand in a window title bar. */
+.start-menu-frame { padding-top: 8px !important; }
+.home-title-row h1 {
+  font-size: clamp(56px, 8vw, 100px) !important;
+}
+@media (max-width: 700px) {
+  .home-title-row h1 { font-size: clamp(42px, 10vw, 70px) !important; }
 }
