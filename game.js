@@ -886,6 +886,7 @@ function positionTutorialInstructionBar() {
   if (step?.waitForPrayer) protectedSelectors.push("#churchPrayerGame");
   if (step?.waitForMiniGame === "garage.tire") protectedSelectors.push("#garageScene");
   if (step?.waitForMiniGame === "restaurant.soup") protectedSelectors.push("#restaurantSoupCanvas");
+  if (step?.target?.includes("#confirmMapTransit")) protectedSelectors.push("#mapTransitActionCard");
   if (step?.target?.includes("data-vote-submit")) protectedSelectors.push("#voteEvidenceText");
   protectedSelectors.forEach((selector) => {
     document.querySelectorAll(selector).forEach((element) => {
