@@ -6379,17 +6379,7 @@ function updateClock() {
   $("gameClock").textContent = visibleClock;
 }
 
-// Keep the complete interface at one proportional scale as the browser viewport changes.
-function updateResponsiveUiScale() {
-  const width = window.innerWidth || document.documentElement.clientWidth || 1366;
-  const height = window.innerHeight || document.documentElement.clientHeight || 768;
-  const scale = Math.max(0.82, Math.min(1.4, Math.min(width / 1366, height / 768)));
-  document.documentElement.style.setProperty("--responsive-ui-scale", scale.toFixed(3));
-}
-
 setupEvents();
-updateResponsiveUiScale();
-window.addEventListener("resize", updateResponsiveUiScale, { passive: true });
 updateProfileUI();
 loadGoogleAuthState();
 renderRanking();
