@@ -5420,8 +5420,11 @@ button:disabled { filter: saturate(.55); opacity: .62; }
 .tutorial-chapter-list button:hover { background: #b7dfff !important; }
 .tutorial-chapter-list button span { color: #174f7a; font-size: 12px; }
 .tutorial-chapter-list button b { color: #12334b; font-size: 15px; }
-.tutorial-instruction-bar { border-color: #e6f4ff !important; background: #fff2bd !important; color: #142e44 !important; }
-.tutorial-instruction-bar p, .tutorial-instruction-bar span { color: #244b63 !important; }
+.tutorial-instruction-bar { border-color: #f2f2f2 !important; background: #080a08 !important; color: #fff !important; }
+.tutorial-instruction-bar .tutorial-guidance-copy small { color: #68e986 !important; }
+.tutorial-instruction-bar .tutorial-guidance-copy b,
+.tutorial-instruction-bar .tutorial-guidance-copy p { color: #fff !important; }
+.tutorial-instruction-bar .tutorial-guidance-copy span { color: #b8c3b8 !important; }
 .lobby-control-mode-toggle.is-beginner, .game-control-mode-toggle.is-beginner { background: #36be65 !important; color: #062d14 !important; }
 .lobby-control-mode-toggle.is-manual, .game-control-mode-toggle.is-manual { background: #c9343e !important; color: #fff !important; }
 .start-match-button { background: linear-gradient(135deg, #5ccc7a, #169753) !important; color: #072c19 !important; border-color: #dbffe6 !important; }
@@ -5628,7 +5631,7 @@ body :is(.map-facility-marker text, .map-player-marker text, .map-bus-marker tex
 }
 
 /* Keep tutorial situation text visible during the full-match walkthrough. */
-.tutorial-guidance-copy span#tutorialScenario { display: block !important; color: #244b63 !important; font-size: 15px !important; line-height: 1.4 !important; }
+.tutorial-guidance-copy span#tutorialScenario { display: block !important; color: #b8c3b8 !important; font-size: 15px !important; line-height: 1.4 !important; }
 .rules-flow-heading { margin: 0 0 9px; color: #123f6d; font-size: 20px !important; }
 .rules-match-flow {
   display: grid;
