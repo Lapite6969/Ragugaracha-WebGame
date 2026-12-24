@@ -5784,7 +5784,6 @@ body :is(.map-facility-marker text, .map-player-marker text, .map-bus-marker tex
 }
 
 /* Keep tutorial situation text visible during the full-match walkthrough. */
-.tutorial-guidance-copy span#tutorialScenario { display: block !important; color: #b8c3b8 !important; font-size: 15px !important; line-height: 1.4 !important; }
 .rules-flow-heading { margin: 0 0 9px; color: #123f6d; font-size: 20px !important; }
 .rules-match-flow {
   display: grid;
@@ -6599,7 +6598,4 @@ html {
 @media (max-width: 900px) {
   .tutorial-instruction-bar { grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .tutorial-instruction-bar .tutorial-guidance-actions { width: 100%; max-width: none; justify-content: flex-start; }
-}
-.tutorial-instruction-bar #tutorialScenario {
-  display: none !important;
 }
