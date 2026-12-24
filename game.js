@@ -827,7 +827,7 @@ function positionTutorialBarAwayFrom(target) {
   const laneLeft = appRect ? Math.min(viewportWidth - margin, appRect.right + margin) : margin;
   const laneRight = actionRect && actionRect.left > laneLeft ? actionRect.left - margin : viewportWidth - margin;
   const laneWidth = laneRight - laneLeft;
-  bar.style.width = laneWidth >= 340 ? `${Math.min(900, laneWidth)}px` : "";
+  bar.style.width = laneWidth >= 340 ? `${Math.min(560, laneWidth)}px` : "";
   const barWidth = bar.offsetWidth;
   const barHeight = bar.offsetHeight;
   const maxTop = Math.max(margin, taskbarTop - barHeight - margin);
