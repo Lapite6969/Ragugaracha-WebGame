@@ -5900,18 +5900,18 @@ body.game-immersive .phone-bottom #gameTaskbarNotice.is-manual {
   .home-title-row h1 { font-size: clamp(42px, 10vw, 70px) !important; }
 }
 
-/* Keep the roach at its original size and let the complete wordmark extend past the menu. */
+/* Enlarge the complete wordmark proportionally, including its roach illustration. */
 .home-title-row {
   position: relative !important;
   z-index: 1 !important;
   overflow: visible !important;
   width: max-content !important;
   max-width: none !important;
-  margin-top: -2px !important;
+  margin-top: 16px !important;
   margin-bottom: 12px !important;
   gap: clamp(12px, 2vw, 22px) !important;
   flex: 0 0 auto !important;
-  transform: scale(1.9, 1.28) !important;
+  transform: scale(1.9) !important;
   transform-origin: center center !important;
 }
 .home-title-row h1 {
@@ -5924,23 +5924,22 @@ body.game-immersive .phone-bottom #gameTaskbarNotice.is-manual {
   width: clamp(38px, 5vw, 60px) !important;
   height: clamp(32px, 4.5vw, 50px) !important;
   flex: 0 0 auto !important;
-  transform: scale(.5263, .78125) rotate(-7deg) !important;
+  transform: rotate(-7deg) !important;
 }
 @media (max-width: 700px) {
   .home-title-row {
     gap: 8px !important;
-    transform: scale(1.5, 1.22) !important;
+    transform: scale(1.5) !important;
   }
   .home-title-row h1 { font-size: clamp(56px, 18vw, 118px) !important; }
   .home-title-row img {
     width: 38px !important;
     height: 31px !important;
-    transform: scale(.6667, .8197) rotate(-7deg) !important;
+    transform: rotate(-7deg) !important;
   }
 }
 @media (max-width: 450px) {
-  .home-title-row { transform: scale(1.45, 1.18) !important; }
-  .home-title-row img { transform: scale(.6897, .8475) rotate(-7deg) !important; }
+  .home-title-row { transform: scale(1.35) !important; }
 }
 
 /* Return the room controls and desktop taskbar to the neutral Win97 palette. */
