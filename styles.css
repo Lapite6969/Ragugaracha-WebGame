@@ -5407,19 +5407,18 @@ button:disabled { filter: saturate(.55); opacity: .62; }
 .start-menu-index { color: #184f7c !important; font-weight: 900; }
 .start-menu-arrow { color: #123e68 !important; }
 .home-tagline { color: #174563 !important; font-size: 16px !important; font-weight: 750; }
-.tutorial-chapter-picker { background: rgba(7, 42, 77, .76) !important; }
-.tutorial-chapter-window { border-color: #dcedff !important; background: #fff8e7 !important; color: #102b42 !important; }
-.tutorial-picker-intro { color: #1d4059 !important; font-size: 15px !important; }
+.tutorial-chapter-picker { background: #008080 !important; }
+.tutorial-chapter-window { border-color: #eee !important; background: #c0c0c0 !important; color: #111 !important; }
+.tutorial-picker-intro { color: #222 !important; font-size: 15px !important; }
 .tutorial-chapter-list button {
-  border: 2px outset #eaf5ff !important;
-  background: #dff0ff !important;
-  color: #123852 !important;
+  border: 2px outset #eee !important;
+  background: linear-gradient(#f4f4f4, #c4c4c4) !important;
+  color: #111 !important;
 }
-.tutorial-chapter-list button:nth-child(3n + 2) { background: #fff0c7 !important; }
-.tutorial-chapter-list button:nth-child(3n) { background: #e2f4e5 !important; }
-.tutorial-chapter-list button:hover { background: #b7dfff !important; }
-.tutorial-chapter-list button span { color: #174f7a; font-size: 12px; }
-.tutorial-chapter-list button b { color: #12334b; font-size: 15px; }
+.tutorial-chapter-list button:nth-child(n) { background: linear-gradient(#f4f4f4, #c4c4c4) !important; }
+.tutorial-chapter-list button:hover { background: linear-gradient(#cde5ff, #89baf0) !important; }
+.tutorial-chapter-list button span { color: #000080; font-size: 12px; }
+.tutorial-chapter-list button b { color: #111; font-size: 15px; }
 .tutorial-instruction-bar { border-color: #f2f2f2 !important; background: #080a08 !important; color: #fff !important; }
 .tutorial-instruction-bar .tutorial-guidance-copy small { color: #68e986 !important; }
 .tutorial-instruction-bar .tutorial-guidance-copy b,
