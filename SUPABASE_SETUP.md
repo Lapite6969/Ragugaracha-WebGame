@@ -24,6 +24,8 @@ Supabase **Project URL**과 서버용 **Secret key**를 Render 서비스의 Envi
 - `SUPABASE_URL`: Supabase 프로젝트 URL
 - `SUPABASE_SECRET_KEY`: `sb_secret_`로 시작하는 Secret key
 
+Cloudflare로 운영할 때는 같은 값을 Worker의 **Settings → Variables and Secrets**에 **Secret** 형식으로 넣습니다. 순서는 `DEPLOYMENT.md`에 있습니다.
+
 Secret key는 서버에서만 쓰며 브라우저나 GitHub 파일에 넣지 않습니다. Blueprint 설정은 이 값들을 Render에서 입력받도록 되어 있습니다.
 
 ## 3. 배포하고 확인하기

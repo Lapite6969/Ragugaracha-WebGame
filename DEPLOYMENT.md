@@ -1,4 +1,39 @@
-# Render 배포
+# 배포
+
+두 곳에 배포할 수 있습니다. GitHub의 `main`에 올리면 연결된 곳에 자동으로 반영됩니다.
+
+| 주소 | 배포 위치 | 설정 파일 |
+| --- | --- | --- |
+| https://ragugaracha.app | Cloudflare | `wrangler.jsonc`, `cloudflare/` |
+| https://ragugaracha.kro.kr | Render | `render.yaml` |
+
+방과 게임은 서버마다 따로 있으므로, 서로 다른 주소로 들어온 사람끼리는 같은 방에서 만날 수 없습니다.
+
+## Cloudflare
+
+화면 파일은 Worker(`cloudflare/worker.js`)가 바로 내보내고, `/api`와 `/ws`는 게임 서버 컨테이너 한 대로 넘깁니다. 컨테이너는 접속자가 모두 나가고 약 10분 뒤 쉬며, 누가 들어오면 다시 켜집니다.
+
+처음 한 번만 설정합니다.
+
+1. **Workers & Pages → Plans**에서 Workers Paid를 구독합니다. 컨테이너는 유료 요금제에서만 동작합니다.
+2. Worker `ragugaracha-webgame`의 **Settings → Builds**에서 Deploy command가 `npx wrangler deploy`인지 확인하고 `main`에 올립니다. 첫 배포는 컨테이너 준비에 몇 분 걸릴 수 있습니다.
+3. 배포가 끝나면 **Settings → Variables and Secrets**에 아래 값을 **Secret** 형식으로 넣고 배포합니다. 바뀐 값은 서버가 저절로 다시 켜지며 적용됩니다.
+   - `GOOGLE_CLIENT_ID`
+   - `SUPABASE_URL`
+   - `SUPABASE_SECRET_KEY`
+   - `CONSENT_HASH_SECRET`: Render에서 쓰고 있을 때만 같은 값으로 넣습니다.
+4. Google Cloud Console의 OAuth 클라이언트에서 승인된 JavaScript 원본에 `https://ragugaracha.app`을 추가합니다.
+
+알아 둘 점:
+
+- 새로 배포하면 서버가 다시 켜지므로 진행 중인 게임이 끝납니다.
+- 웹에 공개할 파일은 `.assetsignore`, 컨테이너에 넣을 파일은 `.dockerignore`와 `cloudflare/Dockerfile`에 적은 것뿐입니다. 서버가 새 파일을 쓰게 되면 뒤의 두 곳에 추가합니다.
+- 참여 기록 파일은 컨테이너가 쉬거나 다시 켜지면 사라집니다. 참여 동의는 Supabase에 남습니다.
+- 빌드가 권한 오류로 실패하면 **Settings → Builds**에서 API token을 새로 만들어 선택합니다.
+
+참고: [Cloudflare Containers](https://developers.cloudflare.com/containers/), [요금](https://developers.cloudflare.com/containers/platform/pricing/)
+
+## Render
 
 이 프로젝트는 정적 사이트가 아니라 HTTP와 WebSocket을 함께 쓰는 Node 웹 서비스입니다. GitHub 저장소를 Render의 **Web Service**로 연결하고 다음 명령을 사용합니다.
 

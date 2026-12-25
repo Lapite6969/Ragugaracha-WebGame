@@ -4,3 +4,6 @@
 node_modules/
 data/private/*
 !data/private/.gitkeep
+
+# Cloudflare 배포 도구가 만드는 임시 폴더
+.wrangler/

@@ -1,0 +1,14 @@
+# 여기 적은 파일만 웹에 공개된다. server.js의 PUBLIC_FILES와 같게 유지한다.
+*
+!/index.html
+!/styles.css
+!/game.js
+!/tutorial.js
+!/online-client.js
+!/voice-chat.js
+!/google5cda92011db7db62.html
+!/assets/
+!/assets/**
+/assets/**/*.json
+/assets/**/*.txt
+/assets/**/*.md

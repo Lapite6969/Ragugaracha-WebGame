@@ -1,0 +1,27 @@
+{
+  "name": "ragugaracha-webgame",
+  "main": "cloudflare/worker.js",
+  "compatibility_date": "2026-12-24",
+  // 주소(ragugaracha.app)는 Cloudflare 화면에서 관리한다.
+  "workers_dev": false,
+  // Cloudflare 화면에서 넣은 설정값을 배포할 때 지우지 않는다.
+  "keep_vars": true,
+  // 오류 기록만 남기고 접속자별 요청 기록은 남기지 않는다.
+  "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } },
+  "assets": {
+    "directory": "./",
+    "binding": "ASSETS",
+    "run_worker_first": true,
+    "html_handling": "none"
+  },
+  "containers": [
+    {
+      "class_name": "GameServer",
+      "scheduling_policy": "durable_object",
+      "images": { "game": { "dockerfile": "./cloudflare/Dockerfile", "build_context": "." } },
+      "observability": { "enabled": true }
+    }
+  ],
+  "durable_objects": { "bindings": [{ "name": "GAME_SERVER", "class_name": "GameServer" }] },
+  "exports": { "GameServer": { "type": "durable-object", "storage": "sqlite" } }
+}

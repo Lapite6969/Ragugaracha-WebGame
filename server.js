@@ -9,6 +9,7 @@ const net = require("node:net");
 const crypto = require("node:crypto");
 const { OAuth2Client } = require("google-auth-library");
 const { createOnlineMultiplayer } = require("./online-multiplayer.js");
+const { inlineScripts, securityHeaders } = require("./security-headers.js");
 
 const ROOT = __dirname;
 const HOST = process.env.HOST || "127.0.0.1";
@@ -58,22 +59,14 @@ const MIME = {
 const PUBLIC_FILES = new Set(["/index.html", "/styles.css", "/game.js", "/tutorial.js", "/online-client.js", "/voice-chat.js", "/google5cda92011db7db62.html"]);
 
 // index.html 안에 직접 적은 스크립트(Google 태그)만 실행을 허용한다. 내용을 바꾸면 해시도 서버를 켤 때 저절로 바뀐다.
-const INLINE_SCRIPTS = (() => {
+const SECURITY_HEADERS = (() => {
+  let hashes = [];
   try {
-    const html = require("fs").readFileSync(path.join(ROOT, "index.html"), "utf8").replace(/\r\n/g, "\n");
-    return [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(([, body]) => ` 'sha256-${crypto.createHash("sha256").update(body).digest("base64")}'`).join("");
-  } catch { return ""; }
+    const html = require("fs").readFileSync(path.join(ROOT, "index.html"), "utf8");
+    hashes = inlineScripts(html).map((body) => crypto.createHash("sha256").update(body).digest("base64"));
+  } catch { /* 화면 파일 없이 서버만 켠 경우(Cloudflare) */ }
+  return Object.entries(securityHeaders(hashes));
 })();
-
-function securityHeaders(res) {
-  res.setHeader("X-Content-Type-Options", "nosniff");
-  res.setHeader("X-Frame-Options", "DENY");
-  res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
-  res.setHeader("Permissions-Policy", "camera=(), microphone=(self), geolocation=()");
-  res.setHeader("Cross-Origin-Resource-Policy", "same-origin");
-  res.setHeader("Cross-Origin-Opener-Policy", "same-origin-allow-popups");
-  res.setHeader("Content-Security-Policy", "default-src 'self'; img-src 'self' blob: data: https://*.googleusercontent.com https://*.google-analytics.com https://*.googletagmanager.com https://*.g.doubleclick.net https://www.google.com https://www.google.co.kr; media-src 'self'; font-src 'self'; style-src 'self' https://accounts.google.com/gsi/style; script-src 'self' https://accounts.google.com/gsi/client https://www.googletagmanager.com" + INLINE_SCRIPTS + "; connect-src 'self' stun: ws://localhost:* ws://127.0.0.1:* wss://ragugaracha.kro.kr wss://*.ragugaracha.kro.kr wss://*.onrender.com https://accounts.google.com/gsi/ https://*.google-analytics.com https://analytics.google.com https://*.analytics.google.com https://*.googletagmanager.com https://*.g.doubleclick.net https://www.google.com; frame-src https://accounts.google.com/gsi/; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
-}
 
 function sendJson(res, status, value) {
   res.writeHead(status, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
@@ -390,12 +383,17 @@ async function serveStatic(pathname, res) {
 }
 
 const server = http.createServer(async (req, res) => {
-  securityHeaders(res);
+  for (const [name, value] of SECURITY_HEADERS) res.setHeader(name, value);
   let url;
   try { url = new URL(req.url, `http://${req.headers.host || "localhost"}`); }
   catch { res.writeHead(400); res.end("Bad request"); return; }
 
   if (await onlineMultiplayer.handleHttp(req, res, url)) return;
+
+  if (req.method === "GET" && url.pathname === "/api/health") {
+    sendJson(res, 200, { ok: true, online: onlineMultiplayer.onlineCount() });
+    return;
+  }
 
   if (req.method === "GET" && url.pathname === "/api/consent/status") {
     try {

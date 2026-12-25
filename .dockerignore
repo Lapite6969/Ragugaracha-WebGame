@@ -1,0 +1,9 @@
+# 여기 적은 파일만 컨테이너에 들어간다. 비밀키와 개인 기록은 들어가지 않는다.
+*
+!package.json
+!package-lock.json
+!server.js
+!security-headers.js
+!online-multiplayer.js
+!bot-engine.js
+!bot-brain.js

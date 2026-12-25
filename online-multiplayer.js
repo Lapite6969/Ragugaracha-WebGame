@@ -3525,7 +3525,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     });
   }
 
-  return { handleHttp, attach };
+  return { handleHttp, attach, onlineCount: () => wss.clients.size };
 }
 
 module.exports = { createOnlineMultiplayer };
