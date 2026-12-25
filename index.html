@@ -15,7 +15,7 @@
     <meta name="twitter:description" content="강남의 지도 위에서 펼쳐지는 실시간 추격전. 마피아의 흔적을 좇고 시민과 함께 범인을 찾아보세요." />
     <link rel="icon" href="./assets/site-icon.svg?v=roach-20261222" type="image/svg+xml" />
     <link rel="preload" href="./assets/fonts/neodgm.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="./styles.css?v=voice-chat-20261225a" />
+    <link rel="stylesheet" href="./styles.css?v=tutorial-20261225a" />
     <script src="https://accounts.google.com/gsi/client" async defer></script>
   </head>
   <body class="home-active">
@@ -294,41 +294,21 @@
     </div>
 
     <div class="game-cutin hidden" id="gameCutin" role="status" aria-live="assertive" aria-atomic="true"><div class="pixel-curtain" id="pixelCurtain" aria-hidden="true"></div><div class="cutin-stage"><span class="cutin-eyebrow" id="cutinEyebrow">게임 안내</span><h2 id="cutinTitle">게임 시작</h2><p id="cutinSubtitle">게임이 시작되었습니다</p></div></div>
-    <section class="screen tutorial-chapter-picker hidden" id="tutorialChapterPicker" role="region" aria-labelledby="tutorialPickerTitle">
-      <section class="tutorial-chapter-window">
-        <div class="window-titlebar"><span><i class="window-app-glyph" aria-hidden="true">?</i><span id="tutorialPickerTitle">튜토리얼 챕터 선택</span></span><button id="tutorialPickerClose" type="button" aria-label="닫기">×</button></div>
-        <p class="tutorial-picker-intro">00 챕터에서 화면과 진행을 살펴보세요.</p>
-        <div class="tutorial-chapter-list">
-          <button type="button" data-tutorial-chapter="0"><span>00</span><b>게임의 진행</b><i>&#8594;</i></button>
-          <button type="button" data-tutorial-chapter="1"><span>01</span><b>버스 이용</b><i>&#8594;</i></button>
-          <button type="button" data-tutorial-chapter="2"><span>02</span><b>순간이동과 암살</b><i>&#8594;</i></button>
-          <button type="button" data-tutorial-chapter="3"><span>03</span><b>암살과 은폐</b><i>&#8594;</i></button>
-          <button type="button" data-tutorial-chapter="4"><span>04</span><b>전력시설 복구와 상수도 차단</b><i>&#8594;</i></button>
-          <button type="button" data-tutorial-chapter="5"><span>05</span><b>SNS와 위치 특정</b><i>&#8594;</i></button>
-          <button type="button" data-tutorial-chapter="6"><span>06</span><b>투표와 승리</b><i>&#8594;</i></button>
-          <button type="button" data-tutorial-chapter="7"><span>07</span><b>정비소 · 빠른 이동</b><i>&#8594;</i></button>
-          <button type="button" data-tutorial-chapter="8"><span>08</span><b>식당 · 혈흔 강화</b><i>&#8594;</i></button>
-          <button type="button" data-tutorial-chapter="9"><span>09</span><b>교회 · 빠른 위치 기록</b><i>&#8594;</i></button>
-          <button type="button" data-tutorial-chapter="10"><span>10</span><b>시민 모의전</b><i>&#8594;</i></button>
-          <button type="button" data-tutorial-chapter="11"><span>11</span><b>마피아 모의전</b><i>&#8594;</i></button>
-        </div>
-      </section>
+    <section class="screen tutorial-picker hidden" id="tutorialPicker" role="region" aria-labelledby="tutorialPickerTitle">
+      <div class="tutorial-picker-window">
+        <div class="window-titlebar"><span><i class="window-app-glyph" aria-hidden="true">?</i><span id="tutorialPickerTitle">튜토리얼</span></span><button id="tutorialPickerClose" type="button" aria-label="튜토리얼 닫기">×</button></div>
+        <p class="tutorial-picker-intro">직접 골라 보면서 배웁니다. 틀려도 괜찮으니 궁금한 것을 눌러 보세요.</p>
+        <button type="button" class="tutorial-course" data-tutorial-course="citizen"><b>시민으로 해 보기</b><span>단서를 모아 마피아를 찾아냅니다 · 문제 8개</span><small class="tutorial-course-mark"></small></button>
+        <button type="button" class="tutorial-course" data-tutorial-course="mafia"><b>마피아로 해 보기</b><span>들키지 않고 시민을 줄입니다 · 문제 6개</span><small class="tutorial-course-mark"></small></button>
+        <button type="button" class="tutorial-course" data-tutorial-course="places"><b>시설 둘러보기</b><span>지도에서 궁금한 곳만 눌러 봅니다 · 시설 5곳</span><small class="tutorial-course-mark"></small></button>
+      </div>
     </section>
-    <div class="tutorial-overlay hidden" id="tutorialOverlay" aria-hidden="true">
-      <section class="tutorial-instruction-bar" id="tutorialInstructionBar" aria-live="polite">
-        <div class="tutorial-guidance-copy">
-          <small id="tutorialProgressLabel"></small><b id="tutorialProgressTopic"></b>
-          <p class="tutorial-reason hidden" id="tutorialReasonRow"><b>왜?</b><span id="tutorialReason"></span></p>
-          <p id="tutorialExplanation"></p>
-        </div>
-        <div class="tutorial-guidance-actions">
-          <button class="secondary-button" id="tutorialPreviousButton" type="button">이전 설명</button>
-          <button class="primary-button hidden" id="tutorialNextButton" type="button">다음 설명</button>
-          <button class="primary-button" id="tutorialChapterButton" type="button">챕터 선택</button>
-          <button class="secondary-button" id="tutorialSkipButton" type="button">나가기</button>
-        </div>
-      </section>
-    </div>
+    <section class="tutorial-guide hidden" id="tutorialGuide" role="region" aria-labelledby="tutorialGuideTitle" tabindex="-1">
+      <div class="window-titlebar"><span><i class="window-app-glyph" aria-hidden="true">?</i><span id="tutorialGuideTitle">튜토리얼</span></span><button id="tutorialGuideClose" type="button" aria-label="튜토리얼 나가기">×</button></div>
+      <div class="tutorial-progress" id="tutorialProgress" role="img"></div>
+      <div class="tutorial-guide-body" id="tutorialGuideBody" aria-live="polite"></div>
+      <div class="tutorial-guide-actions" id="tutorialGuideActions"></div>
+    </section>
     <section class="game-action-picker hidden" id="gameActionPicker" role="dialog" aria-modal="false" aria-labelledby="gameActionPickerTitle">
       <div class="window-titlebar"><span><i class="window-app-glyph" aria-hidden="true">?</i><b id="gameActionPickerTitle">행동 목록</b></span><button type="button" id="gameActionPickerClose" aria-label="닫기">×</button></div>
       <p id="gameActionPickerHint">추천 행동을 고르면 필요한 앱과 버튼을 안내합니다.</p>
@@ -351,6 +331,7 @@
     <div id="toast" class="toast" role="status"></div>
     <script src="./online-client.js?v=voice-chat-20261225a" defer></script>
     <script src="./voice-chat.js?v=voice-chat-20261225a" defer></script>
-    <script src="./game.js?v=random-jobs-start-20261225a" defer></script>
+    <script src="./tutorial.js?v=tutorial-20261225a" defer></script>
+    <script src="./game.js?v=tutorial-20261225a" defer></script>
   </body>
 </html>

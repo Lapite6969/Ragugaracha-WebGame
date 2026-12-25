@@ -895,17 +895,6 @@ body::before { content: ""; position: fixed; z-index: 0; inset: 0; pointer-event
 .cutin-pixel-figure { box-shadow: 0 0 0 7px #e9e5d1, 0 0 0 12px #c4c2a5; }
 .privacy-note { border-color: #e3dece; border-left-color: #a66a39; background: #f5f1e4; }
 .privacy-note b { color: #735333; }
-.rules-lead { display: grid; gap: 5px; margin: 0 0 13px; padding: 13px 14px; border-left: 3px solid #a36739; border-radius: 0 12px 12px 0; background: #f4f1e4; }
-.rules-lead b { color: #493d2c; font-size: 16px; }
-.rules-lead span { color: #697164; font-size: 13px; }
-.rules-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
-.rule-card { min-width: 0; padding: 12px; border: 1px solid #e1ddcf; border-radius: 12px; background: #fffefa; }
-.rule-card.rule-mafia { border-color: #e4cdbd; background: #fbf3ec; }
-.rule-card.rule-citizen { border-color: #d4dfcf; background: #f1f5ee; }
-.rule-number { color: #98633a; font: 700 10px var(--mono); }
-.rule-card h3 { margin: 5px 0; color: #36392c; font-size: 14px; line-height: 1.35; }
-.rule-card p { margin: 0; color: #687064; font-size: 12px; line-height: 1.55; }
-.rules-footnote { margin: 12px 2px 0 !important; color: #7a7669; font-size: 11px; }
 .google-signin-holder { display: flex; justify-content: center; min-height: 48px; margin: 14px 0 9px; }
 .google-signin-holder > div { max-width: 100%; }
 .google-setup-note { display: grid; gap: 5px; padding: 12px; border: 1px solid #e4dfd0; border-radius: 12px; background: #f7f5eb; }
@@ -988,17 +977,12 @@ body.game-immersive::before { opacity: .1; background-size: 96px 66px; }
 .game-immersive #toast { max-width: min(calc(96vw - 28px), 390px); bottom: calc((100dvh - min(170.66vw, 96vh)) / 2 + 52px); }
 .rules-modal-open .modal-card { width: min(760px, 100%); }
 .rules-modal-open .modal-body { font-size: 15px; }
-.rules-modal-open .rule-number { font-size: 11px; }
-.rules-modal-open .rule-card h3 { font-size: 16px; }
-.rules-modal-open .rule-card p { font-size: 13px; }
-.rules-modal-open .rules-footnote { font-size: 12px; }
 button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
   outline: 3px solid #bd8049;
   outline-offset: 3px;
 }
 
 @media (max-width: 760px) {
-  .rules-grid { grid-template-columns: 1fr; }
   .game-immersive .phone-device-row { width: min(96vw, 54vh); height: auto; aspect-ratio: 9 / 16; }
   .game-immersive .phone { padding: 5px; border-width: 1px; border-radius: 15px; }
   .game-immersive .phone-frame { border-radius: 11px; }
@@ -1163,10 +1147,6 @@ body::before { display: none; }
 .modal-body { color: #5d6056; }
 .modal-body b, .modal-body strong { color: var(--text); }
 .modal-choice { border-color: var(--line); border-radius: 5px; background: var(--panel2); }
-.rules-lead { border-left-width: 2px; border-radius: 0 5px 5px 0; background: #f3f1e7; }
-.rule-card { border-color: var(--line); border-radius: 5px; box-shadow: none; }
-.rule-card.rule-mafia { background: #f8f0e9; }
-.rule-card.rule-citizen { background: #eff2e9; }
 .cutin-stage { border: 2px solid #637451; border-radius: 7px; background: #f8f6ec; box-shadow: 0 12px 32px rgba(31, 34, 27, .16); }
 .cutin-stage::before { display: none; }
 .toast { border: 1px solid #ccd0c0; border-radius: 5px; background: #fbfaf5; color: var(--text); box-shadow: 0 5px 18px rgba(32, 32, 27, .12); }
@@ -1204,7 +1184,7 @@ body::before { display: none; }
 body { font-family: var(--font-body); font-size: 15px; }
 .brand, .home-title-row h1, .screen-heading h1, .panel-head h2, .modal-card h2,
 .phone-app-header b, .phone-home-heading b, .phone-home-feed b,
-.start-menu-button b, .rule-card h3, .mission-app-role b {
+.start-menu-button b, .mission-app-role b {
   font-family: var(--font-display);
   font-weight: 800;
 }
@@ -1219,7 +1199,7 @@ body { font-family: var(--font-body); font-size: 15px; }
 .start-menu-button small, .menu-card-copy small { font-size: 13px; line-height: 1.4; }
 .home-tagline, .home-screen .privacy-note span { font-size: 13px; line-height: 1.5; }
 .eyebrow, .section-kicker, .modal-kicker, .phone-app-header small,
-.rank-score, .vote-app-clock, .mission-status, .rule-number, .start-menu-index {
+.rank-score, .vote-app-clock, .mission-status, .start-menu-index {
   font-family: var(--font-mono);
   font-size: 11px;
   letter-spacing: .035em;
@@ -1249,8 +1229,6 @@ body { font-family: var(--font-body); font-size: 15px; }
 .vote-primary-button, .vote-secondary-button { font-size: 13px; }
 .vote-evidence-actions, .vote-hint { font-size: 11px; }
 .modal-body { font-size: 15px; line-height: 1.65; }
-.rule-card h3 { font-size: 17px; line-height: 1.35; }
-.rule-card p, .rules-footnote { font-size: 13px; line-height: 1.6; }
 .home-footer, .page-footer { font-family: var(--font-body); font-size: 12px; }
 .google-connect-button { border-color: #a9ada6; background: #e8e8e6; color: #30362f; box-shadow: 0 2px #d0d0cc; }
 .google-connect-button:hover { background: #dfe4dc; }
@@ -1404,11 +1382,7 @@ body::before { display: none; }
 .modal-backdrop { background: rgba(28, 31, 28, .52); backdrop-filter: none; }
 .modal-card { border: 2px solid #454a43; border-radius: 0; background: #f7f7f3; box-shadow: 4px 4px 0 #bfc0bb; }
 .modal-close { border-radius: 0; }
-.modal-choice, .rule-card { border-radius: 0; box-shadow: none; }
-.rule-card { border-color: #c7c9c2; background: #fff; }
-.rule-card.rule-mafia { background: #f5eee8; }
-.rule-card.rule-citizen { background: #edf1ea; }
-.rules-lead { border-radius: 0; background: #e9ebe5; }
+.modal-choice { border-radius: 0; box-shadow: none; }
 .cutin-stage { border: 2px solid #353a34; border-radius: 0; background: #f5f5ef; box-shadow: 4px 4px 0 #bfc1ba; }
 .toast { border: 1px solid #858a82; border-radius: 0; background: #f8f8f4; color: #282d27; box-shadow: 3px 3px 0 #bfc1ba; }
 @media (max-width: 700px) {
@@ -1686,59 +1660,8 @@ input:focus, textarea:focus, select:focus { outline: 1px dotted #000080; outline
 .death-clue-card header small, .death-clue-card footer { color: #51430e; font-size: 10px; }
 .death-clue-card blockquote { margin: 0; padding: 9px; border: 2px inset #fff; background: #fffdf2; color: #111; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.55; }
 .death-clue-card footer { padding-top: 5px; border-top: 1px solid #c1a84f; }
-.rules-simple { display: grid; gap: 7px; margin: 12px 0; padding: 0; list-style: none; }
-.rules-simple li { display: grid; grid-template-columns: 68px 1fr; gap: 9px; padding: 8px; border: 2px outset #eee; background: #dfdfdf; line-height: 1.55; }
-.rules-simple li b { align-self: start; padding: 3px 5px; border: 1px solid #000080; background: #000080; color: #fff; text-align: center; }
-.rules-simple li span { color: #222; }
-.rules-points { padding: 8px 10px; border: 2px inset #eee; background: #fff5c2; color: #222; font-weight: 700; }
 .rules-modal-open .modal-card { width: min(780px, 100%); padding: 54px 23px 23px; }
 .rules-modal-open .modal-body { color: #222; font-size: 15px; line-height: 1.5; }
-.rules-modal-open .rules-lead { margin-bottom: 10px; padding: 10px 12px; border: 2px inset #eee; border-left: 5px solid #000080; border-radius: 0; background: #dfdfdf; }
-.rules-modal-open .rules-lead b { color: #000080; font-size: 18px; }
-.rules-modal-open .rules-lead span { color: #333; font-size: 13px; }
-.rules-modal-open .rules-outcome-grid { gap: 8px; }
-.rules-modal-open .rules-outcome-grid .rule-card { padding: 10px 12px; border: 2px outset #eee; border-radius: 0; }
-.rules-modal-open .rules-outcome-grid .rule-mafia { background: #f3e5e2; }
-.rules-modal-open .rules-outcome-grid .rule-citizen { background: #e6f0e7; }
-.rules-modal-open .rule-card h3 { margin: 3px 0; color: #111; font-size: 16px; }
-.rules-modal-open .rule-card p { color: #292929; font-size: 13px; line-height: 1.45; }
-.rules-section { margin-top: 11px; padding: 10px; border: 2px outset #eee; background: #c0c0c0; }
-.rules-section > h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; color: #111; font-size: 15px; }
-.rules-section > h3 > span { display: inline-grid; width: 25px; height: 25px; place-items: center; border: 2px outset #eee; background: #000080; color: #fff; font: 700 10px var(--mono); }
-.rules-flow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; margin: 0; padding: 0; list-style: none; }
-.rules-flow li { display: grid; align-content: start; gap: 4px; padding: 8px; border: 2px inset #eee; background: #f5f5f5; }
-.rules-flow li b { color: #000080; font-size: 13px; }
-.rules-flow li span, .rules-section-note, .rules-evidence p { margin: 0; color: #222; font-size: 12px; line-height: 1.5; }
-.rules-section-note { margin: -2px 0 8px; color: #444; }
-.rules-job-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
-.rules-job-list > div { display: grid; grid-template-columns: 82px minmax(0, 1fr); align-items: center; gap: 7px; min-height: 34px; padding: 5px 7px; border: 2px inset #eee; background: #f5f5f5; }
-.rules-job-list b { color: #000080; font-size: 12px; }
-.rules-job-list span { color: #222; font-size: 11px; line-height: 1.35; }
-.rules-evidence { background: #fff1c4; }
-.rules-evidence > h3 > span { background: #8b2920; }
-.rules-evidence small { display: block; margin-top: 7px; padding-top: 6px; border-top: 1px solid #c4aa6c; color: #48412f; font-size: 11px; line-height: 1.4; }
-.rules-score-strip { display: flex; justify-content: flex-end; gap: 8px; margin-top: 9px; }
-.rules-score-strip b { padding: 7px 9px; border: 2px outset #eee; background: #dfdfdf; color: #222; font-size: 12px; }
-.rules-score-strip strong { color: #008000; }
-.rules-job-details { padding: 0; }
-.rules-job-details > summary {
-  min-height: 38px;
-  display: flex;
-  align-items: center;
-  padding: 8px 11px;
-  border: 2px outset #eee;
-  background: #dfdfdf;
-  color: #000080;
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-  list-style: none;
-}
-.rules-job-details > summary::-webkit-details-marker { display: none; }
-.rules-job-details > summary::after { content: "+"; margin-left: auto; font: 16px var(--mono); }
-.rules-job-details[open] > summary::after { content: "−"; }
-.rules-job-details .rules-section-note { margin: 10px 0 8px; }
-.rules-job-details .rules-job-list { padding: 0 10px 10px; }
 .match-brand { display: inline-block; margin: 0 0 5px; color: #fff; font-size: 13px; font-weight: 700; }
 .site-header::after { display: none !important; }
 @media (max-width: 900px) {
@@ -1754,15 +1677,10 @@ input:focus, textarea:focus, select:focus { outline: 1px dotted #000080; outline
 }
 @media (max-width: 620px) {
   .rules-modal-open .modal-card { padding: 54px 15px 15px; }
-  .rules-modal-open .rules-grid, .rules-flow, .rules-job-list { grid-template-columns: 1fr; }
-  .rules-job-list > div { grid-template-columns: 78px minmax(0, 1fr); }
-  .rules-score-strip { justify-content: stretch; }
-  .rules-score-strip b { flex: 1; text-align: center; }
 }
 @media (max-width: 700px) {
   .site-header { padding: 0 7px; }
   .hero-art { box-shadow: 2px 2px 0 #333; }
-  .rules-simple li { grid-template-columns: 56px 1fr; gap: 6px; }
   .death-clue-card { padding: 8px; }
 }
 body.game-immersive { background-color: #008080; background-image: linear-gradient(90deg, rgba(255,255,255,.06) 1px, transparent 1px), linear-gradient(rgba(0,0,0,.035) 1px, transparent 1px); background-size: 8px 8px; }
@@ -4048,6 +3966,7 @@ body.game-immersive #gamePlayersAppList {
   flex: 1 1 auto;
   min-height: 0;
   align-content: start;
+  grid-auto-rows: max-content;
   overflow: auto;
   padding: 2px 5px 8px 2px;
 }
@@ -4323,9 +4242,7 @@ body.game-immersive .map-route-pin text { fill: #111; font: 700 8px var(--sans);
 .map-destination-dot { background: #f5c64d; border-radius: 50%; }
 .vote-result-window-body, .rules-app-body { display: grid; align-content: start; gap: 10px; min-height: 0; overflow: auto; padding: 14px; background: #d9d9d9; }
 .vote-result-window-body > b { padding: 12px; border: 2px inset #eee; background: #fff4c6; color: #242424; font-size: 18px; }
-.vote-result-window-body > p, .rules-app-body section { margin: 0; padding: 12px; border: 2px outset #eee; background: #fff; color: #222; line-height: 1.55; }
-.rules-app-body h3 { margin: 0 0 5px; color: #000080; font-size: 15px; }
-.rules-app-body p { margin: 0; }
+.vote-result-window-body > p { margin: 0; padding: 12px; border: 2px outset #eee; background: #fff; color: #222; line-height: 1.55; }
 .phone-app-icon .rules-app-icon { background: #f0d15c; }
 body.game-immersive .phone-app-icon .rules-app-icon { background: #f0d15c !important; }
 body.game-immersive #rulesApp .phone-app-header > div::before { content: "?"; background: #f0d15c; }
@@ -4417,30 +4334,6 @@ body.game-immersive .quick-action-taskbar-button { min-width: 82px; }
 body.game-immersive .quick-action-taskbar-button.active { border-style: inset; background: #fff; }
 body.game-immersive .quick-action-taskbar-button:disabled { opacity: .55; }
 body.game-immersive .map-player-pin text.map-player-location { display: none !important; }
-.rules-app-body .rules-lead { display: grid; gap: 4px; margin: 0; padding: 10px 12px; border: 2px inset #eee; border-left: 5px solid #000080; background: #dfdfdf; }
-.rules-app-body .rules-lead b { color: #000080; font-size: 17px; }
-.rules-app-body .rules-lead span { color: #333; font-size: 12px; line-height: 1.45; }
-.rules-app-body .rules-outcome-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.rules-app-body .rule-card { padding: 9px 10px; border: 2px outset #eee; border-radius: 0; }
-.rules-app-body .rule-card h3 { margin: 3px 0; color: #111; font-size: 15px; }
-.rules-app-body .rule-card p { color: #292929; font-size: 12px; line-height: 1.45; }
-.rules-app-body section.rules-section { margin: 0; padding: 10px; border: 2px outset #eee; background: #c0c0c0; }
-.rules-app-body .rules-section > h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; color: #111; font-size: 15px; }
-.rules-app-body .rules-section > h3 > span { display: inline-grid; width: 25px; height: 25px; place-items: center; border: 2px outset #eee; background: #000080; color: #fff; font: 700 10px var(--mono); }
-.rules-control-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
-.rules-control-grid > article { padding: 8px; border: 2px inset #eee; background: #f5f5f5; }
-.rules-control-grid b { display: block; margin-bottom: 4px; color: #000080; font-size: 12px; }
-.rules-control-grid p { margin: 0; color: #222; font-size: 11px; line-height: 1.45; }
-.rules-app-body .rules-section-note { margin: 0 0 8px; color: #444; font-size: 11px; line-height: 1.4; }
-.rules-app-body .rules-job-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
-.rules-app-body .rules-job-list > div { grid-template-columns: 82px minmax(0, 1fr); min-height: 32px; padding: 5px 7px; }
-.rules-app-body .rules-job-list b { color: #000080; font-size: 11px; }
-.rules-app-body .rules-job-list span { color: #222; font-size: 10px; line-height: 1.35; }
-.rules-app-body .rules-flow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.rules-app-body .rules-flow li { padding: 7px; }
-.rules-app-body .rules-flow li span { font-size: 11px; }
-.rules-app-body .rules-score-strip { flex-wrap: wrap; justify-content: stretch; margin-top: 0; }
-.rules-app-body .rules-score-strip b { flex: 1 1 130px; text-align: center; }
 @media (max-width: 900px) {
   body.game-immersive #mapApp .map-app-content { overflow: auto; }
   body.game-immersive #mapApp .gangnam-map-wrap { overflow: visible; }
@@ -4450,13 +4343,6 @@ body.game-immersive .map-player-pin text.map-player-location { display: none !im
     max-height: none;
     flex: 0 0 auto;
   }
-}
-@media (max-width: 620px) {
-  .rules-app-body .rules-outcome-grid,
-  .rules-control-grid,
-  .rules-app-body .rules-job-list,
-  .rules-app-body .rules-flow { grid-template-columns: 1fr; }
-  .rules-app-body .rules-job-list > div { grid-template-columns: 78px minmax(0, 1fr); }
 }
 @media (max-width: 760px) {
   body.game-immersive .quick-action-taskbar-button { min-width: 68px; padding-inline: 4px; font-size: 10px; }
@@ -4594,25 +4480,7 @@ body.game-immersive #mapApp .gangnam-map-svg { width: 100%; height: 100%; }
 .room-secret-toggle b { color: #30372f; font-size: 13px; }
 .room-secret-toggle small, .room-secret-password small { color: #5f675d; font-size: 11px; line-height: 1.45; }
 .room-secret-password { margin-top: 11px; }
-.tutorial-overlay{position:fixed;z-index:10000;inset:0;pointer-events:none;background:linear-gradient(180deg,transparent 45%,rgba(0,0,0,.12))}
-.tutorial-instruction-bar{position:absolute;left:50%;bottom:78px;transform:translateX(-50%);display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:20px;width:min(760px,calc(100vw - 28px));min-height:94px;padding:12px 16px;border:3px solid #f2f2f2;background:#080a08;color:#fff;box-shadow:5px 5px 0 rgba(0,0,0,.56);pointer-events:auto}
-.tutorial-guidance-copy{display:grid;grid-template-columns:auto 1fr;align-items:baseline;gap:5px 12px;min-width:0}
-.tutorial-guidance-copy small{color:#68e986;font:700 11px var(--mono);white-space:nowrap}
-.tutorial-guidance-copy b{color:#fff;font-size:15px}
-.tutorial-guidance-copy span,.tutorial-guidance-copy p{grid-column:1/-1}
-.tutorial-guidance-copy span{color:#b8c3b8;font-size:11px}
-.tutorial-guidance-copy p{margin:1px 0 0;font-size:14px;line-height:1.45}
-.tutorial-guidance-actions{display:flex;align-items:center;gap:7px}
-.tutorial-guidance-actions{flex-wrap:wrap;justify-content:flex-end;max-width:320px}
-.tutorial-guidance-actions button{min-height:38px;padding-inline:12px}
-.tutorial-step-target{position:relative!important;z-index:10001!important;outline:4px solid #00ee49!important;outline-offset:3px!important;box-shadow:inset 0 0 0 2px #00ee49,0 0 0 2px #102d17,0 0 18px rgba(0,255,66,.95)!important}
-.tutorial-step-target-group{position:relative!important;z-index:10001!important;box-shadow:inset 0 0 0 4px #00ee49,0 0 0 2px #102d17,0 0 18px rgba(0,255,66,.95)!important}
 .map-player-pin text,.map-vehicle-marker text{paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round}
-.tutorial-step-target.restaurant-soup-click,
-.tutorial-step-target.garage-tire-piece,
-.tutorial-step-target.church-prayer-hand{position:absolute!important}
-.map-facility-marker.tutorial-step-target,.map-bus-marker.tutorial-step-target,.map-player-pin.tutorial-step-target{filter:drop-shadow(0 0 8px #00ff46)!important}
-.tutorial-launch-target,
 .recommended-navigation-target {
   position: relative !important;
   z-index: 10002 !important;
@@ -4691,7 +4559,6 @@ body.game-immersive .phone-bottom #gameTaskbarNotice { display: block !important
   .game-action-picker { right: 8px; bottom: 48px; width: calc(100vw - 16px); max-height: min(58vh, 440px); }
   body.game-immersive .phone-bottom #gameTaskbarNotice { max-height: 30px; padding: 4px 5px; font-size: 9px; }
 }
-@media(max-width:640px){.tutorial-instruction-bar{bottom:72px;width:calc(100vw - 16px);min-height:86px;gap:8px;padding:9px}.tutorial-guidance-copy{gap:4px 8px}.tutorial-guidance-copy b{font-size:13px}.tutorial-guidance-copy p{font-size:12px}.tutorial-guidance-actions{flex-direction:row;max-width:140px}.tutorial-guidance-actions button{flex:1 1 calc(50% - 4px);min-width:58px;min-height:32px;padding-inline:6px;font-size:11px}}
 body.game-immersive #mapApp .transit-map-picker {
   position: absolute;
   z-index: 4;
@@ -4713,27 +4580,13 @@ body.game-immersive #mapApp .agitator-panel { top: 10px; right: 10px; }
   body.game-immersive #mapApp .agitator-panel { max-width: calc(100% - 20px); }
 }
 
-/* Compact main menu and selectable tutorial chapters. */
+/* Compact main menu. */
 .start-menu-frame { width: min(392px, calc(100vw - 190px)); min-width: 256px; padding: 0 8px 8px; gap: 4px; }
 .start-menu-frame .window-titlebar { min-height: 26px; margin: 0 -8px 4px; }
 .start-menu-button { min-height: 39px; grid-template-columns: 34px minmax(0,1fr) 20px; gap: 10px; padding: 6px 9px; font-size: clamp(12px,2.24cqi,18px); }
-.tutorial-chapter-picker { position: fixed; z-index: 70; inset: 0 0 42px; display: grid; place-items: center; overflow: auto; padding: 20px; background: #008080; }
-.tutorial-chapter-window { width: min(720px, calc(100vw - 32px)); max-height: calc(100% - 12px); overflow: auto; padding: 0 14px 14px; border: 3px outset #eee; background: #c0c0c0; color: #111; box-shadow: 6px 6px 0 rgba(0,0,0,.5); }
-.tutorial-chapter-window .window-titlebar { margin: 0 -12px 10px; }
-.tutorial-picker-intro { margin: 8px 2px 12px; color: #30372f; font-size: 13px; }
-.tutorial-chapter-list { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
-.tutorial-chapter-list button { min-height: 50px; display: grid; grid-template-columns: 30px minmax(0,1fr) 18px; align-items: center; gap: 8px; padding: 8px 10px; border: 2px outset #eee; background: linear-gradient(#f4f4f4,#c4c4c4); color: #111; text-align: left; cursor: pointer; }
-.tutorial-chapter-list button:hover { background: linear-gradient(#cde5ff,#89baf0); }
-.tutorial-chapter-list button span { font: 700 11px var(--mono); }
-.tutorial-chapter-list button b { font-size: 13px; line-height: 1.3; }
-.tutorial-chapter-list button i { font-style: normal; text-align: right; }
 @media (max-width:760px) {
   .start-menu-frame { width: min(384px, calc(80vw - 74px)); min-width: 0; }
   .start-menu-button { min-height: 34px; grid-template-columns: 28px minmax(0,1fr) 16px; gap: 7px; }
-  .tutorial-chapter-picker { padding: 12px; }
-  .tutorial-chapter-window { width: min(560px, calc(100vw - 24px)); }
-  .tutorial-chapter-list { grid-template-columns: 1fr; gap: 6px; max-height: min(66vh, 470px); overflow: auto; }
-  .tutorial-chapter-list button { min-height: 42px; }
 }
 
 @media (max-width:620px) {
@@ -4787,54 +4640,16 @@ body.game-immersive #mapApp .agitator-panel { top: 10px; right: 10px; }
 .restaurant-soup-click:disabled { cursor: default; }
 
 /* Rules stay brief until the player explicitly opens the detailed section. */
-.rules-overview-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-.rules-overview-grid .rule-card { min-width: 0; padding: 12px; border: 2px outset #fff; border-radius: 0; background: #fff; color: #111; }
-.rules-overview-grid .rule-card h3 { margin: 4px 0; color: #071b49; font-size: 18px; }
-.rules-overview-grid .rule-card p { margin: 0; color: #151515; font-size: 14px; font-weight: 700; line-height: 1.45; }
-.rules-overview-grid .rule-number { color: #0b397d; font-size: 11px; font-weight: 800; }
-.rules-outcome-grid .rule-card { padding: 12px; border: 2px solid #343434; border-radius: 0; }
-.rules-outcome-grid .rule-mafia { background: #ffe4e4; }
-.rules-outcome-grid .rule-citizen { background: #e2f6e5; }
-.rules-outcome-grid .rule-card h3 { color: #111; font-size: 17px; }
-.rules-outcome-grid .rule-card p { color: #111; font-size: 13px; font-weight: 700; line-height: 1.45; }
-.rules-details { margin-top: 10px; border: 2px outset #eee; background: #c0c0c0; }
-.rules-details > summary { display: flex; align-items: center; min-height: 42px; padding: 8px 12px; color: #000080; font-size: 16px; font-weight: 700; cursor: pointer; list-style: none; }
-.rules-details > summary::-webkit-details-marker { display: none; }
-.rules-details > summary::after { content: "+"; margin-left: auto; font: 700 19px var(--mono); }
-.rules-details[open] > summary::after { content: "−"; }
-.rules-details > .rules-section { margin: 0 10px 10px; }
-.rules-details > .rules-score-strip { padding: 0 10px 10px; }
-.rules-modal-open .rules-details > summary { font-size: 16px; }
-.rules-app-body .rules-details { margin: 0; }
-.rules-app-body .rules-details > summary { font-size: 15px; }
 
 /* Keep prayer's full-width upper half as one continuous target. */
 .church-prayer-safe-zone { inset: 0 0 auto; width: 100%; box-sizing: border-box; }
 .church-prayer-fall-line { display: none !important; }
 
-/* Tutorial screens show one short instruction at readable size. */
-.tutorial-instruction-bar { width: min(560px, calc(100vw - 28px)); min-height: 0; gap: 10px; padding: 8px 10px; }
-.tutorial-guidance-copy { grid-template-columns: auto minmax(0, 1fr); }
-.tutorial-guidance-copy span { display: block !important; font-size: 12px !important; line-height: 1.3; }
-.tutorial-guidance-copy b { font-size: 16px !important; line-height: 1.25; }
-.tutorial-guidance-copy p { margin-top: 3px; color: #fff; font-size: 14px !important; line-height: 1.35; }
-.tutorial-guidance-copy small { font-size: 10px; }
-.tutorial-guidance-actions { max-width: 184px; gap: 4px; }
-.tutorial-guidance-actions button { min-height: 30px; padding-inline: 7px; font-size: 13px; }
 
 /* The full tire square is draggable, including transparent corners around the SVG art. */
 .garage-tire-piece { pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; }
 .garage-tire-piece svg, .garage-tire-piece svg * { pointer-events: none; }
 .garage-tire-piece:active { cursor: grabbing; }
-
-@media (max-width: 760px) {
-  .rules-overview-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .tutorial-instruction-bar { width: min(470px, calc(100vw - 20px)); min-height: 0; gap: 8px; padding: 7px 8px; }
-  .tutorial-guidance-copy b { font-size: 15px !important; }
-  .tutorial-guidance-copy p { font-size: 13px !important; }
-  .tutorial-guidance-actions { max-width: 142px; }
-  .tutorial-guidance-actions button { min-height: 28px; padding-inline: 5px; font-size: 12px; }
-}
 .restaurant-soup-stage-image { display: block; width: 100%; height: 100%; object-fit: fill; image-rendering: pixelated; pointer-events: none; user-select: none; }
 body.game-immersive .phone-app .restaurant-soup-click { min-height: 0 !important; padding: 0 !important; }
 
@@ -5343,75 +5158,7 @@ button:disabled { filter: saturate(.55); opacity: .62; }
   font-size: 15px;
 }
 .chat-compose input::placeholder, .live-chat-compose input::placeholder, textarea::placeholder, input::placeholder { color: #526c7b !important; opacity: 1; }
-.rules-lead, .rules-modal-open .rules-lead, .rules-app-body .rules-lead {
-  border: 3px solid #2d78b3 !important;
-  border-left-width: 8px !important;
-  border-radius: 0 !important;
-  background: #dcefff !important;
-  color: #12324a !important;
-  box-shadow: 2px 2px 0 rgba(22, 64, 95, .18);
-}
-.rules-lead b, .rules-modal-open .rules-lead b, .rules-app-body .rules-lead b { color: #123f6d !important; font-size: 20px !important; }
-.rules-lead span, .rules-modal-open .rules-lead span, .rules-app-body .rules-lead span { color: #1c3b51 !important; font-size: 16px !important; line-height: 1.55 !important; }
-.rules-grid:not(.rules-outcome-grid) .rule-card:nth-child(1) { border-color: #5698cc !important; background: #dcefff !important; }
-.rules-grid:not(.rules-outcome-grid) .rule-card:nth-child(2) { border-color: #62aa7d !important; background: #e1f4e5 !important; }
-.rules-grid:not(.rules-outcome-grid) .rule-card:nth-child(3) { border-color: #d5a52c !important; background: #fff1c4 !important; }
-.rules-grid:not(.rules-outcome-grid) .rule-card:nth-child(4) { border-color: #9272bb !important; background: #efe6ff !important; }
-.rule-card, .rules-modal-open .rules-outcome-grid .rule-card, .rules-app-body .rule-card {
-  min-height: 112px;
-  padding: 14px 16px !important;
-  border-width: 2px !important;
-  border-radius: 0 !important;
-  box-shadow: 3px 3px 0 rgba(22, 49, 69, .2) !important;
-  color: #102b42 !important;
-}
-.rule-number, .rules-modal-open .rule-number { color: #174f7a !important; font-size: 12px !important; font-weight: 800; }
-.rule-card h3, .rules-modal-open .rule-card h3, .rules-app-body .rule-card h3 {
-  margin: 7px 0 !important;
-  color: #102b42 !important;
-  font-size: 20px !important;
-  line-height: 1.3 !important;
-}
-.rule-card p, .rules-modal-open .rule-card p, .rules-app-body .rule-card p {
-  color: #1c3548 !important;
-  font-size: 16px !important;
-  line-height: 1.55 !important;
-}
-.rules-outcome-grid .rule-card.rule-mafia, .rules-modal-open .rules-outcome-grid .rule-mafia { border-color: #c85e52 !important; background: #ffebe5 !important; }
-.rules-outcome-grid .rule-card.rule-citizen, .rules-modal-open .rules-outcome-grid .rule-citizen { border-color: #46976a !important; background: #e3f5e8 !important; }
-.rules-section, .rules-app-body section.rules-section {
-  border: 3px outset #c4deeb !important;
-  background: #e7f3f8 !important;
-  color: #102b42 !important;
-  box-shadow: 3px 3px 0 rgba(23, 56, 78, .15);
-}
-.rules-section > h3, .rules-app-body .rules-section > h3 { color: #123f6d !important; font-size: 19px !important; }
-.rules-section > h3 > span, .rules-app-body .rules-section > h3 > span { border-color: #e7f2ff !important; background: #2872b8 !important; color: #fff !important; }
-.rules-flow li, .rules-control-grid > article, .rules-job-list > div {
-  border: 2px solid #b6d3df !important;
-  background: #fffdf7 !important;
-  color: #152f43 !important;
-}
-.rules-flow li b, .rules-control-grid b, .rules-job-list b { color: #175582 !important; font-size: 15px !important; }
-.rules-flow li span, .rules-section-note, .rules-evidence p,
-.rules-control-grid p, .rules-job-list span, .rules-app-body .rules-section-note {
-  color: #18364b !important;
-  font-size: 14px !important;
-  line-height: 1.55 !important;
-}
-.rules-evidence { border-color: #d7a633 !important; background: #fff0bd !important; }
-.rules-evidence small { color: #3d3421 !important; font-size: 13px !important; }
-.rules-score-strip b { border-color: #d8e9f4 !important; background: #dcefff !important; color: #123c60 !important; }
-.rules-score-strip strong { color: #13733d !important; }
-.rules-job-details > summary {
-  border: 2px outset #fff0b2 !important;
-  background: #f3bd48 !important;
-  color: #18334b !important;
-  font-size: 16px !important;
-}
 .vote-result-window-body, .rules-app-body { background: #dbeaf1 !important; color: #102b42 !important; }
-.rules-app-body section { border-color: #b7d5e2 !important; background: #fffdf7 !important; color: #102b42 !important; }
-.rules-app-body h3 { color: #174f7a !important; font-size: 18px !important; }
 .desktop-taskbar { border-color: #d9eaff !important; background: #153b67 !important; color: #fff !important; }
 .taskbar-start { border-color: #ffe7a0 !important; background: #f0b43c !important; color: #18334b !important; }
 .taskbar-active-window { border-color: #d9ebff !important; background: #d9edff !important; color: #123e68 !important; }
@@ -5435,40 +5182,6 @@ button:disabled { filter: saturate(.55); opacity: .62; }
 .start-menu-index { color: #184f7c !important; font-weight: 900; }
 .start-menu-arrow { color: #123e68 !important; }
 .home-tagline { color: #174563 !important; font-size: 16px !important; font-weight: 750; }
-.tutorial-chapter-picker { background: #008080 !important; }
-.tutorial-chapter-window { border-color: #eee !important; background: #c0c0c0 !important; color: #111 !important; }
-.tutorial-picker-intro { color: #222 !important; font-size: 15px !important; }
-.tutorial-chapter-list button {
-  border: 2px outset #eee !important;
-  background: linear-gradient(#f4f4f4, #c4c4c4) !important;
-  color: #111 !important;
-}
-.tutorial-chapter-list button:nth-child(n) { background: linear-gradient(#f4f4f4, #c4c4c4) !important; }
-.tutorial-chapter-list button:hover { background: linear-gradient(#cde5ff, #89baf0) !important; }
-.tutorial-chapter-list button span { color: #000080; font-size: 12px; }
-.tutorial-chapter-list button b { color: #111; font-size: 15px; }
-.tutorial-instruction-bar { border-color: #f2f2f2 !important; background: #080a08 !important; color: #fff !important; }
-.tutorial-instruction-bar .tutorial-guidance-copy small { color: #68e986 !important; }
-.tutorial-instruction-bar .tutorial-guidance-copy b,
-.tutorial-instruction-bar .tutorial-guidance-copy p { color: #fff !important; }
-.tutorial-instruction-bar .tutorial-guidance-copy span { color: #b8c3b8 !important; }
-.tutorial-instruction-bar .tutorial-guidance-copy .tutorial-reason {
-  grid-column: 1 / -1;
-  display: flex;
-  align-items: baseline;
-  gap: 7px;
-  margin: 2px 0 0;
-  color: #ffe08a !important;
-  font-size: 12px;
-  line-height: 1.4;
-}
-.tutorial-instruction-bar .tutorial-guidance-copy .tutorial-reason b,
-.tutorial-instruction-bar .tutorial-guidance-copy .tutorial-reason span {
-  color: #ffe08a !important;
-  font-size: 12px;
-}
-.tutorial-instruction-bar .tutorial-guidance-copy .tutorial-reason b { flex: 0 0 auto; }
-.tutorial-instruction-bar .tutorial-guidance-copy .tutorial-reason span { display: inline; }
 .lobby-control-mode-toggle.is-beginner, .game-control-mode-toggle.is-beginner { background: #36be65 !important; color: #062d14 !important; }
 .lobby-control-mode-toggle.is-manual, .game-control-mode-toggle.is-manual { background: #c9343e !important; color: #fff !important; }
 .start-match-button { background: linear-gradient(135deg, #5ccc7a, #169753) !important; color: #072c19 !important; border-color: #dbffe6 !important; }
@@ -5574,11 +5287,6 @@ body:not(.game-immersive) .modal-card:has(#newRoomSecret) .modal-actions #modalC
 .phone-app .phone-app-header small { color: #e6f3ff !important; font-size: 12px !important; }
 body.game-immersive .phone-app-icon b { font-size: 14px !important; }
 body.game-immersive .phone-app-icon small { font-size: 10px !important; }
-.rules-footnote { color: #1c3548 !important; font-size: 14px !important; line-height: 1.5 !important; }
-.rules-simple li { border: 2px solid #b6d3df !important; background: #e4f3fb !important; color: #15354a !important; font-size: 15px !important; }
-.rules-simple li b { border-color: #174f7a !important; background: #2872b8 !important; color: #fff !important; }
-.rules-simple li span { color: #15354a !important; }
-.rules-points { border: 2px solid #d2a735 !important; background: #fff0b7 !important; color: #17334b !important; font-size: 15px !important; }
 .room-list-tools, .online-status-area, .game-footer { color: #244b62 !important; }
 .game-action-picker { border-color: #e5f4ff !important; background: #fff8e7 !important; color: #102b42 !important; }
 .game-action-picker > p { color: #254a61 !important; font-size: 15px !important; }
@@ -5594,12 +5302,8 @@ select option { background-color: #fff; color: #111; }
   .home-menu-grid { grid-template-columns: 1fr !important; }
   .home-menu-card { min-height: 72px; }
   .screen-heading h1 { font-size: 27px !important; }
-  .rule-card, .rules-modal-open .rules-outcome-grid .rule-card, .rules-app-body .rule-card { min-height: 0; padding: 12px !important; }
-  .rule-card h3, .rules-modal-open .rule-card h3, .rules-app-body .rule-card h3 { font-size: 18px !important; }
-  .rule-card p, .rules-modal-open .rule-card p, .rules-app-body .rule-card p { font-size: 15px !important; }
   body.game-immersive .phone-app-icon b { font-size: 12px !important; }
   body.game-immersive .phone-app-icon small { font-size: 9px !important; }
-  .rules-flow, .rules-job-list, .rules-control-grid, .rules-app-body .rules-outcome-grid { grid-template-columns: 1fr !important; }
 }
 
 /* Keep the app strip fixed; app windows are reopened from their desktop icons. */
@@ -5681,9 +5385,7 @@ body :is(p, li, label, summary, .empty-state, .notice-copy, .modal-copy, .phone-
 body :is(small, .eyebrow, .section-kicker, .menu-number, .frame-label, .room-list-tools,
   .rank-note, .lobby-person small, .phone-app-icon small, .facility-shortcut small,
   .game-quest-card-heading, .game-quest-card-heading b, .game-quest-card > p,
-  .game-action-choice small, .subscription-cell-control b, .subscription-alert-row small,
-  .rules-flow li span, .rules-control-grid p, .rules-job-list span, .rules-section-note,
-  .tutorial-chapter-list button span, .tutorial-guidance-copy span, .game-footer) {
+  .game-action-choice small, .subscription-cell-control b, .subscription-alert-row small, .game-footer) {
   font-size: 13px !important;
   line-height: 1.4 !important;
 }
@@ -5691,8 +5393,7 @@ body :is(button, input, textarea, select) {
   font-size: 16px !important;
   line-height: 1.35;
 }
-body :is(button, .lobby-player-row, .room-card, .game-quest-card, .game-action-choice,
-  .tutorial-chapter-list button, .rules-simple li, .rules-points) {
+body :is(button, .lobby-player-row, .room-card, .game-quest-card, .game-action-choice) {
   min-height: 42px;
   height: auto;
   white-space: normal;
@@ -5701,7 +5402,7 @@ body :is(button, .lobby-player-row, .room-card, .game-quest-card, .game-action-c
 body :is(h1, .screen-heading h1) { font-size: 32px !important; line-height: 1.2 !important; }
 body :is(h2, .phone-app-header b) { font-size: 22px !important; line-height: 1.3 !important; }
 body .window-titlebar > span { font-size: 18px !important; line-height: 1.3 !important; }
-body :is(h3, .rule-card h3, .rules-modal-open .rule-card h3, .rules-app-body .rule-card h3) {
+body :is(h3) {
   font-size: 19px !important;
   line-height: 1.3 !important;
   overflow-wrap: anywhere;
@@ -5774,57 +5475,13 @@ body :is(.map-facility-marker text, .map-player-marker text, .map-bus-marker tex
   body :is(small, .eyebrow, .section-kicker, .menu-number, .frame-label, .room-list-tools,
     .rank-note, .lobby-person small, .phone-app-icon small, .facility-shortcut small,
     .game-quest-card-heading, .game-quest-card-heading b, .game-quest-card > p,
-    .game-action-choice small, .subscription-cell-control b, .subscription-alert-row small,
-    .rules-flow li span, .rules-control-grid p, .rules-job-list span, .rules-section-note,
-    .tutorial-chapter-list button span, .tutorial-guidance-copy span, .game-footer) {
+    .game-action-choice small, .subscription-cell-control b, .subscription-alert-row small, .game-footer) {
     font-size: 13px !important;
   }
   body :is(h1, .screen-heading h1) { font-size: 28px !important; }
   body :is(h2, .phone-app-header b) { font-size: 20px !important; }
   body .window-titlebar > span { font-size: 17px !important; }
-  body :is(h3, .rule-card h3, .rules-modal-open .rule-card h3, .rules-app-body .rule-card h3) { font-size: 18px !important; }
-}
-
-/* Keep tutorial situation text visible during the full-match walkthrough. */
-.rules-flow-heading { margin: 0 0 9px; color: #123f6d; font-size: 20px !important; }
-.rules-match-flow {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
-  margin: 0 0 14px;
-  padding: 0;
-  list-style: none;
-}
-.rules-match-flow > li {
-  display: grid;
-  align-content: start;
-  gap: 6px;
-  min-width: 0;
-  min-height: 142px;
-  padding: 12px;
-  border: 2px solid #8cb7d2;
-  background: #f3f9fc;
-  color: #12344e;
-  overflow-wrap: anywhere;
-}
-.rules-match-flow > li:nth-child(2) { border-color: #81b894; background: #edf8ef; }
-.rules-match-flow > li:nth-child(3) { border-color: #d2ad50; background: #fff8df; }
-.rules-match-flow > li:nth-child(4) { border-color: #a991c7; background: #f5f0fb; }
-.rules-match-flow > li:nth-child(5) { border-color: #ca8d70; background: #fff1e8; }
-.rules-match-flow > li > span { color: #124d78; font: 800 13px var(--mono); }
-.rules-match-flow > li > b { color: #102e46; font-size: 18px; line-height: 1.25; }
-.rules-match-flow > li > p { margin: 0; color: #193a50; font-size: 14px; line-height: 1.45; }
-.rules-app-body .rules-match-flow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-@media (max-width: 1050px) {
-  .rules-match-flow { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
-@media (max-width: 700px) {
-  .rules-match-flow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .rules-match-flow > li { min-height: 120px; }
-}
-@media (max-width: 440px) {
-  .rules-match-flow { grid-template-columns: 1fr; }
-  .rules-match-flow > li { min-height: 0; }
+  body :is(h3) { font-size: 18px !important; }
 }
 
 
@@ -6320,7 +5977,7 @@ body.game-immersive .map-transit-action-card #confirmMapTransit { grid-column: 2
 body.game-immersive .map-transit-action-card #cancelMapTransit { grid-column: 3; grid-row: 1 / 3; }
 
 /* Keep Korean words intact and use a normal font for descriptions. */
-body, body :is(p, li, label, .modal-body, .player-location-latest, .lobby-person, .lobby-chat-message, .vote-intro, .rules-details) { word-break: keep-all; }
+body, body :is(p, li, label, .modal-body, .player-location-latest, .lobby-person, .lobby-chat-message, .vote-intro) { word-break: keep-all; }
 body.game-immersive .phone-app :is(p, li, label, .player-location-latest, .vote-intro, .vote-result-note, .mission-objective, .social-post-body, .chat-bubble) { font-family: var(--sans) !important; font-size: 16px !important; line-height: 1.5 !important; }
 body.game-immersive .phone-app-header small { display: none !important; }
 @media (max-width: 760px) {
@@ -6516,7 +6173,7 @@ body.game-immersive #gameQuestCard { display: none !important; }
 }
 #lobbyScreen .start-match-requirement { font-size: clamp(10px, 1.05cqi, 12px); }
 #lobbyScreen .start-match-button { min-height: clamp(34px, 3.6cqi, 40px); font-size: clamp(13px, 1.4cqi, 15px); }
-/* Keep desktop app shortcuts visibly available; tutorial highlighting stays inside the icon tile. */
+/* Keep desktop app shortcuts visibly available. */
 body.game-immersive #phoneHome .phone-app-icon {
   opacity: 1 !important;
   filter: none !important;
@@ -6527,17 +6184,8 @@ body.game-immersive #phoneHome .phone-app-icon.is-relevant {
   background: linear-gradient(#e7f4ff, #cbe5ff) !important;
   color: #092f55 !important;
 }
-body.game-immersive #phoneHome .phone-app-icon.tutorial-step-target {
-  z-index: 10001 !important;
-  outline: 0 !important;
-  outline-offset: 0 !important;
-  border: 4px solid #00ee49 !important;
-  box-shadow: inset 0 0 0 2px #0b6f2a, 0 0 0 2px #102d17, 0 0 18px rgba(0, 255, 66, .95) !important;
-}
 
-/* Facility games keep their complete playfield inside the app window. The
-   tutorial dock used to squeeze these windows to fit around its guide card,
-   cutting off garage wheels and the church progress bar. */
+/* Facility games keep their complete playfield inside the app window. */
 body.game-immersive .phone-app[data-app-view="garage"],
 body.game-immersive .phone-app[data-app-view="restaurant"],
 body.game-immersive .phone-app[data-app-view="church"] {
@@ -6573,20 +6221,6 @@ body.game-immersive #churchApp .church-prayer-progress {
   flex: 0 0 16px;
 }
 
-.tutorial-step-target:not(.map-player-pin):not(.map-facility-marker):not(.map-bus-marker):not(.map-route-pin):not(.map-restroom-marker):not(.garage-tire-piece):not(.church-prayer-hand) {
-  outline: 0 !important;
-  outline-offset: 0 !important;
-  box-shadow: inset 0 0 0 4px #00ee49, 0 0 0 2px #102d17, 0 0 18px rgba(0, 255, 66, .95) !important;
-}
-.tutorial-step-target-group {
-  outline: 0 !important;
-  outline-offset: 0 !important;
-  box-shadow: inset 0 0 0 5px #00ee49, 0 0 0 2px #102d17, 0 0 18px rgba(0, 255, 66, .95) !important;
-}
-
-.tutorial-active #phoneHome.tutorial-target-layer,
-.tutorial-active .phone-app.tutorial-target-layer { z-index: 24 !important; }
-
 .restaurant-soup-cooldown {
   display: flex !important;
   min-height: 40px;
@@ -6598,109 +6232,6 @@ body.game-immersive #churchApp .church-prayer-progress {
   font: 700 18px var(--mono);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-}
-.tutorial-instruction-bar {
-  position: absolute !important;
-  inset: auto !important;
-  left: 12px !important;
-  top: 8px !important;
-  z-index: 10001 !important;
-  box-sizing: border-box;
-  width: min(780px, var(--tutorial-card-width, calc(100vw - 24px))) !important;
-  max-height: calc(100dvh - 78px);
-  overflow-x: hidden;
-  overflow-y: auto;
-  margin: 0;
-  transform: none !important;
-}
-.tutorial-overlay {
-  position: fixed !important;
-  inset: 0 !important;
-  z-index: 10000 !important;
-  display: flex;
-  align-items: flex-end;
-  justify-content: flex-start;
-  box-sizing: border-box;
-  padding: 0 12px 8px;
-  overflow: visible;
-  pointer-events: none;
-}
-.tutorial-overlay.hidden { display: none !important; }
-.tutorial-instruction-bar .tutorial-guidance-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  align-content: center;
-  gap: 6px;
-  width: max-content;
-  max-width: 300px;
-}
-.tutorial-instruction-bar .tutorial-guidance-actions button {
-  flex: 0 0 auto;
-  min-height: 36px;
-  padding-inline: 10px;
-  white-space: nowrap;
-}
-/* On very narrow screens the guide can only sit in a small clear area. Keep
-   the action sentence and controls, and drop the optional why line so the
-   guide does not cover the quick-action panel below it. */
-.tutorial-instruction-bar.tutorial-instruction-compact #tutorialReasonRow { display: none !important; }
-.tutorial-instruction-bar #tutorialReasonRow { display: none !important; }
-.tutorial-instruction-bar.tutorial-instruction-compact {
-  grid-template-columns: minmax(0, 1fr) !important;
-  gap: 5px !important;
-  padding: 7px !important;
-}
-.tutorial-instruction-bar.tutorial-instruction-compact .tutorial-guidance-copy {
-  gap: 3px 6px;
-}
-.tutorial-instruction-bar.tutorial-instruction-compact .tutorial-guidance-copy b { font-size: 13px; }
-.tutorial-instruction-bar.tutorial-instruction-compact .tutorial-guidance-copy p { font-size: 12px; line-height: 1.25; }
-.tutorial-instruction-bar.tutorial-instruction-compact #tutorialExplanation {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-}
-.tutorial-instruction-bar.tutorial-instruction-compact .tutorial-guidance-actions {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  width: 100%;
-  max-width: none;
-  gap: 4px;
-}
-.tutorial-instruction-bar.tutorial-instruction-compact .tutorial-guidance-actions button {
-  min-width: 0;
-  min-height: 28px;
-  padding: 2px 4px;
-  font-size: 11px;
-}
-body.tutorial-active .facility-app-instruction,
-body.tutorial-active .facility-game-status,
-body.tutorial-active #garageFacilityStatus,
-body.tutorial-active #restaurantFacilityStatus,
-body.tutorial-active .transit-destination-status,
-body.tutorial-active #transitNextStepEta,
-body.tutorial-active #churchPrayerTimer {
-  display: none !important;
-}
-body.tutorial-active .tutorial-instruction-bar {
-  box-sizing: border-box;
-  width: min(var(--tutorial-card-width, calc(100vw - 24px)), calc(100vw - 24px)) !important;
-}
-/* Tutorial steps keep the action window available even if another render path
-   tries to apply the shared .hidden utility while changing scenes. */
-body.tutorial-action-panel-open #gameActionPanel,
-body.tutorial-action-panel-open #gameActionPanel.hidden {
-  display: flex !important;
-  flex-direction: column;
-  visibility: visible !important;
-  opacity: 1 !important;
-  pointer-events: auto !important;
-}
-@media (max-width: 900px) {
-  .tutorial-instruction-bar { grid-template-columns: minmax(0, 1fr); gap: 8px; }
-  .tutorial-instruction-bar .tutorial-guidance-actions { width: 100%; max-width: none; justify-content: flex-start; }
 }
 .chat-header .chat-mic-toggle {
   order: 3 !important;
@@ -6741,4 +6272,131 @@ body.tutorial-action-panel-open #gameActionPanel.hidden {
 @media (max-width: 520px) {
   .chat-header .chat-mic-toggle { min-width: 76px !important; padding-inline: 5px !important; }
   .chat-header .chat-voice-status { max-width: 74px; }
+}
+
+/* ---- 튜토리얼 ---- 윈도우 97 대화 상자처럼 보이는 안내창 하나로 묻고, 결과를 알려 준다. */
+.tutorial-picker { position: fixed; z-index: 70; inset: 0 0 42px; display: grid; place-items: center; overflow: auto; margin: 0; padding: 14px; background: #008080; }
+.tutorial-picker-window { display: grid; gap: 8px; width: min(520px, 100%); padding: 0 12px 14px; border: 3px outset #eee; background: #c0c0c0; color: #111; box-shadow: 6px 6px 0 rgba(0, 0, 0, .5); }
+.tutorial-picker-window .window-titlebar { margin: 0 -12px 4px; }
+.tutorial-picker-intro { margin: 4px 2px 6px; font-size: 15px; line-height: 1.5; }
+.tutorial-course { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 3px 10px; padding: 12px 14px; border: 3px outset #f4f4f4; background: linear-gradient(#f4f4f4, #c9c9c9); color: #111; text-align: left; cursor: pointer; }
+.tutorial-course:hover, .tutorial-course:focus-visible { background: linear-gradient(#cde5ff, #89baf0); }
+.tutorial-course:active { border-style: inset; }
+.tutorial-course b { font-size: 18px; }
+.tutorial-course span { grid-column: 1 / -1; grid-row: 2; font-size: 14px; line-height: 1.4; }
+.tutorial-course-mark { color: #0b5a1e; font-size: 13px; }
+
+.tutorial-guide { position: fixed; z-index: 10010; top: 14px; right: 16px; display: flex; flex-direction: column; width: 372px; max-height: calc(100dvh - 74px); border: 3px outset #eee; background: #c0c0c0; color: #111; box-shadow: 5px 5px 0 rgba(0, 0, 0, .55); }
+.tutorial-guide.hidden { display: none !important; }
+.tutorial-guide:focus { outline: 0; }
+.tutorial-guide > * { flex: 0 0 auto; }
+.tutorial-guide .window-titlebar { margin: 0; }
+.tutorial-progress { display: flex; gap: 3px; margin: 10px 12px 0; padding: 3px; border: 2px inset #eee; background: #fff; }
+.tutorial-progress i { flex: 1 1 0; height: 10px; background: #dedede; }
+.tutorial-progress i.on { background: #000080; }
+.tutorial-guide-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 12px; }
+.tutorial-guide-body p { margin: 0; font-size: 16px; line-height: 1.55; }
+.tutorial-guide-body :is(.tutorial-say, .tutorial-ask, .tutorial-result p) b { padding: 0 3px; background: #ffe98a; color: #000080; }
+.tutorial-guide-body .tutorial-ask { margin: 10px 0 0; color: #000080; font-size: 19px !important; line-height: 1.4; word-break: keep-all; }
+.tutorial-guide-body .tutorial-ask:first-child { margin-top: 0; }
+.tutorial-choices { display: grid; gap: 7px; margin-top: 12px; }
+.tutorial-choice { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 46px; padding: 8px 12px; border: 3px outset #f4f4f4; background: #dcdcdc; color: #111; font-size: 16px; line-height: 1.35; text-align: left; cursor: pointer; }
+.tutorial-choice:hover, .tutorial-choice:focus-visible { background: #cde5ff; }
+.tutorial-choice:active { border-style: inset; }
+.tutorial-choice small { flex: 0 0 auto; color: #4a4a4a; font-size: 12px; }
+.tutorial-guide-body .tutorial-tap { margin-top: 12px; padding: 9px 11px; border: 1px solid #111; background: #ffffe1; font-size: 15px; }
+.tutorial-guide.nudge .tutorial-tap, .tutorial-guide.nudge [data-tutorial-move].primary-button { animation: tutorial-nudge .45s steps(2) 1; }
+@keyframes tutorial-nudge { 0%, 100% { outline: 0 solid #00c83c; } 50% { outline: 5px solid #00c83c; } }
+.tutorial-guide-body .tutorial-picked { font-size: 15px; }
+.tutorial-result { margin-top: 9px; padding: 11px 12px; border: 2px inset #eee; border-left: 8px solid #b3261e; background: #fff; }
+.tutorial-result.ok { border-left-color: #14803a; }
+.tutorial-result > b { display: block; margin-bottom: 4px; color: #b3261e; font-size: 16px; }
+.tutorial-result.ok > b { color: #14803a; }
+.tutorial-points { display: grid; gap: 7px; margin: 10px 0; padding: 11px 12px 11px 34px; border: 2px inset #eee; background: #fff; font-size: 16px; line-height: 1.45; }
+.tutorial-guide-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding: 0 12px 12px; }
+.tutorial-guide-actions:empty { display: none; }
+.tutorial-guide-actions button { min-height: 42px; padding: 6px 14px; font-size: 15px; }
+
+/* 연습 중에는 안내창과 겹치지 않는 자리에 게임 창을 둔다. */
+.tutorial-active #gameActionPanel { display: none !important; }
+body.tutorial-active #gameScreen .phone-app { inset: 150px auto auto clamp(12px, calc(100vw - 1068px), 212px) !important; width: auto !important; right: 404px !important; height: auto !important; min-width: 0 !important; max-width: none !important; min-height: 0 !important; max-height: none !important; bottom: 52px !important; transform: none !important; }
+body.tutorial-active .app-window-resize-handle { display: none !important; }
+body.game-immersive #socialApp .social-post-card header small { color: #263d67 !important; font-size: 14px !important; }
+.tutorial-target { cursor: pointer !important; }
+.tutorial-target:not(g) { position: relative; outline: 4px solid #00c83c !important; outline-offset: -4px !important; box-shadow: 0 0 0 2px #0b3d18 !important; }
+g.tutorial-target .map-destination-hit { fill: rgba(0, 200, 60, .28) !important; stroke: #00a532 !important; stroke-width: 4px !important; }
+g.tutorial-spot .map-destination-hit { fill: rgba(255, 214, 0, .4) !important; stroke: #b98900 !important; stroke-width: 3px !important; }
+@media (max-width: 900px) {
+  .tutorial-guide { top: auto; right: 6px; bottom: 48px; left: 6px; width: auto; max-height: calc(58dvh - 48px); }
+  .tutorial-progress { margin: 7px 9px 0; padding: 2px; }
+  .tutorial-progress i { height: 6px; }
+  .tutorial-guide-body { padding: 9px; }
+  .tutorial-guide-body .tutorial-ask { margin-top: 7px; font-size: 18px !important; }
+  .tutorial-guide-body .tutorial-tap, .tutorial-choices { margin-top: 9px; }
+  .tutorial-choices { gap: 5px; }
+  .tutorial-choice { min-height: 44px; padding: 6px 10px; }
+  .tutorial-guide-actions { padding: 0 9px 9px; }
+  body.tutorial-active #gameScreen .phone-app { inset: 6px 6px calc(var(--tutorial-guide-height, 300px) + 54px) 6px !important; }
+  .tutorial-guide .window-titlebar { min-height: 34px; padding: 1px 4px 1px 9px; }
+  .tutorial-guide .window-titlebar button { width: 40px; min-height: 32px; height: 32px; }
+  body.tutorial-active #gangnamMap g:is(.tutorial-target, .tutorial-spot) > text:not(.map-facility-symbol) { font-size: 20px !important; }
+  body.tutorial-active #gamePlayersAppList .player-location-tools { display: none !important; }
+  body.tutorial-active #playersApp :is(#mafiaTargetPanel:has(.map-empty), #playersListHeading, #openBlockedFromPlayers) { display: none !important; }
+  body.tutorial-active #playersApp .desktop-app-content { padding: 4px !important; }
+  body.tutorial-active #gamePlayersAppList > .game-player-app-row:not(.player-detail-card) { grid-template-columns: minmax(0, 1fr) auto !important; grid-template-rows: auto !important; min-height: 0; padding: 5px 7px !important; }
+  body.tutorial-active #gamePlayersAppList > .game-player-app-row:not(.player-detail-card) :is(.player-app-avatar, .mafia-assassinate-button:disabled) { display: none !important; }
+  body.tutorial-active #gamePlayersAppList > .game-player-app-row:not(.player-detail-card) .player-app-copy { grid-column: 1; }
+  body.tutorial-active #gamePlayersAppList > .game-player-app-row:not(.player-detail-card) .player-list-actions { grid-column: 2; grid-row: 1; }
+  body.tutorial-active #gamePlayersAppList .player-list-actions .player-app-actions button { max-width: none; }
+  body.tutorial-active #gamePlayersAppList > .game-player-app-row.alive:not(.player-detail-card) .player-app-copy > small:not(.player-location-latest) { display: none !important; }
+}
+/* 키가 작은 휴대폰: 고를 것이 모두 보이도록 게임 창에서 지금 문제와 상관없는 줄을 접는다. */
+@media (max-width: 900px) and (max-height: 740px) {
+  .tutorial-guide { max-height: calc(100dvh - 48px - 214px); }
+  .tutorial-guide.finished { max-height: calc(100dvh - 60px); }
+  .tutorial-guide-body { padding: 7px 9px; }
+  .tutorial-guide-body p { font-size: 15px; line-height: 1.45; }
+  .tutorial-guide-body .tutorial-ask { margin-top: 5px; font-size: 17px !important; line-height: 1.35; }
+  .tutorial-guide-body .tutorial-tap { margin-top: 7px; padding: 6px 9px; }
+  .tutorial-choices { margin-top: 7px; }
+  .tutorial-choice { min-height: 40px; padding: 4px 9px; font-size: 15px; }
+  .tutorial-result { margin-top: 6px; padding: 7px 10px; }
+  .tutorial-points { gap: 4px; margin: 6px 0; padding: 7px 9px 7px 28px; font-size: 15px; line-height: 1.4; }
+  .tutorial-guide-actions { padding: 0 9px 7px; }
+  .tutorial-guide-actions button { min-height: 38px; }
+  body.tutorial-active #phoneHome .phone-home-heading { inset: 8px 8px auto 8px !important; width: auto !important; }
+  body.tutorial-active #phoneHome .phone-app-grid { inset: 140px 8px auto 8px !important; transform: none !important; width: auto !important; max-width: none !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+  body.tutorial-active #voteAppBody { padding: 7px 10px !important; }
+  body.tutorial-active #voteAppBody:has(.tutorial-target) :is(.vote-intro, .vote-chat-box, .vote-hint) { display: none !important; }
+}
+@media (prefers-reduced-motion: reduce) { .tutorial-guide.nudge * { animation: none !important; } }
+
+/* ---- 게임 규칙 ---- 핵심 네 단계를 먼저 보여 주고, 나머지는 질문을 눌러 펼친다. */
+.howto-sides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.howto-sides section { padding: 11px 13px; border: 2px inset #eee; background: #e6f3e8; }
+.howto-sides .howto-mafia { background: #fbe7e4; }
+.howto-sides h3 { margin: 0 0 3px; color: #0f5a28; }
+.howto-sides .howto-mafia h3 { color: #96201a; }
+.howto-sides p, .howto-flow p { margin: 0; color: #111; font-size: 15px; line-height: 1.5; }
+.howto-heading { margin: 15px 0 7px; color: #000080; }
+.howto-flow { display: grid; gap: 0; margin: 0; padding: 0; border: 2px inset #eee; background: #fff; list-style: none; counter-reset: howto; }
+.howto-flow li { display: grid; grid-template-columns: 28px 46px minmax(0, 1fr); align-items: start; gap: 8px; padding: 9px 11px; counter-increment: howto; }
+.howto-flow li + li { border-top: 1px solid #c9c9c9; }
+.howto-flow li::before { content: counter(howto); display: grid; width: 24px; height: 24px; place-items: center; background: #000080; color: #fff; font-size: 14px; font-weight: 700; }
+.howto-flow b { color: #000080 !important; font-size: 16px !important; line-height: 1.5; }
+.howto-questions li b { color: #000080 !important; font-size: inherit !important; }
+#rulesApp .howto-flow b { font-size: 16px !important; }
+#rulesApp .howto-questions li b { font-size: inherit !important; }
+.howto-questions { display: grid; gap: 5px; }
+.howto-questions details { border: 2px outset #f4f4f4; background: #dcdcdc; }
+.howto-questions details[open] { border-style: inset; background: #fff; }
+.howto-questions summary { display: flex; align-items: center; gap: 9px; min-height: 42px; padding: 7px 11px; color: #111; font-size: 16px; font-weight: 700; line-height: 1.4; cursor: pointer; list-style: none; }
+.howto-questions summary::-webkit-details-marker { display: none; }
+.howto-questions summary::before { content: "+"; display: grid; flex: 0 0 20px; height: 20px; place-items: center; border: 1px solid #555; background: #fff; color: #111; font-size: 15px; line-height: 1; }
+.howto-questions details[open] > summary::before { content: "−"; }
+.howto-questions summary:hover { background: #cde5ff; }
+.howto-questions ul { display: grid; gap: 6px; margin: 0; padding: 4px 14px 13px 34px; color: #111; font-size: 15px; line-height: 1.55; }
+@media (max-width: 620px) {
+  .howto-flow li { grid-template-columns: 26px minmax(0, 1fr); gap: 2px 8px; }
+  .howto-flow p { grid-column: 2; }
 }
