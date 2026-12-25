@@ -6702,3 +6702,43 @@ body.tutorial-action-panel-open #gameActionPanel.hidden {
   .tutorial-instruction-bar { grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .tutorial-instruction-bar .tutorial-guidance-actions { width: 100%; max-width: none; justify-content: flex-start; }
 }
+.chat-header .chat-mic-toggle {
+  order: 3 !important;
+  flex: 0 0 auto;
+  min-width: 94px !important;
+  min-height: 34px !important;
+  padding: 4px 9px !important;
+  border: 2px outset #d7e2e9 !important;
+  background: #e6e6e6 !important;
+  color: #26384a !important;
+  font-size: clamp(12px, 1vw, 16px) !important;
+  font-weight: 700;
+  cursor: pointer;
+}
+.chat-header .chat-mic-toggle.is-on {
+  border-color: #2c9d5a !important;
+  background: #54d17b !important;
+  color: #103c22 !important;
+}
+.chat-header .chat-mic-toggle.is-error {
+  border-color: #ba5050 !important;
+  background: #efc4c4 !important;
+}
+.chat-header .chat-mic-toggle:disabled { opacity: .75; cursor: wait; }
+.chat-header .chat-voice-status {
+  order: 4 !important;
+  flex: 0 1 auto;
+  max-width: 150px;
+  overflow: hidden;
+  color: #283b4b !important;
+  font-size: clamp(10px, .8vw, 13px) !important;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chat-header > .phone-back { order: 5 !important; }
+.chat-header .chat-voice-status.is-error { color: #a02828 !important; }
+.voice-remote-audio { position: fixed; width: 1px; height: 1px; overflow: hidden; opacity: 0; pointer-events: none; }
+@media (max-width: 520px) {
+  .chat-header .chat-mic-toggle { min-width: 76px !important; padding-inline: 5px !important; }
+  .chat-header .chat-voice-status { max-width: 74px; }
+}
