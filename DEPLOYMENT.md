@@ -7,7 +7,7 @@
 | https://ragugaracha.app | Cloudflare | `wrangler.jsonc`, `cloudflare/` |
 | https://ragugaracha.kro.kr | Render | `render.yaml` |
 
-방과 게임은 서버마다 따로 있으므로, 서로 다른 주소로 들어온 사람끼리는 같은 방에서 만날 수 없습니다.
+방과 게임은 서버마다 따로 있으므로, `ragugaracha.kro.kr`의 첫 화면을 열면 `server.js`의 `MOVED_HOSTS` 설정에 따라 `ragugaracha.app`으로 넘어갑니다. Render는 이 이동을 위해 켜 둡니다.
 
 ## Cloudflare
 

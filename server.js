@@ -58,6 +58,9 @@ const MIME = {
 };
 const PUBLIC_FILES = new Set(["/index.html", "/styles.css", "/game.js", "/tutorial.js", "/online-client.js", "/voice-chat.js", "/google5cda92011db7db62.html"]);
 
+// 예전 주소로 첫 화면을 열면 새 주소로 넘긴다. 이미 열려 있는 화면의 연결과 파일은 그대로 받아 준다.
+const MOVED_HOSTS = new Map([["ragugaracha.kro.kr", "https://ragugaracha.app"]]);
+
 // index.html 안에 직접 적은 스크립트(Google 태그)만 실행을 허용한다. 내용을 바꾸면 해시도 서버를 켤 때 저절로 바뀐다.
 const SECURITY_HEADERS = (() => {
   let hashes = [];
@@ -387,6 +390,13 @@ const server = http.createServer(async (req, res) => {
   let url;
   try { url = new URL(req.url, `http://${req.headers.host || "localhost"}`); }
   catch { res.writeHead(400); res.end("Bad request"); return; }
+
+  const movedTo = MOVED_HOSTS.get(url.hostname);
+  if (movedTo && ["GET", "HEAD"].includes(req.method) && ["/", "/index.html"].includes(url.pathname)) {
+    res.writeHead(301, { Location: `${movedTo}/${url.search}`, "Cache-Control": "no-store" });
+    res.end();
+    return;
+  }
 
   if (await onlineMultiplayer.handleHttp(req, res, url)) return;
 
