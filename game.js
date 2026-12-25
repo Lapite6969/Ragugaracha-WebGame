@@ -41,6 +41,7 @@ const VOICE = Object.freeze({
 });
 const sfxPlayers = new Map();
 let voiceQueueTail = Promise.resolve();
+let playingVoice = null;
 let lastTypingSfxAt = 0;
 
 const state = {
@@ -60,6 +61,8 @@ const state = {
   toastTimer: null,
   onlineReady: false,
   onlineConnected: false,
+  onlineLostAt: 0,
+  mafiaLastNearAt: 0,
   roomListConnectionFailed: false,
   onlineRanking: [],
   onlineLastStartedAt: 0,
@@ -68,7 +71,7 @@ const state = {
   onlineShownVoteKey: "",
   onlineShownVoteEndKey: "",
   onlineStartCutinPending: false,
-  onlineGameAbandoned: false,
+  leavingRoom: null,
   onlineTickerId: null,
   onlineSettingsTimer: null,
   voteChatDraft: "",
@@ -320,7 +323,43 @@ function shuffle(items) {
   }
   return result;
 }
-const MASTER_AUDIO_GAIN = 0.75;
+// 파일마다 녹음 크기가 달라서, [게임 소리]를 100으로 했을 때 음성 채팅과 비슷하게 들리도록 하나씩 맞춘 값이다.
+const SOUND_LEVEL = Object.freeze({
+  start: .29, win: .3, lose: .3, click: .22, key: .13,
+  gameStarted: 1, voteStarted: .76, assassinated: .89, mafiaVictory: .69, citizenVictory: 1, speech: .85,
+});
+const DEFAULT_VOLUME = Object.freeze({ game: 70, voice: 100 });
+const volume = (() => {
+  try {
+    const saved = JSON.parse(storeRead("blockout_volume", "{}"));
+    const level = (key) => Number.isFinite(saved[key]) ? Math.max(0, Math.min(100, saved[key])) : DEFAULT_VOLUME[key];
+    return { game: level("game"), voice: level("voice") };
+  } catch { return { ...DEFAULT_VOLUME }; }
+})();
+// 음성 채팅을 하는 동안에는 게임 소리를 절반으로 낮춰 말소리가 묻히지 않게 한다.
+function gameSoundVolume(name) {
+  return Math.max(0, Math.min(1, (SOUND_LEVEL[name] ?? .3) * volume.game / 100 * (window.VoiceChat?.live ? .5 : 1)));
+}
+function setVolume(kind, value) {
+  volume[kind] = Math.max(0, Math.min(100, Math.round(Number(value) || 0)));
+  storeWrite("blockout_volume", JSON.stringify(volume));
+  if (kind === "voice") window.VoiceChat?.setVolume(volume.voice / 100);
+  renderVolumePanel();
+}
+function renderVolumePanel() {
+  for (const kind of ["game", "voice"]) {
+    const slider = $(`${kind}VolumeSlider`);
+    if (slider && Number(slider.value) !== volume[kind]) slider.value = String(volume[kind]);
+    const label = $(`${kind}VolumeValue`);
+    if (label) label.textContent = volume[kind] ? String(volume[kind]) : "끔";
+  }
+  document.querySelectorAll("[data-volume-toggle]").forEach((button) => button.classList.toggle("is-muted", !volume.game && !volume.voice));
+}
+function toggleVolumePanel(show = $("volumePanel").classList.contains("hidden")) {
+  $("volumePanel").classList.toggle("hidden", !show);
+  document.querySelectorAll("[data-volume-toggle]").forEach((button) => button.setAttribute("aria-expanded", String(show)));
+  if (show) renderVolumePanel();
+}
 function playSfx(name) {
   const url = SFX[name];
   if (!url) return;
@@ -328,9 +367,9 @@ function playSfx(name) {
   if (!audio) {
     audio = new Audio(url);
     audio.preload = "auto";
-    audio.volume = (name === "key" ? .12 : name === "click" ? .2 : .36) * MASTER_AUDIO_GAIN;
     sfxPlayers.set(name, audio);
   }
+  audio.volume = gameSoundVolume(name);
   audio.pause();
   try { audio.currentTime = 0; } catch { /* audio metadata may still be loading */ }
   const playback = audio.play();
@@ -339,18 +378,20 @@ function playSfx(name) {
   } else playback?.catch(() => {});
 }
 
-function playAudioToEnd(url, volume = .86) {
+function playAudioToEnd(url, name, voice = false) {
   if (!url) return Promise.resolve();
   return new Promise((resolve) => {
     const audio = new Audio(url);
     audio.preload = "auto";
-    audio.volume = volume * MASTER_AUDIO_GAIN;
+    audio.volume = gameSoundVolume(name);
     let finished = false;
     const finish = () => {
       if (finished) return;
       finished = true;
+      if (playingVoice?.audio === audio) playingVoice = null;
       resolve();
     };
+    if (voice) playingVoice = { audio, stop: () => { audio.pause(); finish(); } };
     audio.addEventListener("ended", finish, { once: true });
     audio.addEventListener("error", finish, { once: true });
     audio.play().catch(finish);
@@ -358,13 +399,32 @@ function playAudioToEnd(url, volume = .86) {
 }
 
 function playSfxToEnd(name) {
-  return playAudioToEnd(SFX[name], name === "start" ? .5 : .42);
+  return playAudioToEnd(SFX[name], name);
+}
+
+// 제때 나오지 못한 안내는 버린다. 화면이 꺼졌거나 다른 탭에 있는 동안 밀린 안내가 나중에 몰아서 나오지 않게 한다.
+const ANNOUNCEMENT_FRESH_MS = 8_000;
+let announcementEpoch = 0;
+function newAnnouncement() { return { epoch: announcementEpoch, at: Date.now() }; }
+function announcementIsCurrent(job, freshMs = ANNOUNCEMENT_FRESH_MS) { return job.epoch === announcementEpoch && Date.now() - job.at <= freshMs; }
+// 게임에서 나가면 읽던 안내와 기다리던 안내를 모두 멈춘다.
+function stopAnnouncements() {
+  announcementEpoch += 1;
+  playingVoice?.stop();
+  try { window.speechSynthesis?.cancel(); } catch { /* 음성 합성이 없는 브라우저 */ }
+  voiceQueueTail = Promise.resolve();
+  gameCutinQueue = Promise.resolve();
+  $("gameCutin")?.classList.add("hidden");
+  $("gameCutin")?.classList.remove("message-visible", "is-visible");
+  $("toast")?.classList.remove("visible");
+  document.body.classList.remove("game-starting");
 }
 
 function playVoice(name) {
   const url = VOICE[name];
   if (!url) return Promise.resolve();
-  const playback = voiceQueueTail.then(() => playAudioToEnd(url));
+  const job = newAnnouncement();
+  const playback = voiceQueueTail.then(() => announcementIsCurrent(job) ? playAudioToEnd(url, name, true) : undefined);
   voiceQueueTail = playback.catch(() => {});
   return playback;
 }
@@ -388,10 +448,13 @@ function unlockGameAudio() {
 
 function speakSystemText(text) {
   if (!window.speechSynthesis || typeof window.SpeechSynthesisUtterance !== "function") return Promise.resolve();
-  const playback = voiceQueueTail.then(() => new Promise((resolve) => {
+  const job = newAnnouncement();
+  const playback = voiceQueueTail.then(() => announcementIsCurrent(job) ? new Promise((done) => {
     let spoken = false;
+    let finished = false;
+    const resolve = () => { finished = true; done(); };
     const startSpeaking = () => {
-      if (spoken) return;
+      if (spoken || finished) return;
       spoken = true;
       window.speechSynthesis.removeEventListener?.("voiceschanged", startSpeaking);
       clearTimeout(voiceLoadTimeout);
@@ -400,12 +463,15 @@ function speakSystemText(text) {
         utterance.lang = "ko-KR";
         utterance.rate = 0.92;
         utterance.pitch = 0.88;
-        utterance.volume = 0.9 * MASTER_AUDIO_GAIN;
+        utterance.volume = gameSoundVolume("speech");
         const koreanVoices = window.speechSynthesis.getVoices().filter((voice) => voice.lang.toLowerCase().startsWith("ko"));
         const preferredVoice = koreanVoices.find((voice) => /injoon|male|masculine|man/i.test(voice.name)) || koreanVoices[0];
         if (preferredVoice) utterance.voice = preferredVoice;
+        utterance.onstart = () => { if (!announcementIsCurrent(job)) window.speechSynthesis.cancel(); };
         utterance.onend = resolve;
         utterance.onerror = resolve;
+        // 앞 문장은 이미 끝났어야 한다. 브라우저 안에 남아 있으면 지난 안내이므로 지운다.
+        if (window.speechSynthesis.pending || window.speechSynthesis.speaking) window.speechSynthesis.cancel();
         window.speechSynthesis.speak(utterance);
       } catch { resolve(); }
     };
@@ -413,9 +479,13 @@ function speakSystemText(text) {
     try {
       if (window.speechSynthesis.getVoices().some((voice) => voice.lang.toLowerCase().startsWith("ko"))) startSpeaking();
       else window.speechSynthesis.addEventListener?.("voiceschanged", startSpeaking, { once: true });
-      setTimeout(resolve, 6000);
+      setTimeout(() => {
+        if (finished) return;
+        window.speechSynthesis.cancel();
+        resolve();
+      }, 6000);
     } catch { clearTimeout(voiceLoadTimeout); resolve(); }
-  }));
+  }) : undefined);
   voiceQueueTail = playback.catch(() => {});
   return playback;
 }
@@ -438,10 +508,9 @@ function speechToast(message, voiceName, useBrowserSpeech = false) {
   const notice = $("taskbarNotice");
   if (notice) notice.textContent = message;
   clearTimeout(state.toastTimer);
-  const playback = voiceName && VOICE[voiceName] ? playVoice(voiceName) : useBrowserSpeech ? speakSystemText(message) : Promise.resolve();
-  playback.then(() => {
-    state.toastTimer = setTimeout(() => element.classList.remove("visible"), 250);
-  });
+  state.toastTimer = setTimeout(() => element.classList.remove("visible"), 4000);
+  if (voiceName && VOICE[voiceName]) void playVoice(voiceName);
+  else if (useBrowserSpeech) void speakSystemText(message);
 }
 
 function showScreen(id) {
@@ -591,6 +660,11 @@ function setNickname(nextName) {
 }
 
 function renderRanking() {
+  renderRankingRows();
+  // 순위 창이 열려 있으면 점수가 바뀔 때마다 바로 고쳐 보여 준다.
+  document.querySelectorAll(".ranking-window-list").forEach((list) => { list.innerHTML = $("rankingList").innerHTML; });
+}
+function renderRankingRows() {
   if (state.onlineReady) {
     const ranking = state.onlineRanking.slice(0, 5);
     if (!ranking.length) {
@@ -611,6 +685,7 @@ function renderRanking() {
 }
 
 function showRankingWindow() {
+  if (window.OnlineGame?.connected) window.OnlineGame.send("rooms.list");
   const rows = $("rankingList").innerHTML || '<div class="ranking-empty">아직 기록된 순위 점수가 없습니다.</div>';
   openModal({
     title: "이번 시즌 순위",
@@ -834,8 +909,9 @@ function renderLobby() {
       ? `<button type="button" class="lobby-control-mode-toggle ${controlMode === "beginner" ? "is-beginner" : "is-manual"}" data-control-mode-toggle data-auto-mode="${controlMode}" aria-pressed="${controlMode === "beginner"}" aria-label="AUTO 모드 ${controlModeLabel}" title="현재 ${controlMode === "beginner" ? "켜짐 · AI가 앱을 열고 필요한 버튼을 순서대로 눌러 행동합니다. 채팅은 직접 입력합니다." : "꺼짐 · 이동과 능력을 직접 조작합니다."}" ${room.gameActive ? "disabled" : ""}><span class="mode-button-label">AUTO 모드</span><span class="mode-button-state ${controlMode === "beginner" ? "is-on" : "is-off"}">${controlModeLabel}</span></button>`
       : "";
     const playerColor = playerUiColor(member.id, room.members);
-    return `<div class="lobby-player-row" style="--player-color:${playerColor}">${avatarMarkup(member.nickname, member.avatarUrl, "avatar-block")}<span class="lobby-person"><b>${esc(member.nickname)}${member.id === state.userId ? " · 나" : ""}</b><small>${esc(status)}</small></span>${jobControl}${controlModeButton}${member.id === room.hostId ? "<i class=\"host-chip\">방장</i>" : ""}${kickButton}</div>`;
+    return `<div class="lobby-player-row" data-ui-color="--player-color:${playerColor}">${avatarMarkup(member.nickname, member.avatarUrl, "avatar-block")}<span class="lobby-person"><b>${esc(member.nickname)}${member.id === state.userId ? " · 나" : ""}</b><small>${esc(status)}</small></span>${jobControl}${controlModeButton}${member.id === room.hostId ? "<i class=\"host-chip\">방장</i>" : ""}${kickButton}</div>`;
   }).join("");
+  applyUiColors($("lobbyPlayerList"));
   $("lobbyPlayerList").querySelectorAll("[data-job-select]").forEach((select) => {
     const member = room.members.find((candidate) => candidate.id === select.dataset.jobPlayerId);
     if (room.randomJobs && !room.gameActive) select.value = "";
@@ -847,8 +923,9 @@ function renderLobby() {
   const previousHostSelection = hostSelect.value;
   const hostCandidates = room.members.filter((member) => !member.isBot && member.id !== state.userId && (!room.online || member.connected));
   hostSelect.innerHTML = hostCandidates.length
-    ? hostCandidates.map((member) => `<option value="${esc(member.id)}" style="color:${playerUiColor(member.id, room.members)}">● ${esc(member.nickname)}</option>`).join("")
+    ? hostCandidates.map((member) => `<option value="${esc(member.id)}" data-ui-color="color:${playerUiColor(member.id, room.members)}">● ${esc(member.nickname)}</option>`).join("")
     : "<option value=\"\">다른 접속 중인 플레이어 없음</option>";
+  applyUiColors(hostSelect);
   if (hostCandidates.some((member) => member.id === previousHostSelection)) hostSelect.value = previousHostSelection;
   hostSelect.disabled = !isHost || !hostCandidates.length;
   $("transferHost").disabled = !isHost || !hostCandidates.length;
@@ -894,7 +971,7 @@ function disbandRoom() {
 function leaveLobby() {
   if (!state.room) { showScreen("roomsScreen"); return; }
   if (isOnlineRoom()) {
-    openModal({ title: "대기실 나가기", body: "현재 방에서 나올까요?", confirmText: "나가기", onConfirm: () => onlineSend("room.leave") });
+    openModal({ title: "대기실 나가기", body: "현재 방에서 나올까요?", confirmText: "나가기", onConfirm: () => { if (state.room) sendLeaveRoom(state.room.id); resetToRoomList(); } });
     return;
   }
   if (state.room.hostId === state.userId && state.room.members.length > 1) {
@@ -925,7 +1002,6 @@ function addLobbyChat(text) {
 
 function startMatch() {
   if (isOnlineRoom() && state.room.gameActive && state.game) {
-    state.onlineGameAbandoned = false;
     onlineGameAction("rejoin");
     showScreen("gameScreen");
     setPhoneView("map");
@@ -1006,12 +1082,19 @@ function animatePixelCurtain(reveal) {
 
 let gameCutinQueue = Promise.resolve();
 function queueGameCutin(kind, detail, after, resultSound = "win") {
-  const queued = gameCutinQueue.then(() => showGameCutin(kind, detail, after, resultSound));
+  const job = newAnnouncement();
+  const queued = gameCutinQueue.then(() => {
+    if (job.epoch !== announcementEpoch) return undefined;
+    // 투표가 이미 끝났거나 너무 늦었으면 연출은 건너뛰고 뒤에 할 일(결과 창)만 한다.
+    const late = kind !== "end" && !announcementIsCurrent(job, 12_000);
+    if (late || (kind === "vote" && state.game?.voteState?.status !== "active")) return after?.();
+    return showGameCutin(kind, detail, after, resultSound, job);
+  });
   gameCutinQueue = queued.catch(() => {});
   return queued;
 }
 
-async function showGameCutin(kind, detail, after, resultSound = "win") {
+async function showGameCutin(kind, detail, after, resultSound = "win", job = newAnnouncement()) {
   const ending = kind === "end";
   const title = kind === "live" ? "\uC218\uC0AC \uD398\uC774\uC988 \uC2DC\uC791" : kind === "vote" ? "\uD22C\uD45C \uC2DC\uC791" : kind === "voteEnd" ? "\uD22C\uD45C \uC885\uB8CC" : ending ? "\uAC8C\uC784 \uC885\uB8CC" : "\uAC8C\uC784 \uC2DC\uC791";
   const overlay = $("gameCutin");
@@ -1025,6 +1108,7 @@ async function showGameCutin(kind, detail, after, resultSound = "win") {
   overlay.classList.add("is-visible");
   try {
     await animatePixelCurtain(false);
+    if (job.epoch !== announcementEpoch) return;
     overlay.classList.add("message-visible");
     const voiceName = ending
       ? detail.includes("\uB9C8\uD53C\uC544") ? "mafiaVictory" : detail.includes("\uC2DC\uBBFC") ? "citizenVictory" : null
@@ -1044,12 +1128,17 @@ async function showGameCutin(kind, detail, after, resultSound = "win") {
     const remainingMessageTime = 2_000 - (performance.now() - messageVisibleAt);
     if (remainingMessageTime > 0) await new Promise((resolve) => setTimeout(resolve, remainingMessageTime));
   } finally {
-    overlay.classList.remove("message-visible");
-    try { await animatePixelCurtain(true); } catch { /* hide the cut-in even if an animation is interrupted */ }
-    overlay.classList.add("hidden");
-    overlay.classList.remove("is-visible", "cutin-start", "cutin-end");
-    document.body.classList.remove("game-starting");
-    after?.();
+    // 그 사이 게임에서 나갔으면 화면은 이미 정리됐다. 다음 게임의 연출을 건드리지 않는다.
+    if (job.epoch === announcementEpoch) {
+      overlay.classList.remove("message-visible");
+      try { await animatePixelCurtain(true); } catch { /* hide the cut-in even if an animation is interrupted */ }
+    }
+    if (job.epoch === announcementEpoch) {
+      overlay.classList.add("hidden");
+      overlay.classList.remove("is-visible", "cutin-start", "cutin-end");
+      document.body.classList.remove("game-starting");
+    }
+    if (job.epoch === announcementEpoch || ending) after?.();
   }
 }
 
@@ -1175,6 +1264,8 @@ function updateRestaurantRefillCountdown(seconds = 0) {
   const remaining = Math.max(0, Math.ceil(Number(seconds) || 0));
   countdown.textContent = remaining > 0 ? `${remaining}초` : "";
   countdown.classList.toggle("hidden", remaining <= 0);
+  const hint = $("restaurantSoupHint");
+  if (hint) hint.textContent = remaining > 0 ? "국물을 다시 채우는 중" : "쉬지 말고 눌러 국물을 비우세요.";
 }
 function scheduleRestaurantSoupIdleReset(puzzle) {
   if (state.restaurantSoupIdleTimer) clearTimeout(state.restaurantSoupIdleTimer);
@@ -1489,14 +1580,15 @@ function placePhoneAppWindow(app, view) {
     : height;
   const smallScreen = width <= 760;
   const visibleCount = Object.values(GAME_APP_WINDOWS).filter((spec) => !$(spec.id).classList.contains("hidden")).length;
-  const desiredWidth = Math.min(smallScreen ? 520 : 820, width * (smallScreen ? .54 : width <= 1200 ? .55 : .58));
+  const phoneScreen = width <= 520;
+  const desiredWidth = phoneScreen ? width - 54 : Math.min(smallScreen ? 520 : 820, width * (smallScreen ? .54 : width <= 1200 ? .55 : .58));
   const maxWindowHeight = Math.max(160, workspaceHeight - 8);
-  const desiredHeight = Math.min(smallScreen ? 470 : 560, maxWindowHeight, height * (smallScreen ? .72 : .68));
+  const desiredHeight = phoneScreen ? Math.min(620, workspaceHeight - 66) : Math.min(smallScreen ? 470 : 560, maxWindowHeight, height * (smallScreen ? .72 : .68));
   const windowWidth = Math.max(Math.min(300, width - 16), Math.min(width - (smallScreen ? 16 : 500), desiredWidth));
   const windowHeight = Math.max(Math.min(220, maxWindowHeight), Math.min(maxWindowHeight, desiredHeight));
   const cascade = (Math.max(0, visibleCount - 1) % 5) * (smallScreen ? 17 : 38);
   const left = smallScreen
-    ? Math.max(8, Math.min(width - windowWidth - 8, (width - windowWidth) / 2 + cascade))
+    ? Math.max(8, Math.min(width - windowWidth - 8, phoneScreen ? width : (width - windowWidth) / 2 + cascade))
     : Math.max(205, Math.min((width - windowWidth - 360) / 2 + cascade, width - windowWidth - 300));
   const top = smallScreen
     ? Math.max(0, Math.min(58 + cascade, workspaceHeight - windowHeight - 8))
@@ -1550,6 +1642,7 @@ function focusPhoneAppWindow(view) {
   }
   raisePhoneAppWindow(view);
   document.body.classList.add("game-app-open");
+  if (wasHidden && !state.tutorialMode && window.innerWidth <= 760) hideQuickActionsOverApp();
   if (view === "garage") initializeGaragePuzzle();
   if (view === "restaurant") initializeRestaurantPuzzle();
   if (view === "church") {
@@ -1617,15 +1710,24 @@ function assistantPayloadMatches(assistantAction, action, data = {}) {
   return Object.keys(expected).every((key) => JSON.stringify(expected[key]) === JSON.stringify(data?.[key]));
 }
 function assistantWait(ms = 100) { return new Promise((resolve) => setTimeout(resolve, ms)); }
+// 화면은 매초 새로 그려진다. 누르려던 단추가 그 사이 바뀌었으면 같은 단추를 다시 찾는다.
+function assistantLiveControl(control) {
+  if (control.isConnected) return control;
+  if (control.id) return $(control.id);
+  const key = (element) => JSON.stringify([element.dataset, element.value || ""]);
+  const wanted = key(control);
+  if (wanted === key(document.createElement(control.tagName))) return null;
+  return [...document.getElementsByTagName(control.tagName)].find((element) => key(element) === wanted) || null;
+}
 async function pressAssistantControl(control, delay = 130) {
   if (!control || control.disabled || control.closest?.(".hidden") || userControlsFacility()) return false;
   control.scrollIntoView?.({ block: "center", inline: "center" });
   control.classList.add("assistant-ui-pressing");
   await assistantWait(85);
-  if (control.disabled || !control.isConnected || userControlsFacility()) {
-    control.classList.remove("assistant-ui-pressing");
-    return false;
-  }
+  control.classList.remove("assistant-ui-pressing");
+  control = assistantLiveControl(control);
+  if (!control || control.disabled || userControlsFacility()) return false;
+  control.classList.add("assistant-ui-pressing");
   control.click();
   await assistantWait(delay);
   control.classList.remove("assistant-ui-pressing");
@@ -1667,8 +1769,13 @@ async function assistantPressQuickAction(key, target = "") {
   if (!await assistantOpenQuickActions()) return false;
   renderGameActionPanel();
   await assistantWait(60);
-  const clicked = await pressAssistantControl(assistantQuickAction(key, target));
-  return clicked && state.assistantUiExecution === null;
+  // 누르는 사이 1초 시계가 버튼을 새로 그릴 수 있어서, 그때는 새 버튼을 다시 누른다.
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const button = assistantQuickAction(key, target);
+    if (await pressAssistantControl(button)) return state.assistantUiExecution === null;
+    if (!button || button.isConnected) return false;
+  }
+  return false;
 }
 function assistantFindMapPin(x, y) {
   const candidates = [...document.querySelectorAll("#gangnamMap [data-transit-destination='true'][data-map-point-x][data-map-point-y]")];
@@ -1678,16 +1785,17 @@ function assistantFindMapPin(x, y) {
       - Math.hypot(Number(b.dataset.mapPointX) - Number(x), Number(b.dataset.mapPointY) - Number(y)))[0] || null;
 }
 async function assistantSelectMapPin(x, y) {
-  const pin = assistantFindMapPin(x, y);
+  let pin = assistantFindMapPin(x, y);
   if (!pin) return false;
   pin.scrollIntoView?.({ block: "center", inline: "center" });
   pin.classList.add("assistant-ui-pressing");
   await assistantWait(100);
-  if (userControlsFacility()) {
-    pin.classList.remove("assistant-ui-pressing");
-    return false;
-  }
-  pin.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, clientX: pin.getBoundingClientRect().left + pin.getBoundingClientRect().width / 2, clientY: pin.getBoundingClientRect().top + pin.getBoundingClientRect().height / 2 }));
+  pin.classList.remove("assistant-ui-pressing");
+  if (!pin.isConnected) pin = assistantFindMapPin(x, y);
+  if (!pin || userControlsFacility()) return false;
+  pin.classList.add("assistant-ui-pressing");
+  const bounds = pin.getBoundingClientRect();
+  pin.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, clientX: bounds.left + bounds.width / 2, clientY: bounds.top + bounds.height / 2 }));
   await assistantWait(140);
   if (state.selectedMapTransitDestination) {
     const confirm = $("confirmMapTransit");
@@ -1809,14 +1917,6 @@ async function runAssistantUiAction(assistantAction) {
     if (action === "mafia.assassinate") return await assistantClickPlayerAction("#gamePlayersAppList [data-assassinate-target], #mafiaBystanderList [data-assassinate-target]", data);
     if (action === "impersonator.possess") return await assistantClickPlayerAction("#gamePlayersAppList [data-possess-body]", data);
     if (action === "impersonator.release") return await assistantPressQuickAction("impersonator-release");
-    if (action === "mafia.persona.select") {
-      if (!await assistantOpenApp("chat")) return false;
-      const select = $("personaSelect");
-      if (!select || ![...select.options].some((option) => option.value === data.personaId)) return false;
-      select.value = data.personaId;
-      select.dispatchEvent(new Event("change", { bubbles: true }));
-      return state.assistantUiExecution === null;
-    }
     if (action === "vote.propose") {
       if (!await assistantOpenApp("vote")) return false;
       const open = document.querySelector("#voteAppBody [data-vote-open]");
@@ -1927,6 +2027,7 @@ function closePhoneAppWindow(app) {
     if (state.game) state.game.currentApp = "home";
     $("phoneAppName").textContent = "바탕 화면";
     document.body.classList.remove("game-app-open");
+    if (state.quickActionsAutoHidden) setQuickActionsOpen(true);
     renderAppWindowTaskbar();
     updateRelevantAppIcons();
   }
@@ -1945,6 +2046,7 @@ function togglePhoneAppWindow(view) {
 }
 function setQuickActionsOpen(open) {
   state.quickActionsOpen = Boolean(open);
+  state.quickActionsAutoHidden = false;
   const panel = $("gameActionPanel");
   const canShow = Boolean(state.game && !state.game.ended && currentPlayer());
   const hidden = !canShow || !state.quickActionsOpen;
@@ -1955,6 +2057,17 @@ function setQuickActionsOpen(open) {
 function toggleQuickActions() {
   if (!state.game || state.game.ended) return;
   setQuickActionsOpen(!state.quickActionsOpen);
+}
+// 휴대폰처럼 좁은 화면에서는 빠른 행동이 방금 연 창의 버튼을 가리므로 닫고, 창을 모두 닫으면 다시 연다. 바로 닫으면 뒤이은 클릭이 아래 창에 들어가서 잠시 뒤에 닫는다.
+function hideQuickActionsOverApp() {
+  setTimeout(() => {
+    const app = $(GAME_APP_WINDOWS[state.game?.currentApp]?.id || "")?.getBoundingClientRect();
+    const panel = $("gameActionPanel")?.getBoundingClientRect();
+    if (app?.width && panel?.width && app.right > panel.left && app.left < panel.right && app.bottom > panel.top && app.top < panel.bottom) {
+      setQuickActionsOpen(false);
+      state.quickActionsAutoHidden = true;
+    }
+  }, 350);
 }
 function ensureGameAppWindows() {
   const exitButton = $("exitGameButton");
@@ -2085,7 +2198,6 @@ function renderPlayersApp() {
     Number(positions.get(first.id)?.distance ?? Infinity) - Number(positions.get(second.id)?.distance ?? Infinity));
   const detailMode = Boolean(state.selectedPlayerId && game.players.some((player) => player.id === state.selectedPlayerId));
   const playersToRender = detailMode ? listedPlayers.filter((player) => player.id === state.selectedPlayerId) : listedPlayers;
-  $("playersListHeading").textContent = detailMode ? "참가자 상세" : "참가자";
   const playerList = $("gamePlayersAppList");
   const previousScrollTop = detailMode ? state.playerListScrollTop : playerList.scrollTop;
   playerList.innerHTML = listedPlayers.map((player) => {
@@ -2135,10 +2247,11 @@ function renderPlayersApp() {
       ? `<div class="player-location-tools">${locationVisibilityButton}</div>`
       : "";
     const playerColor = playerUiColor(player.id, state.room?.members || game.players);
-    if (detailMode) return `<button type="button" class="player-detail-back" data-player-list-back>← 참가자 목록</button><article class="game-player-app-row player-detail-card ${player.alive ? "alive" : "dead"}" style="--player-color:${playerColor}">${avatarMarkup(player.nickname, player.avatarUrl, "player-app-avatar")}<div class="player-app-copy"><b>${esc(player.nickname)}${self ? " · 나" : ""}</b><small>${player.alive ? "생존" : "탈락"}</small><small class="player-location-latest">${esc(locationLabel)}</small></div><div class="player-detail-actions">${utilityButtons}${actionButtons}${blockControl}</div>${historyDetails}</article>`;
+    if (detailMode) return `<button type="button" class="player-detail-back" data-player-list-back>← 참가자 목록</button><article class="game-player-app-row player-detail-card ${player.alive ? "alive" : "dead"}" data-ui-color="--player-color:${playerColor}">${avatarMarkup(player.nickname, player.avatarUrl, "player-app-avatar")}<div class="player-app-copy"><b>${esc(player.nickname)}${self ? " · 나" : ""}</b><small>${player.alive ? "생존" : "탈락"}</small><small class="player-location-latest">${esc(locationLabel)}</small></div><div class="player-detail-actions">${utilityButtons}${actionButtons}${blockControl}</div>${historyDetails}</article>`;
     const profileActions = actionButtons || utilityButtons ? `<div class="player-list-actions">${actionButtons}${utilityButtons}</div>` : "";
-    return `<article class="game-player-app-row ${player.alive ? "alive" : "dead"}" style="--player-color:${playerColor}">${avatarMarkup(player.nickname, player.avatarUrl, "player-app-avatar")}<div class="player-app-copy"><button type="button" class="game-player-name" data-open-player-detail="${esc(player.id)}">${esc(player.nickname)}${self ? " · 나" : ""}</button><small>${player.alive ? "생존" : "탈락"}</small><small class="player-location-latest">${esc(locationLabel)}</small></div>${profileActions}</article>`;
+    return `<article class="game-player-app-row ${player.alive ? "alive" : "dead"}" data-ui-color="--player-color:${playerColor}">${avatarMarkup(player.nickname, player.avatarUrl, "player-app-avatar")}<div class="player-app-copy"><button type="button" class="game-player-name" data-open-player-detail="${esc(player.id)}">${esc(player.nickname)}${self ? " · 나" : ""}</button><small>${player.alive ? "생존" : "탈락"}</small><small class="player-location-latest">${esc(locationLabel)}</small></div>${profileActions}</article>`;
   }).join("");
+  applyUiColors(playerList);
   if (detailMode) playerList.scrollTop = 0;
   else {
     playerList.scrollTop = Math.min(previousScrollTop, Math.max(0, playerList.scrollHeight - playerList.clientHeight));
@@ -2146,7 +2259,8 @@ function renderPlayersApp() {
   }
   const mafiaTargetPanel = $("mafiaTargetPanel");
   const bystanders = me?.role === "mafia" ? game.mafiaBystanders || [] : [];
-  mafiaTargetPanel.classList.toggle("hidden", me?.role !== "mafia");
+  mafiaTargetPanel.classList.toggle("hidden", !bystanders.length);
+  $("playersListHeading").classList.toggle("hidden", !bystanders.length || detailMode);
   if (me?.role === "mafia" && bystanders.length) {
     $("mafiaBystanderList").innerHTML = bystanders.map((target) => {
       const closeEnough = Number(target.distance) <= 20;
@@ -2157,12 +2271,15 @@ function renderPlayersApp() {
       const approachButton = closeEnough ? "" : `<button class="secondary-button bystander-approach-button" type="button" data-bystander-approach data-target-x="${Number(target.x)}" data-target-y="${Number(target.y)}" ${!canAssassinate || transitPaused || onRouteToTarget ? "disabled" : ""}>${onRouteToTarget ? "행인 위치로 이동 중" : transitPaused ? "운행 중단" : "버스로 접근"}</button>`;
       return `<article class="mafia-bystander-row"><div><b>${witnessLabel}</b><small>${esc(target.location)} · ${target.distance}m</small></div><div class="player-app-actions">${approachButton}<button class="mafia-assassinate-button" type="button" data-assassinate-target="${esc(target.id)}" ${!canAssassinate || assassinationCooldown > 0 || !closeEnough ? "disabled" : ""}>${assassinationCooldown ? `쿨타임 ${formatTimer(assassinationCooldown)}` : closeEnough ? "암살하기" : "20m 밖"}</button></div></article>`;
     }).join("");
-  } else if (me?.role === "mafia") {
-    $("mafiaBystanderList").innerHTML = '<p class="map-empty">20m 안에 확인된 목격 행인이 없습니다.</p>';
   } else $("mafiaBystanderList").innerHTML = "";
   $("openBlockedFromPlayers").classList.toggle("hidden", detailMode);
 }
 
+function gamePhaseLabel(game, me) {
+  if (game.ended) return "게임 종료";
+  const phase = game.voteState?.status === "active" ? "투표 중" : "추리 중";
+  return me?.alive === false ? `${phase} · 관전` : phase;
+}
 function voteThreshold() {
   return state.game?.voteQuorum || Math.ceil((state.game?.players.filter((player) => player.alive).length || 0) * 0.4);
 }
@@ -2461,7 +2578,7 @@ function recommendedGameActions(game, me) {
       add("\uC6D0\uAC70\uB9AC\uC5D0\uC11C \uC804\uB825\uC744 \uBCF5\uAD6C\uD558\uC138\uC694.");
     }
     if (me.jobId === "agitator" && Number(game.agitatorReadyAt || 0) <= now) {
-      add("\uC9C0\uB3C4\uC5D0\uC11C \uC2DC\uC57C\uB97C \uAC15\uD654\uD560 \uC9C0\uC5ED\uC744 \uACE0\uB974\uC138\uC694.");
+      add("지도에서 행인의 시야를 바꿀 지역을 고르세요.");
     }
     if (me.jobId === "social_admin" && game.socialFeed?.length) {
       add(Number(game.socialDeleteReadyAt || 0) <= now
@@ -2504,7 +2621,7 @@ function recommendedGameActions(game, me) {
       add("\uC0AC\uCE6D\uD560 \uB300\uC0C1\uC744 \uC120\uD0DD\uD558\uC138\uC694.");
     }
     if (me.jobId === "agitator" && Number(game.agitatorReadyAt || 0) <= now) {
-      add("\uC9C0\uB3C4\uC5D0\uC11C \uC2DC\uC57C\uB97C \uAC15\uD654\uD560 \uC9C0\uC5ED\uC744 \uACE0\uB974\uC138\uC694.");
+      add("지도에서 행인의 시야를 바꿀 지역을 고르세요.");
     }
     if (me.jobId === "social_admin" && game.socialFeed?.length) {
       add(Number(game.socialDeleteReadyAt || 0) <= now
@@ -3138,10 +3255,11 @@ function renderGameTaskbarNotice(game, me) {
     startGameRecommendation(state.gameTaskbarRecommendation);
   }
   let taskbarMessage = "";
-  if (state.gameActionNavigation?.event) taskbarMessage = `\uAE34\uAE09 \uD589\uB3D9 \u00B7 ${actionNavigationLabel()}`;
+  if (!state.onlineConnected && isOnlineRoom()) taskbarMessage = "연결이 끊겼습니다 · 다시 연결하는 중";
+  else if (state.gameActionNavigation?.event) taskbarMessage = `\uAE34\uAE09 \uD589\uB3D9 \u00B7 ${actionNavigationLabel()}`;
   else if (state.gameActionNavigation?.type === "recommendation") {
     const step = state.gameActionNavigation.steps[state.gameActionNavigation.index];
-    taskbarMessage = `추천 행동 ${state.gameActionNavigation.index + 1}/${state.gameActionNavigation.steps.length} · ${step?.title || state.gameTaskbarRecommendation} · 눌러서 변경`;
+    taskbarMessage = `추천 행동 ${state.gameActionNavigation.index + 1}/${state.gameActionNavigation.steps.length} · ${step?.title || state.gameTaskbarRecommendation}${window.innerWidth > 760 ? " · 눌러서 변경" : ""}`;
   } else if (systemNotice && now - systemNotice.at < 90_000) taskbarMessage = `\uC54C\uB9BC \u00B7 ${systemNotice.text}`;
   else if (!state.gameTaskbarQuestEnabled) taskbarMessage = "\uCD94\uCC9C \uD589\uB3D9 \uC5C6\uC74C \u00B7 \uC0C1\uD669 \uC54C\uB9BC\uB294 \uC720\uC9C0\uB429\uB2C8\uB2E4.";
   else if (me.role === "mafia" && game.myBloodRisk > 0) taskbarMessage = "\uCD94\uCC9C \uD589\uB3D9 \u00B7 " + state.gameTaskbarRecommendation;
@@ -3172,7 +3290,7 @@ function renderGame() {
   updateProfileUI();
   const mafia = me.role === "mafia";
   const activeVote = game.voteState?.status === "active";
-  $("phoneModeLabel").textContent = game.ended ? "게임 종료" : activeVote ? "투표 중" : "추리 중";
+  $("phoneModeLabel").textContent = gamePhaseLabel(game, me);
   $("phoneParticipantCount").textContent = "생존 " + game.players.filter((player) => player.alive).length + " / " + game.players.length + "명";
   const jobName = jobLabel(me.jobId);
   $("phoneRoleBadge").textContent = "역할 " + (mafia ? "마피아" : "시민") + " · 직업 " + jobName;
@@ -3189,6 +3307,7 @@ function renderGame() {
   if (appWindowIsOpen("map")) renderMapApp();
   if (appWindowIsOpen("social")) renderSocialApp();
   if (appWindowIsOpen("subscriptions")) renderSubscriptionsApp();
+  renderFacilityUpgrades(game);
   if (appWindowIsOpen("transport")) renderTransportApp();
   renderVoteApp();
   renderPlayersApp();
@@ -3276,11 +3395,12 @@ function renderGameActionPanel() {
     const assassinationSeconds = remaining(game.assassinationClientReadyAt);
     clocks.push(["순간이동 쿨타임", teleportSeconds ? formatTimer(teleportSeconds) : "사용 가능"]);
     clocks.push(["암살 쿨타임", assassinationSeconds ? formatTimer(assassinationSeconds) : "사용 가능"]);
-    if (game.myBloodRisk > 0) clocks.push(["묻은 혈흔", `${Math.round(Number(game.myBloodRisk) || 0)}%`]);
+    if (game.myBloodRisk > 0) clocks.push(["묻은 혈흔", "있음"]);
   }
   if (transit?.direction === "route" && game.world?.clientTransitArrivalAt) {
-    const arrivalSeconds = remaining(game.world.clientTransitArrivalAt);
-    clocks.push(["버스 도착까지", formatTimer(arrivalSeconds)]);
+    const pausedSeconds = transitPauseSeconds(game);
+    if (pausedSeconds) clocks.push(["버스 운행 중단", formatTimer(pausedSeconds)]);
+    else clocks.push(["버스 도착까지", formatTimer(remaining(game.world.clientTransitArrivalAt))]);
     if (transit.destination) clocks.push(["남은 거리", `${Math.round(Math.hypot(transit.destination.x - game.world.position.x, transit.destination.y - game.world.position.y))}m`]);
   } else if (transit) clocks.push(["버스", "탑승 중 · 목적지 미정"]);
 
@@ -3322,20 +3442,20 @@ function renderGameActionPanel() {
     if (impersonator && game.possessedBodyId) addButton("impersonator-release", "사칭 해제", bodyStatus, !me.alive, "impersonate");
     else addButton("players", impersonator ? "사칭 대상 선택" : "참가자 확인", bodyStatus, !me.alive, impersonator ? "impersonate" : "players");
     const transitDetail = transit?.destinationLocation
-      ? `${transit.destinationLocation} · 도착까지 ${formatTimer(remaining(game.world.clientTransitArrivalAt))}${me.jobId === "racer" ? " · 2배 빠름" : ""}`
+      ? `${transit.destinationLocation} · ${transitEtaText(game)}${me.jobId === "racer" ? " · 2배 빠름" : ""}`
       : me.jobId === "racer" ? "버스가 2배 빠릅니다" : "지도에서 목적지 고르기";
     addButton("transport", transit ? "버스 이동 현황" : me.jobId === "racer" ? "레이서 버스" : "버스 이동", transitDetail, !me.alive, "bus");
   }
   if (me.role === "mafia" && me.jobId === "racer") {
     const detail = transit?.destinationLocation
-      ? `${transit.destinationLocation} · 도착까지 ${formatTimer(remaining(game.world.clientTransitArrivalAt))} · 2배 빠름`
+      ? `${transit.destinationLocation} · ${transitEtaText(game)} · 2배 빠름`
       : "버스가 2배 빠릅니다";
     addButton("transport", transit ? "레이서 이동 현황" : "레이서 버스", detail, !me.alive, "bus");
   }
   if (me.jobId === "agitator") {
     const seconds = remaining(game.agitatorClientReadyAt);
     clocks.push(["지역 선동", seconds ? formatTimer(seconds) : "사용 가능"]);
-    addButton("agitator", "지역 시야 강화", seconds ? `쿨타임 ${formatTimer(seconds)}` : "지도에서 칸을 골라 시야 강화", !me.alive || seconds > 0, "eye");
+    addButton("agitator", me.role === "mafia" ? "행인 시야 좁히기" : "행인 시야 넓히기", seconds ? `쿨타임 ${formatTimer(seconds)}` : "지도에서 칸을 고릅니다", !me.alive || seconds > 0, "eye");
   }
   if (me.jobId === "social_admin") {
     const seconds = remaining(game.socialDeleteClientReadyAt);
@@ -3381,13 +3501,13 @@ function renderGameActionPanel() {
   const isPowerWorker = me.jobId === "power_worker";
   const powerRepairNeeded = Boolean(powerFacility?.active || facilityTask?.action === "power.hack");
   if (me.alive && me.role === "mafia" && isPowerWorker && !powerFacility?.active) {
-    const hackBusy = Boolean(facilityTask) || powerWorkerHackCooldown > 0;
+    const canHackHere = nearPower && !powerCooldown;
+    const hackBusy = Boolean(facilityTask) || (powerWorkerHackCooldown > 0 && !canHackHere);
     const hackDetail = facilityTask
       ? `해킹 중 · ${formatTimer(facilityTaskSeconds)} 남음`
-      : powerWorkerHackCooldown
-        ? `쿨타임 ${formatTimer(powerWorkerHackCooldown)}`
-        : "멀리서 정전을 일으킵니다";
-    addButton("power-hack", "전력 원거리 해킹", hackDetail, hackBusy, "power");
+      : canHackHere ? "정전으로 시민의 지도를 가립니다"
+        : powerWorkerHackCooldown ? `쿨타임 ${formatTimer(powerWorkerHackCooldown)} · 관리소에 가면 바로 가능` : "멀리서 정전을 일으킵니다";
+    addButton("power-hack", canHackHere ? "전력 해킹" : "전력 원거리 해킹", hackDetail, hackBusy, "power");
   }
   if (me.alive && isPowerWorker && powerRepairNeeded) {
     const repairInProgress = facilityTask?.action === "power.repair";
@@ -3432,7 +3552,7 @@ function renderGameActionPanel() {
       const detail = waterFacility?.active ? "수도 복구 후 혈흔 씻기 가능"
         : ownCleanTask ? `혈흔 씻는 중 · ${formatTimer(facilityTaskSeconds)} 남음`
           : facilityTask ? `다른 시설 작업 대기 · ${formatTimer(facilityTaskSeconds)} 남음`
-            : `${Math.ceil(Math.max(0, Number(game.myBloodRisk) || 0) * 1.2)}초 걸립니다`;
+            : "피가 많이 묻을수록 오래 걸립니다";
       addButton("restroom-clean", ownCleanTask ? "혈흔 씻는 중" : "혈흔 씻기", detail, cleanBusy, "restroom", restroom.id);
     }
   }
@@ -3441,12 +3561,13 @@ function renderGameActionPanel() {
   if (prayerGame) prayerGame.classList.toggle("hidden", !churchEligible);
   if (!churchEligible && state.prayerLocalHolding) stopChurchPrayerHold();
   if (transit && !quickButtons.some((html) => html.includes('data-game-quick-action="transport"'))) {
-    addButton("transport", "버스 이동 현황", transit.destinationLocation ? `${transit.destinationLocation}로 가는 중 · ${formatTimer(remaining(game.world.clientTransitArrivalAt))}` : "탑승 중 · 목적지를 지도에서 선택", !me.alive, "bus");
+    addButton("transport", "버스 이동 현황", transit.destinationLocation ? `${transit.destinationLocation}로 가는 중 · ${transitEtaText(game)}` : "탑승 중 · 목적지를 지도에서 선택", !me.alive, "bus");
   }
-  $("gameActionClocks").innerHTML = clocks.map(([label, value, key]) => `<div class="game-action-clock"${key ? ` data-action-clock="${esc(key)}"` : ""}><span>${label}</span><b>${value}</b></div>`).join("");
-  $("gameQuickActionButtons").innerHTML = quickButtons.join("");
+  if (!me.alive) clocks.length = quickButtons.length = 0;
+  setMarkup($("gameActionClocks"), clocks.map(([label, value, key]) => `<div class="game-action-clock"${key ? ` data-action-clock="${esc(key)}"` : ""}><span>${label}</span><b>${value}</b></div>`).join(""));
+  setMarkup($("gameQuickActionButtons"), quickButtons.join(""));
   const hint = document.querySelector(".game-action-hint");
-  if (hint) hint.textContent = "결과는 참가자·지도·SNS 앱에 나옵니다.";
+  if (hint) hint.textContent = me.alive ? "" : "탈락했습니다. 지도와 채팅을 보며 관전할 수 있습니다.";
   renderGameQuestCard();
 }
 
@@ -3524,33 +3645,29 @@ function restoreFeedViewport(feed, viewport, firstRenderPosition = "top", follow
   feed.dataset.scrollInitialized = "true";
 }
 
+// 암살한 뒤 마피아의 첫 채팅은 정해진 글자 수로만 보낼 수 있다. 제한이 없으면 0이다.
+function requiredChatLength(game = state.game, me = currentPlayer()) {
+  if (me?.role !== "mafia" || !me.alive) return 0;
+  return Number((game.ownedPersonas || []).find((persona) => persona.id === me.id)?.pendingLengths?.[0] || 0);
+}
+function updateChatLengthButton() {
+  const required = requiredChatLength();
+  const submit = $("gameChatForm").querySelector("button[type=submit]");
+  const text = required ? `${messageLength($("gameChatInput").value.trim())} / ${required}자` : "보내기";
+  if (submit.textContent !== text) submit.textContent = text;
+}
 function renderLiveChatApp() {
   const game = state.game;
   const me = currentPlayer();
   if (!game || !me) return;
-  const personas = game.ownedPersonas || [];
-  const isMafia = me.role === "mafia";
-  const selector = $("personaSwitcher");
-  const select = $("personaSelect");
-  selector.classList.toggle("hidden", !isMafia);
-  const activeId = game.activePersonaId || me.id;
-  let activePersona = null;
-  if (isMafia) {
-    select.innerHTML = personas.map((persona) => '<option value="' + esc(persona.id) + '"' + (persona.id === activeId ? " selected" : "") + ">" + esc(persona.nickname) + "</option>").join("");
-    select.disabled = game.ended || !me.alive;
-    activePersona = personas.find((persona) => persona.id === activeId);
-    const queue = activePersona?.pendingLengths || [];
-    $("personaConstraintNotice").textContent = queue.length
-      ? "다음 메시지 " + queue[0] + "자" + (queue.length > 1 ? " · 대기 " + queue.length + "건" : "")
-      : "이 프로필에는 글자 수 제한이 없습니다.";
-  }
   const input = $("gameChatInput");
   const submit = $("gameChatForm").querySelector("button[type=submit]");
-  const required = isMafia ? activePersona?.pendingLengths?.[0] : null;
+  const required = requiredChatLength(game, me);
   const spectatorChat = !me.alive && Boolean(me.spectating);
   input.disabled = game.ended || (!me.alive && !spectatorChat);
   submit.disabled = game.ended || (!me.alive && !spectatorChat);
   input.placeholder = spectatorChat ? "\uad00\uc804\uc790 \uc804\uc6a9 \ucc44\ud305" : required ? "\ub2e4\uc74c \uba54\uc2dc\uc9c0\uc5d0 \uacf5\ubc31 \ud3ec\ud568 " + required + "\uc790" : "\uba54\uc2dc\uc9c0 \uc785\ub825";
+  updateChatLengthButton();
   const canPinChat = me.alive && me.jobId === "social_admin" && !game.ended;
   const pinForm = $("chatPinForm");
   pinForm.classList.toggle("hidden", !canPinChat);
@@ -3572,7 +3689,7 @@ function renderLiveChatApp() {
     const scrollKey = String(message.id || `${message.at || 0}-${message.nickname || ""}-${message.text || ""}`);
     if (message.system) return '<div class="live-chat-system" data-feed-scroll-key="' + esc(scrollKey) + '"><time>' + time + "</time><b>" + esc(message.text) + "</b></div>";
     const own = Boolean(message.own);
-    const name = esc(message.nickname) + (message.spectatorOnly ? " \u00b7 \uad00\uc804\uc790" : "") + (message.controlledByMe && !own ? " · 내 전환 프로필" : "");
+    const name = esc(message.nickname) ;
     return '<article class="live-chat-message ' + (own ? "own-message" : "") + '" data-feed-scroll-key="' + esc(scrollKey) + '">' +
       avatarMarkup(message.nickname, message.avatarUrl, "live-chat-avatar") +
       '<div class="live-chat-message-copy"><header><b>' + name + "</b><time>" + time + "</time></header><p>" + esc(message.text) + "</p></div></article>";
@@ -3616,6 +3733,8 @@ function renderMapApp() {
   const blackout = me?.role === "citizen" && Boolean(world.facilities?.power?.active);
   const coordinate = world.position || { x: 0, y: 0 };
   const point = (x, y) => `${Math.max(0, Math.min(600, Number(x) / 10))},${Math.max(0, Math.min(600, Number(y) / 10))}`;
+  // 지도 오른쪽 끝에서는 이름이 잘리므로 핀 왼쪽에 쓴다.
+  const labelX = (x, gap, name) => Number(x) + gap + String(name).length * 12 > 600 ? `text-anchor="end" x="${Number(x) - gap}"` : `x="${Number(x) + gap}"`;
   const roads = [];
   for (let index = 1; index < 12; index += 1) {
     const position = index * 50;
@@ -3656,7 +3775,7 @@ function renderMapApp() {
   const activeAgitatorRegions = (world.agitatorZones || (world.agitatorZone ? [world.agitatorZone] : []))
     .filter((region) => Number(region?.clientActiveUntil || region?.activeUntil || 0) > Date.now());
   const activeRegionMarker = blackout ? "" : activeAgitatorRegions.map((region) =>
-    `<rect class="map-agitator-active" x="${region.x * 50}" y="${region.y * 50}" width="50" height="50"><title>행인 시야 강화 지역</title></rect>`
+    `<rect class="map-agitator-active${region.effect === "dim" ? " is-dim" : ""}" x="${region.x * 50}" y="${region.y * 50}" width="50" height="50"><title>${region.effect === "dim" ? "행인 시야가 좁아진 지역" : region.effect === "boost" ? "행인 시야가 넓어진 지역" : "행인 시야가 바뀐 지역"}</title></rect>`
   ).join("");
   const regionHitTargets = !blackout && !destinationPicking && me?.jobId === "agitator"
     ? Array.from({ length: 144 }, (_, index) => {
@@ -3672,8 +3791,8 @@ function renderMapApp() {
   const trackedById = new Map(tracked.map((player) => [player.id, player]));
   const playerColor = (playerId) => playerUiColor(playerId, state.room?.members || game.players);
   const visibleVehicles = (blackout
-    ? (world.vehicles || []).filter((vehicle) => vehicle.playerId === state.userId || trackedById.has(vehicle.playerId))
-    : world.vehicles || []).filter((vehicle) => !hiddenPlayerLocationIds.has(vehicle.playerId));
+    ? (world.vehicles || []).filter((vehicle) => !vehicle.playerId || vehicle.playerId === state.userId || trackedById.has(vehicle.playerId))
+    : world.vehicles || []).filter((vehicle) => vehicle.playerId === state.userId || !hiddenPlayerLocationIds.has(vehicle.playerId));
   const riders = new Set(visibleVehicles.map((vehicle) => vehicle.playerId).filter(Boolean));
   const routeVehicles = visibleVehicles.filter((vehicle) => vehicle.direction === "route" && vehicle.destination);
   const readableMapName = (playerId, nickname) => nickname === "게스트"
@@ -3684,26 +3803,33 @@ function renderMapApp() {
     const [destinationX, destinationY] = point(vehicle.destination.x, vehicle.destination.y).split(",");
     const color = playerColor(vehicle.playerId);
     const riderName = readableMapName(vehicle.playerId, trackedById.get(vehicle.playerId)?.nickname || vehicle.driver || "플레이어");
-    return `<path class="map-route-line-underlay" d="M${x} ${y} L${destinationX} ${destinationY}"/><path class="map-route-line" style="--player-pin-color:${color}" d="M${x} ${y} L${destinationX} ${destinationY}"><title>${esc(riderName)} · ${esc(vehicle.destinationLocation || "목적지")}</title></path>`;
+    return `<path class="map-route-line-underlay" d="M${x} ${y} L${destinationX} ${destinationY}"/><path class="map-route-line" data-ui-color="--player-pin-color:${color}" d="M${x} ${y} L${destinationX} ${destinationY}"><title>${esc(riderName)} · ${esc(vehicle.destinationLocation || "목적지")}</title></path>`;
   }).join("");
   const routePins = routeVehicles.map((vehicle) => {
     const [x, y] = point(vehicle.destination.x, vehicle.destination.y).split(",");
     const color = playerColor(vehicle.playerId);
     const riderName = readableMapName(vehicle.playerId, trackedById.get(vehicle.playerId)?.nickname || vehicle.driver || "플레이어");
     const destinationLabel = String(vehicle.destinationLocation || "목적지").replace(/^강남구\s*/, "");
-    return `<g class="map-route-pin" style="--player-pin-color:${color}" data-transit-destination="true" data-map-destination-label="${esc(vehicle.destinationLocation || destinationLabel)}" data-player-id="${esc(vehicle.playerId || "")}" data-map-point-x="${vehicle.destination.x}" data-map-point-y="${vehicle.destination.y}"><circle class="map-destination-hit" cx="${x}" cy="${y}" r="17"/><path class="map-route-pin-shape" d="M${x} ${Number(y) + 9} C${Number(x) - 1.5} ${Number(y) + 6} ${Number(x) - 8} ${Number(y) - 1} ${Number(x) - 8} ${Number(y) - 7} A8 8 0 1 1 ${Number(x) + 8} ${Number(y) - 7} C${Number(x) + 8} ${Number(y) - 1} ${Number(x) + 1.5} ${Number(y) + 6} ${x} ${Number(y) + 9} Z"/><circle class="map-route-pin-center" cx="${x}" cy="${Number(y) - 7}" r="2.5"/><text x="${Number(x) + 10}" y="${Number(y) - 5}">${esc(destinationLabel)}</text><title>${esc(riderName)} · 목적지 ${esc(vehicle.destinationLocation || "")}</title></g>`;
+    return `<g class="map-route-pin" data-ui-color="--player-pin-color:${color}" data-transit-destination="true" data-map-destination-label="${esc(vehicle.destinationLocation || destinationLabel)}" data-player-id="${esc(vehicle.playerId || "")}" data-map-point-x="${vehicle.destination.x}" data-map-point-y="${vehicle.destination.y}"><circle class="map-destination-hit" cx="${x}" cy="${y}" r="17"/><path class="map-route-pin-shape" d="M${x} ${Number(y) + 9} C${Number(x) - 1.5} ${Number(y) + 6} ${Number(x) - 8} ${Number(y) - 1} ${Number(x) - 8} ${Number(y) - 7} A8 8 0 1 1 ${Number(x) + 8} ${Number(y) - 7} C${Number(x) + 8} ${Number(y) - 1} ${Number(x) + 1.5} ${Number(y) + 6} ${x} ${Number(y) + 9} Z"/><circle class="map-route-pin-center" cx="${x}" cy="${Number(y) - 7}" r="2.5"/><text ${labelX(x, 10, destinationLabel)} y="${Number(y) - 5}">${esc(destinationLabel)}</text><title>${esc(riderName)} · 목적지 ${esc(vehicle.destinationLocation || "")}</title></g>`;
   }).join("");
   const vehicleMarkers = visibleVehicles.map((vehicle) => {
     const [x, y] = point(vehicle.x, vehicle.y).split(",");
     const color = playerColor(vehicle.playerId);
     const riderName = readableMapName(vehicle.playerId, trackedById.get(vehicle.playerId)?.nickname || vehicle.driver || "버스");
-    return `<g class="map-vehicle-marker" style="--player-pin-color:${color}" data-transit-destination="true" data-map-destination-label="버스 · ${esc(riderName)}" data-player-id="${esc(vehicle.playerId || "")}" data-map-point-x="${vehicle.x}" data-map-point-y="${vehicle.y}"><circle class="map-destination-hit" cx="${x}" cy="${y}" r="19"/><rect class="map-bus-body" x="${Number(x) - 13}" y="${Number(y) - 9}" width="26" height="18" rx="3"/><rect class="map-bus-window" x="${Number(x) - 10}" y="${Number(y) - 6}" width="20" height="6"/><path class="map-bus-lower-window" d="M${Number(x) - 10} ${Number(y) + 2}h20"/><circle class="map-bus-wheel" cx="${Number(x) - 8}" cy="${Number(y) + 9}" r="2.3"/><circle class="map-bus-wheel" cx="${Number(x) + 8}" cy="${Number(y) + 9}" r="2.3"/><text x="${Number(x) + 14}" y="${Number(y) - 4}">${esc(riderName)}</text><title>${esc(riderName)} · 버스 ${esc(vehicle.id)}${vehicle.destinationLocation ? ` · 목적지 ${esc(vehicle.destinationLocation)}` : ""}</title></g>`;
+    return `<g class="map-vehicle-marker" data-ui-color="--player-pin-color:${color}" data-transit-destination="true" data-map-destination-label="버스 · ${esc(riderName)}" data-player-id="${esc(vehicle.playerId || "")}" data-map-point-x="${vehicle.x}" data-map-point-y="${vehicle.y}"><circle class="map-destination-hit" cx="${x}" cy="${y}" r="19"/><rect class="map-bus-body" x="${Number(x) - 13}" y="${Number(y) - 9}" width="26" height="18" rx="3"/><rect class="map-bus-window" x="${Number(x) - 10}" y="${Number(y) - 6}" width="20" height="6"/><path class="map-bus-lower-window" d="M${Number(x) - 10} ${Number(y) + 2}h20"/><circle class="map-bus-wheel" cx="${Number(x) - 8}" cy="${Number(y) + 9}" r="2.3"/><circle class="map-bus-wheel" cx="${Number(x) + 8}" cy="${Number(y) + 9}" r="2.3"/><text ${labelX(x, 14, riderName)} y="${Number(y) - 4}">${esc(riderName)}</text>${transitPaused ? `<text class="map-bus-paused" x="${x}" y="${Number(y) + 24}">운행 중단</text>` : ""}<title>${esc(riderName)} · 버스 ${esc(vehicle.id)}${vehicle.destinationLocation ? ` · 목적지 ${esc(vehicle.destinationLocation)}` : ""}</title></g>`;
   }).join("");
   const playerMarkers = tracked.filter((player) => player.id !== state.userId && !riders.has(player.id)).map((player) => {
     const [x, y] = point(player.x, player.y).split(",");
     const color = playerColor(player.id);
     const mapName = readableMapName(player.id, player.nickname);
-    return `<g class="map-player-pin ${player.alive ? "" : "dead"}" style="--player-pin-color:${color}" data-transit-destination="true" data-map-destination-label="${esc(mapName)}" data-player-id="${esc(player.id)}" data-map-point-x="${player.x}" data-map-point-y="${player.y}"><circle class="map-destination-hit" cx="${x}" cy="${y}" r="14"/><circle class="map-person-halo" cx="${x}" cy="${Number(y) + 1}" r="8"/><circle class="map-person-head" cx="${x}" cy="${Number(y) - 4}" r="3.2"/><path class="map-person-body" d="M${Number(x) - 4} ${Number(y) + 5} L${Number(x) - 3} ${Number(y) - 1} Q${x} ${Number(y) - 4} ${Number(x) + 3} ${Number(y) - 1} L${Number(x) + 4} ${Number(y) + 5} L${Number(x) + 1.5} ${Number(y) + 5} L${x} ${Number(y) + 1} L${Number(x) - 1.5} ${Number(y) + 5} Z"/><text x="${Number(x) + 7}" y="${Number(y) - 4}">${esc(mapName)}</text><title>${esc(mapName)}</title></g>`;
+    return `<g class="map-player-pin ${player.alive ? "" : "dead"}" data-ui-color="--player-pin-color:${color}" data-transit-destination="true" data-map-destination-label="${esc(mapName)}" data-player-id="${esc(player.id)}" data-map-point-x="${player.x}" data-map-point-y="${player.y}"><circle class="map-destination-hit" cx="${x}" cy="${y}" r="14"/><circle class="map-person-halo" cx="${x}" cy="${Number(y) + 1}" r="8"/><circle class="map-person-head" cx="${x}" cy="${Number(y) - 4}" r="3.2"/><path class="map-person-body" d="M${Number(x) - 4} ${Number(y) + 5} L${Number(x) - 3} ${Number(y) - 1} Q${x} ${Number(y) - 4} ${Number(x) + 3} ${Number(y) - 1} L${Number(x) + 4} ${Number(y) + 5} L${Number(x) + 1.5} ${Number(y) + 5} L${x} ${Number(y) + 1} L${Number(x) - 1.5} ${Number(y) + 5} Z"/><text ${labelX(x, 7, mapName)} y="${Number(y) - 4}">${esc(mapName)}</text><title>${esc(mapName)}</title></g>`;
+  }).join("");
+  // 500m 안의 사람은 이름 없이 보인다. 빨간 핀만 마피아다.
+  const nearbyMarkers = (game.nearbyPings || []).map((ping) => {
+    const [x, y] = point(ping.x, ping.y).split(",").map(Number);
+    const mafia = ping.kind === "mafia";
+    const label = mafia ? "마피아" : "근처 사람";
+    return `<g class="map-nearby-pin ${mafia ? "is-mafia" : ""}" data-transit-destination="true" data-map-destination-label="${label}" data-map-point-x="${ping.x}" data-map-point-y="${ping.y}"><circle class="map-destination-hit" cx="${x}" cy="${y}" r="14"/><circle class="map-nearby-halo" cx="${x}" cy="${y + 1}" r="${mafia ? 10 : 8}"/><circle class="map-nearby-head" cx="${x}" cy="${y - 4}" r="3.2"/><path class="map-nearby-body" d="M${x - 4} ${y + 5} L${x - 3} ${y - 1} Q${x} ${y - 4} ${x + 3} ${y - 1} L${x + 4} ${y + 5} L${x + 1.5} ${y + 5} L${x} ${y + 1} L${x - 1.5} ${y + 5} Z"/><text x="${x + 11}" y="${y - 5}">${label}</text><title>${label} · ${ping.distance}m</title></g>`;
   }).join("");
   const bystanderMarkers = me?.role === "mafia" ? (game.mafiaBystanders || []).map((target) => {
     const [x, y] = point(target.x, target.y).split(",");
@@ -3719,7 +3845,7 @@ function renderMapApp() {
     const [x, y] = point(alert.x, alert.y).split(",");
     const pinColor = alert.kind === "social" ? "#e8a828" : "#2684f4";
     const pinLabel = alert.kind === "social" ? "구독 SNS" : "구독 위치";
-    return `<g class="map-watch-pin" style="--watch-pin-color:${pinColor}" data-transit-destination="true" data-map-destination-label="${esc(alert.location || pinLabel)}" data-map-point-x="${Number(alert.x)}" data-map-point-y="${Number(alert.y)}"><circle class="map-watch-pin-halo" cx="${x}" cy="${y}" r="13"/><path d="M${x} ${Number(y) + 9} C${Number(x) - 8} ${Number(y) + 4} ${Number(x) - 8} ${Number(y) - 8} ${x} ${Number(y) - 8} C${Number(x) + 8} ${Number(y) - 8} ${Number(x) + 8} ${Number(y) + 4} ${x} ${Number(y) + 9} Z"/><circle cx="${x}" cy="${Number(y) - 2}" r="2.5"/><text x="${Number(x) + 10}" y="${Number(y) - 5}">${pinLabel}</text><title>${esc(alert.text || pinLabel)}</title></g>`;
+    return `<g class="map-watch-pin" data-ui-color="--watch-pin-color:${pinColor}" data-transit-destination="true" data-map-destination-label="${esc(alert.location || pinLabel)}" data-map-point-x="${Number(alert.x)}" data-map-point-y="${Number(alert.y)}"><circle class="map-watch-pin-halo" cx="${x}" cy="${y}" r="13"/><path d="M${x} ${Number(y) + 9} C${Number(x) - 8} ${Number(y) + 4} ${Number(x) - 8} ${Number(y) - 8} ${x} ${Number(y) - 8} C${Number(x) + 8} ${Number(y) - 8} ${Number(x) + 8} ${Number(y) + 4} ${x} ${Number(y) + 9} Z"/><circle cx="${x}" cy="${Number(y) - 2}" r="2.5"/><text x="${Number(x) + 10}" y="${Number(y) - 5}">${pinLabel}</text><title>${esc(alert.text || pinLabel)}</title></g>`;
   }).join("");
   const restroomSource = world.restroomMapPoints?.length ? world.restroomMapPoints : world.restrooms || [];
   const restroomPoints = me?.role === "mafia"
@@ -3744,7 +3870,7 @@ function renderMapApp() {
   const ownColor = playerColor(state.userId);
   const ownMapName = `${me?.nickname || "나"} · 나`;
   const ownMarker = riders.has(state.userId) ? ""
-      : `<g class="map-player-pin map-own-pin" style="--player-pin-color:${ownColor}" data-transit-destination="true" data-map-destination-label="나" data-player-id="${esc(state.userId)}" data-map-point-x="${Number(coordinate.x)}" data-map-point-y="${Number(coordinate.y)}"><circle class="map-destination-hit" cx="${ownX}" cy="${ownY}" r="14"/><circle class="map-person-halo" cx="${ownX}" cy="${Number(ownY) + 1}" r="8"/><circle class="map-person-head" cx="${ownX}" cy="${Number(ownY) - 4}" r="3.2"/><path class="map-person-body" d="M${Number(ownX) - 4} ${Number(ownY) + 5} L${Number(ownX) - 3} ${Number(ownY) - 1} Q${ownX} ${Number(ownY) - 4} ${Number(ownX) + 3} ${Number(ownY) - 1} L${Number(ownX) + 4} ${Number(ownY) + 5} L${Number(ownX) + 1.5} ${Number(ownY) + 5} L${ownX} ${Number(ownY) + 1} L${Number(ownX) - 1.5} ${Number(ownY) + 5} Z"/><text x="${Number(ownX) + 7}" y="${Number(ownY) - 4}">${esc(ownMapName)}</text><title>${esc(ownMapName)}</title></g>`;
+      : `<g class="map-player-pin map-own-pin" data-ui-color="--player-pin-color:${ownColor}" data-transit-destination="true" data-map-destination-label="나" data-player-id="${esc(state.userId)}" data-map-point-x="${Number(coordinate.x)}" data-map-point-y="${Number(coordinate.y)}"><circle class="map-destination-hit" cx="${ownX}" cy="${ownY}" r="14"/><circle class="map-person-halo" cx="${ownX}" cy="${Number(ownY) + 1}" r="8"/><circle class="map-person-head" cx="${ownX}" cy="${Number(ownY) - 4}" r="3.2"/><path class="map-person-body" d="M${Number(ownX) - 4} ${Number(ownY) + 5} L${Number(ownX) - 3} ${Number(ownY) - 1} Q${ownX} ${Number(ownY) - 4} ${Number(ownX) + 3} ${Number(ownY) - 1} L${Number(ownX) + 4} ${Number(ownY) + 5} L${Number(ownX) + 1.5} ${Number(ownY) + 5} L${ownX} ${Number(ownY) + 1} L${Number(ownX) - 1.5} ${Number(ownY) + 5} Z"/><text ${labelX(ownX, 7, ownMapName)} y="${Number(ownY) - 4}">${esc(ownMapName)}</text><title>${esc(ownMapName)}</title></g>`;
   const queuedAssistantDestination = destinationPicking && me?.assistantAction?.action === "transport.destination"
     ? me.assistantAction.data
     : null;
@@ -3755,7 +3881,8 @@ function renderMapApp() {
     })()
     : "";
   const dynamicLayer = mapSvg.querySelector("#mapDynamicLayer");
-  dynamicLayer.innerHTML = `<g class="map-interaction-layer">${mapCellHoverTargets}${activeRegionMarker}${regionHitTargets}</g>${routeLines}${restroomMarkers}${facilities}${vehicleMarkers}${playerMarkers}${bystanderMarkers}${socialPinMarkers}${subscriptionPinMarkers}${ownMarker}${assistantDestinationMarker}${routePins}`;
+  dynamicLayer.innerHTML = `<g class="map-interaction-layer">${mapCellHoverTargets}${activeRegionMarker}${regionHitTargets}</g>${routeLines}${restroomMarkers}${facilities}${vehicleMarkers}${playerMarkers}${nearbyMarkers}${bystanderMarkers}${socialPinMarkers}${subscriptionPinMarkers}${ownMarker}${assistantDestinationMarker}${routePins}`;
+  applyUiColors(dynamicLayer);
   mapRoot.classList.toggle("is-destination-picking", destinationPicking);
   applyMapCamera();
   const selectedDestination = state.selectedMapTransitDestination;
@@ -3770,21 +3897,41 @@ function renderMapApp() {
   }
   $("subscriptionMapPicker").classList.toggle("hidden", !state.subscriptionGridPickMode);
   const agitatorPanel = $("agitatorPanel");
-  agitatorPanel.classList.toggle("hidden", me?.jobId !== "agitator");
+  agitatorPanel.classList.toggle("hidden", me?.jobId !== "agitator" || !me.alive || game.ended);
   if (me?.jobId === "agitator") {
+    const dims = me.role === "mafia";
     const activeAgitatorRegion = activeAgitatorRegions[0] || null;
     const zoneRemaining = activeAgitatorRegion
       ? Math.max(0, Math.ceil(((activeAgitatorRegion.clientActiveUntil || activeAgitatorRegion.activeUntil || 0) - Date.now()) / 1000))
       : 0;
     const regionLabel = (region) => `칸 ${region.x + 1}-${region.y + 1}`;
     $("agitatorRegionStatus").textContent = zoneRemaining && activeAgitatorRegion
-      ? `${activeAgitatorRegions.length}칸 활성 · ${formatTimer(zoneRemaining)} 남음${selectedAgitatorRegions.length ? ` · 선택 ${selectedAgitatorRegions.length}/4칸` : ""}`
-      : selectedAgitatorRegions.length ? `${selectedAgitatorRegions.length}/4칸 선택 · 행인이 더 멀리 봅니다` : "지도에서 칸을 4개까지 고르세요.";
+      ? `${activeAgitatorRegions.length}칸 적용 중 · ${formatTimer(zoneRemaining)} 남음`
+      : dims ? "고른 칸의 행인이 가까운 곳만 봅니다." : "고른 칸의 행인이 더 멀리 봅니다.";
     const agitatorCooldown = Math.max(0, Math.ceil(((game.agitatorClientReadyAt || Date.now()) - Date.now()) / 1000));
-    $("agitatorCooldownStatus").textContent = agitatorCooldown ? `쿨타임 ${formatTimer(agitatorCooldown)}` : "사용 가능";
-    $("activateAgitatorBoost").textContent = `선택 지역 적용 (${selectedAgitatorRegions.length}/4)`;
+    $("agitatorPanelTitle").textContent = dims ? "선동가 · 시야 좁히기" : "선동가 · 시야 넓히기";
+    $("activateAgitatorBoost").textContent = agitatorCooldown ? `쿨타임 ${formatTimer(agitatorCooldown)}` : selectedAgitatorRegions.length ? `${selectedAgitatorRegions.length}칸 적용` : "칸을 고르세요";
     $("activateAgitatorBoost").disabled = !selectedAgitatorRegions.length || agitatorCooldown > 0 || !me.alive || game.ended;
   }
+}
+
+// 시설에서 강화한 결과를 그 시설 창에 바로 보여 준다.
+function shortDuration(ms) {
+  const seconds = Math.round(ms / 100) / 10;
+  const minutes = Math.floor(seconds / 60);
+  const rest = Math.round((seconds - minutes * 60) * 10) / 10;
+  return minutes ? `${minutes}분${rest ? ` ${rest}초` : ""}` : `${rest}초`;
+}
+function renderFacilityUpgrades(game = state.game) {
+  const upgrades = game?.upgrades;
+  const show = (id, count, effect, start) => {
+    const element = $(id);
+    element.classList.toggle("hidden", !upgrades);
+    if (upgrades) setMarkup(element, `<b>${esc(count)}</b><span>${esc(effect)}${start ? ` <small>(${esc(start)})</small>` : ""}</span>`);
+  };
+  show("garageUpgrade", `${upgrades?.tires || 0}번 교체`, `버스 1km에 ${shortDuration(upgrades?.stepMs || 0)}`, upgrades?.tires ? `처음 ${shortDuration(upgrades.baseStepMs)}` : "");
+  show("restaurantUpgrade", `${upgrades?.soup || 0}그릇`, upgrades?.soup ? `내가 암살당하면 마피아에게 피가 ${upgrades.soup}% 더 묻음` : "먹을수록 나를 암살한 마피아에게 피가 더 묻음", "");
+  show("churchUpgrade", "위치 기록", `${shortDuration(upgrades?.recordMs || 0)}마다 남음`, upgrades && upgrades.recordMs < upgrades.baseRecordMs ? `처음 ${shortDuration(upgrades.baseRecordMs)}` : "");
 }
 
 function currentTransitStepMs(game, player = currentPlayer()) {
@@ -3839,6 +3986,32 @@ function confirmMapTransitDestination() {
   setPhoneView("transport");
 }
 
+function transitPauseSeconds(game = state.game) {
+  return Math.max(0, Math.ceil((Number(game?.world?.transitPausedClientUntil || 0) - Date.now()) / 1000));
+}
+// 운행이 멈춘 동안에는 도착 시간 대신 멈춤이 풀릴 때까지 남은 시간을 보여 준다.
+function transitEtaText(game = state.game) {
+  const paused = transitPauseSeconds(game);
+  if (paused) return `운행 중단 · ${formatTimer(paused)} 뒤 출발`;
+  return `도착까지 ${formatTimer(Math.max(0, Math.ceil((Number(game.world.clientTransitArrivalAt || 0) - Date.now()) / 1000)))}`;
+}
+// 서버 소식이 늦어도 지도의 버스가 도착 시간과 똑같이 움직이게 한다.
+function syncOwnTransitPosition(game = state.game) {
+  const world = game?.world;
+  const transit = world?.transit;
+  if (!isOnlineRoom() || transit?.direction !== "route" || !transit.destination || !world.clientTransitArrivalAt) return;
+  const movingMs = Math.max(0, world.clientTransitArrivalAt - Math.max(Date.now(), Number(world.transitPausedClientUntil || 0)));
+  const metersLeft = movingMs / currentTransitStepMs(game) * 1000;
+  const gapX = Number(world.position.x) - Number(transit.destination.x);
+  const gapY = Number(world.position.y) - Number(transit.destination.y);
+  const distance = Math.hypot(gapX, gapY);
+  if (!(distance > 0) || metersLeft >= distance) return;
+  const ratio = metersLeft / distance;
+  world.position = { x: Number(transit.destination.x) + gapX * ratio, y: Number(transit.destination.y) + gapY * ratio };
+  const vehicle = (world.vehicles || []).find((item) => item.playerId === state.userId);
+  if (vehicle) Object.assign(vehicle, world.position);
+}
+
 function renderTransportApp() {
   const game = state.game;
   if (!game?.world) return;
@@ -3846,28 +4019,22 @@ function renderTransportApp() {
   const me = currentPlayer();
   const isRacer = me?.jobId === "racer";
   const transitStepMs = currentTransitStepMs(game, me);
-  $("transitSpeedDescription").textContent = isRacer ? "레이서라서 버스가 2배 빠릅니다." : "멀수록 오래 걸립니다.";
   const pausedSeconds = Math.max(0, Math.ceil(((game.world.transitPausedClientUntil || 0) - Date.now()) / 1000));
-  $("transitStepClock").textContent = pausedSeconds ? `운행 중단 ${formatTimer(pausedSeconds)}` : transit ? "탑승 중" : "미탑승";
+  $("transitStepClock").textContent = pausedSeconds ? `운행 중단 ${formatTimer(pausedSeconds)}` : transit ? "탑승 중" : "";
   $("transitStepClock").classList.toggle("is-riding", Boolean(transit));
   $("transitArrivalStatus").classList.toggle("is-riding", Boolean(transit));
   const hasRouteDestination = transit?.direction === "route" && transit.destinationLocation;
-  const destinationSeconds = Math.max(0, Math.ceil(((game.world.clientTransitArrivalAt || Date.now()) - Date.now()) / 1000));
   $("transitArrivalEta").textContent = hasRouteDestination
-    ? `도착까지 ${formatTimer(destinationSeconds)}`
+    ? transitEtaText(game)
     : !transit && game.world.lastTransitArrival ? "목적지에 도착했습니다."
-      : transit ? "탑승 중 · 목적지 미정" : "미탑승 · 목적지를 선택하세요";
+      : transit ? "탑승 중 · 목적지 미정" : pausedSeconds ? `운행 중단 · ${formatTimer(pausedSeconds)} 남음` : "어디로 갈까요?";
   $("transitNextStepEta").textContent = hasRouteDestination
-    ? pausedSeconds ? `운행 중단 · ${formatTimer(pausedSeconds)} 남음` : `${transit.destinationLocation}로 가는 중`
-    : transit ? "가고 싶은 곳의 핀을 누르면 출발합니다." : "가고 싶은 곳의 핀을 누르면 출발합니다.";
+    ? `${transit.destinationLocation}로 가는 중`
+    : `지도에서 핀을 누르면 출발합니다. ${isRacer ? "레이서라서 버스가 2배 빠릅니다." : "멀수록 오래 걸립니다."}`;
+  $("stopTransit").classList.toggle("hidden", !transit);
   $("stopTransit").disabled = !transit || !me?.alive || game.ended;
   $("chooseTransitDestination").disabled = !me?.alive || game.ended || pausedSeconds > 0;
   $("chooseTransitDestination").textContent = pausedSeconds ? `운행 중단 · ${formatTimer(pausedSeconds)}` : transit?.destinationLocation ? "지도에서 목적지 변경" : "지도에서 목적지 고르기";
-  $("transitDestinationStatus").textContent = pausedSeconds
-    ? `버스 운행이 중단되었습니다 · ${formatTimer(pausedSeconds)} 남음`
-    : transit?.destinationLocation
-    ? `${transit.destinationLocation}로 가는 중`
-    : "가고 싶은 곳의 핀을 누르면 출발합니다.";
   document.querySelectorAll("[data-transit-direction]").forEach((button) => {
     button.classList.toggle("selected", transit?.direction === button.dataset.transitDirection);
     button.disabled = !me?.alive || game.ended;
@@ -3881,7 +4048,7 @@ function renderTransportApp() {
       ? `현재 운행 중단 · ${formatTimer(pausedSeconds)} 남음`
       : cooldown ? `쿨타임 ${formatTimer(cooldown)}` : "사용 가능";
   }
-  $("transitVehicleList").innerHTML = (game.world.vehicles || []).map((vehicle) => `<div class="transit-vehicle-row"><b>${esc(vehicle.id)}</b><span>${esc(vehicle.driver)}</span><small>${esc(worldLocationLabel(vehicle))}</small></div>`).join("") || '<p class="map-empty">운행 중인 버스가 없습니다.</p>';
+  $("transitVehicleList").innerHTML = (game.world.vehicles || []).map((vehicle) => `<div class="transit-vehicle-row"><b>${esc(vehicle.id)}</b><span>${vehicle.playerId === state.userId ? "내가 탄 버스" : esc(vehicle.driver)}</span><small>${esc(worldLocationLabel(vehicle))}</small></div>`).join("");
 }
 
 function worldLocationLabel(point) {
@@ -3947,6 +4114,39 @@ function updateSocialAdminTimer() {
   document.querySelectorAll("[data-delete-social-post]").forEach((button) => { button.disabled = remaining > 0 || state.game.ended || !currentPlayer()?.alive; });
 }
 
+// 남은 시간 문구는 한 곳에서만 만든다. 서버 갱신과 1초 시계가 서로 다른 문구를 번갈아 쓰면 깜빡인다.
+function voteStatusText(game = state.game) {
+  const vote = game.voteState;
+  if (vote.status === "proposal") {
+    return `찬성 ${vote.approvals.size}명 · ${game.voteQuorum || voteThreshold()}명이 되면 시작 · ${formatTimer(vote.proposalSeconds || 0)} 남음`;
+  }
+  const living = game.players.filter((player) => player.alive);
+  const done = Number.isFinite(vote.voterDoneCount)
+    ? vote.voterDoneCount
+    : ballotDoneCount(vote, (vote.eligibleVoterIds || living.map((player) => player.id)).filter((id) => findPlayer(id)?.alive));
+  return `투표 완료 ${done} / ${living.length}명`;
+}
+function updateVoteStatusLine() {
+  document.querySelectorAll("#voteAppBody [data-vote-status]").forEach((line) => {
+    const text = voteStatusText();
+    if (line.textContent !== text) line.textContent = text;
+  });
+}
+// 보안 설정(CSP)이 HTML 안의 style 속성을 막으므로, 참가자 색은 그린 뒤에 스크립트로 넣는다.
+function applyUiColors(root) {
+  root?.querySelectorAll("[data-ui-color]").forEach((element) => {
+    const separator = element.dataset.uiColor.indexOf(":");
+    element.style.setProperty(element.dataset.uiColor.slice(0, separator), element.dataset.uiColor.slice(separator + 1));
+  });
+}
+// 내용이 그대로면 다시 그리지 않는다. 누르던 버튼이 바뀌거나 화면이 깜빡이지 않게 한다.
+function setMarkup(element, markup) {
+  if (!element || (element.renderedMarkup === markup && element.childNodes.length)) return false;
+  element.innerHTML = markup;
+  element.renderedMarkup = markup;
+  applyUiColors(element);
+  return true;
+}
 function renderVoteApp() {
   const game = state.game;
   if (!game) return;
@@ -3959,18 +4159,17 @@ function renderVoteApp() {
   const voteChatViewport = previousVoteChatFeed ? captureFeedViewport(previousVoteChatFeed) : null;
   document.querySelector(".phone")?.classList.toggle("phone-voting-active", vote.status === "active" && !game.ended);
   clock.textContent = vote.status === "active" ? formatTimer(vote.seconds) : "";
-  if (game.ended) { body.innerHTML = '<div class="vote-empty-card"><b>투표가 종료되었습니다</b><p>이번 게임은 끝났습니다.</p></div>'; return; }
-  if (game.phase !== "live") { body.innerHTML = '<div class="vote-empty-card"><b>게임 중에 투표할 수 있습니다</b></div>'; return; }
+  if (game.ended) { setMarkup(body, '<div class="vote-empty-card"><b>투표가 종료되었습니다</b><p>이번 게임은 끝났습니다.</p></div>'); return; }
+  if (game.phase !== "live") { setMarkup(body, '<div class="vote-empty-card"><b>게임 중에 투표할 수 있습니다</b></div>'); return; }
   if (vote.status === "draft") {
     const candidates = game.players.filter((player) => player.alive).map((player) => `<label class="vote-nominee-option" data-vote-nominee="${esc(player.id)}"><input type="radio" name="voteNominee" value="${esc(player.id)}" ${vote.draft.nominees.includes(player.id) ? "checked" : ""} /><span>${esc(player.nickname)}${player.id === me.id ? " · 나" : ""}</span></label>`).join("");
-    body.innerHTML = `<div class="vote-intro"><b>투표 제안</b><p>마피아로 의심되는 사람을 고르고 이유를 적어 주세요.</p></div><div class="vote-nominee-list">${candidates}</div><label class="vote-evidence-label" for="voteEvidenceText">의심하는 이유</label><textarea id="voteEvidenceText" maxlength="300" placeholder="예: 사건 시각에 현장 근처에 있었음">${esc(vote.draft.evidenceText || "")}</textarea><button type="button" class="vote-primary-button" data-vote-submit>투표 제안</button><button type="button" class="vote-secondary-button vote-cancel-button" data-vote-cancel>취소</button>`;
+    setMarkup(body, `<div class="vote-intro"><b>투표 제안</b><p>마피아로 의심되는 사람을 고르고 이유를 적어 주세요.</p></div><div class="vote-nominee-list">${candidates}</div><label class="vote-evidence-label" for="voteEvidenceText">의심하는 이유</label><textarea id="voteEvidenceText" maxlength="300" placeholder="예: 사건 시각에 현장 근처에 있었음">${esc(vote.draft.evidenceText || "")}</textarea><button type="button" class="vote-primary-button" data-vote-submit>투표 제안</button><button type="button" class="vote-secondary-button vote-cancel-button" data-vote-cancel>취소</button>`);
     return;
   }
   if (vote.status === "proposal") {
     const nominees = vote.draft.nominees.map((id) => findPlayer(id)?.nickname || "참가자").join(" · ");
-    const quorum = game.voteQuorum || voteThreshold();
-    const botNote = vote.draft.botInitiated ? "투표 제안이 올라왔습니다. 찬성이 모이면 투표가 시작됩니다." : "찬성이 모이면 2분 동안 투표합니다.";
-    body.innerHTML = `<div class="vote-intro vote-proposal-intro"><b>투표 제안 승인 대기</b><p>찬성 ${vote.approvals.size}명 · ${quorum}명이 되면 시작</p><small>${botNote}</small></div><div class="vote-evidence-card"><b>지목 대상</b><p>${esc(nominees)}</p>${vote.draft.evidenceText ? `<p>${esc(vote.draft.evidenceText)}</p>` : ""}</div>${vote.approvals.has(me.id) ? '<div class="vote-approved-note">찬성했습니다.</div>' : me.alive ? '<button type="button" class="vote-primary-button" data-vote-approve>찬성하기</button>' : '<div class="vote-empty-card">탈락한 참가자는 투표 제안에 찬성할 수 없습니다.</div>'}`;
+    setMarkup(body, `<div class="vote-intro vote-proposal-intro"><b>투표 제안</b><p data-vote-status></p></div><div class="vote-evidence-card"><b>지목 대상</b><p>${esc(nominees)}</p>${vote.draft.evidenceText ? `<p>${esc(vote.draft.evidenceText)}</p>` : ""}</div>${vote.approvals.has(me.id) ? '<div class="vote-approved-note">찬성했습니다.</div>' : me.alive ? '<button type="button" class="vote-primary-button" data-vote-approve>찬성하기</button>' : '<div class="vote-empty-card">탈락한 참가자는 투표 제안에 찬성할 수 없습니다.</div>'}`);
+    updateVoteStatusLine();
     return;
   }
   if (vote.status === "active") {
@@ -3989,22 +4188,20 @@ function renderVoteApp() {
       const mine = ownChoices.filter((choice) => choice === id).length;
       const canChoose = me.alive && !ownDone && remainingBallots > 0 && !game.ended;
       const candidateColor = player ? playerUiColor(player.id, state.room?.members || game.players) : "#286fb4";
-      return `<button type="button" class="vote-candidate-button ${mine ? "selected" : ""}" style="--player-color:${candidateColor}" data-vote-ballot="${esc(id)}" ${canChoose ? "" : "disabled"}><span>${esc(player?.nickname || "참가자")}${mine ? ` · 내 표 ${mine}` : ""}</span><b>${tally}표</b></button>`;
+      return `<button type="button" class="vote-candidate-button ${mine ? "selected" : ""}" data-ui-color="--player-color:${candidateColor}" data-vote-ballot="${esc(id)}" ${canChoose ? "" : "disabled"}><span>${esc(player?.nickname || "참가자")}${mine ? ` · 내 표 ${mine}` : ""}</span><b>${tally}표</b></button>`;
     }).join("");
     const skipTally = ballotTally(vote.ballots, SKIP_BALLOT);
     const mySkipCount = ownChoices.filter((choice) => choice === SKIP_BALLOT).length;
     const canChoose = me.alive && !ownDone && remainingBallots > 0 && !game.ended;
     const skipButton = `<button type="button" class="vote-candidate-button vote-skip-button ${mySkipCount ? "selected" : ""}" data-vote-ballot="${SKIP_BALLOT}" ${canChoose ? "" : "disabled"}><span>투표 건너뛰기${mySkipCount ? ` · 내 표 ${mySkipCount}` : ""}</span><b>${skipTally}표</b></button>`;
-    const livingCount = game.players.filter((player) => player.alive).length;
-    const doneCount = Number.isFinite(vote.voterDoneCount)
-      ? vote.voterDoneCount
-      : ballotDoneCount(vote, (vote.eligibleVoterIds || game.players.filter((player) => player.alive).map((player) => player.id)).filter((id) => findPlayer(id)?.alive));
     const messages = (game.voteChat || []).map((message) => {
       const identity = message.authorId === "system" ? "" : avatarMarkup(message.nickname, message.avatarUrl, "vote-chat-avatar");
       const scrollKey = String(message.id || `${message.at || 0}-${message.authorId || message.nickname || ""}-${message.text || ""}`);
       return `<article class="vote-chat-message" data-feed-scroll-key="${esc(scrollKey)}">${identity}<div class="vote-chat-message-copy"><b>${esc(message.nickname)}</b><p>${esc(message.text)}</p></div></article>`;
     }).join("");
-    body.innerHTML = `<div class="vote-intro vote-active-intro" data-feed-scroll-key="vote-intro"><b>투표 진행 중</b><p>남은 시간 ${formatTimer(vote.seconds)} · 투표 완료 ${doneCount} / ${livingCount}명</p><small>생존자 과반의 표가 모이면 바로 종료됩니다.</small></div><div class="vote-evidence-card" data-feed-scroll-key="vote-evidence"><b>지목 대상</b><p>${esc(vote.draft.nominees.filter((id) => findPlayer(id)?.alive).map((id) => findPlayer(id)?.nickname || "참가자").join(" · ") || "없음")}</p>${vote.draft.evidenceText ? `<p>${esc(vote.draft.evidenceText)}</p>` : ""}</div>${politicianControls}<div class="vote-candidate-list" data-feed-scroll-key="vote-candidates">${candidates}${skipButton}</div><div class="vote-chat-box" data-feed-scroll-key="vote-chat-box"><b>투표 토론</b><div class="vote-chat-feed">${messages || '<small>아직 메시지가 없습니다.</small>'}</div>${me.alive ? `<form id="voteChatForm"><input id="voteChatInput" maxlength="240" placeholder="의견을 입력하세요" value="${esc(state.voteChatDraft)}" /><button type="submit">보내기</button></form>` : '<small>탈락한 참가자는 투표 채팅에 참여할 수 없습니다.</small>'}</div>${ownDone ? `<div class="vote-approved-note" data-feed-scroll-key="vote-approved">내 투표 ${ownChoices.length}표가 반영되었습니다.</div>` : me.alive ? `<small class="vote-hint" data-feed-scroll-key="vote-hint">${isPolitician ? "남은 표를 같은 대상이나 건너뛰기에 나눠 투표할 수 있습니다." : "한 사람을 지목하거나 투표를 건너뛰세요."}</small>` : '<div class="vote-empty-card" data-feed-scroll-key="vote-hint">탈락했습니다. 투표 결과를 지켜보세요.</div>'}`;
+    const redrawn = setMarkup(body, `<div class="vote-intro vote-active-intro" data-feed-scroll-key="vote-intro"><b>${canChoose ? isPolitician ? "두 표를 나눠 투표할 수 있습니다" : "지목하거나 건너뛰세요" : "투표 진행 중"}</b><p data-vote-status></p><small>과반이 투표하면 바로 끝납니다.</small></div><div class="vote-evidence-card" data-feed-scroll-key="vote-evidence"><b>지목 대상</b><p>${esc(vote.draft.nominees.filter((id) => findPlayer(id)?.alive).map((id) => findPlayer(id)?.nickname || "참가자").join(" · ") || "없음")}</p>${vote.draft.evidenceText ? `<p>${esc(vote.draft.evidenceText)}</p>` : ""}</div>${politicianControls}<div class="vote-candidate-list" data-feed-scroll-key="vote-candidates">${candidates}${skipButton}</div><div class="vote-chat-box" data-feed-scroll-key="vote-chat-box"><b>투표 토론</b><div class="vote-chat-feed">${messages || '<small>아직 메시지가 없습니다.</small>'}</div>${me.alive ? `<form id="voteChatForm"><input id="voteChatInput" maxlength="240" placeholder="의견을 입력하세요" value="${esc(state.voteChatDraft)}" /><button type="submit">보내기</button></form>` : '<small>탈락해서 투표와 토론에는 참여할 수 없습니다.</small>'}</div>${ownDone ? `<div class="vote-approved-note" data-feed-scroll-key="vote-approved">내 투표 ${ownChoices.length}표가 반영되었습니다.</div>` : ""}`);
+    updateVoteStatusLine();
+    if (!redrawn) return;
     restoreFeedViewport(body, bodyViewport, "top");
     const nextVoteChatFeed = body.querySelector(".vote-chat-feed");
     restoreFeedViewport(nextVoteChatFeed, voteChatViewport || captureFeedViewport(nextVoteChatFeed), "bottom", "bottom");
@@ -4012,12 +4209,11 @@ function renderVoteApp() {
   }
   const retry = vote.attemptsUsed < (vote.maxAttempts || 2);
   const remainingAttempts = Math.max(0, (vote.maxAttempts || 2) - vote.attemptsUsed);
-  body.innerHTML = `<div class="vote-intro"><b>투표 기회 ${remainingAttempts}번 남음</b><p>${voteThreshold()}명이 찬성하면 투표가 시작됩니다. 무효가 되면 남은 기회로 다시 제안할 수 있습니다.</p></div>${vote.lastResult ? `<div class="vote-result-note">${esc(vote.lastResult)}</div>` : ""}${retry && me.alive ? `<button type="button" class="vote-primary-button" data-vote-open>투표 제안하기 · ${remainingAttempts}번 남음</button>` : '<div class="vote-empty-card"><b>지금은 투표를 열 수 없습니다</b></div>'}`;
+  setMarkup(body, `<div class="vote-intro"><b>투표 기회 ${remainingAttempts}번 남음</b><p>${voteThreshold()}명이 찬성하면 투표가 시작됩니다. 무효가 되면 남은 기회로 다시 제안할 수 있습니다.</p></div>${vote.lastResult ? `<div class="vote-result-note">${esc(vote.lastResult)}</div>` : ""}${retry && me.alive ? `<button type="button" class="vote-primary-button" data-vote-open>투표 제안하기 · ${remainingAttempts}번 남음</button>` : '<div class="vote-empty-card"><b>지금은 투표를 열 수 없습니다</b></div>'}`);
 }
 
 function renderVoteResultApp() {
   const result = state.game?.voteState?.lastResult || "투표 결과를 기다리는 중입니다.";
-  $("voteResultWindowTitle").textContent = "투표가 종료되었습니다";
   $("voteResultWindowText").textContent = result;
 }
 
@@ -4121,6 +4317,7 @@ async function startNewRoomModal(values = {}) {
 function continueToMatchmaking() {
   renderRanking();
   renderRoomList();
+  if (isOnlineRoom()) { showScreen("lobbyScreen"); renderLobby(); return; }
   showScreen("roomsScreen");
   audit("session.join", null);
 }
@@ -4163,7 +4360,7 @@ async function enterMatchmaking() {
     openModal({
       title: "참여 기록 안내",
       kicker: "ONLINE PLAY / PARTICIPATION LOG",
-      body: `<p>온라인 대전 운영과 사후 분쟁 확인을 위해 참여 시각·방 코드·닉네임·접속 IP를 기록합니다. 참여 기록은 기본 30일 뒤 삭제되며, 채팅과 사진 내용은 이 로그에 포함하지 않습니다.</p><p>동의 여부는 접속 IP와 연결된 Google 계정 기준으로 기억해 같은 IP 또는 같은 Google 계정에서는 다시 묻지 않습니다. 식별 값은 서버에서 해시해 저장합니다.</p><label class="modal-choice"><input id="auditNoticeCheck" type="checkbox" /> 내용을 확인했습니다.</label>`,
+      body: `<p>온라인 대전 운영과 사후 분쟁 확인을 위해 참여 시각·방 코드·닉네임·접속 IP를 기록합니다. 참여 기록은 기본 30일 뒤 삭제되며, 채팅과 사진 내용은 이 로그에 포함하지 않습니다.</p><p>동의 여부는 접속 IP와 연결된 Google 계정 기준으로 기억해 같은 IP 또는 같은 Google 계정에서는 다시 묻지 않습니다. 식별 값은 서버에서 해시해 저장합니다.</p><p>방문 통계를 보려고 Google 태그(쿠키)를 사용합니다.</p><label class="modal-choice"><input id="auditNoticeCheck" type="checkbox" /> 내용을 확인했습니다.</label>`,
       confirmText: "확인하고 계속",
       onConfirm: async () => {
         if (!$('auditNoticeCheck')?.checked) { toast("참여 기록 안내 확인을 선택해 주세요."); return; }
@@ -4178,13 +4375,14 @@ async function enterMatchmaking() {
 
 // 규칙은 핵심 네 단계만 먼저 보여 주고, 나머지는 궁금한 질문을 눌러 펼쳐 본다.
 const RULE_QUESTIONS = [
-  ["사건이 나면 무엇부터 하나요?", ["[SNS]를 엽니다. 행인이 쓴 글에 사건이 난 시각과 장소가 있습니다.", "[참가자]에서 그때 그곳에 있던 사람을 찾습니다. 위치는 저절로 기록됩니다.", "가까이 있는 사람은 지금 위치가 실시간으로 보입니다."]],
+  ["사건이 나면 무엇부터 하나요?", ["[SNS]를 엽니다. 행인이 쓴 글에 사건이 난 시각과 장소가 있습니다.", "[참가자]에서 그때 그곳에 있던 사람을 찾습니다. 위치는 저절로 기록됩니다.", "500m 안에 있는 사람은 지도에 지금 위치가 보입니다. 누구인지는 나오지 않습니다."]],
+  ["지도에 빨간 핀이 떴어요", ["빨간 핀은 마피아입니다. 500m 안으로 오면 보이고, 접근하고 있다는 안내도 나옵니다.", "누구인지는 나오지 않습니다. 버스를 타고 멀리 피하세요.", "빨간 핀이 뜬 시각과 장소를 기억해 두면, [참가자] 기록과 비교해 누구인지 좁힐 수 있습니다."]],
   ["투표는 어떻게 하나요?", ["[투표]에서 한 사람을 지목하고 이유를 적어 제안합니다.", "게임을 시작한 인원 5명 중 2명꼴로 찬성하면 투표가 열립니다. 몇 명이 필요한지는 투표 창에 나옵니다.", "살아 있는 사람의 절반이 넘는 표를 받으면 탈락합니다. 그 사람이 마피아면 시민이 바로 이깁니다.", "투표 기회는 한 판에 마피아 1명당 2번입니다."]],
   ["다른 곳으로 어떻게 가나요?", ["[지도]에서 가고 싶은 곳을 누르고 [이동]을 누르면 버스가 출발합니다.", "멀수록 오래 걸립니다. 걸리는 시간은 출발하기 전에 보입니다."]],
-  ["마피아는 무엇을 할 수 있나요?", ["모두의 위치를 실시간으로 봅니다.", "20m 안에 있는 시민을 암살합니다.", "다른 참가자 곁으로 순간이동합니다. 6분마다 한 번 쓸 수 있습니다."]],
+  ["마피아는 무엇을 할 수 있나요?", ["모두의 위치를 실시간으로 봅니다. 대신 500m 안의 시민에게는 자신이 빨간 핀으로 보입니다. 이름은 보이지 않습니다.", "20m 안에 있는 시민을 암살합니다.", "다른 참가자 곁으로 순간이동합니다. 6분마다 한 번 쓸 수 있습니다."]],
   ["마피아는 왜 들키나요?", ["가까이 있던 사람이 암살을 보면 SNS에 글이 올라갑니다. 행인은 글이 올라오기 전에 막을 수 있습니다.", "암살하면 옷에 피가 묻습니다. 화장실에서 씻어야 합니다.", "암살한 뒤 첫 채팅은 정해진 글자 수로만 보낼 수 있습니다."]],
   ["시설에서는 무엇을 하나요?", ["전력 관리소: 마피아가 정전을 일으킵니다. 정전 동안 시민은 멀리 있는 사람을 볼 수 없습니다. 시민은 여기서 고칠 수 있습니다.", "상수도 관리소: 시민이 물을 끊습니다. 그동안 마피아는 피를 씻지 못합니다.", "정비소: 시민이 타이어를 갈 때마다 버스가 조금씩 빨라집니다.", "식당: 시민이 순두부를 먹으면, 자신을 암살한 마피아에게 피가 더 많이 묻습니다.", "교회: 시민이 기도하면 자신의 위치가 더 자주 기록됩니다."]],
-  ["직업은 무엇이 있나요?", ["일반인: 특별한 능력이 없습니다.", "정치인: 투표할 때 2표를 씁니다.", "레이서: 버스가 2배 빠릅니다.", "버스노조: 모든 버스를 잠시 멈춥니다.", "SNS관리자: 목격 글을 찾아 지우고, 채팅 맨 위에 글을 고정합니다.", "선동가: 지도에서 고른 곳의 행인이 더 멀리 보게 합니다.", "전력관리자: 정전을 멀리서 바로 고칩니다. 마피아라면 멀리서 정전을 일으킵니다.", "사칭: 탈락한 시민의 이름과 사진, 위치로 행세합니다."]],
+  ["직업은 무엇이 있나요?", ["일반인: 특별한 능력이 없습니다.", "정치인: 투표할 때 2표를 씁니다.", "레이서: 버스가 2배 빠릅니다.", "버스노조: 모든 버스를 잠시 멈춥니다.", "SNS관리자: 목격 글을 찾아 지우고, 채팅 맨 위에 글을 고정합니다. 시민이라면 행인의 제보가 조금 더 빨리 올라옵니다.", "선동가: 지도에서 고른 곳의 행인이 더 멀리 보게 합니다. 마피아라면 가까운 곳만 보게 합니다.", "전력관리자: 정전을 멀리서 바로 고칩니다. 마피아라면 게임 중반부터 멀리서 정전을 일으킵니다.", "사칭: 탈락한 시민의 이름과 사진, 위치로 행세합니다."]],
   ["AUTO 모드는 무엇인가요?", ["켜져 있으면 채팅을 뺀 나머지 조작을 AI가 대신합니다. 게임을 시작할 때는 켜져 있습니다.", "식당, 정비소, 교회에서 직접 조작하는 동안에는 AI가 멈춥니다.", "게임 화면 맨 아래의 [AUTO 모드]를 누르면 끄고 직접 할 수 있습니다."]],
   ["이기는 조건을 정확히 알고 싶어요", ["시민: 마피아를 투표로 맞히거나, 시간이 끝날 때까지 버티면 이깁니다.", "마피아: 시민 수가 마피아 수와 같아지거나 더 적어지면 이깁니다. 남은 사람이 너무 적어 투표를 열 수 없게 되어도 이깁니다."]],
 ];
@@ -4347,16 +4545,18 @@ function showSkinShop() {
   openModal({ title: "도트 프로필 스킨", kicker: "WEB STORE / PREVIEW", body: `<p>프로필 사진 스킨은 게임 안 채팅에 적용할 수 있도록 별도 상품으로 구성합니다.</p><p>현재는 결제 기능이 연결되지 않았습니다. 실제 구매를 열기 전에는 결제 사업자, 환불·미성년자 안내, 주문 내역 보안이 필요합니다.</p><div class="modal-choice"><span class="skin-swatch skin-default">B</span><span>기본 세이지 픽셀</span><strong>무료 미리보기</strong></div>`, confirmText: "닫기", hideCancel: true });
 }
 
+function gameIsOnScreen() { return state.screen === "gameScreen" && !state.tutorialMode; }
+function sendLeaveRoom(roomId) {
+  state.leavingRoom = { id: roomId, at: Date.now() };
+  onlineSend("room.leave");
+}
 function exitGameToLobby() {
   if (!state.game || state.game.ended) { showScreen("lobbyScreen"); renderLobby(); return; }
   if (isOnlineRoom()) {
     openModal({ title: "온라인 대전에서 나가기", body: "이번 게임에서 나와 온라인 대전 방 목록으로 이동합니다.", confirmText: "온라인 대전으로", onConfirm: () => {
       window.VoiceChat?.disable();
-      state.onlineGameAbandoned = true;
-      onlineGameAction("leave");
-      stopOnlineTicker();
-      showScreen("roomsScreen");
-      renderRoomList();
+      if (state.room) sendLeaveRoom(state.room.id);
+      resetToRoomList();
     } });
     return;
   }
@@ -4382,20 +4582,14 @@ function startOnlineTicker() {
     const vote = state.game.voteState;
     if (vote.status === "active") {
       vote.seconds = Math.max(0, Math.ceil((vote.clientEndsAt - Date.now()) / 1000));
-      document.querySelectorAll(".vote-chat-countdown").forEach((clock) => {
-        if (clock.dataset.voteAnnouncement === vote.id) clock.textContent = formatTimer(vote.seconds);
-      });
-      document.querySelectorAll(".vote-active-intro p").forEach((line) => {
-        line.textContent = `남은 시간 ${formatTimer(vote.seconds)} · 투표 완료 ${Number(vote.voterDoneCount || 0)} / ${state.game.players.filter((player) => player.alive).length}명`;
-      });
+      updateVoteStatusLine();
     } else if (vote.status === "proposal" && Number.isFinite(vote.proposalClientEndsAt)) {
       vote.proposalSeconds = Math.max(0, Math.ceil((vote.proposalClientEndsAt - Date.now()) / 1000));
-      document.querySelectorAll(".vote-proposal-intro p").forEach((line) => {
-        line.textContent = `${vote.draft?.botInitiated ? "봇 제안 · " : ""}찬성 ${vote.approvals.size}명 · ${state.game.voteQuorum || voteThreshold()}명이 되면 시작 · ${formatTimer(vote.proposalSeconds)} 남음`;
-      });
+      updateVoteStatusLine();
     }
     const currentApp = state.game.currentApp;
     if (currentApp === "players") renderPlayersApp();
+    syncOwnTransitPosition(state.game);
     if (appWindowIsOpen("map")) renderMapApp();
     if (appWindowIsOpen("transport")) renderTransportApp();
     if (appWindowIsOpen("social")) updateSocialAdminTimer();
@@ -4405,7 +4599,7 @@ function startOnlineTicker() {
     $("gameTimer").textContent = formatTimer(remaining);
     const activeVote = vote.status === "active";
     $("gamePhase").textContent = activeVote ? "투표" : "추리";
-    $("phoneModeLabel").textContent = activeVote ? "투표 중" : "추리 중";
+    $("phoneModeLabel").textContent = gamePhaseLabel(state.game, currentPlayer());
     $("gameFooterMessage").textContent = "남은 시간 " + formatTimer(remaining);
     renderGameTaskbarNotice(state.game, currentPlayer());
     $("voteAppClock").textContent = vote.status === "active" ? formatTimer(vote.seconds) : "";
@@ -4433,16 +4627,21 @@ function showOnlineGameEnd(game) {
     return "<div class=\"modal-choice result-score-row\"><span>" + String(index + 1).padStart(2, "0") + " \u00B7 " + esc(item.nickname) + " \u00B7 " + role + "</span><strong>+" + earned + " \u00B7 " + Number(item.score || 0).toLocaleString() + " P</strong></div>";
   }).join("");
   const title = game.outcome === "mafia" ? "\uB9C8\uD53C\uC544 \uD300 \uC2B9\uB9AC" : game.outcome === "citizen" ? "\uC2DC\uBBFC \uD300 \uC2B9\uB9AC" : "\uBB34\uC2B9\uBD80 \u00B7 \uAC8C\uC784 \uC885\uB8CC";
-  const showResult = () => {
+  // 승리 연출이 나오는 사이에 방이 없어졌으면(서버 재시작 등) 결과만 보여 주고 방 목록에 남는다.
+  const backToLobby = () => {
+    if (!state.room) return;
     showScreen("lobbyScreen");
     renderLobby();
+  };
+  const showResult = () => {
+    backToLobby();
     openModal({
       title,
       kicker: "MATCH RESULT / SCORE",
       body: "<p>" + esc(game.endReason || "\uAC8C\uC784\uC774 \uC885\uB8CC\uB418\uC5C8\uC2B5\uB2C8\uB2E4.") + "</p><p>\uB0B4 \uD68D\uB4DD \uC810\uC218 <strong>+" + points + " P</strong></p><div class=\"modal-list result-score-list\">" + resultRows + "</div>",
-      confirmText: "\uB300\uAE30\uC2E4\uB85C",
+      confirmText: state.room ? "\uB300\uAE30\uC2E4\uB85C" : "\uD655\uC778",
       hideCancel: true,
-      onConfirm: () => { showScreen("lobbyScreen"); renderLobby(); },
+      onConfirm: backToLobby,
     });
   };
   queueGameCutin("end", title, showResult, won ? "win" : "lose");
@@ -4450,6 +4649,11 @@ function showOnlineGameEnd(game) {
 
 function applyOnlineSnapshot(snapshot) {
   if (!snapshot?.room || !snapshot.currentUser?.id) return;
+  // 나가기를 누른 방의 소식은 받지 않는다. 계속 오면 나가기가 전해지지 않은 것이므로 다시 보낸다.
+  if (state.leavingRoom?.id === snapshot.room.id) {
+    if (Date.now() - state.leavingRoom.at > 2_000) sendLeaveRoom(snapshot.room.id);
+    return;
+  }
   if (state.tutorialMode && holdTutorialSnapshot(snapshot)) return;
   const previousRoomId = state.room?.id || null;
   const previousGame = state.game;
@@ -4502,20 +4706,20 @@ function applyOnlineSnapshot(snapshot) {
   if (state.pendingSecretRoomId === nextRoom.id) state.pendingSecretRoomId = null;
   if (nextGame) {
     const voteStartedAt = Number(nextGame.voteState?.lastStartedAt || (nextGame.voteState?.status === "active" ? nextGame.voteState.startedAt : 0));
-    if (!gameStarting && voteStartedAt && !state.onlineGameAbandoned) {
+    if (!gameStarting && voteStartedAt) {
       const voteKey = `${nextGame.startedAt}:${voteStartedAt}`;
       if (state.onlineShownVoteKey !== voteKey) {
         state.onlineShownVoteKey = voteKey;
-        queueGameCutin("vote", "투표가 시작되었습니다. 제한 시간은 2분입니다.", null, "start");
+        if (gameIsOnScreen()) queueGameCutin("vote", "투표가 시작되었습니다. 제한 시간은 2분입니다.", null, "start");
       }
     }
     const voteEndedNow = !gameStarting && previousGame?.voteState?.status === "active"
-      && nextGame.voteState?.status === "idle" && Boolean(nextGame.voteState?.lastResult) && !state.onlineGameAbandoned;
+      && nextGame.voteState?.status === "idle" && Boolean(nextGame.voteState?.lastResult);
     if (voteEndedNow) {
       const voteEndKey = `${nextGame.startedAt}:${nextGame.voteState.lastStartedAt || previousGame.voteState.startedAt}:${nextGame.voteState.lastResult}`;
       if (state.onlineShownVoteEndKey !== voteEndKey) {
         state.onlineShownVoteEndKey = voteEndKey;
-        queueGameCutin("voteEnd", "투표가 종료되었습니다.", () => {
+        if (gameIsOnScreen()) queueGameCutin("voteEnd", "투표가 종료되었습니다.", () => {
           renderVoteResultApp();
           focusPhoneAppWindow("voteResult");
         }, "win");
@@ -4586,6 +4790,7 @@ function applyOnlineSnapshot(snapshot) {
     }
     if (isNewGame) {
       state.localVoteDraft = null;
+      state.mafiaLastNearAt = 0;
       state.selectedAgitatorRegions = [];
       state.quickActionsOpen = true;
       state.subscriptionSeenAlertIds = new Set();
@@ -4601,15 +4806,15 @@ function applyOnlineSnapshot(snapshot) {
     nextGame.currentApp = previousGame?.currentApp || "home";
     state.game = nextGame;
     const ownAssistantAction = nextGame.players.find((player) => player.id === snapshot.currentUser.id)?.assistantAction;
-    if (!gameStarting && !nextGame.ended && !state.onlineGameAbandoned && ownAssistantAction?.id
+    if (!gameStarting && !nextGame.ended && ownAssistantAction?.id
       && currentPlayer()?.controlMode === "beginner") reflectAssistantGameAction(ownAssistantAction);
-    else if (!ownAssistantAction?.id || nextGame.ended || state.onlineGameAbandoned || currentPlayer()?.controlMode === "manual") {
+    else if (!ownAssistantAction?.id || nextGame.ended || currentPlayer()?.controlMode === "manual") {
       state.assistantUiExecution = null;
       state.assistantUiRunningKey = "";
       state.lastAssistantUiActionKey = "";
       // 기도는 끝났을 때와, AUTO가 하던 기도인데 AUTO를 껐을 때만 멈춘다. 사용자가 직접 하는 기도는 끊지 않는다.
       if (state.prayerLocalHolding) {
-        if (nextGame.ended || state.onlineGameAbandoned) stopChurchPrayerHold(false);
+        if (nextGame.ended) stopChurchPrayerHold(false);
         else if (currentPlayer()?.controlMode === "manual" && !state.prayerByUser) stopChurchPrayerHold();
       }
       state.assistantUiChurchPointerId = 0;
@@ -4625,7 +4830,6 @@ function applyOnlineSnapshot(snapshot) {
       state.onlineShownVoteKey = "";
       state.onlineShownVoteEndKey = "";
       state.onlineStartCutinPending = false;
-      state.onlineGameAbandoned = false;
       state.localVoteDraft = null;
       showScreen("gameScreen");
       setPhoneView("home");
@@ -4636,26 +4840,25 @@ function applyOnlineSnapshot(snapshot) {
     } else {
       const priorSystemMessages = new Set((previousGame?.messages || []).filter((message) => message.system).map((message) => message.id));
       const newAssassinationNotice = (nextGame.messages || []).find((message) => message.system && !priorSystemMessages.has(message.id) && String(message.text || "").endsWith("님이 암살당했습니다."));
-      if (newAssassinationNotice) speechToast(newAssassinationNotice.text, "assassinated");
-      const retainedTransitNotice = (previousGame?.messages || []).find((message) => message.localTransitArrival && Date.now() - Number(message.at || 0) < 90_000);
-      nextGame.messages = (nextGame.messages || []).filter((message) => message.kind !== "transit-arrival");
-      if (retainedTransitNotice) nextGame.messages.push(retainedTransitNotice);
+      if (newAssassinationNotice && previousGame && gameIsOnScreen()) speechToast(newAssassinationNotice.text, "assassinated");
+      // 내 화면에만 뜨는 안내(버스 도착, 마피아 접근)는 90초 동안 채팅에 남긴다.
+      const localNotices = (previousGame?.messages || []).filter((message) => message.localUntil > Date.now());
+      const addLocalNotice = (kind, text, at, voice) => {
+        localNotices.push({ id: `local-${kind}-${at}`, system: true, kind, localUntil: Date.now() + 90_000, text, at });
+        if (gameIsOnScreen()) speechToast(text, null, voice);
+      };
+      if (mafiaJustApproached(nextGame)) addLocalNotice("mafia-near", "마피아가 접근하고 있습니다.", Number(snapshot.serverNow) || Date.now(), true);
       const ownArrival = nextGame.world?.lastTransitArrival;
       const previousOwnArrivalAt = Number(previousGame?.world?.lastTransitArrival?.at || 0);
       if (previousGame && ownArrival?.at && Number(ownArrival.at) !== previousOwnArrivalAt) {
-        const arrivalText = "버스가 목적지에 도착했습니다.";
-        const arrivalNotice = {
-          id: `local-transit-arrival-${ownArrival.at}`, system: true, kind: "transit-arrival",
-          localTransitArrival: true, text: arrivalText, at: Number(ownArrival.at),
-        };
-        nextGame.messages.push(arrivalNotice);
-        speechToast(arrivalText, null, true);
+        addLocalNotice("transit-arrival", "버스가 목적지에 도착했습니다.", Number(ownArrival.at), true);
       }
-      if (!nextGame.ended && !state.onlineGameAbandoned && (state.screen === "roomsScreen" || state.screen === "lobbyScreen")) showScreen("gameScreen");
-      if (!state.onlineGameAbandoned || nextGame.ended) renderGame();
-      if (!nextGame.ended && !state.onlineGameAbandoned) startOnlineTicker();
+      if (localNotices.length) nextGame.messages = [...(nextGame.messages || []), ...localNotices].sort((first, second) => Number(first.at || 0) - Number(second.at || 0));
+      if (!nextGame.ended && (state.screen === "roomsScreen" || state.screen === "lobbyScreen")) showScreen("gameScreen");
+      renderGame();
+      if (!nextGame.ended) startOnlineTicker();
       if (nextGame.ended && state.screen === "lobbyScreen") renderLobby();
-      if (nextGame.ended && !wasEnded && !state.onlineGameAbandoned) showOnlineGameEnd(nextGame);
+      if (nextGame.ended && !wasEnded) showOnlineGameEnd(nextGame);
     }
   } else {
     state.game = null;
@@ -4666,6 +4869,46 @@ function applyOnlineSnapshot(snapshot) {
     } else if (state.screen === "lobbyScreen") renderLobby();
   }
   window.VoiceChat?.updateRoom(state.room, state.game, state.userId);
+}
+
+// 500m 안에 마피아가 새로 들어왔을 때만 true. 경계를 들락거려도 되풀이해서 알리지 않는다.
+function mafiaJustApproached(game) {
+  const me = game.players.find((player) => player.id === state.userId);
+  if (game.ended || !me?.alive || me.role !== "citizen" || !(game.nearbyPings || []).some((ping) => ping.kind === "mafia")) return false;
+  const now = Date.now();
+  const fresh = now - state.mafiaLastNearAt > 20_000;
+  state.mafiaLastNearAt = now;
+  return fresh;
+}
+
+function resetToRoomList() {
+  if (state.tutorialMode) leaveTutorial();
+  state.room = null;
+  state.game = null;
+  state.onlineLastStartedAt = 0;
+  state.onlineShownEndAt = 0;
+  state.onlineShownLiveAt = 0;
+  state.onlineShownVoteKey = "";
+  state.onlinePrepStartedAt = 0;
+  state.onlineShownVoteEndKey = "";
+  state.onlineStartCutinPending = false;
+  stopOnlineTicker();
+  stopAnnouncements();
+  // 이미 메인 메뉴로 나와 있으면 그대로 둔다.
+  if (["gameScreen", "lobbyScreen"].includes(state.screen)) showScreen("roomsScreen");
+  renderRoomList();
+}
+
+// 게임이나 대기실에 있을 때 창을 닫으면 브라우저가 한 번 묻는다. 나가면 게임과 방에서도 나간다.
+function setupLeavePrompt() {
+  window.addEventListener("beforeunload", (event) => {
+    if (!isOnlineRoom() || !window.OnlineGame?.connected) return;
+    event.preventDefault();
+    event.returnValue = "";
+  });
+  window.addEventListener("pagehide", () => {
+    if (isOnlineRoom() && window.OnlineGame?.connected) navigator.sendBeacon?.("/api/play/leave");
+  });
 }
 
 function initializeOnlinePlay() {
@@ -4682,7 +4925,12 @@ function initializeOnlinePlay() {
   window.addEventListener("online:status", (event) => {
     state.onlineConnected = Boolean(event.detail?.connected);
     state.roomListConnectionFailed = !state.onlineConnected;
-    setOnlineConnectionStatus(state.onlineConnected ? "온라인 서버 연결됨" : "서버에 연결하지 못했습니다. 잠시 뒤 새로고침을 눌러 주세요.", !state.onlineConnected);
+    const elsewhere = event.detail?.code === 4001;
+    const lostMessage = elsewhere ? "다른 창에서 접속해 이 창의 연결을 끊었습니다." : "연결이 끊겨 다시 연결하는 중입니다.";
+    setOnlineConnectionStatus(state.onlineConnected ? "온라인 서버 연결됨" : lostMessage, !state.onlineConnected);
+    if (isOnlineRoom() && !state.onlineConnected && !state.onlineLostAt) toast(lostMessage);
+    if (isOnlineRoom() && state.onlineConnected && state.onlineLostAt) toast("다시 연결되었습니다.");
+    state.onlineLostAt = state.onlineConnected ? 0 : state.onlineLostAt || Date.now();
     renderRoomList();
     if (state.onlineConnected) window.OnlineGame.send("rooms.list");
   });
@@ -4694,6 +4942,11 @@ function initializeOnlinePlay() {
     if (player?.id) { state.userId = player.id; storeWrite("blockout_user_id", player.id); }
     state.accountId = player?.rankingId || player?.id || state.userId;
     storeWrite("blockout_account_id", state.accountId);
+    if (isOnlineRoom() && player?.roomId === null) {
+      // 화면에는 방이 남아 있는데 서버에는 없다. 멈춘 화면에 붙잡아 두지 않고 방 목록으로 돌려보낸다.
+      resetToRoomList();
+      openModal({ title: "방에서 나와졌습니다", body: "<p>연결이 오래 끊겼거나 서버가 다시 시작되어 하던 방이 없어졌습니다. 방을 새로 만들거나 다른 방에 참가해 주세요.</p>", confirmText: "확인", hideCancel: true });
+    }
     window.OnlineGame.updateProfile({ nickname: state.nickname, avatarUrl: state.googleProfile?.picture || null });
     const inviteParams = new URLSearchParams(location.search);
     const invite = inviteParams.get("room");
@@ -4713,18 +4966,8 @@ function initializeOnlinePlay() {
   window.addEventListener("online:snapshot", (event) => applyOnlineSnapshot(event.detail));
   window.addEventListener("online:left", (event) => {
     const wasKicked = Boolean(event.detail?.kicked);
-    if (state.tutorialMode) leaveTutorial();
-    state.room = null;
-    state.game = null;
-    state.onlineLastStartedAt = 0;
-    state.onlineShownEndAt = 0;
-    state.onlineShownLiveAt = 0;
-    state.onlineShownVoteKey = "";
-    state.onlinePrepStartedAt = 0;
-    state.onlineStartCutinPending = false;
-    stopOnlineTicker();
-    showScreen("roomsScreen");
-    renderRoomList();
+    state.leavingRoom = null;
+    resetToRoomList();
     if (wasKicked) toast("방에서 강퇴되었습니다. 해당 방에는 다시 참가할 수 없습니다.");
   });
   window.addEventListener("online:error", (event) => {
@@ -4820,6 +5063,7 @@ function setupEvents() {
     else showScreen("homeScreen");
   });
   $("taskbarStartButton").addEventListener("click", () => {
+    if (state.screen === "lobbyScreen" && state.room) { leaveLobby(); return; }
     if (state.screen !== "homeScreen") showScreen("homeScreen");
     $("startMenuWindow").classList.remove("hidden");
   });
@@ -4952,6 +5196,7 @@ function setupEvents() {
   const runQuickAction = (button) => {
     if (!button || button.disabled) return;
     const action = button.dataset.gameQuickAction;
+    if (["mafia-teleport", "players", "transport", "social", "chat-pin", "vote", "agitator"].includes(action)) hideQuickActionsOverApp();
     if (action === "mafia-teleport") {
       setPhoneView("players");
       toast("참가자 프로필을 열고 위치 순간이동을 선택하세요.");
@@ -5256,13 +5501,17 @@ function setupEvents() {
     }
     if (event.target.closest("#gangnamMap")) {
       const map = $("gangnamMap");
-      const hit = [...map.querySelectorAll("[data-map-point-x][data-map-point-y] .map-destination-hit")].find((circle) => {
+      // 핀이 겹쳐 있으면 누른 자리에서 가장 가까운 핀을 고른다.
+      const hit = [...map.querySelectorAll("[data-map-point-x][data-map-point-y] .map-destination-hit")].map((circle) => {
         const bounds = circle.getBoundingClientRect();
-        return event.clientX >= bounds.left - 5 && event.clientX <= bounds.right + 5
+        const near = event.clientX >= bounds.left - 5 && event.clientX <= bounds.right + 5
           && event.clientY >= bounds.top - 5 && event.clientY <= bounds.bottom + 5;
-      });
-      const selectedPin = event.target.closest("[data-map-point-x][data-map-point-y]")
-        || hit?.closest("[data-map-point-x][data-map-point-y]");
+        return near ? { circle, distance: Math.hypot(event.clientX - (bounds.left + bounds.width / 2), event.clientY - (bounds.top + bounds.height / 2)) } : null;
+      }).filter(Boolean).sort((a, b) => a.distance - b.distance)[0]?.circle;
+      const targetPin = event.target.closest("[data-map-point-x][data-map-point-y]");
+      const nearestPin = hit?.closest("[data-map-point-x][data-map-point-y]");
+      // AUTO는 갈 핀을 직접 지정해서 누르므로 그 핀을 그대로 쓴다.
+      const selectedPin = event.isTrusted ? nearestPin || targetPin : targetPin || nearestPin;
       if (selectedPin) stageMapTransitDestination(selectedPin);
       else {
         const svg = map.querySelector(".gangnam-map-svg");
@@ -5352,9 +5601,8 @@ function setupEvents() {
     const text = input.value.trim();
     const me = currentPlayer();
     if (!text || (!me?.alive && !me?.spectating) || state.game?.ended) return;
-    const active = (state.game.ownedPersonas || []).find((persona) => persona.id === state.game.activePersonaId);
-    const required = me.role === "mafia" ? active?.pendingLengths?.[0] : null;
-    if (required && messageLength(text) !== required) { toast("현재 프로필의 다음 메시지는 공백 포함 " + required + "자여야 합니다."); return; }
+    const required = requiredChatLength();
+    if (required && messageLength(text) !== required) { toast("이번 메시지는 공백까지 " + required + "자여야 합니다."); return; }
     if (onlineGameAction("game.chat", { text })) input.value = "";
   });
   $("chatPinForm").addEventListener("submit", (event) => {
@@ -5365,9 +5613,7 @@ function setupEvents() {
     if (!me?.alive || me.jobId !== "social_admin" || !text || state.game?.ended) return;
     if (onlineGameAction("game.chat.pin", { text })) input.value = "";
   });
-  $("personaSelect").addEventListener("change", (event) => {
-    if (event.target.value) onlineGameAction("mafia.persona.select", { personaId: event.target.value });
-  });
+  $("gameChatInput").addEventListener("input", updateChatLengthButton);
   $("voteAppBody").addEventListener("click", (event) => {
     const button = event.target.closest("button");
     if (!button || button.disabled) return;
@@ -5422,6 +5668,14 @@ function setupEvents() {
     if (!event.target.closest(".header-profile-wrap")) { $("profileMenu").classList.add("hidden"); $("profileButton").setAttribute("aria-expanded", "false"); }
   });
   document.addEventListener("keydown", (event) => { if (event.key === "Escape") $("modalBackdrop").classList.add("hidden"); });
+  document.addEventListener("click", (event) => {
+    if (event.target.closest("[data-volume-toggle]")) toggleVolumePanel();
+    else if (event.target.closest("#volumePanelClose") || !event.target.closest("#volumePanel")) toggleVolumePanel(false);
+  });
+  for (const kind of ["game", "voice"]) {
+    $(`${kind}VolumeSlider`).addEventListener("input", (event) => setVolume(kind, event.target.value));
+    if (kind === "game") $("gameVolumeSlider").addEventListener("change", () => playSfx("win"));
+  }
 }
 
 function updateClock() {
@@ -5442,5 +5696,8 @@ loadGoogleAuthState();
 renderRanking();
 renderRoomList();
 initializeOnlinePlay();
+setupLeavePrompt();
+window.VoiceChat?.setVolume(volume.voice / 100);
+renderVolumePanel();
 updateClock();
 setInterval(updateClock, 30_000);

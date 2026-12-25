@@ -12,6 +12,7 @@
   let microphoneEnabled = false;
   let pendingToggle = false;
   let toggleVersion = 0;
+  let volume = 1;
 
   function status(message, kind = "") {
     window.dispatchEvent(new CustomEvent("voice:status", {
@@ -64,6 +65,7 @@
     audio.playsInline = true;
     audio.setAttribute("aria-hidden", "true");
     audio.className = "voice-remote-audio";
+    audio.volume = volume;
     document.body.append(audio);
     const transceiver = pc.addTransceiver("audio", { direction: "sendrecv" });
     const peer = {
@@ -295,6 +297,11 @@
     status("마이크 꺼짐");
   }
 
+  function setVolume(value) {
+    volume = Math.max(0, Math.min(1, Number(value) || 0));
+    for (const peer of peers.values()) peer.audio.volume = volume;
+  }
+
   async function toggle() {
     return microphoneEnabled ? (disable(), true) : enable();
   }
@@ -319,10 +326,12 @@
       button.disabled = Boolean(event.detail?.pending);
     }
     if (label) {
-      label.textContent = event.detail?.message || "음성 끔";
-      label.classList.toggle("is-error", event.detail?.kind === "error");
+      // 켜짐·꺼짐은 버튼에 이미 보이므로 문제가 생겼을 때만 이유를 알려 준다.
+      const failed = event.detail?.kind === "error";
+      label.textContent = failed ? event.detail.message : "";
+      label.classList.toggle("hidden", !failed);
     }
   });
 
-  window.VoiceChat = Object.freeze({ enable, disable, toggle, updateRoom, get enabled() { return microphoneEnabled; } });
+  window.VoiceChat = Object.freeze({ enable, disable, toggle, updateRoom, setVolume, get enabled() { return microphoneEnabled; }, get live() { return microphoneEnabled || enabledPeers.size > 0; } });
 })();

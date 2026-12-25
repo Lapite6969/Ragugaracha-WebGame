@@ -1,6 +1,13 @@
 <!doctype html>
 <html lang="ko">
   <head>
+    <!-- Google 태그 -->
+    <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-PVGXD3ZX"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+    </script>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#008080" />
@@ -15,7 +22,7 @@
     <meta name="twitter:description" content="강남의 지도 위에서 펼쳐지는 실시간 추격전. 마피아의 흔적을 좇고 시민과 함께 범인을 찾아보세요." />
     <link rel="icon" href="./assets/site-icon.svg?v=roach-20261222" type="image/svg+xml" />
     <link rel="preload" href="./assets/fonts/neodgm.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="./styles.css?v=tutorial-20261225a" />
+    <link rel="stylesheet" href="./styles.css?v=play-20261225a" />
     <script src="https://accounts.google.com/gsi/client" async defer></script>
   </head>
   <body class="home-active">
@@ -128,7 +135,7 @@
                     <section id="garageApp" class="phone-app hidden">
                       <div class="phone-app-header"><button class="phone-back" data-phone-home aria-label="창 닫기">×</button><div><small>GARAGE / WORK</small><b>정비소</b></div></div>
                       <div class="facility-app-body">
-                        <p class="facility-app-instruction">타이어를 초록 표시가 있는 바퀴 자리에 끌어다 놓으세요.</p>
+                        <p id="garageUpgrade" class="facility-upgrade hidden"></p>
                         <div id="garageScene" class="garage-scene" aria-label="픽셀 자동차와 타이어 교체 위치">
                           <svg class="garage-car-art" viewBox="0 0 360 230" role="img" aria-label="위에서 본 픽셀 자동차">
                             <rect width="360" height="230" fill="#ded9c8" />
@@ -167,7 +174,8 @@
                     <section id="restaurantApp" class="phone-app hidden">
                       <div class="phone-app-header"><button class="phone-back" data-phone-home aria-label="창 닫기">×</button><div><small>RESTAURANT / WORK</small><b>식당</b></div></div>
                       <div class="facility-app-body">
-                        <p class="facility-app-instruction restaurant-soup-cooldown" aria-live="polite"><span id="restaurantSoupRefillCountdown" class="hidden"></span></p>
+                        <p id="restaurantUpgrade" class="facility-upgrade hidden"></p>
+                        <p class="facility-app-instruction restaurant-soup-cooldown" aria-live="polite"><span id="restaurantSoupHint">쉬지 말고 눌러 국물을 비우세요.</span><span id="restaurantSoupRefillCountdown" class="hidden"></span></p>
                         <div id="restaurantSoupCanvas" class="restaurant-soup-canvas" aria-label="국물 양이 변하는 순두부찌개">
                           <div id="restaurantSoupTargets" class="restaurant-soup-targets">
                             <button id="restaurantSoupClick" class="restaurant-soup-click" type="button" aria-label="순두부찌개 국물 먹기">
@@ -182,7 +190,7 @@
                     <section id="churchApp" class="phone-app hidden">
                       <div class="phone-app-header"><button class="phone-back" data-phone-home aria-label="창 닫기">×</button><div><small>CHURCH / PRAYER</small><b>교회</b></div></div>
                       <div class="facility-app-body">
-                        <p class="facility-app-instruction">십자가를 초록 표시까지 끌어 올리고 30초 동안 누르고 계세요.</p>
+                        <p id="churchUpgrade" class="facility-upgrade hidden"></p>
                         <section id="churchPrayerGame" class="church-prayer-game" aria-label="십자가 유지 게임">
                           <div id="churchPrayerTrack" class="church-prayer-track">
                             <div class="church-prayer-safe-zone" aria-hidden="true"></div>
@@ -198,33 +206,34 @@
 
                     <section id="playersApp" class="phone-app hidden">
                       <div class="phone-app-header"><button class="phone-back" data-phone-home aria-label="바탕 화면">×</button><div><b>참가자</b></div></div>
-                      <div class="desktop-app-content"><section id="mafiaTargetPanel" class="mafia-target-panel hidden"><h3 id="mafiaTargetPanelHeading">근처 목격 행인 0명</h3><div id="mafiaBystanderList"></div></section><h3 class="player-list-heading" id="playersListHeading">참가자</h3><div id="gamePlayersAppList" class="game-players-app-list"></div><button class="secondary-button wide-button" id="openBlockedFromPlayers">채팅 차단 관리</button></div>
+                      <div class="desktop-app-content"><section id="mafiaTargetPanel" class="mafia-target-panel hidden"><h3 id="mafiaTargetPanelHeading">근처 목격 행인 0명</h3><div id="mafiaBystanderList"></div></section><h3 class="player-list-heading hidden" id="playersListHeading">참가자</h3><div id="gamePlayersAppList" class="game-players-app-list"></div><button class="secondary-button wide-button" id="openBlockedFromPlayers">채팅 차단 관리</button></div>
                     </section>
 
                     <section id="mapApp" class="phone-app hidden">
                       <div class="phone-app-header"><button class="phone-back" data-phone-home aria-label="바탕 화면">×</button><div><b>지도</b></div></div>
                       <div id="subscriptionMapPicker" class="transit-map-picker subscription-map-picker hidden"><b>지도에서 칸 고르기</b><span id="subscriptionMapPickerText">관심 칸을 지도에서 선택하세요. 선택한 칸은 노란색으로 표시됩니다.</span><button id="finishSubscriptionMapPick" type="button">선택 완료</button><button id="cancelSubscriptionMapPick" type="button">취소</button></div>
                       <div class="map-app-content">
-                        <div class="gangnam-map-wrap"><div id="gangnamMap" class="gangnam-map" role="img" aria-label="Gangnam district map"></div><div id="agitatorPanel" class="agitator-panel hidden"><h3>선동가 · 지역 시야</h3><small id="agitatorRegionStatus">지도에서 칸을 고르세요.</small><button id="activateAgitatorBoost" type="button">선택 지역 적용</button><small id="agitatorCooldownStatus"></small></div></div>
+                        <div class="gangnam-map-wrap"><div id="gangnamMap" class="gangnam-map" role="img" aria-label="Gangnam district map"></div></div>
                       </div>
+                      <div id="agitatorPanel" class="agitator-panel hidden"><div><b id="agitatorPanelTitle">선동가</b><small id="agitatorRegionStatus">지도에서 칸을 고르세요.</small></div><button id="activateAgitatorBoost" type="button">칸을 고르세요</button></div>
                       <section id="mapTransitActionCard" class="map-transit-action-card hidden" aria-live="polite"><div><span>선택한 목적지</span><b id="mapTransitDestinationName">목적지</b></div><strong id="mapTransitTravelTime">버스로 이동 · 00:00</strong><button type="button" id="confirmMapTransit">이동</button><button type="button" id="cancelMapTransit">취소</button></section>
                     </section>
 
                     <section id="transportApp" class="phone-app hidden">
                       <div class="phone-app-header"><button class="phone-back" data-phone-home aria-label="바탕 화면">×</button><div><b>버스</b></div><span class="transit-step-clock" id="transitStepClock"></span></div>
-                      <div class="transport-app-content"><p id="transitSpeedDescription">멀수록 오래 걸립니다.</p><button id="chooseTransitDestination" type="button" class="secondary-button">지도에서 목적지 고르기</button><small id="transitDestinationStatus" class="transit-destination-status">가고 싶은 곳의 핀을 누르면 출발합니다.</small><div id="transitArrivalStatus" class="transit-arrival-status" aria-live="polite"><b id="transitArrivalEta">미탑승 · 목적지를 선택하세요</b><small id="transitNextStepEta">가고 싶은 곳의 핀을 누르면 출발합니다.</small></div><button id="stopTransit" type="button" class="secondary-button">내리기</button><div id="busUnionControls" class="bus-union-controls hidden"><b>버스노조</b><button id="activateTransitStop" type="button">버스 운행 중단</button><small id="transitStopStatus"></small></div><div id="transitVehicleList" class="transit-vehicle-list"></div></div>
+                      <div class="transport-app-content"><div id="transitArrivalStatus" class="transit-arrival-status" aria-live="polite"><b id="transitArrivalEta">어디로 갈까요?</b><small id="transitNextStepEta">지도에서 핀을 누르면 출발합니다. 멀수록 오래 걸립니다.</small></div><button id="chooseTransitDestination" type="button" class="secondary-button">지도에서 목적지 고르기</button><button id="stopTransit" type="button" class="secondary-button hidden">내리기</button><div id="busUnionControls" class="bus-union-controls hidden"><b>버스노조</b><button id="activateTransitStop" type="button">버스 운행 중단</button><small id="transitStopStatus"></small></div><div id="transitVehicleList" class="transit-vehicle-list"></div></div>
                     </section>
 
                     <section id="socialApp" class="phone-app hidden">
                       <div class="phone-app-header"><button class="phone-back" data-phone-home aria-label="바탕 화면">×</button><div><b>SNS</b></div></div>
                       <div id="socialAdminTools" class="social-admin-tools hidden"><input id="socialSearchInput" type="search" maxlength="80" placeholder="목격 글 검색" autocomplete="off" /><small id="socialAdminStatus"></small></div>
-                      <p class="social-posting-disabled">행인의 목격 글과 게임 알림이 올라옵니다. 참가자는 글을 쓸 수 없습니다.</p>
+                      <p class="social-posting-disabled">행인이 본 것이 올라옵니다. 참가자는 글을 쓸 수 없습니다.</p>
                       <div class="social-feed" id="socialFeed" aria-live="polite"></div>
                     </section>
 
                     <section id="subscriptionApp" class="phone-app hidden">
                       <div class="phone-app-header"><button class="phone-back" data-phone-home aria-label="바탕 화면">×</button><div><b>알림 설정</b></div></div>
-                      <p class="subscription-intro">참가자와 지도 칸을 골라 두세요. 그 칸에 새 위치 기록이나 목격 글이 생기면 알려 주고 핀을 찍습니다.</p>
+                      <p class="subscription-intro">참가자와 칸을 고르면, 그 칸에 위치 기록이나 목격 글이 생길 때 알려 줍니다.</p>
                       <div class="subscription-editor">
                         <label for="subscriptionTarget">관심 참가자</label><select id="subscriptionTarget"></select>
                         <div class="subscription-cell-control"><b id="subscriptionSelectedCellLabel">아직 고른 칸이 없습니다.</b><button type="button" id="pickSubscriptionCells">지도에서 칸 고르기</button></div>
@@ -235,8 +244,8 @@
                     </section>
 
                     <section id="chatApp" class="phone-app hidden">
-                      <div class="phone-app-header chat-header"><button class="phone-back" data-phone-home aria-label="바탕 화면">×</button><div><b>전체 채팅</b></div><button type="button" class="chat-mic-toggle" id="chatMicToggle" aria-pressed="false">마이크 켜기</button><span class="chat-voice-status" id="chatVoiceStatus" aria-live="polite">음성 끔</span></div>
-                      <div id="personaSwitcher" class="persona-switcher hidden"><label for="personaSelect">사용 프로필</label><select id="personaSelect"></select><small id="personaConstraintNotice"></small></div>
+                      <div class="phone-app-header chat-header"><button class="phone-back" data-phone-home aria-label="바탕 화면">×</button><div><b>전체 채팅</b></div><button type="button" class="chat-mic-toggle" id="chatMicToggle" aria-pressed="false">마이크 켜기</button></div>
+                      <p class="chat-voice-status hidden" id="chatVoiceStatus" aria-live="polite"></p>
                       <div id="gameChatPinnedNotice" class="chat-pinned-notice hidden" aria-live="polite"></div>
                       <form id="chatPinForm" class="chat-pin-form hidden"><label for="chatPinInput">전체 채팅 상단 고정</label><div><input id="chatPinInput" maxlength="160" placeholder="고정할 메시지 입력" autocomplete="off" /><button type="submit">고정하기</button></div><small id="chatPinStatus"></small></form>
                       <div class="live-chat-feed" id="gameChatFeed" aria-live="polite"></div>
@@ -250,7 +259,7 @@
 
                     <section id="voteResultApp" class="phone-app hidden">
                       <div class="phone-app-header"><button class="phone-back" data-phone-home aria-label="창 닫기">×</button><div><b>투표 결과</b></div></div>
-                      <div class="vote-result-window-body"><b id="voteResultWindowTitle">투표가 종료되었습니다</b><p id="voteResultWindowText"></p></div>
+                      <div class="vote-result-window-body"><p id="voteResultWindowText"></p></div>
                     </section>
 
                     <section id="rulesApp" class="phone-app hidden">
@@ -260,7 +269,7 @@
 
                     <section id="blockedApp" class="phone-app hidden">
                       <div class="phone-app-header"><button class="phone-back" data-phone-home aria-label="바탕 화면">×</button><div><small>YOUR SETTINGS</small><b>차단 관리</b></div></div>
-                      <div class="block-intro"><span>⊘</span><b>차단은 당신의 선택입니다.</b><p>차단한 플레이어의 채팅 메시지를 숨깁니다.</p></div>
+                      <div class="block-intro"><span>⊘</span><p>차단한 사람의 채팅을 숨깁니다.</p></div>
                       <div id="blockList" class="block-list"></div>
                     </section>
 
@@ -274,7 +283,7 @@
                       <div class="skin-preview"><span class="skin-swatch skin-default">B</span><div><b>도트 프로필 스킨</b><small>웹 상점 결제 연동 준비 중</small></div><button id="phoneSkinShop">상점</button></div>
                     </section>
                   </div>
-                  <div class="phone-bottom"><button class="phone-exit-button" id="exitGameButton">게임 나가기</button><span id="phoneAppName">바탕 화면</span><button type="button" id="gameControlModeToggle" class="game-control-mode-toggle hidden" aria-pressed="true"><span class="mode-button-label">AUTO 모드</span><span class="mode-button-state is-on">켜짐</span></button><button type="button" id="gameTaskbarNotice" class="game-taskbar-notice" aria-label="할 일 목록 열기" aria-controls="gameActionPicker" aria-expanded="false">할 일 목록</button><span class="game-taskbar-clock" id="gameClock">--:--</span></div>
+                  <div class="phone-bottom"><button class="phone-exit-button" id="exitGameButton">게임 나가기</button><span id="phoneAppName">바탕 화면</span><button type="button" id="gameControlModeToggle" class="game-control-mode-toggle hidden" aria-pressed="true"><span class="mode-button-label">AUTO 모드</span><span class="mode-button-state is-on">켜짐</span></button><button type="button" id="gameTaskbarNotice" class="game-taskbar-notice" aria-label="할 일 목록 열기" aria-controls="gameActionPicker" aria-expanded="false">할 일 목록</button><button type="button" class="volume-toggle" data-volume-toggle aria-label="소리 크기" aria-expanded="false" title="소리 크기"></button><span class="game-taskbar-clock" id="gameClock">--:--</span></div>
                 </div>
               </div>
               <aside id="gameActionPanel" class="game-action-panel" aria-label="행동 실행과 대기 시간">
@@ -282,7 +291,7 @@
                 <div class="game-action-panel-body">
                 <div id="gameActionClocks" class="game-action-clocks"></div>
                 <div id="gameQuickActionButtons" class="game-quick-action-buttons"></div>
-                <small class="game-action-hint">결과는 참가자·지도·SNS 앱에 나옵니다.</small>
+                <small class="game-action-hint"></small>
                 </div>
               </aside>
               </div>
@@ -300,7 +309,11 @@
         <p class="tutorial-picker-intro">직접 골라 보면서 배웁니다. 틀려도 괜찮으니 궁금한 것을 눌러 보세요.</p>
         <button type="button" class="tutorial-course" data-tutorial-course="citizen"><b>시민으로 해 보기</b><span>단서를 모아 마피아를 찾아냅니다 · 문제 8개</span><small class="tutorial-course-mark"></small></button>
         <button type="button" class="tutorial-course" data-tutorial-course="mafia"><b>마피아로 해 보기</b><span>들키지 않고 시민을 줄입니다 · 문제 6개</span><small class="tutorial-course-mark"></small></button>
-        <button type="button" class="tutorial-course" data-tutorial-course="places"><b>시설 둘러보기</b><span>지도에서 궁금한 곳만 눌러 봅니다 · 시설 5곳</span><small class="tutorial-course-mark"></small></button>
+        <details class="tutorial-extra">
+          <summary>안 해도 되는 추가 연습</summary>
+          <button type="button" class="tutorial-course" data-tutorial-course="places"><b>시설 둘러보기</b><span>전력·상수도·정비소·식당·교회 중 궁금한 곳만 봅니다</span><small class="tutorial-course-mark"></small></button>
+          <button type="button" class="tutorial-course" data-tutorial-course="alerts"><b>알림 설정 써 보기</b><span>수상한 사람이 나타나면 알려 줍니다 · 문제 2개</span><small class="tutorial-course-mark"></small></button>
+        </details>
       </div>
     </section>
     <section class="tutorial-guide hidden" id="tutorialGuide" role="region" aria-labelledby="tutorialGuideTitle" tabindex="-1">
@@ -319,7 +332,7 @@
       <button class="taskbar-active-window" id="taskbarActiveWindow">라꾸까라차</button>
       <button class="taskbar-credits" id="creditsButton" type="button">에셋 출처</button>
       <div class="taskbar-notice" id="taskbarNotice" role="status" aria-live="polite">온라인 대전을 눌러 시작하세요.</div>
-      <div class="taskbar-tray"><span id="desktopClock">--:--</span></div>
+      <div class="taskbar-tray"><button type="button" class="volume-toggle" data-volume-toggle aria-label="소리 크기" aria-expanded="false" title="소리 크기"></button><span id="desktopClock">--:--</span></div>
     </div>
 
     <div class="modal-backdrop hidden" id="modalBackdrop" role="presentation">
@@ -328,10 +341,18 @@
         <div class="modal-kicker" id="modalKicker">라꾸까라차 / 안내</div><h2 id="modalTitle">안내</h2><div class="modal-body" id="modalBody"></div><div class="modal-actions" id="modalActions"><button class="secondary-button" id="modalCancel">취소</button><button class="primary-button" id="modalConfirm">확인</button></div>
       </section>
     </div>
+    <section class="volume-panel hidden" id="volumePanel" role="dialog" aria-modal="false" aria-labelledby="volumePanelTitle">
+      <div class="window-titlebar"><span><i class="window-app-glyph" aria-hidden="true">♪</i><b id="volumePanelTitle">소리 크기</b></span><button type="button" id="volumePanelClose" aria-label="닫기">×</button></div>
+      <label for="gameVolumeSlider"><span>게임 소리</span><output id="gameVolumeValue" for="gameVolumeSlider"></output></label>
+      <input type="range" id="gameVolumeSlider" min="0" max="100" step="5" />
+      <label for="voiceVolumeSlider"><span>마이크(다른 사람 목소리)</span><output id="voiceVolumeValue" for="voiceVolumeSlider"></output></label>
+      <input type="range" id="voiceVolumeSlider" min="0" max="100" step="5" />
+      <p>마이크로 대화하는 동안에는 게임 소리가 저절로 작아집니다.</p>
+    </section>
     <div id="toast" class="toast" role="status"></div>
-    <script src="./online-client.js?v=voice-chat-20261225a" defer></script>
-    <script src="./voice-chat.js?v=voice-chat-20261225a" defer></script>
-    <script src="./tutorial.js?v=tutorial-20261225b" defer></script>
-    <script src="./game.js?v=tutorial-20261225b" defer></script>
+    <script src="./online-client.js?v=play-20261225a" defer></script>
+    <script src="./voice-chat.js?v=play-20261225a" defer></script>
+    <script src="./tutorial.js?v=play-20261225a" defer></script>
+    <script src="./game.js?v=play-20261225a" defer></script>
   </body>
 </html>

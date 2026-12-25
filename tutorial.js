@@ -37,7 +37,7 @@ function createTutorialGame(role, names, own) {
       dongGrid: TUTORIAL_DONG_GRID, legalDongs: TUTORIAL_DONGS, transitPausedClientUntil: 0, clientTransitArrivalAt: 0,
     },
     voteState: { status: "idle", attemptsUsed: 0, maxAttempts: 2, draft: null, approvals: new Set(), ballots: new Map(), eligibleVoterIds: [], seconds: 0, proposalSeconds: 0, lastResult: null },
-    voteChat: [], messages: [], socialFeed: [], assassinationTargets: [], nearbyCoordinates: [], mafiaBystanders: [], myBloodRisk: 0,
+    voteChat: [], messages: [], socialFeed: [], assassinationTargets: [], nearbyCoordinates: [], nearbyPings: [], mafiaBystanders: [], myBloodRisk: 0,
     ownedPersonas: [{ id: state.userId, nickname: userNickname(), pendingLengths: [] }], activePersonaId: state.userId,
     teleportClientReadyAt: 0, assassinationClientReadyAt: 0, socialDeleteClientReadyAt: 0, transitStopClientReadyAt: 0,
     facilityTask: null, currentApp: "home", createdAt: now,
@@ -58,6 +58,11 @@ function tutorialLocate(game, id, point, live) {
     distance: Math.round(Math.hypot(point.x - own.x, point.y - own.y)), updatedAt: live ? Date.now() : at,
   };
   game.nearbyCoordinates = [...game.nearbyCoordinates.filter((item) => item.id !== id), place];
+}
+// 500m 안의 사람은 이름 없이 보인다. 빨간 핀만 마피아다.
+function tutorialPing(game, kind, point) {
+  const own = game.world.position;
+  game.nearbyPings = [...game.nearbyPings, { kind, x: point.x, y: point.y, distance: Math.round(Math.hypot(point.x - own.x, point.y - own.y)) }];
 }
 function tutorialMoveMe(game, point) {
   game.world.position = { ...point };
@@ -81,18 +86,18 @@ function tutorialPost(game, author, text, point, kind = "witness") {
 }
 const TUTORIAL_KILL_TEXT = "이 근처에서 참가자 한 명이 암살당하는 장면을 목격했습니다.";
 
-// 시민 편: 수빈이 역삼동에서 당했고, 도윤이 마피아다.
+// 시민 편: 수빈이 역삼동에서 당했고, 이진우가 마피아다.
 function citizenTutorialScene(game) {
-  tutorialPerson(game, "도윤").role = "mafia";
+  tutorialPerson(game, "이진우").role = "mafia";
   tutorialLocate(game, "재민", TUTORIAL_PLACE.삼성동, false);
   tutorialLocate(game, "하린", TUTORIAL_PLACE.대치동, false);
-  tutorialLocate(game, "도윤", TUTORIAL_PLACE.역삼동, false);
+  tutorialLocate(game, "이진우", TUTORIAL_PLACE.역삼동, false);
   tutorialKill(game, "수빈");
   tutorialPost(game, "행인 0001", TUTORIAL_KILL_TEXT, TUTORIAL_PLACE.역삼동);
 }
 function citizenTutorialAsk(game) {
-  tutorialSay(game, "me", "도윤님, 그때 어디 있었어요?");
-  tutorialSay(game, "도윤", "저는 대치동에 있었어요.");
+  tutorialSay(game, "me", "이진우님, 그때 어디 있었어요?");
+  tutorialSay(game, "이진우", "저는 대치동에 있었어요.");
 }
 function citizenTutorialAsked(game) {
   citizenTutorialScene(game);
@@ -100,9 +105,18 @@ function citizenTutorialAsked(game) {
 }
 function citizenTutorialDraft(game, nominee = "") {
   citizenTutorialAsked(game);
-  tutorialSay(game, "하린", "저 대치동인데 도윤님 못 봤어요.");
+  tutorialSay(game, "하린", "저 대치동인데 이진우님 못 봤어요.");
   game.voteState.status = "draft";
   game.voteState.draft = { proposerId: state.userId, nominees: nominee ? [nominee] : [], evidenceText: "기록은 역삼동인데 대치동에 있었다고 말했습니다." };
+}
+function citizenTutorialApproach(game) {
+  citizenTutorialAsked(game);
+  game.world.facilities.power = { id: "power", name: "전력 관리소", x: 3250, y: 4500, active: false };
+  tutorialPing(game, "mafia", { x: 1600, y: 3500 });
+}
+function citizenTutorialFlee(game, point) {
+  game.nearbyPings = [];
+  tutorialMoveMe(game, point);
 }
 function tutorialOpenVote(game, nominee, ballots = {}) {
   const living = game.players.filter((player) => player.alive).map((player) => player.id);
@@ -145,6 +159,21 @@ function mafiaTutorialBetrayed(game, id, other) {
   tutorialKill(game, id);
   tutorialPost(game, other, "이 좌표에서 참가자 한 명이 암살당하는 장면을 목격했습니다.", TUTORIAL_PLACE.대치동);
 }
+// 알림 설정: 이진우가 역삼동 04-04에 나타나면 알려 달라고 해 둔다.
+const TUTORIAL_ALERT_CELL = { x: 3, y: 3 };
+function alertTutorialScene(game) {
+  tutorialLocate(game, "하린", TUTORIAL_PLACE.대치동, false);
+  tutorialLocate(game, "이진우", TUTORIAL_PLACE.도곡동, false);
+}
+function alertTutorialSaved(game) {
+  alertTutorialScene(game);
+  game.subscriptions = [{ id: "tutorial-rule", targetId: "이진우", cells: [TUTORIAL_ALERT_CELL] }];
+}
+function alertTutorialArrived(game) {
+  alertTutorialSaved(game);
+  tutorialLocate(game, "이진우", TUTORIAL_PLACE.역삼동, false);
+  game.subscriptionAlerts = [{ id: "tutorial-alert", kind: "location", targetId: "이진우", at: tutorial.incidentAt, text: "이진우님이 관심 구역 4-4에 들어왔습니다.", ...TUTORIAL_PLACE.역삼동, cellX: TUTORIAL_ALERT_CELL.x, cellY: TUTORIAL_ALERT_CELL.y }];
+}
 function tutorialPlacesScene(game) {
   game.world.facilities = {
     power: { id: "power", name: "전력 관리소", x: 1500, y: 1400, active: false }, water: { id: "water", name: "상수도 관리소", x: 4300, y: 1300, active: false },
@@ -158,7 +187,7 @@ function tutorialPlacesScene(game) {
 
 const TUTORIAL_COURSES = {
   citizen: {
-    title: "시민으로 해 보기", role: "citizen", names: ["수빈", "재민", "하린", "도윤"], own: TUTORIAL_PLACE.도곡동,
+    title: "시민으로 해 보기", role: "citizen", names: ["수빈", "재민", "하린", "이진우"], own: TUTORIAL_PLACE.도곡동,
     steps: [
       {
         app: "home", scene: citizenTutorialScene,
@@ -186,58 +215,58 @@ const TUTORIAL_COURSES = {
         picks: [
           { on: "row:재민", name: "재민", result: "재민은 그때 삼성동에 있었습니다. 사건은 역삼동에서 났습니다." },
           { on: "row:하린", name: "하린", result: "하린은 그때 대치동에 있었습니다. 사건은 역삼동에서 났습니다." },
-          { on: "row:도윤", name: "도윤", ok: true, after: () => { state.selectedPlayerId = "도윤"; }, result: "도윤이 그 시각에 사건 장소에 있었습니다. 이름을 누르면 지난 기록도 볼 수 있습니다." },
+          { on: "row:이진우", name: "이진우", ok: true, after: () => { state.selectedPlayerId = "이진우"; }, result: "이진우가 그 시각에 사건 장소에 있었습니다. 이름을 누르면 지난 기록도 볼 수 있습니다." },
         ],
       },
       {
         app: "chat", scene: citizenTutorialScene,
-        say: "도윤이 수상합니다. 하지만 우연히 지나가던 길이었을 수도 있습니다.",
+        say: "이진우가 수상합니다. 하지만 우연히 지나가던 길이었을 수도 있습니다.",
         ask: "채팅에 뭐라고 쓸까요?",
         picks: [
-          { text: "“도윤이 마피아다!”", after: (game) => { tutorialSay(game, "me", "도윤이 마피아다!"); tutorialSay(game, "도윤", "증거 있어요?"); tutorialSay(game, "하린", "이유를 말해 줘야 믿죠."); }, result: "이유 없이 몰아붙이면 아무도 믿어 주지 않습니다. 먼저 물어보세요." },
-          { text: "“도윤님, 그때 어디 있었어요?”", ok: true, after: citizenTutorialAsk, result: "도윤은 대치동에 있었다고 답했습니다." },
+          { text: "“이진우가 마피아다!”", after: (game) => { tutorialSay(game, "me", "이진우가 마피아다!"); tutorialSay(game, "이진우", "증거 있어요?"); tutorialSay(game, "하린", "이유를 말해 줘야 믿죠."); }, result: "이유 없이 몰아붙이면 아무도 믿어 주지 않습니다. 먼저 물어보세요." },
+          { text: "“이진우님, 그때 어디 있었어요?”", ok: true, after: citizenTutorialAsk, result: "이진우는 대치동에 있었다고 답했습니다." },
         ],
       },
       {
         app: "chat", scene: citizenTutorialAsked,
-        say: "기록에는 역삼동인데, 도윤은 대치동에 있었다고 합니다.",
+        say: "기록에는 역삼동인데, 이진우는 대치동에 있었다고 합니다.",
         ask: "왜 서로 다를까요?",
         picks: [
-          { text: "도윤이 거짓말을 했다", ok: true, after: (game) => tutorialSay(game, "하린", "저 대치동인데 도윤님 못 봤어요."), result: "위치 기록은 아무도 고칠 수 없습니다. 말과 기록이 다르면 의심하세요." },
+          { text: "이진우가 거짓말을 했다", ok: true, after: (game) => tutorialSay(game, "하린", "저 대치동인데 이진우님 못 봤어요."), result: "위치 기록은 아무도 고칠 수 없습니다. 말과 기록이 다르면 의심하세요." },
           { text: "위치 기록이 틀렸다", result: "위치 기록은 저절로 남고, 아무도 고칠 수 없습니다. 말보다 기록을 믿으세요." },
         ],
       },
       {
-        app: "map", scene: (game) => { citizenTutorialAsked(game); game.world.facilities.power = { id: "power", name: "전력 관리소", x: 3250, y: 4500, active: false }; },
-        say: "도윤을 가까이서 지켜보려고 합니다. 가까이 있는 사람은 지금 위치가 실시간으로 보입니다.",
-        ask: "도윤에게 가려면 지도에서 어디를 눌러야 할까요?",
+        app: "map", scene: citizenTutorialApproach,
+        say: "마피아가 접근하고 있습니다! 지도에 빨간 핀이 나타났습니다. 마피아가 500m 안에 들어왔다는 뜻입니다.",
+        ask: "버스를 타고 어디로 갈까요?",
         picks: [
-          { on: '.map-player-pin[data-player-id="도윤"]', name: "도윤", ok: true, after: (game) => { tutorialMoveMe(game, { x: 1450, y: 1950 }); tutorialLocate(game, "도윤", TUTORIAL_PLACE.역삼동, true); }, result: "버스를 타고 도윤 근처에 왔습니다. 멀수록 오래 걸립니다. 실제 게임에서는 핀을 누른 뒤 [이동]을 누르면 출발합니다." },
-          { on: '.map-facility-marker[data-facility-id="power"]', name: "전력 관리소", after: (game) => tutorialMoveMe(game, game.world.facilities.power), result: "버스는 누른 곳으로 갑니다. 전력 관리소에 도착했지만 도윤은 아직 멀리 있습니다." },
-          { on: '.map-player-pin[data-player-id="재민"]', name: "재민", after: (game) => { tutorialMoveMe(game, { x: 3600, y: 1950 }); tutorialLocate(game, "재민", TUTORIAL_PLACE.삼성동, true); }, result: "버스는 누른 곳으로 갑니다. 재민 근처에 도착했지만 도윤은 아직 멀리 있습니다." },
+          { on: '.map-player-pin[data-player-id="하린"]', name: "하린이 있는 곳", ok: true, after: (game) => { citizenTutorialFlee(game, { x: 2500, y: 2950 }); tutorialPing(game, "player", TUTORIAL_PLACE.대치동); }, result: "하린 곁으로 피했습니다. 보는 사람이 있으면 마피아가 나서기 어렵습니다. 실제 게임에서는 핀을 누른 뒤 [이동]을 누르면 출발합니다." },
+          { on: ".map-nearby-pin.is-mafia", name: "빨간 핀", after: (game) => { game.nearbyPings = []; tutorialMoveMe(game, { x: 1450, y: 3600 }); tutorialPing(game, "mafia", { x: 1600, y: 3500 }); }, result: "마피아 앞으로 갔습니다. 바로 앞까지 다가가면 암살당합니다. 빨간 핀이 보이면 멀어지세요." },
+          { on: '.map-facility-marker[data-facility-id="power"]', name: "전력 관리소", after: (game) => citizenTutorialFlee(game, game.world.facilities.power), result: "멀리 피했지만 주변에 아무도 없습니다. 마피아는 혼자 있는 사람을 노립니다." },
         ],
       },
       {
         app: "vote", scene: (game) => citizenTutorialDraft(game),
-        say: "증거를 찾았으니 투표를 제안합니다. 이유를 적으면 다른 사람도 믿기 쉽습니다.",
+        say: "무사히 피했습니다. 이제 투표를 제안합니다. 이유를 적으면 다른 사람도 믿기 쉽습니다.",
         ask: "누구를 지목할까요?",
         picks: [
           { on: '[data-vote-nominee="재민"]', name: "재민", after: (game) => tutorialWrongVictim(game, "재민"), result: "재민이 탈락했습니다. 하지만 재민은 시민이었습니다. 시민이 줄수록 마피아가 이기기 쉽습니다." },
           { on: '[data-vote-nominee="하린"]', name: "하린", after: (game) => tutorialWrongVictim(game, "하린"), result: "하린이 탈락했습니다. 하지만 하린은 시민이었습니다. 시민이 줄수록 마피아가 이기기 쉽습니다." },
-          { on: '[data-vote-nominee="도윤"]', name: "도윤", ok: true, after: (game) => tutorialOpenVote(game, "도윤"), result: "재민도 찬성해 투표가 열렸습니다. 이 게임에서는 5명 중 2명이 찬성하면 투표가 열립니다." },
+          { on: '[data-vote-nominee="이진우"]', name: "이진우", ok: true, after: (game) => tutorialOpenVote(game, "이진우"), result: "재민도 찬성해 투표가 열렸습니다. 이 게임에서는 5명 중 2명이 찬성하면 투표가 열립니다." },
         ],
       },
       {
-        app: "vote", scene: (game) => { citizenTutorialDraft(game, "도윤"); tutorialOpenVote(game, "도윤"); },
+        app: "vote", scene: (game) => { citizenTutorialDraft(game, "이진우"); tutorialOpenVote(game, "이진우"); },
         say: "투표 시간은 2분입니다. 살아 있는 사람의 절반이 넘는 표가 모이면 바로 끝납니다.",
         ask: "어디에 투표할까요?",
         picks: [
-          { on: '[data-vote-ballot="도윤"]', name: "도윤", ok: true, app: "home", after: (game) => { tutorialPerson(game, "도윤").alive = false; game.ended = true; }, result: "4명 중 3명이 도윤을 골랐습니다. 도윤은 마피아였습니다. 시민이 이겼습니다!" },
-          { on: '.vote-skip-button', name: "투표 건너뛰기", after: (game) => Object.assign(game.voteState, { status: "idle", draft: null, lastResult: "생존자 과반이 건너뛰기를 선택했습니다. 재투표할 수 있습니다." }), result: "과반이 건너뛰어 도윤이 살아남았습니다. 투표 기회는 마피아 1명당 2번뿐이니 아껴 쓰세요." },
+          { on: '[data-vote-ballot="이진우"]', name: "이진우", ok: true, app: "home", after: (game) => { tutorialPerson(game, "이진우").alive = false; game.ended = true; }, result: "4명 중 3명이 이진우를 골랐습니다. 이진우는 마피아였습니다. 시민이 이겼습니다!" },
+          { on: '.vote-skip-button', name: "투표 건너뛰기", after: (game) => Object.assign(game.voteState, { status: "idle", draft: null, lastResult: "생존자 과반이 건너뛰기를 선택했습니다. 재투표할 수 있습니다." }), result: "과반이 건너뛰어 이진우가 살아남았습니다. 투표 기회는 마피아 1명당 2번뿐이니 아껴 쓰세요." },
         ],
       },
     ],
-    done: { title: "시민 팀 승리!", points: ["SNS에서 사건의 시각과 장소를 봅니다.", "참가자 기록에서 그때 그곳에 있던 사람을 찾습니다.", "채팅으로 물어보고, 말과 기록을 견줍니다.", "이유를 적어 투표합니다."], note: "마피아를 못 찾아도, 시간이 끝날 때까지 버티면 시민이 이깁니다." },
+    done: { title: "시민 팀 승리!", points: ["SNS에서 사건의 시각과 장소를 봅니다.", "참가자 기록에서 그때 그곳에 있던 사람을 찾습니다.", "말과 기록이 다르면 이유를 적어 투표합니다.", "빨간 핀이 보이면 사람이 있는 곳으로 피합니다."], note: "마피아를 못 찾아도, 시간이 끝날 때까지 버티면 시민이 이깁니다." },
   },
   mafia: {
     title: "마피아로 해 보기", role: "mafia", names: ["민준", "윤서", "재민"], own: TUTORIAL_PLACE.도곡동,
@@ -254,10 +283,10 @@ const TUTORIAL_COURSES = {
       },
       {
         app: "players", scene: mafiaTutorialArrived,
-        say: "민준이 바로 앞에 있습니다. 20m 안에 있으면 암살할 수 있습니다.",
+        say: "민준이 바로 앞에 있습니다. 민준의 지도에는 내가 빨간 핀으로 보이니 서둘러야 합니다.",
         ask: "[암살하기]를 누르면 어떻게 될까요?",
         picks: [
-          { on: '[data-assassinate-target="민준"]', name: "암살하기", ok: true, after: (game) => mafiaTutorialKilled(game, true), result: "민준이 탈락했습니다. 그런데 옷에 피가 묻었고, 지나가던 행인이 그 장면을 봤습니다." },
+          { on: '[data-assassinate-target="민준"]', name: "암살하기", ok: true, after: (game) => mafiaTutorialKilled(game, true), result: "20m 안에 있어서 암살했습니다. 그런데 옷에 피가 묻었고, 지나가던 행인이 그 장면을 봤습니다." },
         ],
       },
       {
@@ -341,6 +370,29 @@ const TUTORIAL_COURSES = {
       },
     },
   },
+  alerts: {
+    title: "알림 설정 써 보기", role: "citizen", names: ["하린", "이진우"], own: { x: 2900, y: 3000 },
+    steps: [
+      {
+        app: "subscriptions", scene: alertTutorialScene,
+        say: "[알림 설정]에서는 사람 한 명과 지도 칸을 골라 둡니다. 그 사람이 그 칸에 나타나면 알려 줍니다. 역삼동에서 사건이 났고, 이진우가 의심됩니다.",
+        ask: "무엇을 골라 둘까요?",
+        picks: [
+          { text: "이진우와 역삼동 칸", ok: true, after: alertTutorialSaved, result: "‘내 구독’에 저장됐습니다. 이제 지도를 계속 보고 있지 않아도 됩니다." },
+          { text: "나와 내가 있는 칸", after: (game) => { game.subscriptions = [{ id: "tutorial-rule", targetId: state.userId, cells: [{ x: 5, y: 6 }] }]; }, result: "내가 어디 있는지는 이미 압니다. 지켜보고 싶은 사람을 고르세요." },
+        ],
+      },
+      {
+        app: "subscriptions", scene: alertTutorialArrived,
+        say: "잠시 뒤 이진우가 역삼동에 나타나 알림이 왔습니다.",
+        ask: "알림을 누르면 어떻게 될까요?",
+        picks: [
+          { on: "[data-subscription-alert]", name: "알림", ok: true, app: "map", result: "지도가 열리고 그 자리에 핀이 보입니다. 이제 채팅에서 왜 그곳에 갔는지 물어보면 됩니다." },
+        ],
+      },
+    ],
+    done: { title: "알림 설정 끝!", points: ["지켜볼 사람과 지도 칸을 고릅니다.", "알림이 오면 눌러서 자리를 확인합니다."], note: "몰라도 게임을 하는 데 문제가 없습니다. 지도를 계속 보기 힘들 때 쓰면 편합니다." },
+  },
 };
 
 /* ---------- 진행 ---------- */
@@ -366,7 +418,7 @@ function renderTutorialPicker() {
   const done = tutorialDoneCourses();
   for (const button of $("tutorialPicker").querySelectorAll("[data-tutorial-course]")) {
     const course = button.dataset.tutorialCourse;
-    button.querySelector(".tutorial-course-mark").textContent = done.has(course) ? "✓ 해 봤어요" : course === "citizen" ? "처음이면 여기부터" : course === "places" ? "궁금할 때" : "";
+    button.querySelector(".tutorial-course-mark").textContent = done.has(course) ? "✓ 해 봤어요" : course === "citizen" ? "처음이면 여기부터" : "";
   }
 }
 function startTutorial(course) {
@@ -488,9 +540,9 @@ function renderTutorialGuide(course, step, pick, finished) {
   let body;
   if (finished) {
     body = `<h2 class="tutorial-ask">${esc(course.done.title)}</h2><p class="tutorial-say">이것만 기억하세요.</p><ol class="tutorial-points">${course.done.points.map((point) => `<li>${esc(point)}</li>`).join("")}</ol><p class="tutorial-say">${esc(course.done.note)}</p>`;
-    action("list", "목록으로");
+    action("list", "목록으로", tutorial.course === "alerts");
     if (tutorial.course === "citizen") action("mafia", "마피아로 해 보기", true);
-    else action("play", "온라인 대전 하러 가기", true);
+    else if (tutorial.course === "mafia") action("play", "온라인 대전 하러 가기", true);
   } else if (pick) {
     const single = step.picks.length === 1;
     body = `<p class="tutorial-picked">내 선택: ${esc(pick.text || pick.name)}</p><div class="tutorial-result ${pick.ok ? "ok" : "no"}"><b>${single ? "이렇게 됐습니다" : pick.ok ? "잘 골랐습니다" : "아쉽습니다"}</b><p>${tutorialText(pick.result)}</p></div>`;

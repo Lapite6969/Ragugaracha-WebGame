@@ -8,17 +8,51 @@
   let heartbeatTimer = null;
   let connectionPromise = null;
   let closedByUser = false;
+  let replaced = false; // 다른 창이 이 연결을 넘겨받았다
+  let reconnectAttempts = 0;
+  let lastMessageAt = 0;
+  const HEARTBEAT_MS = 15_000;
+  const SILENCE_LIMIT_MS = 40_000;
 
   function dispatch(name, detail) {
     window.dispatchEvent(new CustomEvent(`online:${name}`, { detail }));
   }
 
   function scheduleReconnect() {
-    if (closedByUser) return;
+    if (closedByUser || replaced) return;
     clearTimeout(reconnectTimer);
-    reconnectTimer = setTimeout(() => {
-      connect({ nickname: player?.nickname || "게스트", avatarUrl: player?.avatarUrl || null }).catch(() => scheduleReconnect());
-    }, 1800);
+    // 처음에는 바로, 계속 실패하면 조금씩 천천히 다시 연결한다.
+    const delay = Math.min(8_000, 300 * 2 ** reconnectAttempts) + Math.random() * 300;
+    reconnectAttempts += 1;
+    reconnectTimer = setTimeout(reconnect, delay);
+  }
+
+  function reconnect() {
+    clearTimeout(reconnectTimer);
+    connect({ nickname: player?.nickname || "게스트", avatarUrl: player?.avatarUrl || null }).catch(() => {});
+  }
+
+  // 서버가 조용하면 연결이 죽은 것이다. 브라우저가 알아챌 때까지 기다리지 않고 새로 연결한다.
+  function dropSocket(dead) {
+    if (!dead || socket !== dead) return;
+    socket = null;
+    connectionPromise = null;
+    clearInterval(heartbeatTimer);
+    try { dead.close(); } catch { /* 이미 닫힌 연결 */ }
+    dispatch("status", { connected: false, code: 0 });
+    sessionPromise = null;
+    reconnect();
+  }
+
+  // 화면으로 돌아왔거나 인터넷이 다시 연결되면 곧바로 확인한다.
+  function checkConnection() {
+    if (closedByUser || replaced || !player) return;
+    if (!socket || socket.readyState === WebSocket.CLOSED || socket.readyState === WebSocket.CLOSING) { reconnectAttempts = 0; reconnect(); return; }
+    if (socket.readyState !== WebSocket.OPEN) return;
+    const checked = socket;
+    const askedAt = Date.now();
+    send("heartbeat");
+    setTimeout(() => { if (socket === checked && lastMessageAt < askedAt) dropSocket(checked); }, 4_000);
   }
 
   function revive(value) {
@@ -52,6 +86,7 @@
     if (socket && [WebSocket.OPEN, WebSocket.CONNECTING].includes(socket.readyState) && connectionPromise) return connectionPromise;
     clearTimeout(reconnectTimer);
     closedByUser = false;
+    replaced = false;
     const protocol = location.protocol === "https:" ? "wss:" : "ws:";
     const next = new WebSocket(`${protocol}//${location.host}/ws`);
     socket = next;
@@ -66,16 +101,24 @@
         if (error) reject(error); else resolve(value);
       };
       next.addEventListener("open", () => {
+        if (socket !== next) return;
+        lastMessageAt = Date.now();
         dispatch("status", { connected: true });
         clearInterval(heartbeatTimer);
-        heartbeatTimer = setInterval(() => send("heartbeat"), 25_000);
+        heartbeatTimer = setInterval(() => {
+          if (Date.now() - lastMessageAt > SILENCE_LIMIT_MS) dropSocket(next);
+          else send("heartbeat");
+        }, HEARTBEAT_MS);
       });
       next.addEventListener("message", (event) => {
+        if (socket !== next) return;
+        lastMessageAt = Date.now();
         let message;
         try { message = revive(JSON.parse(event.data)); } catch { return; }
         if (message.type === "ready") {
           player = message.player;
-          dispatch("ready", message.player);
+          reconnectAttempts = 0;
+          dispatch("ready", { ...message.player, roomId: message.roomId });
           finish(null, player);
         } else if (message.type === "rooms") dispatch("rooms", message.rooms || []);
         else if (message.type === "ranking") dispatch("ranking", message.ranking || []);
@@ -89,7 +132,10 @@
         next.close();
       });
       next.addEventListener("close", (event) => {
+        // 이미 새 연결로 바뀌었으면 옛 연결이 닫힌 것은 무시한다.
+        if (socket !== next) { finish(new Error("온라인 연결이 바뀌었습니다.")); return; }
         clearInterval(heartbeatTimer);
+        replaced = event.code === 4001;
         dispatch("status", { connected: false, code: event.code });
         finish(new Error(event.code === 4001 ? "이 계정은 다른 창에서 접속 중입니다." : "온라인 연결이 끊어졌습니다. 잠시 후 다시 시도해 주세요."));
         if (!closedByUser && event.code !== 4001) {
@@ -132,6 +178,10 @@
     if (profile.nickname) player = { ...player, nickname: profile.nickname, avatarUrl: profile.avatarUrl || null };
     return send("profile.update", { nickname: profile.nickname || player?.nickname || "게스트", avatarUrl: profile.avatarUrl || player?.avatarUrl || null });
   }
+
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkConnection(); });
+  window.addEventListener("online", checkConnection);
+  window.addEventListener("pageshow", (event) => { if (event.persisted) checkConnection(); });
 
   window.OnlineGame = Object.freeze({ connect, send, updateProfile, refreshIdentity, get player() { return player; }, get connected() { return socket?.readyState === WebSocket.OPEN; } });
 })();

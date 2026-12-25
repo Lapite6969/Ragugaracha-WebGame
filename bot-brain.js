@@ -114,7 +114,10 @@ const LINES = Object.freeze({
   calm: { c: ["진정해", "왜 화냄", "ㄴㄴ 싸우지 마"], p: ["진정하세요", "싸우지 말아요", "에이 왜 그러세요"] },
   ack: { c: ["ㅇㅎ", "오", "음", "그런가", "그럴 수도"], p: ["아하", "오", "음…", "그런가요", "그럴 수도요"] },
   why: { c: ["그냥 기록 보니까", "제일 가까웠잖아", "감이지 뭐"], p: ["기록 보니까요", "제일 가까웠거든요", "느낌이 좀 그래요"] },
-  followed: { c: ["{n} 왜 자꾸 따라옴", "{n} 나한테 오는데?", "나 죽으면 {n}임"], p: ["{n}님이 자꾸 따라와요", "{n}님 왜 이쪽으로 오세요", "저 죽으면 {n}님이에요"] },
+  mafiaNear: {
+    c: ["나 {p}인데 근처에 마피아 떴어", "{p} 쪽에 마피아 있다", "빨간 핀 나한테 온다", "마피아 내 근처임 튄다", "{p} 오지 마 마피아 있음"],
+    p: ["{p} 근처에 마피아 떴어요", "빨간 핀이 저한테 와요", "마피아가 근처래요 피할게요", "{p} 쪽 조심하세요 마피아 있어요"],
+  },
   facilityGo: { c: ["나 {f} 들렀다 옴", "{f} 감", "{f} 갔다 올게"], p: ["저 {f} 들렀다 올게요", "{f} 다녀올게요"] },
   facilityDone: { c: ["{f} 끝", "{f} 갔다 옴", "ㅇㅋ {f} 끝남"], p: ["{f} 다녀왔어요", "{f} 끝났어요"] },
   facilityAsk: { c: ["{n} {f} 갈 수 있음?", "{n} 시간 되면 {f} 좀"], p: ["{n}님 {f} 가 주실 수 있어요?", "{n}님 혹시 {f} 가능하세요?"] },
@@ -139,6 +142,7 @@ const EXACT_LINES = Object.freeze({
 
 const WALK_SPEED = 50; // 버스 1000m / 20초
 const LIVE_RANGE = 500;
+const PIN_WEIGHT = 1.15;
 
 function voiceOf(bot) {
   const base = VOICES[bot?.botPersonality || bot?.personality] || VOICES.observer;
@@ -209,9 +213,20 @@ function readingMs(bot, text = "", random = Math.random) {
 /* ---------- 의심하기 ---------- */
 
 // 가까운 시각·장소의 제보를 사건 하나로 묶는다.
+// 올라온 지 조금 지난 제보는 이미 읽은 것으로 친다. 그 뒤에 지워져도 기억한다.
+const READ_POST_MS = 15_000;
+function readPosts(game, now) {
+  game.botReadPosts ||= new Map();
+  for (const post of game.socialFeed || []) {
+    if (["witness", "blood"].includes(post.kind) && now - Number(post.at || 0) >= READ_POST_MS) game.botReadPosts.set(post.id, post);
+  }
+  for (const [id, post] of game.botReadPosts) if (now - Number(post.at || 0) > 600_000) game.botReadPosts.delete(id);
+}
 function incidentsOf(game, now, maxAge = 600_000) {
   const incidents = [];
-  const posts = (game.socialFeed || []).filter((post) => ["witness", "blood"].includes(post.kind)
+  const feed = game.socialFeed || [];
+  const shown = new Set(feed.map((post) => post.id));
+  const posts = [...feed, ...[...(game.botReadPosts?.values() || [])].filter((post) => !shown.has(post.id))].sort((a, b) => a.at - b.at).filter((post) => ["witness", "blood"].includes(post.kind)
     && Number.isFinite(post.x) && Number.isFinite(post.y) && now - Number(post.at || 0) <= maxAge && Number(post.at || 0) <= now);
   for (const post of posts) {
     const same = incidents.find((item) => Math.abs(item.at - post.at) <= 45_000 && distance(item, post) <= 400);
@@ -240,6 +255,20 @@ function remember(bot, players, now) {
   }
   return brain;
 }
+// 빨간 핀(누구인지 모르는 마피아)을 본 시각과 장소. 채팅으로 알린 것은 모두가, 혼자 본 것은 본인만 안다.
+function rememberMafiaPin(bot, point, now) {
+  const brain = remember(bot, [], now);
+  brain.pins ||= [];
+  if (brain.pins.length && now - brain.pins[brain.pins.length - 1].at < 30_000) return null;
+  const pin = { id: `pin_${bot.id}_${now}`, at: now, x: point.x, y: point.y, kind: "pin" };
+  brain.pins.push(pin);
+  if (brain.pins.length > 12) brain.pins.shift();
+  return pin;
+}
+function pinsKnownTo(game, bot, now) {
+  const known = new Map([...(game.mafiaPinReports || []), ...(bot.brain?.pins || [])].map((pin) => [pin.id, pin]));
+  return [...known.values()].filter((pin) => now - pin.at <= 600_000 && pin.at <= now);
+}
 function nudge(bot, playerId, amount) {
   const brain = bot.brain || (bot.brain = { sightings: new Map(), influence: new Map(), lastClaim: null });
   const next = Number(brain.influence.get(playerId) || 0) + amount;
@@ -250,7 +279,7 @@ function nudge(bot, playerId, amount) {
 function suspicions(game, bot, now = Date.now()) {
   const voice = voiceOf(bot);
   const candidates = game.players.filter((player) => player.alive && player.id !== bot.id);
-  const incidents = incidentsOf(game, now);
+  const incidents = [...incidentsOf(game, now), ...pinsKnownTo(game, bot, now)];
   const board = new Map(candidates.map((player) => [player.id, { player, score: 0, reasons: [], near: 0 }]));
 
   // 사람은 제보를 전부 꼼꼼히 보지 않는다. 놓치는 제보도 있고, 기록을 대충 읽기도 한다.
@@ -259,7 +288,7 @@ function suspicions(game, bot, now = Date.now()) {
   for (const incident of incidents) {
     if (!publicView && luck(incident.id) > 0.45 + voice.sharp * 0.4) continue;
     const age = Math.max(0.4, 1 - (now - incident.at) / 900_000);
-    const weight = (incident.kind === "witness" ? 1.7 : 1.15) * age;
+    const weight = (incident.kind === "witness" ? 1.7 : incident.kind === "pin" ? PIN_WEIGHT : 1.15) * age;
     const closeness = candidates.map((player) => {
       const record = recordNear(player, incident.at);
       if (!record) return { player, value: 0, record: null };
@@ -282,12 +311,14 @@ function suspicions(game, bot, now = Date.now()) {
       }
     }
   }
+  // 사칭이 몸을 옮긴 직후의 기록은 순간이동처럼 보인다. SNS에 사칭 알림이 떴으면 의심하지 않는다.
+  const swaps = (game.socialFeed || []).filter((post) => post.kind === "skill" && String(post.text).startsWith("사칭 능력")).map((post) => Number(post.at || 0));
   for (const entry of board.values()) {
     const history = entry.player.positionHistory || [];
     for (let index = 1; index < history.length; index += 1) {
       const from = history[index - 1];
       const to = history[index];
-      if (now - to.at > 300_000) continue;
+      if (now - to.at > 300_000 || swaps.some((at) => at >= from.at - 5_000 && at <= to.at + 5_000)) continue;
       const seconds = Math.max(1, (to.at - from.at) / 1000);
       if (distance(from.position, to.position) > seconds * WALK_SPEED * 1.08) {
         const value = 0.95 * voice.sharp;
@@ -343,6 +374,7 @@ function understand(text) {
 }
 
 module.exports = {
+  rememberMafiaPin, readPosts,
   VOICES, LINES, EXACT_LINES, LIVE_RANGE,
   voiceOf, josa, fill, line, exactLine, typingMs, readingMs, hash, distance,
   incidentsOf, recordNear, remember, nudge, suspicions, mentionedPlayers, understand,
