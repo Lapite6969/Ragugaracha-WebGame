@@ -41,8 +41,20 @@ const LINES = Object.freeze({
     p: ["{p}에 피 묻은 사람이 있대요", "{p} 쪽 피 제보 떴어요", "아직 안 씻었나 봐요 {p}래요"],
   },
   suspectNear: {
-    c: ["{n} 그때 {q} 쪽이던데", "기록 보니까 {n:이/가} 제일 가까움", "{n} 아님? {q}였는데", "난 {n} 의심됨", "{n} 어디 있었는지 봐봐", "{n:이/가} 좀 수상한데"],
+    c: ["{n} 그때 {q} 쪽이던데", "기록 보니까 {n:이/가} 제일 가까움", "{n} 아님? {q:이었/였}는데", "난 {n} 의심됨", "{n} 어디 있었는지 봐봐", "{n:이/가} 좀 수상한데"],
     p: ["{n}님 그때 {q} 쪽이었어요", "기록상으론 {n}님이 제일 가까워요", "저는 {n}님이 좀 걸려요", "{n}님 기록 한번 보세요", "{n}님 {q}에 계셨던데요"],
+  },
+  suspectPin: {
+    c: ["{p}에 마피아 떴을 때 {n:이/가} {q:이었/였}음", "마피아 핀 뜰 때 제일 가까운 게 {n}인데", "방금 온 마피아 {n} 아님?", "{n} 그때 {q:이었/였}지? 마피아 핀이랑 가깝네"],
+    p: ["{p}에 마피아 떴을 때 {n}님이 {q} 쪽이었어요", "마피아 핀 뜰 때 {n}님이 제일 가까웠어요", "방금 다가온 마피아 {n}님 같아요", "{n}님 그때 {q:이었/였}죠? 마피아 핀이랑 가까워요"],
+  },
+  suspectKnown: {
+    c: ["내가 틱택토 이겨서 봤는데 {n:이/가} 마피아야", "{n} 마피아임 게임 마스터가 하는 말임", "틱택토 이김 마피아 {n}"],
+    p: ["제가 틱택토 이겨서 알았는데 {n}님이 마피아예요", "{n}님 마피아예요 저 게임 마스터예요", "틱택토 이겼어요 마피아 {n}님이에요"],
+  },
+  bombNear: {
+    c: ["{p}에 폭탄 떴다", "{p} 폭탄 튀어", "내 칸에 폭탄 ㄷㄷ"],
+    p: ["{p}에 폭탄 떴어요", "{p} 폭탄이에요 피하세요", "제 칸에 폭탄이 있어요"],
   },
   suspectJump: {
     c: ["{n} 기록 이상함 버스로 저 거리 못 감", "{n} {a}에서 {b}까지 어떻게 감?", "{n} 순간이동한 거 아냐?", "저 거리를 버스로? {n} 뭐임"],
@@ -140,9 +152,12 @@ const EXACT_LINES = Object.freeze({
   10: ["제보 시간부터 보자", "누가 근처에 있었지"],
 });
 
-const WALK_SPEED = 50; // 버스 1000m / 20초
+// 마피아 버스는 1000m에 16초다. 그보다 빨라야 순간이동으로 본다. 기준이 낮으면 버스만 타도 마피아인 것이 드러난다.
+const FASTEST_BUS = 1_000 / 16;
 const LIVE_RANGE = 500;
-const PIN_WEIGHT = 1.15;
+// 빨간 핀은 의심은 부르지만 그것만으로 투표할 만큼 확실한 근거는 아니다.
+const PIN_WEIGHT = 0.1;
+const OWN_PIN_WEIGHT = 0.2;
 
 function voiceOf(bot) {
   const base = VOICES[bot?.botPersonality || bot?.personality] || VOICES.observer;
@@ -265,6 +280,19 @@ function rememberMafiaPin(bot, point, now) {
   if (brain.pins.length > 12) brain.pins.shift();
   return pin;
 }
+// 다가온 마피아가 누구인지 짐작한다. 그 무렵 공개 기록이 핀에 가까웠던 사람을 고르는데, 기록이 띄엄띄엄 남아 틀릴 때도 많다.
+function guessMafiaPin(game, bot, now) {
+  const pin = bot.brain?.pins?.[bot.brain.pins.length - 1];
+  if (!pin || now - pin.at > 90_000) return null;
+  const guesses = game.players.filter((player) => player.alive && player.id !== bot.id).map((player) => {
+    const record = recordNear(player, pin.at);
+    const gap = record ? distance(record.position, pin) + record.gap / 1000 * 12 : Infinity;
+    return { player, record, gap: gap * (0.4 + hash(`${pin.id}:${player.id}`) % 1000 / 1000 * 1.2) };
+  }).filter((guess) => guess.gap <= 2_400).sort((a, b) => a.gap - b.gap);
+  // 가끔은 두 번째로 가까운 사람을 잘못 짚는다.
+  const guess = guesses[1] && hash(`${bot.id}:${pin.id}`) % 100 < 35 ? guesses[1] : guesses[0];
+  return guess ? { player: guess.player, why: { kind: "suspectPin", incident: pin, record: guess.record } } : null;
+}
 function pinsKnownTo(game, bot, now) {
   const known = new Map([...(game.mafiaPinReports || []), ...(bot.brain?.pins || [])].map((pin) => [pin.id, pin]));
   return [...known.values()].filter((pin) => now - pin.at <= 600_000 && pin.at <= now);
@@ -273,6 +301,12 @@ function nudge(bot, playerId, amount) {
   const brain = bot.brain || (bot.brain = { sightings: new Map(), influence: new Map(), lastClaim: null });
   const next = Number(brain.influence.get(playerId) || 0) + amount;
   brain.influence.set(playerId, Math.max(-0.5, Math.min(0.5, next)));
+}
+
+// 틱택토에서 이겨 정체를 확실히 알게 된 마피아
+function learnMafia(bot, playerId) {
+  const brain = remember(bot, [], 0);
+  (brain.known ||= new Set()).add(playerId);
 }
 
 // 후보별 의심 점수와 그렇게 생각한 이유. 점수가 높은 순서로 돌려준다.
@@ -286,9 +320,10 @@ function suspicions(game, bot, now = Date.now()) {
   const luck = (key) => hash(`${bot.id}:${key}`) % 1000 / 1000;
   const publicView = bot.id === "public";
   for (const incident of incidents) {
-    if (!publicView && luck(incident.id) > 0.45 + voice.sharp * 0.4) continue;
+    const ownPin = incident.kind === "pin" && (bot.brain?.pins || []).some((pin) => pin.id === incident.id);
+    if (!publicView && !ownPin && luck(incident.id) > 0.45 + voice.sharp * 0.4) continue;
     const age = Math.max(0.4, 1 - (now - incident.at) / 900_000);
-    const weight = (incident.kind === "witness" ? 1.7 : incident.kind === "pin" ? PIN_WEIGHT : 1.15) * age;
+    const weight = (incident.kind === "witness" ? 1.7 : incident.kind === "pin" ? (ownPin ? OWN_PIN_WEIGHT : PIN_WEIGHT) : 1.15) * age;
     const closeness = candidates.map((player) => {
       const record = recordNear(player, incident.at);
       if (!record) return { player, value: 0, record: null };
@@ -306,25 +341,30 @@ function suspicions(game, bot, now = Date.now()) {
       const value = (item.value - average) * weight * (publicView ? 1 : 0.55 + luck(`${incident.id}:${item.player.id}`) * 0.75);
       entry.score += value;
       if (value > 0.18) {
+        if (incident.kind === "pin") { entry.reasons.push({ kind: "suspectPin", value, incident, record: item.record }); continue; }
         entry.near += 1;
         entry.reasons.push({ kind: entry.near >= 2 ? "suspectAgain" : "suspectNear", value: value + (entry.near >= 2 ? 0.1 : 0), incident, record: item.record });
       }
     }
   }
-  // 사칭이 몸을 옮긴 직후의 기록은 순간이동처럼 보인다. SNS에 사칭 알림이 떴으면 의심하지 않는다.
-  const swaps = (game.socialFeed || []).filter((post) => post.kind === "skill" && String(post.text).startsWith("사칭 능력")).map((post) => Number(post.at || 0));
   for (const entry of board.values()) {
     const history = entry.player.positionHistory || [];
     for (let index = 1; index < history.length; index += 1) {
       const from = history[index - 1];
       const to = history[index];
-      if (now - to.at > 300_000 || swaps.some((at) => at >= from.at - 5_000 && at <= to.at + 5_000)) continue;
+      if (now - to.at > 300_000) continue;
+      // 그사이에 자리를 옮기는 능력이 쓰였다면(SNS에 나온다) 순간이동으로 몰지 않는다.
+      if ((game.forcedMoves || []).some((at) => at >= from.at && at <= to.at)) continue;
       const seconds = Math.max(1, (to.at - from.at) / 1000);
-      if (distance(from.position, to.position) > seconds * WALK_SPEED * 1.08) {
+      if (distance(from.position, to.position) > seconds * FASTEST_BUS * 1.08) {
         const value = 0.95 * voice.sharp;
         entry.score += value;
         entry.reasons.push({ kind: "suspectJump", value, from: from.position, to: to.position });
       }
+    }
+    if (bot.brain?.known?.has(entry.player.id)) {
+      entry.score += 3;
+      entry.reasons.push({ kind: "suspectKnown", value: 9 });
     }
     entry.score += Number(bot.brain?.influence.get(entry.player.id) || 0);
     // 사람마다 다른 "느낌". 2분마다 조금씩 바뀐다.
@@ -374,8 +414,8 @@ function understand(text) {
 }
 
 module.exports = {
-  rememberMafiaPin, readPosts,
+  rememberMafiaPin, guessMafiaPin, readPosts,
   VOICES, LINES, EXACT_LINES, LIVE_RANGE,
   voiceOf, josa, fill, line, exactLine, typingMs, readingMs, hash, distance,
-  incidentsOf, recordNear, remember, nudge, suspicions, mentionedPlayers, understand,
+  incidentsOf, recordNear, remember, nudge, learnMafia, suspicions, mentionedPlayers, understand,
 };

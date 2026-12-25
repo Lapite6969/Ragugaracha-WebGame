@@ -23,7 +23,7 @@
     <meta name="twitter:description" content="강남의 지도 위에서 펼쳐지는 실시간 추격전. 마피아의 흔적을 좇고 시민과 함께 범인을 찾아보세요." />
     <link rel="icon" href="./assets/site-icon.svg?v=roach-20261222" type="image/svg+xml" />
     <link rel="preload" href="./assets/fonts/neodgm.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="./styles.css?v=play-20261225b" />
+    <link rel="stylesheet" href="./styles.css?v=play-20261226a" />
     <script src="https://accounts.google.com/gsi/client" async defer></script>
   </head>
   <body class="home-active">
@@ -63,10 +63,10 @@
 
         <section id="roomsScreen" class="screen hidden">
           <div class="window-titlebar"><span><i class="window-app-glyph" aria-hidden="true">▣</i> 온라인 대전</span><button id="roomsWindowClose" aria-label="온라인 대전 창 닫기">×</button></div>
-          <div class="screen-heading"><div><h1>공개방</h1><p>친구나 봇을 모아 한 판을 시작하세요.</p></div><div class="room-window-actions"><button class="secondary-button compact-button" id="showRankingButton">★ 순위</button><button class="quiet-button" id="refreshRooms">새로고침 <span>↻</span></button></div></div>
+          <div class="screen-heading"><div><h1>방 목록</h1><p>친구나 봇을 모아 한 판을 시작하세요.</p></div><div class="room-window-actions"><button class="secondary-button compact-button" id="showRankingButton">★ 순위</button><button class="quiet-button" id="refreshRooms">새로고침 <span>↻</span></button></div></div>
           <div class="room-browser">
             <section class="room-list-card panel">
-              <div class="panel-head"><div><h2>공개방</h2></div><button class="primary-button compact-button" id="createRoomButton">＋ 방 만들기</button></div>
+              <div class="panel-head"><div><h2>열려 있는 방</h2></div><button class="primary-button compact-button" id="createRoomButton">＋ 방 만들기</button></div>
               <div class="room-list" id="roomList"></div>
             </section>
           </div>
@@ -87,7 +87,7 @@
                   <div class="lobby-advanced-content">
                     <div class="duration-setting"><div><label for="gameDurationRange">게임 제한 시간</label><output id="gameDurationOutput" for="gameDurationRange">20분</output></div><input id="gameDurationRange" type="range" min="10" max="60" step="1" value="20" /><small>10분~1시간 · 기본 20분</small></div>
                     <div class="duration-setting mafia-setting"><div><label for="mafiaCountRange">마피아 수</label><output id="mafiaCountOutput" for="mafiaCountRange">1명</output></div><div class="mafia-count-controls"><button type="button" id="mafiaCountDown" aria-label="마피아 수 줄이기">−</button><input id="mafiaCountRange" type="range" min="1" max="5" step="1" value="1" /><button type="button" id="mafiaCountUp" aria-label="마피아 수 늘리기">＋</button></div><small id="mafiaCountHelp">지금 인원에서는 5명까지 둘 수 있습니다. 마피아가 늘면 투표 기회도 늘어납니다.</small></div>
-                    <div class="room-job-ban-setting" id="roomJobBanSettings"><div><h3>직업 금지</h3><p>금지된 직업은 선택할 수 없습니다.</p></div><div class="room-job-ban-list" id="roomJobBanList"></div></div>
+                    <div class="room-job-ban-setting" id="roomJobBanSettings"><div><h3>직업 금지</h3><p>표시한 직업은 아무도 고를 수 없습니다.</p></div><div class="room-job-ban-list" id="roomJobBanList"></div></div>
                   </div>
                 </details>
                 <div class="room-preset-slot" id="roomPresetSlot"></div>
@@ -176,7 +176,7 @@
                       <div class="phone-app-header"><button class="phone-back" data-phone-home aria-label="창 닫기">×</button><div><small>RESTAURANT / WORK</small><b>식당</b></div></div>
                       <div class="facility-app-body">
                         <p id="restaurantUpgrade" class="facility-upgrade hidden"></p>
-                        <p class="facility-app-instruction restaurant-soup-cooldown" aria-live="polite"><span id="restaurantSoupHint">쉬지 말고 눌러 국물을 비우세요.</span><span id="restaurantSoupRefillCountdown" class="hidden"></span></p>
+                        <p class="facility-app-instruction restaurant-soup-cooldown" aria-live="polite"><span id="restaurantSoupHint">빠르게 눌러 국물을 비우세요. 다 비우면 그만 누르세요.</span><span id="restaurantSoupRefillCountdown" class="hidden"></span></p>
                         <div id="restaurantSoupCanvas" class="restaurant-soup-canvas" aria-label="국물 양이 변하는 순두부찌개">
                           <div id="restaurantSoupTargets" class="restaurant-soup-targets">
                             <button id="restaurantSoupClick" class="restaurant-soup-click" type="button" aria-label="순두부찌개 국물 먹기">
@@ -216,7 +216,7 @@
                       <div class="map-app-content">
                         <div class="gangnam-map-wrap"><div id="gangnamMap" class="gangnam-map" role="img" aria-label="Gangnam district map"></div></div>
                       </div>
-                      <div id="agitatorPanel" class="agitator-panel hidden"><div><b id="agitatorPanelTitle">선동가</b><small id="agitatorRegionStatus">지도에서 칸을 고르세요.</small></div><button id="activateAgitatorBoost" type="button">칸을 고르세요</button></div>
+                      <div id="jobMapPanel" class="job-map-panel hidden"><div aria-live="polite"><b id="jobMapPanelTitle">직업 능력</b><small id="jobMapPanelStatus"></small></div><button id="startJobPick" type="button">칸 고르기</button><button id="applyJobPick" class="hidden" type="button">적용</button><button id="cancelJobPick" class="hidden" type="button">취소</button></div>
                       <section id="mapTransitActionCard" class="map-transit-action-card hidden" aria-live="polite"><div><span>선택한 목적지</span><b id="mapTransitDestinationName">목적지</b></div><strong id="mapTransitTravelTime">버스로 이동 · 00:00</strong><button type="button" id="confirmMapTransit">이동</button><button type="button" id="cancelMapTransit">취소</button></section>
                     </section>
 
@@ -307,6 +307,12 @@
     <section class="screen tutorial-picker hidden" id="tutorialPicker" role="region" aria-labelledby="tutorialPickerTitle">
       <div class="tutorial-picker-window">
         <div class="window-titlebar"><span><i class="window-app-glyph" aria-hidden="true">?</i><span id="tutorialPickerTitle">튜토리얼</span></span><button id="tutorialPickerClose" type="button" aria-label="튜토리얼 닫기">×</button></div>
+        <div class="tutorial-tabs" role="tablist" aria-label="튜토리얼 종류">
+          <button type="button" role="tab" data-tutorial-category="basic" aria-controls="tutorialPageBasic" aria-selected="true">기본</button>
+          <button type="button" role="tab" data-tutorial-category="job" aria-controls="tutorialPageJob" aria-selected="false">직업</button>
+        </div>
+        <div class="tutorial-pages">
+        <div class="tutorial-page" id="tutorialPageBasic" role="tabpanel" aria-label="기본">
         <p class="tutorial-picker-intro">직접 골라 보면서 배웁니다. 틀려도 괜찮으니 궁금한 것을 눌러 보세요.</p>
         <button type="button" class="tutorial-course" data-tutorial-course="citizen"><b>시민으로 해 보기</b><span>단서를 모아 마피아를 찾아냅니다 · 문제 8개</span><small class="tutorial-course-mark"></small></button>
         <button type="button" class="tutorial-course" data-tutorial-course="mafia"><b>마피아로 해 보기</b><span>들키지 않고 시민을 줄입니다 · 문제 6개</span><small class="tutorial-course-mark"></small></button>
@@ -315,7 +321,27 @@
           <button type="button" class="tutorial-course" data-tutorial-course="places"><b>시설 둘러보기</b><span>전력·상수도·정비소·식당·교회 중 궁금한 곳만 봅니다</span><small class="tutorial-course-mark"></small></button>
           <button type="button" class="tutorial-course" data-tutorial-course="alerts"><b>알림 설정 써 보기</b><span>수상한 사람이 나타나면 알려 줍니다 · 문제 2개</span><small class="tutorial-course-mark"></small></button>
         </details>
+        </div>
+        <div class="tutorial-page is-hidden" id="tutorialPageJob" role="tabpanel" aria-label="직업">
+        <p class="tutorial-picker-intro">직업마다 능력이 다릅니다. 직업은 방에 들어가서 고르고, 나만 볼 수 있습니다.</p>
+        <div class="tutorial-job-list" id="tutorialJobList"></div>
+        </div>
+        </div>
       </div>
+    </section>
+    <section class="job-picker hidden" id="jobPicker" role="dialog" aria-modal="true" aria-labelledby="jobPickerTitle">
+      <div class="job-picker-window">
+        <div class="window-titlebar"><span><i class="window-app-glyph" aria-hidden="true">♟</i><b id="jobPickerTitle">직업 고르기</b></span><button type="button" id="jobPickerClose" aria-label="닫기">×</button></div>
+        <p id="jobPickerHint"></p>
+        <div class="job-picker-list" id="jobPickerList"></div>
+      </div>
+    </section>
+    <section class="tic-tac-toe-window hidden" id="ticTacToeWindow" role="dialog" aria-modal="false" aria-labelledby="ticTacToeTitle">
+      <div class="window-titlebar"><span><i class="window-app-glyph" aria-hidden="true">#</i><b id="ticTacToeTitle">틱택토</b></span></div>
+      <p id="ticTacToeStakes"></p>
+      <strong id="ticTacToeStatus" aria-live="polite"></strong>
+      <div class="tic-tac-toe-board" id="ticTacToeBoard"></div>
+      <button type="button" class="secondary-button hidden" id="ticTacToeClose">닫기</button>
     </section>
     <section class="tutorial-guide hidden" id="tutorialGuide" role="region" aria-labelledby="tutorialGuideTitle" tabindex="-1">
       <div class="window-titlebar"><span><i class="window-app-glyph" aria-hidden="true">?</i><span id="tutorialGuideTitle">튜토리얼</span></span><button id="tutorialGuideClose" type="button" aria-label="튜토리얼 나가기">×</button></div>
@@ -353,7 +379,7 @@
     <div id="toast" class="toast" role="status"></div>
     <script src="./online-client.js?v=play-20261225a" defer></script>
     <script src="./voice-chat.js?v=play-20261225a" defer></script>
-    <script src="./tutorial.js?v=play-20261225a" defer></script>
-    <script src="./game.js?v=play-20261225b" defer></script>
+    <script src="./tutorial.js?v=play-20261226a" defer></script>
+    <script src="./game.js?v=play-20261226a" defer></script>
   </body>
 </html>

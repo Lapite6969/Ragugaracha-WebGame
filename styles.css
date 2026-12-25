@@ -1742,17 +1742,12 @@ body.game-immersive { background-color: #008080; background-image: linear-gradie
   color: #555;
   font: 11px var(--mono);
 }
-.lobby-job-picker select {
-  width: 100%;
-  min-height: 30px;
-  padding: 3px 6px;
-  border: 2px inset #eee;
-  border-radius: 0;
-  background: #fff;
-  color: #111;
-  font: 13px var(--sans);
-}
-.lobby-job-picker select:disabled { opacity: .75; }
+.lobby-job-picker button { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; min-height: 34px; padding: 3px 9px; border: 2px outset #f4f4f4; background: #d4d0c8; color: #111; font: 13px var(--sans); text-align: left; cursor: pointer; }
+.lobby-job-picker button b { overflow-wrap: anywhere; font-size: 14px; line-height: 1.2; }
+.lobby-job-picker button small { flex: 0 0 auto; color: #000080; font-size: 12px; }
+.lobby-job-picker button:hover:not(:disabled) { background: #cde5ff; }
+.lobby-job-picker button:active:not(:disabled) { border-style: inset; }
+.lobby-job-picker button:disabled { color: #555; cursor: default; }
 .lobby-job-picker > span { overflow-wrap: anywhere; line-height: 1.2; color: #345b42; font-weight: 700; }
 .transit-step-clock { flex: 0 0 auto; padding: 4px 6px; border: 2px inset #eee; background: #fff; color: #111; font: 11px var(--mono); font-variant-numeric: tabular-nums; }
 .transit-step-clock.is-riding { border-color: #9a7223; background: #fff0a8; color: #4e3500; }
@@ -1779,11 +1774,11 @@ body.game-immersive { background-color: #008080; background-image: linear-gradie
 .map-target-dot { background: #d62c20; }
 .mafia-coordinate-panel { padding: 7px; border: 2px inset #eee; background: #dfdfdf; color: #111; }
 .mafia-coordinate-panel h3 { margin: 0; font-size: 12px; }
-.agitator-panel { display: grid; gap: 5px; padding: 7px; border: 2px inset #eee; background: #fff1be; color: #222; }
-.agitator-panel h3 { margin: 0; font-size: 12px; }
-.agitator-panel small { color: #514726; font-size: 10px; line-height: 1.45; }
-.agitator-panel button { min-height: 32px; padding: 5px; border: 2px outset #eee; background: #f2d36c; color: #111; font: 700 10px var(--sans); cursor: pointer; }
-.agitator-panel button:disabled { opacity: .55; cursor: not-allowed; }
+.job-map-panel { display: grid; gap: 5px; padding: 7px; border: 2px inset #eee; background: #fff1be; color: #222; }
+.job-map-panel h3 { margin: 0; font-size: 12px; }
+.job-map-panel small { color: #514726; font-size: 10px; line-height: 1.45; }
+.job-map-panel button { min-height: 32px; padding: 5px; border: 2px outset #eee; background: #f2d36c; color: #111; font: 700 10px var(--sans); cursor: pointer; }
+.job-map-panel button:disabled { opacity: .55; cursor: not-allowed; }
 .mafia-coordinate-panel h3 { margin-bottom: 5px; }
 .mafia-coordinate-panel > div { display: grid; gap: 4px; }
 .mafia-coordinate-row { display: flex; width: 100%; min-width: 0; align-items: center; justify-content: space-between; gap: 6px; padding: 5px; border: 2px outset #eee; background: #f7f7f7; color: #111; text-align: left; }
@@ -2141,6 +2136,7 @@ main {
 #roomsScreen .room-row { min-height: 68px; padding: 11px; border: 2px outset #eee; background: #f0f0f0; }
 #roomsScreen .room-row-info b { color: #111; font-size: clamp(15px, 1.7cqi, 20px); }
 #roomsScreen .room-row-info span { color: #333; font-size: clamp(12px, 1.2cqi, 15px); }
+.room-row-secret { display: inline-block; padding: 1px 6px; border: 1px solid #777; background: #fff; color: #000080; font-size: 12px; font-style: normal; vertical-align: 1px; }
 #roomsScreen .room-row-tags i { border: 1px solid #777; background: #e4e4e4; color: #000080; font-size: clamp(11px, 1.1cqi, 13px); }
 #roomsScreen .room-row button,
 #roomsScreen #createRoomButton,
@@ -4560,16 +4556,16 @@ body.game-immersive #mapApp .transit-map-picker {
   margin: 0;
   box-shadow: 0 2px 4px rgba(0, 0, 0, .2);
 }
-body.game-immersive #mapApp .agitator-panel {
+body.game-immersive #mapApp .job-map-panel {
   position: absolute;
   z-index: 2;
   max-width: min(48%, 430px);
   box-shadow: 2px 2px 0 rgba(0, 0, 0, .35);
 }
-body.game-immersive #mapApp .agitator-panel { top: 10px; right: 10px; }
+body.game-immersive #mapApp .job-map-panel { top: 10px; right: 10px; }
 @media (max-width: 760px) {
   body.game-immersive #mapApp .transit-map-picker { top: 38px; }
-  body.game-immersive #mapApp .agitator-panel { max-width: calc(100% - 20px); }
+  body.game-immersive #mapApp .job-map-panel { max-width: calc(100% - 20px); }
 }
 
 /* Compact main menu. */
@@ -6074,7 +6070,6 @@ body.game-immersive #gameQuestCard { display: none !important; }
 #lobbyScreen .lobby-person b { font-size: 14px !important; }
 #lobbyScreen .lobby-person small { font-size: 11px !important; }
 #lobbyScreen .lobby-job-picker { gap: 4px; }
-#lobbyScreen .lobby-job-picker select { min-height: 30px; padding: 3px 7px; font-size: 12px; }
 #lobbyScreen .lobby-control-mode-toggle {
   flex: 0 0 148px !important;
   width: 148px !important;
@@ -6135,7 +6130,6 @@ body.game-immersive #gameQuestCard { display: none !important; }
 #lobbyScreen .lobby-person b { font-size: clamp(12px, 1.25cqi, 14px) !important; }
 #lobbyScreen .lobby-person small { margin-top: clamp(2px, .3cqi, 3px); font-size: clamp(9px, .95cqi, 11px) !important; }
 #lobbyScreen .lobby-job-picker { gap: clamp(3px, .4cqi, 4px); }
-#lobbyScreen .lobby-job-picker select { min-height: clamp(25px, 2.75cqi, 30px); padding: 2px clamp(5px, .6cqi, 7px); font-size: clamp(10px, 1.05cqi, 12px); }
 #lobbyScreen .lobby-control-mode-toggle {
   flex-basis: clamp(118px, 13cqi, 140px) !important;
   width: clamp(118px, 13cqi, 140px) !important;
@@ -6261,7 +6255,21 @@ body.game-immersive #churchApp .church-prayer-progress {
 .tutorial-picker { position: fixed; z-index: 70; inset: 0 0 42px; display: grid; place-items: center; overflow: auto; margin: 0; padding: 14px; background: #008080; }
 .tutorial-picker-window { display: grid; gap: 8px; width: min(520px, 100%); padding: 0 12px 14px; border: 3px outset #eee; background: #c0c0c0; color: #111; box-shadow: 6px 6px 0 rgba(0, 0, 0, .5); }
 .tutorial-picker-window .window-titlebar { margin: 0 -12px 4px; }
-.tutorial-picker-intro { margin: 4px 2px 6px; font-size: 15px; line-height: 1.5; }
+/* 속성 창의 탭처럼 고른 탭이 아래 쪽과 이어진다. 두 쪽을 같은 자리에 겹쳐 두어 탭을 바꿔도 창 크기가 그대로다. */
+.tutorial-tabs { display: flex; gap: 2px; margin: 4px 0 -8px; padding-left: 6px; }
+.tutorial-tabs button { position: relative; min-width: 92px; min-height: 38px; margin-top: 4px; padding: 5px 16px; border: 2px solid; border-color: #fff #555 transparent #fff; border-bottom: 0; background: #b4b4b4; color: #111; font-size: 16px; cursor: pointer; }
+.tutorial-tabs button[aria-selected="true"] { z-index: 1; min-height: 44px; margin: 0 -2px -2px; background: #c0c0c0; font-weight: 700; }
+.tutorial-tabs button:hover:not([aria-selected="true"]) { background: #cde5ff; }
+.tutorial-tabs button:focus-visible { outline: 1px dotted #111; outline-offset: -6px; }
+.tutorial-pages { display: grid; border: 2px solid; border-color: #fff #555 #555 #fff; }
+.tutorial-page { display: grid; grid-area: 1 / 1; align-content: start; gap: 8px; min-width: 0; padding: 10px; }
+.tutorial-page.is-hidden { visibility: hidden; }
+.tutorial-job-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+.tutorial-job-list .tutorial-course { align-content: start; padding: 8px 10px; }
+.tutorial-job-list .tutorial-course b { font-size: 16px; }
+.tutorial-job-list .tutorial-course > span { font-size: 13px; word-break: keep-all; }
+.tutorial-job-list .tutorial-course-mark { font-size: 16px; font-weight: 700; }
+.tutorial-picker-intro { margin: 0 2px 4px; font-size: 15px; line-height: 1.5; }
 .tutorial-course { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 3px 10px; padding: 12px 14px; border: 3px outset #f4f4f4; background: linear-gradient(#f4f4f4, #c9c9c9); color: #111; text-align: left; cursor: pointer; }
 .tutorial-course:hover, .tutorial-course:focus-visible { background: linear-gradient(#cde5ff, #89baf0); }
 .tutorial-course:active { border-style: inset; }
@@ -6272,6 +6280,20 @@ body.game-immersive #churchApp .church-prayer-progress {
 .tutorial-extra .tutorial-course { width: 100%; margin-top: 6px; padding: 8px 12px; }
 .tutorial-extra .tutorial-course b { font-size: 15px; }
 .tutorial-extra .tutorial-course span { font-size: 13px; }
+@media (max-width: 520px) {
+  .tutorial-picker { padding: 6px; }
+  .tutorial-picker-window { padding: 0 6px 6px; }
+  .tutorial-picker-window .window-titlebar { min-height: 38px; margin: 0 -6px 2px; }
+  .tutorial-page { gap: 6px; padding: 8px 6px 6px; }
+  .tutorial-picker-intro { margin-bottom: 0; font-size: 14px; line-height: 1.45; }
+  .tutorial-page > .tutorial-course { padding: 9px 10px; }
+  .tutorial-page > .tutorial-course b { font-size: 17px; }
+  .tutorial-page > .tutorial-course span { font-size: 13px; }
+  .tutorial-job-list { gap: 5px; }
+  .tutorial-job-list .tutorial-course { gap: 2px 4px; padding: 6px 8px; }
+  .tutorial-extra summary { padding: 6px 4px; }
+  .tutorial-extra .tutorial-course { margin-top: 4px; padding: 6px 10px; }
+}
 
 .tutorial-guide { position: fixed; z-index: 10010; top: 14px; right: 16px; display: flex; flex-direction: column; width: 372px; max-height: calc(100dvh - 74px); border: 3px outset #eee; background: #c0c0c0; color: #111; box-shadow: 5px 5px 0 rgba(0, 0, 0, .55); }
 .tutorial-guide.hidden { display: none !important; }
@@ -6305,12 +6327,15 @@ body.game-immersive #churchApp .church-prayer-progress {
 .tutorial-guide-actions button { min-height: 42px; padding: 6px 14px; font-size: 15px; }
 
 /* 연습 중에는 안내창과 겹치지 않는 자리에 게임 창을 둔다. */
-.tutorial-active #gameActionPanel { display: none !important; }
+.tutorial-active:not(.tutorial-actions) #gameActionPanel { display: none !important; }
+body.tutorial-active.tutorial-actions #gameActionPanel { top: 150px; right: 404px; bottom: 58px; }
 body.tutorial-active #gameScreen .phone-app { inset: 150px auto auto clamp(12px, calc(100vw - 1068px), 212px) !important; width: auto !important; right: 404px !important; height: auto !important; min-width: 0 !important; max-width: none !important; min-height: 0 !important; max-height: none !important; bottom: 52px !important; transform: none !important; }
 body.tutorial-active .app-window-resize-handle { display: none !important; }
 body.game-immersive #socialApp .social-post-card header small { color: #263d67 !important; font-size: 14px !important; }
 .tutorial-target { cursor: pointer !important; }
 .tutorial-target:not(g) { position: relative; outline: 4px solid #00c83c !important; outline-offset: -4px !important; box-shadow: 0 0 0 2px #0b3d18 !important; }
+rect.tutorial-target { outline: 0 !important; box-shadow: none !important; }
+body.tutorial-active #gangnamMap rect.tutorial-target { fill: rgba(0, 200, 60, .34) !important; stroke: #00a532 !important; stroke-width: 4px !important; }
 g.tutorial-target .map-destination-hit { fill: rgba(0, 200, 60, .28) !important; stroke: #00a532 !important; stroke-width: 4px !important; }
 g.tutorial-spot .map-destination-hit { fill: rgba(255, 214, 0, .4) !important; stroke: #b98900 !important; stroke-width: 3px !important; }
 @media (max-width: 900px) {
@@ -6325,6 +6350,7 @@ g.tutorial-spot .map-destination-hit { fill: rgba(255, 214, 0, .4) !important; s
   .tutorial-choice { min-height: 44px; padding: 6px 10px; }
   .tutorial-guide-actions { padding: 0 9px 9px; }
   body.tutorial-active #gameScreen .phone-app { inset: 6px 6px calc(var(--tutorial-guide-height, 300px) + 54px) 6px !important; }
+  body.tutorial-active.tutorial-actions #gameActionPanel { top: 134px; right: 6px; bottom: calc(var(--tutorial-guide-height, 300px) + 54px); left: 194px; width: auto; max-height: none; }
   .tutorial-guide .window-titlebar { min-height: 34px; padding: 1px 4px 1px 9px; }
   .tutorial-guide .window-titlebar button { width: 40px; min-height: 32px; height: 32px; }
   body.tutorial-active #gangnamMap g:is(.tutorial-target, .tutorial-spot) > text:not(.map-facility-symbol) { font-size: 20px !important; }
@@ -6354,6 +6380,9 @@ g.tutorial-spot .map-destination-hit { fill: rgba(255, 214, 0, .4) !important; s
   .tutorial-guide-actions button { min-height: 38px; }
   body.tutorial-active #phoneHome .phone-home-heading { inset: 8px 8px auto 8px !important; width: auto !important; }
   body.tutorial-active #phoneHome .phone-app-grid { inset: 140px 8px auto 8px !important; transform: none !important; width: auto !important; max-width: none !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+  body.tutorial-active.tutorial-actions #gameActionPanel { top: 6px; left: 6px; }
+  body.tutorial-active.tutorial-actions #gameActionClocks { display: none !important; }
+  body.tutorial-active #socialApp:has(.tutorial-target) :is(.social-posting-disabled, .social-admin-tools, .social-post-pin) { display: none !important; }
   body.tutorial-active #voteAppBody { padding: 7px 10px !important; }
   body.tutorial-active #voteAppBody:has(.tutorial-target) :is(.vote-intro, .vote-chat-box, .vote-hint) { display: none !important; }
 }
@@ -6392,7 +6421,7 @@ g.tutorial-spot .map-destination-hit { fill: rgba(255, 214, 0, .4) !important; s
 /* 능력 창은 지도를 가리지 않고 지도 아래에 한 줄로 놓인다. */
 body.game-immersive #mapApp:not(.hidden) { display: flex !important; flex-direction: column !important; }
 body.game-immersive #mapApp .phone-app-header { flex: 0 0 auto; }
-body.game-immersive #mapApp .agitator-panel {
+body.game-immersive #mapApp .job-map-panel {
   position: static;
   display: flex;
   flex: 0 0 auto;
@@ -6405,12 +6434,12 @@ body.game-immersive #mapApp .agitator-panel {
   background: #c0c0c0;
   box-shadow: none;
 }
-body.game-immersive #mapApp .agitator-panel.hidden { display: none !important; }
-body.game-immersive #mapApp .agitator-panel > div { display: grid; flex: 1 1 auto; gap: 1px; min-width: 0; }
-body.game-immersive #mapApp .agitator-panel b { font: 700 14px/1.3 var(--sans); }
-body.game-immersive #mapApp .agitator-panel small { color: #333; font: 13px/1.35 var(--sans); }
-body.game-immersive #mapApp .agitator-panel button { flex: 0 0 auto; min-width: 104px; min-height: 40px; background: #ffd14d; font: 700 14px var(--sans); }
-body.game-immersive #mapApp .agitator-panel button:disabled { background: #d4d0c8; color: #444; opacity: 1; }
+body.game-immersive #mapApp .job-map-panel.hidden { display: none !important; }
+body.game-immersive #mapApp .job-map-panel > div { display: grid; flex: 1 1 auto; gap: 1px; min-width: 0; }
+body.game-immersive #mapApp .job-map-panel b { font: 700 14px/1.3 var(--sans); }
+body.game-immersive #mapApp .job-map-panel small { color: #333; font: 13px/1.35 var(--sans); }
+body.game-immersive #mapApp .job-map-panel button { flex: 0 0 auto; min-width: 104px; min-height: 40px; background: #ffd14d; font: 700 14px var(--sans); }
+body.game-immersive #mapApp .job-map-panel button:disabled { background: #d4d0c8; color: #444; opacity: 1; }
 body.game-immersive .map-transit-action-card {
   position: static;
   flex: 0 0 auto;
@@ -6521,4 +6550,108 @@ body.game-immersive #toast { bottom: 46px; max-width: min(520px, calc(100vw - 24
   body.game-immersive #toast { right: auto; bottom: 88px; left: 8px; max-width: calc(53vw - 30px); padding: 9px 11px; font-size: 14px !important; transform: translateY(9px); }
   body.game-immersive #toast.visible { transform: none; }
   body.game-immersive.game-app-open #toast { max-width: calc(100vw - 16px); }
+}
+
+/* ---- 직업 선택 창 ---- 대기실 위에 뜨는 대화 상자. 게임이 시작되면 저절로 닫힌다. */
+.job-picker { position: fixed; z-index: 80; inset: 0 0 42px; display: flex; align-items: center; justify-content: center; padding: 14px; background: rgba(0, 0, 0, .38); }
+.job-picker.hidden { display: none; }
+.job-picker-window { display: flex; flex-direction: column; width: min(760px, 100%); max-height: 100%; border: 3px outset #eee; background: #c0c0c0; color: #111; box-shadow: 6px 6px 0 rgba(0, 0, 0, .5); }
+.job-picker-window .window-titlebar { flex: 0 0 auto; margin: 0; }
+.job-picker-window > p { flex: 0 0 auto; margin: 10px 12px 8px; font: 14px/1.45 var(--sans); }
+.job-picker-list { display: grid; flex: 1 1 auto; min-height: 0; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); align-content: start; grid-auto-rows: max-content; gap: 7px; overflow-y: auto; margin: 0 10px 10px; padding: 8px; border: 2px inset #eee; background: #fff; }
+.job-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: start; gap: 3px 8px; min-height: 66px; padding: 8px 10px; border: 2px outset #f4f4f4; background: #dcdcdc; color: #111; font-family: var(--sans); text-align: left; cursor: pointer; }
+.job-card:hover:not(:disabled), .job-card:focus-visible { background: #cde5ff; }
+.job-card:focus-visible { outline: 1px dotted #111; outline-offset: -5px; }
+.job-card:active:not(:disabled) { border-style: inset; }
+.job-card b { font-size: 16px; line-height: 1.25; word-break: keep-all; }
+.job-card i { align-self: center; white-space: nowrap; color: #0b5a1e; font-size: 13px; font-style: normal; font-weight: 700; }
+.job-card span { grid-column: 1 / -1; font-size: 13px; line-height: 1.4; word-break: keep-all; }
+.job-card.is-chosen { border-style: inset; background: #000080; color: #fff; }
+.job-card.is-chosen i { color: #ffe27a; }
+.job-card:disabled { background: #efefef; cursor: not-allowed; }
+.job-card:disabled i { color: #a02828; }
+#lobbyScreen .room-job-ban-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 5px; }
+#lobbyScreen .room-job-ban-option { min-height: 32px; font-size: 13px; line-height: 1.2; }
+#lobbyScreen .room-job-randomize-option { grid-column: 1 / -1; }
+@media (max-width: 520px) {
+  .job-picker { padding: 6px; }
+  .job-picker-window > p { margin: 7px 9px 6px; font-size: 13px; }
+  .job-picker-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; margin: 0 6px 6px; padding: 5px; }
+  .job-card { min-height: 60px; padding: 6px 8px; }
+  .job-card b { font-size: 15px; }
+  #lobbyScreen .room-job-ban-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* ---- 직업 능력 ---- */
+body.game-immersive #mapApp .job-map-panel #cancelJobPick { min-width: 64px; background: #d4d0c8; }
+/* 오른쪽 아래의 창 크기 조절 손잡이와 단추가 겹치지 않게 비운다. */
+body.game-immersive #mapApp .job-map-panel { padding-right: 38px; }
+body.game-immersive .gangnam-map.is-job-picking { cursor: crosshair; }
+body.game-immersive .gangnam-map.is-job-picking [data-transit-destination] { pointer-events: none !important; }
+@media (max-width: 760px) {
+  body.game-immersive #mapApp .job-map-panel { gap: 6px; }
+  body.game-immersive #mapApp .job-map-panel button { min-width: 72px; padding-inline: 8px; }
+}
+.map-job-cell, .map-bomb-icon, .map-job-point { pointer-events: none; }
+.map-job-cell rect { fill: none; stroke-width: 2; }
+.map-job-cell text { fill: #111; font: 700 12px var(--sans); paint-order: stroke; stroke: #fff; stroke-width: 4px; stroke-linejoin: round; text-anchor: middle; }
+.map-job-cell.is-crowd rect { fill: rgba(255, 150, 30, .24); stroke: #c86a00; stroke-dasharray: 3 3; }
+.map-job-cell.is-watched rect { fill: rgba(0, 150, 170, .2); stroke: #007a8c; }
+.map-job-cell.is-shuffled rect { fill: rgba(150, 60, 190, .24); stroke: #7a2aa0; stroke-dasharray: 8 4; }
+.map-job-cell.is-sealed rect { fill: rgba(70, 45, 20, .5); stroke: #3a2208; stroke-width: 3; }
+.map-job-cell.is-bomb rect { fill: rgba(220, 20, 20, .32); stroke: #c00000; stroke-width: 3; }
+.map-job-cell.is-bomb text { fill: #c00000; font-size: 15px; }
+.map-bomb-icon circle { fill: #1c1c1c; stroke: #fff; stroke-width: 1.5; }
+.map-bomb-icon path { fill: none; stroke: #1c1c1c; stroke-width: 2.5; }
+.map-bomb-icon .map-bomb-spark { fill: #ff8a00; stroke: none; animation: bomb-spark .6s steps(2) infinite; }
+@keyframes bomb-spark { 50% { fill: #ffe14d; } }
+.map-herb-pin { cursor: pointer; }
+.map-herb-pin .map-herb-halo { fill: #fff; stroke: #1d7a35; stroke-width: 2; }
+.map-herb-pin path { fill: #3fae58; stroke: #14552a; stroke-width: 1.2; }
+.map-herb-pin text { fill: #14552a; font: 700 13px var(--sans); paint-order: stroke; stroke: #fff; stroke-width: 4px; stroke-linejoin: round; }
+.map-job-point circle, .map-job-point path { fill: none; stroke: #d40000; stroke-width: 3; }
+.map-job-point .map-job-point-center { fill: #d40000; stroke: none; }
+.player-app-actions .player-job-button { border-color: #d9ccff !important; background: #e3d9ff !important; color: #3a2470 !important; font-weight: 700; }
+.quick-action-icon-heal { background: #ffe0e0; color: #b01818; }
+.quick-action-icon-bomb { background: #e2e2e2; color: #1c1c1c; }
+.quick-action-icon-hide { background: #d9d9e8; color: #2c2c4a; }
+.quick-action-icon-lock { background: #e9dccb; color: #5a3a14; }
+.quick-action-icon-board { background: #d9f0ec; color: #0d5a50; }
+.quick-action-icon-shuffle { background: #f3dcff; color: #75259c; }
+.quick-action-icon-fist { background: #ffe2c9; color: #96430a; }
+.quick-action-icon-aim { background: #ffdada; color: #a01414; }
+.quick-action-icon-leaf { background: #dcf3df; color: #1d6a30; }
+
+/* ---- 틱택토 ---- 결과가 나올 때까지 닫을 수 없는 작은 창. */
+.tic-tac-toe-window { position: fixed; z-index: 10015; top: 50%; left: 50%; display: grid; gap: 8px; width: min(280px, calc(100vw - 16px)); padding-bottom: 12px; border: 3px outset #eee; background: #c0c0c0; color: #111; box-shadow: 5px 5px 0 rgba(0, 0, 0, .5); transform: translate(-50%, -50%); }
+.tic-tac-toe-window.hidden, body:not(.game-immersive) .tic-tac-toe-window { display: none; }
+.tic-tac-toe-window .window-titlebar { margin: 0; }
+.tic-tac-toe-window > p { margin: 2px 12px 0; font: 14px/1.45 var(--sans); }
+.tic-tac-toe-window > strong { margin: 0 12px; padding: 6px 9px; border: 2px inset #eee; background: #fff; font: 700 15px/1.4 var(--sans); }
+.tic-tac-toe-window > strong.is-mine { background: #fff3b0; }
+.tic-tac-toe-window > button { justify-self: center; min-width: 110px; min-height: 38px; }
+.tic-tac-toe-board { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin: 0 12px; padding: 5px; border: 2px inset #eee; background: #808080; }
+.tic-tac-toe-board button { display: grid; place-items: center; aspect-ratio: 1; padding: 0; border: 3px outset #f4f4f4; background: #d4d0c8; color: #111; cursor: pointer; }
+.tic-tac-toe-board button:hover:not(:disabled) { background: #cde5ff; }
+.tic-tac-toe-board button:disabled { opacity: 1; cursor: default; }
+.tic-tac-toe-board svg { width: 68%; height: 68%; fill: none; stroke: currentColor; stroke-width: 4; }
+.tic-tac-toe-board button.is-me { border-style: inset; background: #fff; color: #000080 !important; }
+.tic-tac-toe-board button.is-other { border-style: inset; background: #fff; color: #c00000 !important; }
+
+/* 직업이 25개라 튜토리얼 직업 목록은 창 안에서 굴려 본다. */
+.tutorial-job-list { max-height: max(240px, min(440px, calc(100vh - 330px))); overflow-y: auto; padding: 2px; }
+@media (max-width: 760px) {
+  body.tutorial-active .tic-tac-toe-window { top: calc((100% - var(--tutorial-guide-height, 300px) - 48px) / 2); gap: 5px; width: 230px; padding-bottom: 8px; }
+  body.tutorial-active .tic-tac-toe-window > p { display: none; }
+}
+
+/* 폰에서는 참가자 목록과 채팅을 위아래로 놓는다. 나란히 두면 참가자 이름과 직업 단추가 눌리지 않을 만큼 좁아진다. */
+@media (max-width: 760px) {
+  .screen#lobbyScreen .lobby-grid { grid-template-columns: minmax(0, 1fr); }
+  #lobbyScreen .lobby-player-list { max-height: 54vh; }
+  #lobbyScreen .lobby-player-row .lobby-person { flex: 1 1 calc(100% - 140px); }
+  #lobbyScreen .lobby-player-row .lobby-job-picker { flex: 1 1 128px; }
+  #lobbyScreen .lobby-player-row .host-chip { order: -1; }
+  #lobbyScreen .lobby-player-row .avatar-block { order: -3; }
+  #lobbyScreen .lobby-player-row .lobby-person { order: -2; }
 }

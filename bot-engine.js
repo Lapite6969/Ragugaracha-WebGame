@@ -14,8 +14,8 @@ const personalities = Object.freeze({
 
 const catalog = Object.freeze([
   ["연두모자", "observer", "civilian"],
-  ["새벽산책", "quiet", "civilian"],
-  ["편의점야간", "social", "civilian"],
+  ["새벽산책", "quiet", "ninja"],
+  ["편의점야간", "social", "influencer"],
   ["빈칸연습", "skeptic", "impersonator"],
   ["정류장기록", "observer", "bus_union"],
   ["전력반장", "helper", "power_worker"],
@@ -24,19 +24,19 @@ const catalog = Object.freeze([
   ["한표더", "bold", "politician"],
   ["창문너머", "cautious", "civilian"],
   ["막차수집", "curious", "civilian"],
-  ["지도접기", "observer", "civilian"],
+  ["지도접기", "observer", "dimension_walker"],
   ["라디오고장", "playful", "civilian"],
-  ["모퉁이기록", "quiet", "civilian"],
-  ["초록불", "helper", "civilian"],
+  ["모퉁이기록", "quiet", "watcher"],
+  ["초록불", "helper", "doctor"],
   ["손목시계", "skeptic", "civilian"],
   ["새벽편의점", "social", "civilian"],
-  ["열두시공원", "cautious", "civilian"],
+  ["열두시공원", "cautious", "herbalist"],
   ["종이컵", "playful", "civilian"],
   ["조용한연필", "quiet", "civilian"],
   ["남쪽출구", "observer", "civilian"],
-  ["낡은키", "curious", "civilian"],
+  ["낡은키", "curious", "warden"],
   ["택시정류장", "bold", "racer"],
-  ["작은신호등", "helper", "civilian"],
+  ["작은신호등", "helper", "architect"],
   ["물결무늬", "cautious", "civilian"],
   ["보도블록", "skeptic", "civilian"],
   ["유리창청소", "social", "civilian"],
@@ -69,7 +69,29 @@ const JOB_FACILITY_BIAS = Object.freeze({
   social_admin: { restaurant: 0.8 },
   agitator: { church: 1.0 },
   impersonator: { restaurant: 0.5, church: 0.5 },
+  architect: { garage: 0.6 },
+  dimension_walker: { church: 0.8 },
+  herbalist: { restaurant: 1.0 },
+  watcher: { church: 0.8 },
 });
+
+const TIC_TAC_TOE_LINES = Object.freeze([[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]]);
+function ticTacToeWinner(board) {
+  const line = TIC_TAC_TOE_LINES.find(([a, b, c]) => board[a] && board[a] === board[b] && board[a] === board[c]);
+  return line ? board[line[0]] : board.every(Boolean) ? "draw" : null;
+}
+// 이길 수 있으면 이기고, 질 것 같으면 막는다. 사람처럼 가끔 막을 곳을 놓친다.
+function ticTacToeMove(board, side, random = Math.random) {
+  const empty = board.map((mark, index) => mark ? -1 : index).filter((index) => index >= 0);
+  const completing = (mark) => empty.find((index) => TIC_TAC_TOE_LINES.some((line) => line.includes(index) && line.every((cell) => cell === index || board[cell] === mark)));
+  const winning = completing(side);
+  if (winning !== undefined) return winning;
+  const rival = board.find((mark) => mark && mark !== side);
+  const blocking = rival ? completing(rival) : undefined;
+  if (blocking !== undefined && random() < 0.82) return blocking;
+  if (!board[4] && random() < 0.7) return 4;
+  return empty[Math.floor(random() * empty.length)];
+}
 
 function facilityProgressFactor(facilityId, context = {}) {
   if (facilityId === "garage") return 1 / (1 + Math.max(0, Number(context.tireChanges || 0)) / 5);
@@ -128,6 +150,6 @@ function facilityRequestFromText(text) {
 }
 
 module.exports = {
-  catalog, personalities, FACILITY_IDS, chooseFacilityPlan, shouldRequestFacilityHelp,
+  catalog, personalities, FACILITY_IDS, ticTacToeWinner, ticTacToeMove, chooseFacilityPlan, shouldRequestFacilityHelp,
   acceptsFacilityRequest, facilityRequestFromText,
 };
