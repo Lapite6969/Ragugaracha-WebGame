@@ -21,6 +21,23 @@ function makeHarness() {
   return { room, host, internals };
 }
 
+test("대기실에서 AUTO를 끈 참가자는 게임 시작 뒤에도 수동 조작 상태를 유지한다", () => {
+  let internals;
+  createOnlineMultiplayer({ testHooks: (value) => { internals = value; } });
+  const host = { id: "manual_host", nickname: "수동 참가자", connected: true, isBot: false, jobId: "civilian", controlMode: "manual", rankingKey: "manual_host" };
+  const bots = BotEngine.catalog.slice(0, 2).map((bot) => ({ ...bot, isBot: true, connected: true, rankingKey: bot.id }));
+  const members = new Map([[host.id, host], ...bots.map((bot) => [bot.id, bot])]);
+  const room = { id: "manual-mode-test", name: "수동 모드 확인", hostId: host.id, members, durationMinutes: 20, mafiaCount: 1 };
+
+  internals.newGame(room);
+
+  const player = room.game.players.find((item) => item.id === host.id);
+  assert.equal(player.controlMode, "manual");
+  assert.equal(player.assistantStatus, "직접 조작 중");
+  assert.equal(player.assistantNextActionAt, 0);
+  assert.equal(player.assistantPendingAction, null);
+});
+
 test("모든 성격·직업 조합이 유효한 시민 강화 계획을 만들고 마피아는 강화 대상이 아니다", () => {
   const personalities = Object.keys(BotEngine.personalities);
   const jobs = ["civilian", "impersonator", "power_worker", "agitator", "social_admin", "politician", "bus_union", "racer"];
@@ -41,6 +58,37 @@ test("모든 성격·직업 조합이 유효한 시민 강화 계획을 만들�
   }
   assert.equal(checked, 72);
   assert.equal(BotEngine.chooseFacilityPlan({ role: "mafia", botPersonality: "bold", jobId: "racer" }, context), null);
+});
+
+test("마피아 봇은 순간이동으로 20m 안에 들어오면 즉시 암살한다", () => {
+  const { room, host, internals } = makeHarness();
+  const game = room.game;
+  const mafia = game.players.find((player) => player.isBot);
+  const now = Date.now();
+  for (const player of game.players) {
+    player.role = "citizen";
+    player.alive = true;
+    if (player.id !== mafia.id) player.botNextActionAt = now + 600_000;
+  }
+  mafia.role = "mafia";
+  mafia.jobId = "civilian";
+  mafia.position = { x: 500, y: 500 };
+  mafia.botNextActionAt = now;
+  mafia.botNextAssassinationAt = now;
+  mafia.botNextSabotageAt = now + 600_000;
+  mafia.teleportReadyAt = now;
+  mafia.botTargetId = host.id;
+  mafia.botTargetPlanExpiresAt = now + 300_000;
+  const target = game.players.find((player) => player.id === host.id);
+  target.position = { x: 4_500, y: 4_500 };
+  game.mafiaId = mafia.id;
+  game.mafiaIds = [mafia.id];
+
+  internals.botTick(room, now);
+
+  assert.equal(target.alive, false);
+  assert.equal(mafia.teleportReadyAt, now + 360_000);
+  assert.ok(game.messages.some((message) => message.system && message.text.includes(`${target.nickname}님이 암살당했습니다.`)));
 });
 
 test("레이서는 가까운 정비소를 선택하고 실제 바퀴 강화가 완료된다", () => {
@@ -204,7 +252,7 @@ test("성격과 직업이 강화 선택에 반영되고 기존 직업 능력도 
   politician.botNextActionAt = now;
   politician.botNextBallotAt = now;
   internals.botTick(room, now + 1);
-  assert.equal(game.voteState.ballots.get(politician.id).choices.length, 3);
+  assert.equal(game.voteState.ballots.get(politician.id).choices.length, 2);
 
   const ordinary = byJob("civilian");
   assert.equal(internals.botUseJobAbility(room, ordinary, now), false);

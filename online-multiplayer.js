@@ -5,6 +5,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { WebSocketServer, WebSocket } = require("ws");
 const BotEngine = require("./bot-engine.js");
+const BotBrain = require("./bot-brain.js");
 
 const SESSION_COOKIE = "raku_play";
 const SESSION_LIFETIME = 30 * 24 * 60 * 60 * 1000;
@@ -21,8 +22,12 @@ const ASSASSINATION_COOLDOWN_MS = 1_000;
 const BOT_MIN_VOTE_AGE_MS = 180_000;
 const BOT_PROPOSAL_WINDOW_MS = 90_000;
 const BOT_VOTE_PROPOSAL_COOLDOWN_MS = 150_000;
-const BOT_VOTE_BALLOT_DELAY_MIN_MS = 18_000;
-const BOT_VOTE_BALLOT_DELAY_MAX_MS = 42_000;
+const BOT_VOTE_BALLOT_DELAY_MIN_MS = 10_000;
+const BOT_VOTE_BALLOT_DELAY_MAX_MS = 60_000;
+const SOUP_REFILL_MS = 4_000;
+const WITNESS_REPORT_MIN_MS = 8_000;
+const WITNESS_REPORT_MAX_MS = 18_000;
+const ABANDONED_ROOM_MS = 120_000;
 const JOBS = Object.freeze({
   civilian: "일반인",
   impersonator: "사칭",
@@ -158,6 +163,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
   const scoreProfiles = new Map();
   const rateWindows = new Map();
   const sessionRateWindows = new Map();
+  let lastRoomsKey = "";
   const wss = new WebSocketServer({ noServer: true, maxPayload: MAX_FRAME_BYTES, perMessageDeflate: false });
 
   function rankingIdentity(session) {
@@ -271,8 +277,10 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
   function sendError(socket, message, requestId) { send(socket, { type: "error", message, requestId: requestId || null }); }
   function broadcastRooms() {
     const message = { type: "rooms", rooms: publicRooms() };
+    const key = JSON.stringify(message.rooms);
+    if (key === lastRoomsKey) return;
+    lastRoomsKey = key;
     for (const socket of sockets.values()) send(socket, message);
-    broadcastRanking();
   }
   function broadcastRanking() {
     const ranking = publicRanking();
@@ -314,7 +322,9 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     const game = room.game;
     const own = game?.players.find((player) => player.id === viewerId);
     const viewerPosition = own?.position || { x: 3000, y: 3000 };
-    const canSeePlayerLocation = (player) => player.id === viewerId || Boolean(game?.ended || own);
+    // 정전이면 살아 있는 시민은 500m 밖 위치와 기록을 볼 수 없다. 화면이 아니라 서버에서 가린다.
+    const inBlackout = Boolean(game && !game.ended && own?.alive && own.role === "citizen" && Number(game.powerActiveUntil || 0) > Date.now());
+    const canSeePlayerLocation = (player) => player.id === viewerId || Boolean(game?.ended || (own && (!inBlackout || distanceBetween(viewerPosition, player.position) <= 500)));
     const members = roomPlayers(room).map((member) => {
       const gamePlayer = room.game?.players.find((player) => player.id === member.id);
       const maySeeJob = member.id === viewerId || (member.isBot && room.hostId === viewerId);
@@ -324,6 +334,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       return {
         id: member.id, nickname: presentNickname(gamePlayer, member.nickname), avatarUrl: presentAvatar(gamePlayer, member.avatarUrl || null),
         jobId: maySeeJob ? visibleJobId : null,
+        randomJob: maySeeJob && Boolean(member.randomJob),
         controlMode: member.id === viewerId ? member.controlMode || "beginner" : null,
         locationHistory: gamePlayer && canSeePlayerLocation(gamePlayer)
           ? (gamePlayer.positionHistory || []).map((record) => ({ at: record.at, location: locationLabel(record.position) }))
@@ -337,7 +348,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       serverNow: Date.now(),
       room: {
         id: room.id, name: room.name, hostId: room.hostId, durationMinutes: room.durationMinutes,
-        mafiaCount: room.mafiaCount, maxPlayers: room.maxPlayers || MAX_PLAYERS, bannedJobs: [...(room.bannedJobs || [])], secret: Boolean(room.secret),
+        mafiaCount: room.mafiaCount, maxPlayers: room.maxPlayers || MAX_PLAYERS, bannedJobs: [...(room.bannedJobs || [])], randomJobs: Boolean(room.randomJobs), secret: Boolean(room.secret),
         availableBotCount: BotEngine.catalog.filter((bot) => !room.members.has(bot.id) && !room.bannedPlayerIds?.has(bot.id)).length,
         members, chat: room.chat.slice(-80), gameActive: Boolean(room.game && !room.game.ended),
       },
@@ -474,8 +485,11 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
         waterActiveUntil: game.waterActiveUntil,
       },
       facilityTask: (() => {
-        const task = game.civicFacilityTasks?.get(viewerId) || game.facilityTask;
-        return task ? { action: task.action, facilityId: task.facilityId, completesAt: task.completesAt, seconds: Math.max(0, Math.ceil((task.completesAt - now) / 1000)) } : null;
+        // 남의 작업은 숨긴다. 단, 정전을 막을 수 있는 전력관리자는 해킹 중인 것을 안다.
+        const shared = game.facilityTask;
+        const visible = shared && (shared.actorId === viewerId || (shared.action === "power.hack" && (own?.jobId === "power_worker" || own?.role === "mafia")));
+        const task = game.civicFacilityTasks?.get(viewerId) || (visible ? shared : null);
+        return task ? { action: task.action, facilityId: task.facilityId, own: !task.actorId || task.actorId === viewerId, completesAt: task.completesAt, seconds: Math.max(0, Math.ceil((task.completesAt - now) / 1000)) } : null;
       })(),
       facilityCompletion: own?.lastCivicFacilityCompletion ? { ...own.lastCivicFacilityCompletion } : null,
       transitPausedUntil: game.transitPausedUntil,
@@ -489,7 +503,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       const latestSnapshot = history[history.length - 1];
       const isRealtime = realtimeLocations || player.id === viewerId || distanceBetween(viewerPosition, player.position) <= 500;
       const position = isRealtime ? player.position : latestSnapshot?.position;
-      if (!position) return null;
+      if (!position || (inBlackout && !isRealtime)) return null;
       const snapshotAt = isRealtime ? now : Number(latestSnapshot?.at || 0);
       return {
         id: player.id, nickname: presentNickname(player),
@@ -576,7 +590,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
         addAlert({
           kind: "location", targetId: target.id, nickname: presentNickname(target), cellX, cellY,
           x: target.position.x, y: target.position.y,
-          text: `${presentNickname(target)}? ??? ${cellX + 1}-${cellY + 1} ??? ???????.`,
+          text: `${presentNickname(target)}님이 관심 구역 ${cellX + 1}-${cellY + 1}에 들어왔습니다.`,
         });
       }
       subscription.lastLocationCell = locationCell;
@@ -603,7 +617,28 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     const socket = sockets.get(playerId);
     if (socket) send(socket, snapshotFor(room, playerId));
   }
+  function broadcastVoice(room, message) {
+    for (const member of room.members.values()) {
+      if (member.isBot) continue;
+      const memberSocket = sockets.get(member.id);
+      if (memberSocket) send(memberSocket, message);
+    }
+  }
+  function clearVoiceMember(room, playerId) {
+    if (!room?.voiceEnabled?.delete(playerId)) return;
+    broadcastVoice(room, { type: "voice.peer", playerId, enabled: false });
+  }
+  function notifyVoiceLeft(room, playerId) {
+    if (!room) return;
+    clearVoiceMember(room, playerId);
+    broadcastVoice(room, { type: "voice.left", playerId });
+  }
   function broadcastRoom(room) {
+    if (room.game?.ended && room.voiceEnabled?.size) {
+      const voiceMembers = [...room.voiceEnabled];
+      room.voiceEnabled.clear();
+      for (const playerId of voiceMembers) broadcastVoice(room, { type: "voice.peer", playerId, enabled: false });
+    }
     for (const member of room.members.values()) sendSnapshot(room, member.id);
     broadcastRooms();
   }
@@ -620,10 +655,10 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
   function requireHost(socket, room) {
     if (room.hostId !== socket.session.playerId) throw new Error("방장만 할 수 있는 동작입니다.");
   }
-  function rateAllowed(playerId) {
+  function rateAllowed(playerId, limit = 35) {
     const now = Date.now();
     const recent = (rateWindows.get(playerId) || []).filter((stamp) => now - stamp < 10_000);
-    if (recent.length >= 35) return false;
+    if (recent.length >= limit) return false;
     recent.push(now);
     rateWindows.set(playerId, recent);
     return true;
@@ -661,6 +696,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
   function leaveRoom(room, playerId, reason = "나갔습니다.") {
     const member = room.members.get(playerId);
     if (!member) return;
+    notifyVoiceLeft(room, playerId);
     room.members.delete(playerId);
     room.mafiaCount = Math.min(maxMafiaCount(room.members.size), Math.max(1, room.mafiaCount || 1));
     appendAudit({ playerId: member.id, nickname: member.nickname, ip: member.lastIp || "unknown" }, "room.leave", room.id);
@@ -776,17 +812,32 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     }
     return false;
   }
+  // 랜덤 직업은 게임이 시작될 때만 뽑는다. 대기실의 선택은 그대로 두어 다음 판에도 다시 섞인다.
+  function drawRandomJobs(room) {
+    const members = roomPlayers(room);
+    const drawing = members.filter((member) => room.randomJobs || member.randomJob);
+    const chosen = new Set(members.filter((member) => !drawing.includes(member)).map((member) => member.jobId));
+    const openJobs = new Set([...UNIQUE_JOB_IDS].filter((jobId) => !room.bannedJobs?.has(jobId) && !chosen.has(jobId)));
+    const drawn = new Map();
+    for (const member of shuffle(drawing)) {
+      const jobId = randomOf(["civilian", ...openJobs]);
+      drawn.set(member.id, jobId);
+      openJobs.delete(jobId);
+    }
+    return drawn;
+  }
   function newGame(room) {
     const members = roomPlayers(room);
     if (members.length < 3 || !members.some((member) => !member.isBot)) actionError("게임을 시작하려면 실제 플레이어 한 명과 총 3명 이상이 필요합니다.");
     const minimumPlayersForMafiaCount = room.mafiaCount > 1 ? room.mafiaCount * 5 : 3;
     if (members.length < minimumPlayersForMafiaCount) actionError(`마피아 ${room.mafiaCount}명 설정은 참가자 ${minimumPlayersForMafiaCount}명부터 시작할 수 있습니다.`);
+    const randomJobs = drawRandomJobs(room);
     const now = Date.now();
     const occupiedCoordinates = new Set();
     const players = members.map((member) => {
       const controlMode = member.isBot ? "manual" : member.controlMode === "manual" ? "manual" : "beginner";
       return {
-        ...member, role: "citizen", alive: true, spectating: false, nicknamePrivate: false,
+        ...member, jobId: randomJobs.get(member.id) || member.jobId, role: "citizen", alive: true, spectating: false, nicknamePrivate: false,
         controlMode,
         assistantPersonality: member.isBot ? null : randomOf(Object.keys(BotEngine.personalities)),
         assistantStatus: member.isBot ? "" : controlMode === "beginner" ? "자동 조작 준비" : "직접 조작 중",
@@ -838,7 +889,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       mafia.role = "mafia";
       if (mafia.isBot) mafia.botNextActionAt = now + randomInt(5_000, 10_000);
       if (mafia.isBot || mafia.controlMode === "beginner") {
-        mafia.botNextAssassinationAt = now + randomInt(120_000, 240_000);
+        mafia.botNextAssassinationAt = now + randomInt(75_000, 150_000);
         mafia.botNextSabotageAt = now + randomInt(420_000, 540_000);
         mafia.assistantNextAssassinationAt = mafia.botNextAssassinationAt;
         mafia.assistantNextSabotageAt = mafia.botNextSabotageAt;
@@ -850,15 +901,15 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     const restrooms = Array.from({ length: 30 }, (_, index) => ({ id: `WC-${String(index + 1).padStart(2, "0")}`, ...randomWorldPoint(restroomCoordinates) }));
     const civicFacilityCoordinates = new Set(restroomCoordinates);
     const civicFacilities = {
-      garage: { id: "garage", name: "\uC815\uBE44\uC18C", ...randomWorldPoint(civicFacilityCoordinates) },
-      restaurant: { id: "restaurant", name: "\uC2DD\uB2F9", ...randomWorldPoint(civicFacilityCoordinates) },
-      church: { id: "church", name: "\uAD50\uD68C", ...randomWorldPoint(civicFacilityCoordinates) },
+      garage: { id: "garage", name: "정비소", ...randomWorldPoint(civicFacilityCoordinates) },
+      restaurant: { id: "restaurant", name: "식당", ...randomWorldPoint(civicFacilityCoordinates) },
+      church: { id: "church", name: "교회", ...randomWorldPoint(civicFacilityCoordinates) },
     };
     room.mafiaCount = mafiaCount;
     const game = {
       players, mafiaId: mafiaIds[0], mafiaIds, mafiaCount,
       bystanderCount: 150_000, bystanderSeed: hash32(`${room.id}:${now}`), bystanderDeaths: new Set(), restrooms, mapPointsSentTo: new Set(),
-      facilities: { power: { id: "power", name: "\uC804\uB825 \uAD00\uB9AC\uC18C", x: 1350, y: 1650 }, water: { id: "water", name: "\uC0C1\uC218\uB3C4 \uAD00\uB9AC\uC18C", x: 4650, y: 4350 }, ...civicFacilities },
+      facilities: { power: { id: "power", name: "전력 관리소", x: 1350, y: 1650 }, water: { id: "water", name: "상수도 관리소", x: 4650, y: 4350 }, ...civicFacilities },
       powerActiveUntil: 0, powerReadyAt: now, waterActiveUntil: 0, waterReadyAt: now,
       pinnedChatMessage: null,
       facilityTask: null, civicFacilityTasks: new Map(), socialFeed: [], socialPending: [], locationSubscriptions: new Map(), subscriptionAlerts: new Map(), witnessSequence: 0, nextVehicleId: 0,
@@ -937,14 +988,15 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     return true;
   }
   function queueSocialPost(game, { authorId = null, controllerId = null, personaId = authorId, bystanderId = null, author = "행인", displayAuthor = null, displayAvatarUrl = null, text, x, y, kind = "post" }, now = Date.now()) {
-    const delay = bystanderId ? randomInt(800, 4_000) : randomInt(200, 1_000);
+    // 행인은 휴대폰을 꺼내 글을 쓴다. 그 사이에 목격자를 막으면 제보가 올라오지 않는다.
+    const delay = bystanderId ? randomInt(WITNESS_REPORT_MIN_MS, WITNESS_REPORT_MAX_MS) : randomInt(200, 1_000);
     game.socialPending.push({
       dueAt: now + delay,
-      post: { id: makeId("social"), authorId, controllerId, personaId, bystanderId, author, displayAuthor, displayAvatarUrl, text: cleanText(text, 240), x, y, location: locationLabel({ x, y }), kind, at: now + delay },
+      post: { id: makeId("social"), authorId, controllerId, personaId, bystanderId, author, displayAuthor, displayAvatarUrl, text: cleanText(text, 240), x, y, location: locationLabel({ x, y }), kind, at: now + delay, seenAt: now },
     });
   }
   function queueSkillNotice(game, text, point, now = Date.now()) {
-    queueSocialPost(game, { author: "\uC2DC\uC2A4\uD15C", text, ...point, kind: "skill" }, now);
+    queueSocialPost(game, { author: "시스템", text, ...point, kind: "skill" }, now);
   }
   function playerCanSee(observer, point, game, now = Date.now()) {
     if (!observer?.alive || distanceBetween(observer.position, point) > (game.powerActiveUntil > now ? 5 : observer.visionRange)) return false;
@@ -1107,15 +1159,17 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
   }
   function beginCitizenFacilityTask(room, actor, action, now = Date.now()) {
     const game = room.game;
-    if (!actor?.alive || actor.role !== "citizen") actionError("\uC2DC\uBBFC\uB9CC \uC2DC\uC124 \uAC15\uD654\uB97C \uC0AC\uC6A9\uD560 \uC218 \uC788\uC2B5\uB2C8\uB2E4.");
+    if (!actor?.alive || actor.role !== "citizen") actionError("시민만 시설 강화를 사용할 수 있습니다.");
     const facilityId = action === "garage.tire" ? "garage" : action === "restaurant.soup" ? "restaurant" : null;
     const facility = facilityId ? game.facilities[facilityId] : null;
-    if (!facility) actionError("\uC2DC\uC124\uC744 \uD655\uC778\uD560 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4.");
-    if (distanceBetween(actor.position, facility) > 10) actionError("\uC2DC\uC124 10m \uC548\uC73C\uB85C \uC774\uB3D9\uD574 \uC8FC\uC138\uC694.");
+    if (!facility) actionError("시설을 확인할 수 없습니다.");
+    if (distanceBetween(actor.position, facility) > 10) actionError("시설에 더 가까이 가 주세요.");
     const tasks = game.civicFacilityTasks || (game.civicFacilityTasks = new Map());
-    if (tasks.has(actor.id)) actionError("\uC9C4\uD589 \uC911\uC778 \uC791\uC5C5\uC744 \uB9C8\uCE5C \uB4A4 \uB2E4\uC2DC \uC2DC\uB3C4\uD574 \uC8FC\uC138\uC694.");
+    if (tasks.has(actor.id)) actionError("진행 중인 작업을 마친 뒤 다시 시도해 주세요.");
     actor.transit = null;
     if (action === "restaurant.soup") {
+      if (Number(actor.soupReadyAt || 0) > now) actionError(`${Math.ceil((actor.soupReadyAt - now) / 1000)}초 뒤에 다시 먹을 수 있습니다.`);
+      actor.soupReadyAt = now + SOUP_REFILL_MS;
       actor.soupBloodBonus = Math.min(100, Math.max(0, Number(actor.soupBloodBonus || 0)) + 1);
       actor.lastCivicFacilityCompletion = { action, at: now };
       return;
@@ -1143,17 +1197,25 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       if (isMafia) actionError("시민 또는 전력관리자만 전력 시설을 복구할 수 있습니다.");
     } else actionError("시설 행동을 확인할 수 없습니다.");
     const facility = action.startsWith("water") ? game.facilities.water : game.facilities.power;
-    if (distanceBetween(actor.position, facility) > 10 && !remotePowerManagerHack) actionError("시설 좌표 10m 안에 있어야 합니다.");
+    if (distanceBetween(actor.position, facility) > 10 && !remotePowerManagerHack) actionError("시설에 더 가까이 가 주세요.");
     if (action === "power.hack" && game.powerActiveUntil > now) actionError("전력 시설이 이미 해킹되었습니다.");
     if (action === "power.hack" && remotePowerManagerHack && Number(actor.powerWorkerHackReadyAt || 0) > now) actionError("전력관리자 원거리 해킹 대기 중입니다.");
     if (action === "power.hack" && !remotePowerManagerHack && game.powerReadyAt > now) actionError("전력 시설 해킹 대기 중입니다.");
     if (action === "power.repair" && game.powerActiveUntil <= now) actionError("복구할 전력 장애가 없습니다.");
     if (action === "water.shut" && (game.waterActiveUntil > now || game.waterReadyAt > now)) actionError("상수도 시설을 다시 사용할 수 없습니다.");
     if (!remotePowerManagerHack) actor.transit = null;
-    game.facilityTask = { actorId: actor.id, action, facilityId: facility.id, completesAt: now + (action === "power.repair" ? 6000 : 9000) };
+    game.facilityTask = { actorId: actor.id, action, facilityId: facility.id, completesAt: now + (action === "power.repair" ? 6000 : 9000), remote: remotePowerManagerHack };
     if (action === "power.hack" && remotePowerManagerHack) actor.powerWorkerHackReadyAt = now + 600_000;
     else if (action === "power.hack") game.powerReadyAt = now + 180_000;
     if (action === "water.shut") game.waterReadyAt = now + 180_000;
+  }
+  // 남은 시간 안에 이기려면 얼마나 자주 움직여야 하는지 계산한다. 시간이 넉넉하면 천천히, 급하면 서두른다.
+  function botKillPace(game, now) {
+    const mafiaCount = livingPlayers(game).filter((player) => player.role === "mafia").length || 1;
+    const needed = Math.max(1, livingPlayers(game).length - mafiaCount * 2);
+    const window = Math.max(0, Number(game.endsAt || now) - now - 60_000);
+    const pace = window * mafiaCount / needed * 0.62;
+    return Math.round(Math.max(45_000, Math.min(200_000, pace)) * (0.8 + Math.random() * 0.4));
   }
   function applyAssassination(room, mafia, target, personaId, now = Date.now()) {
     const game = room.game;
@@ -1165,7 +1227,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     target.nicknamePrivate = true;
     mafia.assassinationReadyAt = now + ASSASSINATION_COOLDOWN_MS;
     if (mafia.isBot || mafia.controlMode === "beginner") {
-      const nextAttack = now + randomInt(150_000, 210_000);
+      const nextAttack = now + botKillPace(game, now);
       mafia.botNextAssassinationAt = nextAttack;
       if (!mafia.isBot) mafia.assistantNextAssassinationAt = nextAttack;
     }
@@ -1184,7 +1246,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     if (mafia.isBot && mafia.jobId === "impersonator") mafia.activePersonaId = target.id;
     queueAssassinationWitnesses(game, mafia, target, now);
     captureBotWitnessPursuit(game, mafia, target.position, now);
-    game.messages.push({ id: makeId("msg"), system: true, text: `${target.nickname}님이 암살당했습니다.`, at: now });
+    game.messages.push({ id: makeId("msg"), system: true, kind: "death", victimName: target.nickname, text: `${target.nickname}님이 암살당했습니다.`, at: now });
     if (game.voteState.status === "active") {
       game.voteState.ballots.delete(target.id);
       game.voteState.eligibleVoterIds = game.voteState.eligibleVoterIds.filter((id) => id !== target.id);
@@ -1203,9 +1265,10 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     if (game.bystanderDeaths.has(target.id) || distanceBetween(mafia.position, target.position) > 20) return false;
     game.bystanderDeaths.add(target.id);
     game.bystanderWitnesses?.delete(target.id);
+    game.socialPending = game.socialPending.filter((item) => item.post.bystanderId !== target.id);
     mafia.assassinationReadyAt = now + ASSASSINATION_COOLDOWN_MS;
     if (mafia.isBot || mafia.controlMode === "beginner") {
-      const nextAttack = now + randomInt(150_000, 210_000);
+      const nextAttack = now + botKillPace(game, now);
       mafia.botNextAssassinationAt = nextAttack;
       if (!mafia.isBot) mafia.assistantNextAssassinationAt = nextAttack;
     }
@@ -1261,7 +1324,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       if (!actor.alive || actor.jobId !== "social_admin") actionError("생존한 SNS관리자만 전체 채팅 메시지를 고정할 수 있습니다.");
       const text = cleanText(data.text, 160);
       if (!text) actionError("고정할 메시지를 입력해 주세요.");
-      game.pinnedChatMessage = { text, nickname: presentNickname(actor), at: Date.now() };
+      game.pinnedChatMessage = { text, nickname: actor.nickname, at: Date.now() };
     } else if (action === "social.post") {
       actionError("플레이어는 SNS에 글을 작성할 수 없습니다.");
     } else if (action === "social.delete") {
@@ -1277,7 +1340,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
         if (remaining.length !== alerts.length) game.subscriptionAlerts.set(viewerId, remaining);
       }
       actor.socialDeleteReadyAt = now + 240_000;
-      queueSkillNotice(game, "SNS \uAD00\uB9AC \uB2A5\uB825\uC774 \uC0AC\uC6A9\uB418\uC5C8\uC2B5\uB2C8\uB2E4.", actor.position, now);
+      queueSkillNotice(game, "SNS 관리 능력이 사용되었습니다.", actor.position, now);
     } else if (action === "subscriptions.set") {
       if (!actor.alive) actionError("관전 중에는 구독을 설정할 수 없습니다.");
       const requested = Array.isArray(data.rules) ? data.rules : [];
@@ -1314,20 +1377,12 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       game.agitatorZones = uniqueRegions.map((region) => ({ ...region, ownerId: actor.id, activeUntil }));
       game.agitatorZone = game.agitatorZones[0];
       actor.agitatorReadyAt = now + 300_000;
-      queueSkillNotice(game, "\uC120\uB3D9\uAC00\uC758 \uC2DC\uC57C \uAC15\uD654\uAC00 \uBC1C\uB3D9\uB410\uC2B5\uB2C8\uB2E4.", actor.position, now);
+      queueSkillNotice(game, "선동가의 시야 강화가 발동됐습니다.", actor.position, now);
     } else if (action === "transit.pause") {
       if (!actor.alive || actor.jobId !== "bus_union") actionError("버스노조만 대중교통 운행을 멈출 수 있습니다.");
       const now = Date.now();
       if (now < Number(actor.transitStopReadyAt || 0)) actionError("운행 중단 대기 시간이 " + Math.ceil((actor.transitStopReadyAt - now) / 1000) + "초 남았습니다.");
-      game.transitPausedUntil = now + 150_000;
-      actor.transitStopReadyAt = now + 420_000;
-      for (const player of game.players) {
-        if (player.transit) {
-          player.transit.nextMoveAt = Math.max(Number(player.transit.nextMoveAt || 0), game.transitPausedUntil);
-          if (player.transit.direction === "route") player.transit.lastProgressAt = Math.max(Number(player.transit.lastProgressAt || now), game.transitPausedUntil);
-        }
-      }
-      queueSocialPost(game, { author: "시스템", text: "버스노조의 행동으로 대중교통 운행이 일시 중단되었습니다.", ...actor.position, kind: "transit" }, now);
+      pauseTransit(game, actor, now);
     } else if (action === "mafia.persona.select") {
       const personaId = String(data.personaId || "");
       if (actor.role !== "mafia" || !actor.alive || !actor.ownedPersonaIds.includes(personaId)) actionError("사용할 수 있는 프로필이 아닙니다.");
@@ -1347,13 +1402,13 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       actor.facing = target.facing || actor.facing;
       actor.transit = null;
       actor.lastMovedAt = Date.now();
-      queueSkillNotice(game, "\uC0AC\uCE6D \uB2A5\uB825\uC774 \uC0AC\uC6A9\uB418\uC5C8\uC2B5\uB2C8\uB2E4.", actor.position, Date.now());
+      queueSkillNotice(game, "사칭 능력이 사용되었습니다.", actor.position, Date.now());
     } else if (action === "impersonator.release") {
       if (!actor.alive || actor.role !== "citizen" || actor.jobId !== "impersonator" || !actor.possessedBodyId) actionError("사칭 중인 몸이 없습니다.");
       const body = gamePlayer(game, actor.possessedBodyId);
       if (body?.possessedById === actor.id) body.possessedById = null;
       actor.possessedBodyId = null;
-      queueSkillNotice(game, "\uC0AC\uCE6D \uC0C1\uD0DC\uAC00 \uD574\uC81C\uB410\uC2B5\uB2C8\uB2E4.", actor.position, Date.now());
+      queueSkillNotice(game, "사칭 상태가 해제됐습니다.", actor.position, Date.now());
     } else if (action === "mafia.teleport") {
       if (actor.role !== "mafia" || !actor.alive) actionError("마피아만 순간이동할 수 있습니다.");
       const now = Date.now();
@@ -1390,9 +1445,9 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       };
       actor.lastTransitArrival = null;
     } else if (action === "church.prayer.hold") {
-      if (!actor.alive || actor.role !== "citizen") actionError("\uC2DC\uBBFC\uB9CC \uAE30\uB3C4\uD560 \uC218 \uC788\uC2B5\uB2C8\uB2E4.");
+      if (!actor.alive || actor.role !== "citizen") actionError("시민만 기도할 수 있습니다.");
       const church = game.facilities.church;
-      if (!church || (data.holding && distanceBetween(actor.position, church) > 10)) actionError("\uAD50\uD68C \uC548\uC5D0\uC11C\uB9CC \uAE30\uB3C4\uD560 \uC218 \uC788\uC2B5\uB2C8\uB2E4.");
+      if (!church || (data.holding && distanceBetween(actor.position, church) > 10)) actionError("교회 안에서만 기도할 수 있습니다.");
       const now = Date.now();
       if (data.holding) {
         if (actor.prayerLastHeartbeatAt && now - Number(actor.prayerLastHeartbeatAt) < 2_500) return;
@@ -1418,7 +1473,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       if (game.waterActiveUntil > Date.now()) actionError("수도 공급이 중단되어 혈흔을 지울 수 없습니다.");
       if (game.facilityTask) actionError("다른 시설 작업이 진행 중입니다.");
       const restroom = game.restrooms.find((item) => item.id === String(data.restroomId || ""));
-      if (!restroom || distanceBetween(actor.position, restroom) > 10) actionError("화장실 10m 안에 있어야 합니다.");
+      if (!restroom || distanceBetween(actor.position, restroom) > 10) actionError("화장실에 더 가까이 가 주세요.");
       actor.transit = null;
       const now = Date.now();
       game.facilityTask = { actorId: actor.id, action: "restroom.clean", facilityId: restroom.id, completesAt: now + bloodCleaningDurationMs(actor.bloodRisk) };
@@ -1453,14 +1508,8 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       if (vote.status !== "idle" || vote.attemptsUsed >= vote.maxAttempts) actionError("지금은 투표를 제안할 수 없습니다.");
       const nominees = [...new Set(Array.isArray(data.nominees) ? data.nominees.filter((id) => gamePlayer(game, id)?.alive) : [])];
       if (nominees.length !== 1) actionError("투표 제안에서는 지목 대상을 한 명만 선택할 수 있습니다.");
-      vote.draft = { proposerId: actor.id, nominees, evidenceText: cleanText(data.evidenceText, 300), botInitiated: false };
-      vote.status = "proposal";
-      vote.proposalEndsAt = Date.now() + BOT_PROPOSAL_WINDOW_MS;
-      vote.approvals = new Set([actor.id]);
-      vote.ballots = new Map();
-      for (const voter of game.players) {
-        if (voter.isBot) voter.botNextApprovalAt = Date.now() + randomInt(8_000, 48_000);
-      }
+      openVoteProposal(game, actor, gamePlayer(game, nominees[0]), cleanText(data.evidenceText, 300), false, Date.now());
+      if (vote.approvals.size >= game.voteQuorum) beginVote(room);
     } else if (action === "vote.approve") {
       const vote = game.voteState;
       if (!actor.alive || (actor.role === "mafia" && actor.activePersonaId !== actor.id) || vote.status !== "proposal" || vote.approvals.has(actor.id)) actionError("본인 프로필로만 투표 제안을 승인할 수 있습니다.");
@@ -1478,7 +1527,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       if (!actor.alive || (actor.role === "mafia" && actor.activePersonaId !== actor.id) || vote.status !== "active" || voteBallotDone(existing) || choices.length >= maxBallots || (!isSkip && (!vote.draft.nominees.includes(choice) || !gamePlayer(game, choice)?.alive))) actionError("남은 투표권이 없거나 선택할 수 없는 대상입니다.");
       choices.push(choice);
       vote.ballots.set(actor.id, { choices, done: actor.jobId !== "politician" || choices.length >= maxBallots });
-      if (actor.jobId === "politician" && choices.length === 2) queueSkillNotice(game, "\uC815\uCE58\uC778\uC758 \uCD94\uAC00 \uD22C\uD45C\uAC00 \uC0AC\uC6A9\uB418\uC5C8\uC2B5\uB2C8\uB2E4.", actor.position, Date.now());
+      if (actor.jobId === "politician" && choices.length === 2) queueSkillNotice(game, "정치인의 추가 투표가 사용되었습니다.", actor.position, Date.now());
       resolveVote(room);
     } else if (action === "vote.finish") {
       const vote = game.voteState;
@@ -1493,6 +1542,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       const possessedBody = actor.possessedBodyId ? gamePlayer(game, actor.possessedBodyId) : null;
       game.voteChat.push({ id: makeId("vchat"), authorId: actor.id, nickname: possessedBody?.nickname || actor.nickname, avatarUrl: possessedBody?.avatarUrl || actor.avatarUrl || null, text, at: Date.now() });
       if (game.voteChat.length > 80) game.voteChat.splice(0, game.voteChat.length - 80);
+      if (!actor.isBot) botAnswerHuman(room, { text, inVote: true }, actor, Date.now());
     } else actionError("지원하지 않는 게임 동작입니다.");
     if (broadcast) broadcastRoom(room);
   }
@@ -1531,12 +1581,12 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     const highestCount = Math.max(0, ...counts.values());
     const hasTie = highestCount > 0 && [...counts.values()].filter((amount) => amount === highestCount).length > 1;
     const humanHasVoted = eligibleVoters.some((id) => !gamePlayer(game, id)?.isBot && voteBallotChoices(vote.ballots.get(id)).length > 0);
-    if (vote.draft?.botInitiated && !humanHasVoted) {
+    if (vote.draft?.botInitiated && !humanHasVoted && livingHumans(game).length) {
       if (Date.now() >= vote.endsAt) finishVoteAttempt(room, "실제 참가자의 투표가 없어 이번 투표는 무효 처리되었습니다.");
       return;
     }
     if (livingCount && skipCount > livingCount / 2) {
-      finishVoteAttempt(room, `생존자 과반이 건너뛰기를 선택했습니다. ${vote.attemptsUsed < vote.maxAttempts ? "재투표할 수 있습니다." : "투표 기회를 모두 사용했습니다."}`);
+      finishVoteAttempt(room, `생존자 과반이 건너뛰기를 선택했습니다. ${vote.attemptsUsed < vote.maxAttempts ? "재투표할 수 있습니다." : "투표 기회를 모두 사용했습니다."}`, { kind: "skip" });
       return;
     }
     if (livingCount && topCount > livingCount / 2 && !hasTie) {
@@ -1547,7 +1597,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       target.spectating = true;
       finishVoteAttempt(room, wasMafia
         ? `${target.nickname}님이 과반 투표로 마피아로 지목되었습니다. 시민 팀이 승리했습니다.`
-        : `${target.nickname}님이 과반 지목으로 관전 상태가 되었습니다.`);
+        : `${target.nickname}님이 과반 지목으로 관전 상태가 되었습니다.`, { kind: wasMafia ? "mafia" : "wrong", targetId: target.id });
       if (wasMafia) endGame(room, "citizen", "투표 과반으로 마피아가 지목되어 시민 팀이 승리했습니다.");
       else checkTeamVictory(room, "생존 마피아 수가 시민 수 이상이 되어 마피아 팀이 승리했습니다.");
       return;
@@ -1557,14 +1607,15 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     const reason = !topCount ? "과반 지목이 없어 투표가 무효 처리되었습니다."
       : hasTie ? "동률로 투표가 스킵되었습니다."
         : "한 사람에게 과반 표가 모이지 않아 투표가 무효 처리되었습니다.";
-    finishVoteAttempt(room, reason + (vote.attemptsUsed < vote.maxAttempts ? " 재투표할 수 있습니다." : " 투표 기회를 모두 사용했습니다."));
+    finishVoteAttempt(room, reason + (vote.attemptsUsed < vote.maxAttempts ? " 재투표할 수 있습니다." : " 투표 기회를 모두 사용했습니다."), { kind: "miss" });
   }
-  function finishVoteAttempt(room, result) {
+  function finishVoteAttempt(room, result, outcome = { kind: "miss" }) {
     const game = room.game;
     const vote = game?.voteState;
     if (!vote || vote.status !== "active") return;
     vote.status = "idle";
     vote.lastResult = result;
+    vote.lastOutcome = outcome;
     vote.draft = null;
     vote.proposalEndsAt = 0;
     vote.approvals.clear();
@@ -1577,125 +1628,388 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     if (game.messages.length > 500) game.messages.splice(0, game.messages.length - 500);
     broadcastRoom(room);
   }
-  function botProfile(bot) {
-    return BotEngine.personalities[bot.botPersonality] || BotEngine.personalities.observer;
+  function shortPlace(point) { return locationLabel(point).split(" ")[1] || "강남"; }
+  // 사람이 마피아만 남았다면 시민 봇끼리 투표할 수 있어야 한다. 그래서 시민인 사람만 센다.
+  function livingHumans(game) { return game.players.filter((player) => player.alive && !player.isBot && !player.disconnected && player.role === "citizen"); }
+  function routeTo(game, player, point, now, tolerance = 10) {
+    if (!point || Number(game.transitPausedUntil || 0) > now) return false;
+    if (player.transit?.direction === "route" && distanceBetween(player.transit.destination, point) <= tolerance) return true;
+    player.transit = {
+      id: player.transit?.id || `BUS-${String(++game.nextVehicleId).padStart(2, "0")}`,
+      direction: "route", destination: { x: point.x, y: point.y },
+      nextMoveAt: player.transit?.direction === "route" ? player.transit.nextMoveAt : nextTransitMoveAt(game, player, now),
+      lastProgressAt: now,
+    };
+    return true;
   }
-  function botChat(game, bot, text, now = Date.now(), replyToId = null) {
+  function botChat(game, bot, text, now = Date.now(), replyToId = null, meta = null) {
     const personaId = bot.role === "mafia" ? (bot.activePersonaId || bot.id) : bot.id;
     const body = bot.role === "citizen" && bot.possessedBodyId ? gamePlayer(game, bot.possessedBodyId) : null;
     const constraints = game.profileChatConstraints.get(personaId) || [];
     if (constraints.length) {
-      const wanted = constraints[0];
-      const pieces = Array.from(text);
-      text = pieces.slice(0, wanted).join("").padEnd(wanted, "요");
-      constraints.shift();
-      if (constraints.length) game.profileChatConstraints.set(personaId, constraints);
-      else game.profileChatConstraints.delete(personaId);
+      text = BotBrain.exactLine(constraints.shift(), game.botSaid || []);
+      if (!constraints.length) game.profileChatConstraints.delete(personaId);
+      meta = null;
     }
-    const message = { id: makeId("msg"), controllerId: bot.id, personaId, displayNickname: body?.nickname || null, displayAvatarUrl: body?.avatarUrl || null, text: cleanText(text, 240), at: now, botConversationReply: Boolean(replyToId), replyToId };
+    const message = { id: makeId("msg"), controllerId: bot.id, personaId, displayNickname: body?.nickname || null, displayAvatarUrl: body?.avatarUrl || null, text: cleanText(text, 240), at: now, botConversationReply: Boolean(replyToId), replyToId, meta };
     game.messages.push(message);
     if (game.messages.length > 500) game.messages.splice(0, game.messages.length - 500);
+    // 탈락자 프로필은 한마디만 하고 본인 프로필로 돌아온다. 계속 쓰면 오히려 티가 난다.
+    if (bot.role === "mafia" && personaId !== bot.id) bot.activePersonaId = bot.id;
+    bot.botLastSpokeAt = now;
     return message.id;
   }
-  function botReplyText(game, bot, sender, prompt, now) {
-    const profile = botProfile(bot);
-    const text = String(prompt || "");
-    const players = livingPlayers(game).filter((player) => player.id !== sender?.id && player.id !== bot.id);
-    const mentioned = players.find((player) => player.nickname && text.includes(player.nickname));
-    const evidenced = players.map((player) => ({ player, score: botEvidenceScore(game, player, now) }))
-      .filter((entry) => entry.score >= .35).sort((a, b) => b.score - a.score)[0]?.player;
-    const name = mentioned?.nickname || evidenced?.nickname;
-    const lead = sender?.nickname ? `${sender.nickname}님, ` : "";
-    if (/안녕|반가|ㅎㅇ|좋은 아침/.test(text)) return `${lead}안녕하세요. 오늘 기록도 천천히 같이 살펴봐요.`;
-    if (/고마워|감사/.test(text)) return `${lead}별말씀을요. 확인한 내용이 있으면 같이 맞춰 볼게요.`;
-    if (/정비소|타이어|식당|순두부|교회|기도|시설|상수도|전력/.test(text)) {
-      if (/혈흔|목격|암살/.test(text)) return `${lead}시설을 쓰는 이유는 분명하네요. 목격 시각과 위치 기록도 같이 확인해 봅시다.`;
-      return `${lead}좋은 생각이에요. 목적지와 도착 시간을 확인하고, 다녀온 뒤 상황도 공유해 주세요.`;
+  function botLine(game, bot, intent, slots = {}) { return BotBrain.line(bot, intent, slots, game.botSaid || []); }
+  // 바로 보내지 않고, 읽는 시간과 타자 치는 시간을 둔다.
+  function botSay(game, bot, lines, { now = Date.now(), readMs = null, meta = null, replyToId = null, inVote = false } = {}) {
+    const texts = (Array.isArray(lines) ? lines : [lines]).filter(Boolean);
+    if (!texts.length || !bot?.alive) return false;
+    const queue = game.botSpeech ||= [];
+    const said = game.botSaid ||= [];
+    let at = Math.max(now + (readMs ?? BotBrain.readingMs(bot)), ...queue.filter((item) => item.botId === bot.id).map((item) => item.dueAt + 500));
+    texts.forEach((text, index) => {
+      const typing = BotBrain.typingMs(bot, text);
+      queue.push({ botId: bot.id, text, dueAt: at + typing, replyToId, inVote, meta: index === texts.length - 1 ? meta : null });
+      at += typing + randomInt(400, 1_300);
+      said.push(text);
+    });
+    if (said.length > 45) said.splice(0, said.length - 45);
+    return true;
+  }
+  function botSpeechTick(game, now) {
+    const queue = game.botSpeech ||= [];
+    let changed = false;
+    game.botSpeech = queue.filter((item) => {
+      const bot = gamePlayer(game, item.botId);
+      if (!bot?.alive || now - item.dueAt > 25_000) return false;
+      if (item.dueAt > now) return true;
+      if (item.inVote) {
+        // 투표 창의 토론 칸에 쓰는 말. 그사이 투표가 끝났으면 하지 않는다.
+        if (game.voteState.status !== "active") return false;
+        const body = bot.possessedBodyId ? gamePlayer(game, bot.possessedBodyId) : null;
+        game.voteChat.push({ id: makeId("vchat"), authorId: bot.id, nickname: body?.nickname || bot.nickname, avatarUrl: body?.avatarUrl || null, text: item.text, at: now });
+        if (game.voteChat.length > 80) game.voteChat.splice(0, game.voteChat.length - 80);
+      } else botChat(game, bot, item.text, now, item.replyToId, item.meta);
+      changed = true;
+      return false;
+    });
+    return changed;
+  }
+  function botSuspicions(game, bot, now = Date.now()) {
+    const ranked = BotBrain.suspicions(game, bot, now);
+    return bot.role === "mafia" ? ranked.filter((entry) => entry.player.role === "citizen") : ranked;
+  }
+  // 이 봇이 지금 가장 의심하는 사람과 그 이유를 말로 만든다.
+  function botOpinion(game, bot, now, targetId = null) {
+    const ranked = botSuspicions(game, bot, now);
+    const top = targetId ? ranked.find((entry) => entry.player.id === targetId) : ranked[0];
+    if (!top?.why || top.score < 0.45) return null;
+    const why = top.why;
+    const slots = {
+      n: top.player.nickname,
+      p: why.incident ? shortPlace(why.incident) : "",
+      q: why.record ? shortPlace(why.record.position) : "",
+      a: why.from ? shortPlace(why.from) : "",
+      b: why.to ? shortPlace(why.to) : "",
+    };
+    return { target: top.player, score: top.score, kind: why.kind, text: botLine(game, bot, why.kind, slots), slots };
+  }
+  function botClaim(game, bot, opinion, now) {
+    const brain = BotBrain.remember(bot, [], now);
+    brain.lastClaim = { targetId: opinion.target.id, kind: opinion.kind, slots: opinion.slots, at: now };
+    game.botClaims ||= new Map();
+    game.botClaims.set(opinion.target.id, now);
+  }
+  // 마피아 봇은 공개된 기록과 맞는 말만 한다. 시민 봇은 지금 있는 곳을 말한다.
+  function botPlaceNow(bot) {
+    const latest = bot.positionHistory?.[bot.positionHistory.length - 1];
+    return shortPlace(bot.role === "mafia" && latest ? latest.position : bot.position);
+  }
+  function botAlibiPlace(game, bot, now) {
+    const incident = BotBrain.incidentsOf(game, now).sort((a, b) => b.at - a.at)[0];
+    const record = incident ? BotBrain.recordNear(bot, incident.at) : null;
+    return record ? shortPlace(record.position) : botPlaceNow(bot);
+  }
+  function botDestinationName(game, bot) {
+    if (bot.role === "mafia") return "";
+    const destination = bot.transit?.destination;
+    if (!destination) return "";
+    const facility = Object.values(game.facilities).find((item) => item?.name && distanceBetween(item, destination) <= 10);
+    return facility?.name || shortPlace(destination);
+  }
+  function talkativeBots(game, { exclude = [], count = 1, talk = 1, now = Date.now(), gapMs = 7_000 } = {}) {
+    const busy = new Set((game.botSpeech || []).map((item) => item.botId));
+    return livingPlayers(game)
+      .filter((player) => player.isBot && !exclude.includes(player.id) && !busy.has(player.id) && now - Number(player.botLastSpokeAt || 0) >= gapMs)
+      .map((bot) => ({ bot, order: Math.random() / Math.max(0.05, BotBrain.voiceOf(bot).talk * talk) }))
+      .sort((a, b) => a.order - b.order)
+      .slice(0, count).map((item) => item.bot);
+  }
+  function botAnswerHuman(room, message, sender, now) {
+    const game = room.game;
+    const text = String(message.text || "");
+    const mentioned = BotBrain.mentionedPlayers(text, game.players.filter((player) => player.id !== sender.id));
+    const addressed = mentioned.filter((player) => player.isBot && player.alive);
+    const intent = BotBrain.understand(text);
+    const reply = (bot, lines, options = {}) => botSay(game, bot, lines, {
+      now, readMs: BotBrain.readingMs(bot, text) + Number(options.after || 0), replyToId: message.inVote ? null : message.id, meta: message.inVote ? null : options.meta || null, inVote: Boolean(message.inVote),
+    });
+    const others = (count, talk = 1, exclude = []) => talkativeBots(game, { count, talk, now, gapMs: 2_500, exclude: [sender.id, ...exclude] });
+    const answerers = (count) => (addressed.length ? addressed.slice(0, 3) : others(count));
+
+    const facilityId = BotEngine.facilityRequestFromText(text);
+    if (facilityId && addressed.length && /부탁|가 ?주|가 ?줘|해 ?주|해 ?줘|도와|대신|가 ?봐|가 ?자|갈래/.test(text)) {
+      for (const bot of addressed.slice(0, 2)) {
+        const slots = { n: sender.nickname, f: game.facilities[facilityId].name };
+        const accepted = bot.role === "citizen" && !bot.botUpgradeTargetId
+          && BotEngine.acceptsFacilityRequest(bot, facilityId, { remainingMs: game.endsAt - now }, Math.random);
+        if (accepted) {
+          bot.botUpgradeTargetId = facilityId;
+          bot.botUpgradeRequestedBy = sender.id;
+          bot.botUpgradeNextAt = 0;
+        }
+        reply(bot, botLine(game, bot, accepted ? "facilityYes" : "facilityNo", slots));
+      }
+      return;
     }
-    if (/어디|위치|좌표|근처|이동|갔었|있었/.test(text)) {
-      if (mentioned) return `${lead}${mentioned.nickname}님의 위치 기록과 게시 시각을 같이 확인해 봐요.`;
-      return `${lead}저는 지금 ${locationLabel(bot.position)} 쪽에 있어요. 이동 기록도 함께 확인해 볼게요.`;
+    if (intent === "greet") {
+      others(randomInt(1, 3)).forEach((bot, index) => reply(bot, botLine(game, bot, "greetBack", { n: sender.nickname }), { after: index * 900 }));
+    } else if (intent === "laugh") {
+      if (Math.random() < 0.35) others(1).forEach((bot) => reply(bot, botLine(game, bot, "laugh")));
+    } else if (intent === "thanks") {
+      const last = [...game.messages].reverse().map((item) => gamePlayer(game, item.controllerId)).find((player) => player?.isBot && player.alive);
+      const bot = addressed[0] || last;
+      if (bot) reply(bot, botLine(game, bot, "thanks"));
+    } else if (intent === "insult") {
+      answerers(1).slice(0, 1).forEach((bot) => reply(bot, botLine(game, bot, "calm")));
+    } else if (intent === "howto") {
+      const guide = addressed[0] || livingPlayers(game).find((bot) => bot.isBot && bot.botPersonality === "helper") || others(1)[0];
+      if (guide) reply(guide, botLine(game, guide, "howto"));
+    } else if (intent === "askSuspect") {
+      answerers(randomInt(1, 3)).forEach((bot, index) => {
+        const opinion = botOpinion(game, bot, now);
+        if (opinion) botClaim(game, bot, opinion, now);
+        reply(bot, opinion?.text || botLine(game, bot, "unsure"), { after: index * 2_200, meta: opinion ? { intent: "accuse", targetId: opinion.target.id, depth: 1 } : null });
+      });
+    } else if (intent === "askWhy") {
+      const speaker = addressed[0] || [...game.messages].reverse().map((item) => gamePlayer(game, item.controllerId))
+        .find((player) => player?.isBot && player.alive && player.brain?.lastClaim && now - player.brain.lastClaim.at < 120_000);
+      if (speaker) {
+        const claim = speaker.brain?.lastClaim;
+        const reason = claim ? botOpinion(game, speaker, now, claim.targetId) : null;
+        reply(speaker, reason?.text || botLine(game, speaker, "why"));
+      }
+    } else if (intent === "askJob") {
+      answerers(1).forEach((bot) => reply(bot, Math.random() < 0.65 ? botLine(game, bot, "job", { j: JOBS[bot.jobId] || JOBS.civilian }) : botLine(game, bot, "jobHide")));
+    } else if (intent === "help") {
+      const nearest = (addressed.length ? addressed : livingPlayers(game).filter((player) => player.isBot))
+        .filter((bot) => !bot.botUpgradeTargetId).sort((a, b) => distanceBetween(a.position, sender.position) - distanceBetween(b.position, sender.position));
+      nearest.slice(0, 2).forEach((bot, index) => {
+        const willCome = distanceBetween(bot.position, sender.position) < 3_200 && !bot.bloodRisk && (index === 0 || Math.random() < 0.5);
+        if (willCome) { bot.botFollowId = sender.id; bot.botFollowUntil = now + randomInt(60_000, 110_000); }
+        if (index === 0 || willCome) reply(bot, botLine(game, bot, willCome ? "come" : "comeNo"), { after: index * 1_800 });
+      });
+    } else if (intent === "askWhere") {
+      const third = mentioned.find((player) => !player.isBot && player.alive);
+      if (third && !addressed.length) {
+        const record = third.positionHistory?.[third.positionHistory.length - 1];
+        const bot = others(1)[0];
+        if (bot && record) {
+          const seconds = Math.max(1, Math.round((now - record.at) / 1000));
+          reply(bot, botLine(game, bot, "recordOf", { n: third.nickname, q: shortPlace(record.position), t: seconds >= 60 ? `${Math.round(seconds / 60)}분` : `${seconds}초` }));
+        }
+      } else answerers(randomInt(2, 3)).forEach((bot, index) => {
+        const going = botDestinationName(game, bot);
+        reply(bot, going && Math.random() < 0.4 ? botLine(game, bot, "going", { g: going }) : botLine(game, bot, "here", { q: botPlaceNow(bot) }), { after: index * 1_300 });
+      });
+    } else if (intent === "askDoing") {
+      answerers(1).forEach((bot) => {
+        const going = botDestinationName(game, bot);
+        reply(bot, going ? botLine(game, bot, "going", { g: going }) : botLine(game, bot, "idle"));
+      });
+    } else if (intent === "accuse" || (intent === "voteCall" && mentioned.length)) {
+      const suspects = mentioned.filter((player) => player.alive).slice(0, 2);
+      for (const suspect of suspects) {
+        for (const bot of livingPlayers(game)) {
+          if (bot.isBot && bot.id !== suspect.id && bot.role === "citizen") BotBrain.nudge(bot, suspect.id, 0.1 + Math.random() * 0.12);
+        }
+        if (suspect.isBot) reply(suspect, botLine(game, suspect, /너|니가|네가|지\?|지$/.test(text) ? "deny" : "defend", { q: botAlibiPlace(game, suspect, now) }));
+      }
+      const target = suspects[0];
+      const commenter = target ? others(1, 1, suspects.map((player) => player.id))[0] : null;
+      if (commenter && Math.random() < 0.75) reply(commenter, botAgreement(game, commenter, target, now), { after: 2_500 });
+      if (!target && Math.random() < 0.5) others(1).forEach((bot) => reply(bot, botLine(game, bot, "ack")));
+    } else if (intent === "voteCall") {
+      const ready = livingPlayers(game).filter((bot) => bot.isBot).map((bot) => ({ bot, opinion: botOpinion(game, bot, now) }))
+        .filter((item) => item.opinion).sort((a, b) => b.opinion.score - a.opinion.score)[0];
+      if (ready) {
+        ready.bot.botNextProposalAt = 0;
+        ready.bot.botVoteUrged = true;
+        reply(ready.bot, botLine(game, ready.bot, "callVote", { n: ready.opinion.target.nickname }));
+      } else others(1).forEach((bot) => reply(bot, botLine(game, bot, "unsure")));
+    } else if (intent === "defend") {
+      for (const player of mentioned) for (const bot of livingPlayers(game)) if (bot.isBot) BotBrain.nudge(bot, player.id, -0.1);
+      if (Math.random() < 0.6) answerers(1).slice(0, 1).forEach((bot) => reply(bot, botLine(game, bot, "ack")));
+    } else if (addressed.length) {
+      addressed.slice(0, 2).forEach((bot) => reply(bot, botLine(game, bot, "called")));
+    } else if (/[?？]$/.test(text) || Math.random() < 0.3) {
+      others(1).forEach((bot) => reply(bot, botLine(game, bot, /[?？]$/.test(text) ? "unsure" : "ack")));
     }
-    if (/언제|몇 ?시|시간|시각|전후/.test(text)) {
-      return `${lead}게시 시각과 그 전후 위치 기록을 대조해 보는 게 좋겠어요.`;
+  }
+  function botAgreement(game, bot, target, now) {
+    const entry = botSuspicions(game, bot, now).find((item) => item.player.id === target.id);
+    if (!entry) return botLine(game, bot, "disagree", { n: target.nickname });
+    if (entry.alibi && entry.score < 0) return botLine(game, bot, "alibi", { n: target.nickname });
+    if (entry.score >= 0.45) return botLine(game, bot, "agree", { n: target.nickname });
+    const incident = BotBrain.incidentsOf(game, now).sort((a, b) => b.at - a.at)[0];
+    const record = incident ? BotBrain.recordNear(target, incident.at) : null;
+    return entry.score < 0.1
+      ? botLine(game, bot, "disagree", { n: target.nickname, q: record ? shortPlace(record.position) : "" })
+      : botLine(game, bot, "unsure");
+  }
+  function botAnswerBot(room, message, sender, now) {
+    const game = room.game;
+    const meta = message.meta;
+    if (!meta || Number(meta.depth || 0) > 2) return;
+    const depth = Number(meta.depth || 0) + 1;
+    if (meta.intent === "accuse") {
+      const target = gamePlayer(game, meta.targetId);
+      if (!target?.alive) return;
+      if (target.isBot && Math.random() < 0.8) {
+        const rival = Math.random() < 0.35 ? botOpinion(game, target, now) : null;
+        const lines = [botLine(game, target, "defend", { q: botAlibiPlace(game, target, now) })];
+        if (rival && rival.target.id !== target.id) lines.push(botLine(game, target, "counter", { n: rival.target.nickname }));
+        botSay(game, target, lines, { now, replyToId: message.id });
+      }
+      if (Math.random() < 0.45) {
+        const commenter = talkativeBots(game, { now, exclude: [sender.id, target.id] })[0];
+        if (commenter) botSay(game, commenter, botAgreement(game, commenter, target, now), { now, readMs: randomInt(3_000, 7_000), replyToId: message.id });
+      }
+    } else if (meta.intent === "ask" && Math.random() < 0.7) {
+      const bot = talkativeBots(game, { now, exclude: [sender.id] })[0];
+      const opinion = bot ? botOpinion(game, bot, now) : null;
+      if (!bot) return;
+      if (opinion) botClaim(game, bot, opinion, now);
+      if (opinion || Math.random() < 0.4) {
+        botSay(game, bot, opinion?.text || botLine(game, bot, "unsure"), { now, readMs: randomInt(2_500, 6_500), replyToId: message.id, meta: opinion ? { intent: "accuse", targetId: opinion.target.id, depth } : null });
+      }
+    } else if (meta.intent === "askJobOf" || meta.intent === "askWhereOf") {
+      const friend = gamePlayer(game, meta.targetId);
+      if (!friend?.alive || Math.random() < 0.1) return;
+      const text = meta.intent === "askWhereOf" ? botLine(game, friend, "here", { q: botPlaceNow(friend) })
+        : Math.random() < 0.75 ? botLine(game, friend, "job", { j: JOBS[friend.jobId] || JOBS.civilian }) : botLine(game, friend, "jobHide");
+      botSay(game, friend, text, { now, replyToId: message.id });
+    } else if (meta.intent === "chat" && Math.random() < 0.4) {
+      const bot = talkativeBots(game, { now, exclude: [sender.id] })[0];
+      if (bot) {
+        const going = botDestinationName(game, bot);
+        botSay(game, bot, botLine(game, bot, going ? "going" : "idle", { g: going }), { now, replyToId: message.id });
+      }
     }
-    if (/누구|범인|마피아|의심|암살|사건|수상/.test(text)) {
-      if (bot.role === "mafia") return `${lead}아직 단정하기 어려워요. 목격 시각과 이동 기록부터 맞춰 보죠.`;
-      if (name) return `${lead}${name}님의 기록은 한 번 더 확인할 필요가 있어 보여요. 아직 확정은 아니에요.`;
-      return `${lead}한 가지 말만으로 정하기보다 목격 내용과 위치 기록을 함께 비교해 봐요.`;
-    }
-    if (/게시글|글|SNS|올렸|올라왔/.test(text)) {
-      const latest = game.socialFeed.at(-1);
-      return latest
-        ? `${lead}최근 글은 ${latest.location}에서 올라왔네요. 작성 시각과 목격 내용을 같이 볼게요.`
-        : `${lead}관련 글이 올라오면 작성 시각과 위치부터 확인해 볼게요.`;
-    }
-    if (/투표|지목|찬성|반대/.test(text)) {
-      return `${lead}투표 전에 서로의 시간대와 확인된 기록을 짧게 맞춰 봅시다.`;
-    }
-    if (profile.label === "말수 적은 기록가") return `${lead}말씀하신 내용은 기록해 둘게요. 시간도 같이 확인하겠습니다.`;
-    if (profile.label === "의심 많은 검토자") return `${lead}앞뒤 기록을 대조해 보겠습니다. 지금은 단정하지 않을게요.`;
-    if (profile.label === "협력적인 안내자") return `${lead}같이 확인해 볼게요. 구체적인 시각이나 위치가 있으면 알려 주세요.`;
-    const excerpt = text.replace(/\s+/g, " ").trim().slice(0, 34);
-    return excerpt
-      ? `${lead}“${excerpt}”라고 하신 부분은 시간과 위치 기록을 같이 살펴볼게요.`
-      : `${lead}말씀 확인했어요. 기록을 더 살펴보고 공유할게요.`;
   }
   function botInteractionTick(room, now) {
     const game = room.game;
     if (!game || game.ended) return false;
     const seen = game.botInteractionSeenIds || (game.botInteractionSeenIds = new Set());
-    const queue = game.botInteractionQueue || (game.botInteractionQueue = []);
-    let changed = false;
-    for (const message of game.messages.slice(-100)) {
+    const talk = game.botTalk || (game.botTalk = {
+      seenPosts: new Set(game.socialFeed.map((post) => post.id)), lastTipAt: 0, power: false, water: false, bus: false,
+      vote: game.voteState.status, minutes: new Set(), greeted: false, nextAmbientAt: now + randomInt(30_000, 50_000),
+    });
+    const say = (intent, slots = {}, options = {}) => {
+      const bot = options.bot || talkativeBots(game, { now, exclude: options.exclude || [], gapMs: options.gapMs ?? 7_000 })[0];
+      if (!bot) return null;
+      botSay(game, bot, botLine(game, bot, intent, slots), { now, readMs: options.readMs ?? randomInt(1_200, 4_500), meta: options.inVote ? null : options.meta || null, inVote: Boolean(options.inVote) });
+      return bot;
+    };
+    if (!talk.greeted) {
+      talk.greeted = true;
+      if (now - game.startedAt < 20_000) talkativeBots(game, { now, count: randomInt(2, 3) }).forEach((bot, index) => say("greet", {}, { bot, readMs: 1_800 + index * 2_600 + randomInt(0, 2_000) }));
+    }
+
+    for (const message of game.messages.slice(-60)) {
       if (!message.id || seen.has(message.id)) continue;
       seen.add(message.id);
-      if (message.system || message.spectatorOnly || !message.controllerId || message.botConversationReply) continue;
+      if (now - Number(message.at || now) > 30_000 || message.spectatorOnly) continue;
+      if (message.kind === "death") {
+        const victim = message.victimName;
+        const crowd = talkativeBots(game, { now, count: randomInt(1, 3), gapMs: 1_500 });
+        crowd.forEach((bot, index) => say("death", { v: victim }, { bot, readMs: 1_500 + index * 1_900 + randomInt(0, 2_600) }));
+        if (Math.random() < 0.6) say("deathAsk", { v: victim }, { exclude: crowd.map((bot) => bot.id), gapMs: 1_500, readMs: randomInt(6_000, 11_000), meta: { intent: "ask", depth: 0 } });
+        continue;
+      }
+      if (message.system || !message.controllerId) continue;
+      talk.nextAmbientAt = Math.max(talk.nextAmbientAt, now + randomInt(16_000, 34_000));
       if (game.botFacilityRequests?.has(message.id)) continue;
       const sender = gamePlayer(game, message.controllerId);
-      if (!sender) continue;
-      const text = String(message.text || "");
-      const livingBots = livingPlayers(game).filter((player) => player.isBot);
-      const responseBots = livingBots.filter((bot) => bot.id !== sender.id);
-      if (!responseBots.length) continue;
-      const mentionsBot = responseBots.some((bot) => bot.nickname && text.includes(bot.nickname));
-      const asksOrDiscusses = /[?？]|안녕|반가|ㅎㅇ|어디|누구|언제|왜|어떻게|생각|확인|봤|기억|의심|마피아|범인|위치|기록|알려|말해|투표|게시글|암살|사건|목격|갔|지나|이동|현장|지도|시각|강남|역삼|삼성|논현|신사|청담|대치|도곡|수서|개포|세곡|압구정|정비소|타이어|식당|순두부|교회|기도|시설|상수도|전력|버스|혈흔|추적|증거/.test(text);
-      const namesPlayer = game.players.some((player) => player.id !== sender.id && player.nickname && text.includes(player.nickname));
-      if (!mentionsBot && !asksOrDiscusses && !namesPlayer) continue;
-      queue.push({ id: message.id, senderId: sender.id, text, createdAt: message.at || now, replyAt: now + randomInt(6_000, 12_000) });
-      if (queue.length > 8) queue.shift();
+      if (!sender?.alive) continue;
+      if (sender.isBot) botAnswerBot(room, message, sender, now);
+      else botAnswerHuman(room, message, sender, now);
     }
     if (seen.size > 1_000) {
       const recentIds = new Set(game.messages.slice(-250).map((message) => message.id));
       game.botInteractionSeenIds = new Set([...seen].filter((id) => recentIds.has(id)));
     }
-    while (queue.length && (now - queue[0].createdAt > 150_000 || !gamePlayer(game, queue[0].senderId)?.alive)) queue.shift();
-    if (!queue.length || now < Number(game.botNextInteractionAt || 0)) return changed;
-    const prompt = queue[0];
-    if (now < prompt.replyAt) return changed;
-    const sender = gamePlayer(game, prompt.senderId);
-    if (!sender) return changed;
-    const bots = livingPlayers(game).filter((player) => player.isBot && player.id !== sender.id
-      && (!Number(player.botLastInteractionAt) || now - Number(player.botLastInteractionAt) >= (sender.isBot ? 75_000 : 45_000)));
-    if (!bots.length) return changed;
-    const mentionedBot = bots.find((bot) => bot.nickname && prompt.text.includes(bot.nickname));
-    const bot = mentionedBot || bots.sort((a, b) => Number(a.botLastInteractionAt || 0) - Number(b.botLastInteractionAt || 0))[0];
-    queue.shift();
-    const requestedFacility = BotEngine.facilityRequestFromText(prompt.text);
-    const isFacilityRequest = requestedFacility && /부탁|가 ?주|해 ?주|도와|대신|강화|교체|먹어|기도/.test(prompt.text);
-    let facilityReply = "";
-    if (isFacilityRequest && bot.role === "citizen" && !bot.botUpgradeTargetId
-      && BotEngine.acceptsFacilityRequest(bot, requestedFacility, { remainingMs: game.endsAt - now }, Math.random)) {
-      bot.botUpgradeTargetId = requestedFacility;
-      bot.botUpgradeRequestedBy = sender.id;
-      bot.botUpgradeNextAt = 0;
-      facilityReply = `${sender.nickname}, 알겠어. ${game.facilities[requestedFacility].name}로 가서 준비할게.`;
+
+    const fresh = game.socialFeed.filter((post) => !talk.seenPosts.has(post.id));
+    for (const post of fresh) talk.seenPosts.add(post.id);
+    const tip = fresh.find((post) => post.kind === "witness") || fresh.find((post) => post.kind === "blood");
+    if (tip && now - talk.lastTipAt > 18_000) {
+      talk.lastTipAt = now;
+      if (Math.random() < 0.85) say(tip.kind === "witness" ? "tip" : "tipBlood", { p: shortPlace(tip) }, { gapMs: 2_000, readMs: randomInt(2_000, 5_500), meta: { intent: "ask", depth: 0 } });
     }
-    botChat(game, bot, facilityReply || botReplyText(game, bot, sender, prompt.text, now), now, prompt.id);
-    bot.botLastInteractionAt = now;
-    game.botNextInteractionAt = now + (sender.isBot ? randomInt(22_000, 40_000) : randomInt(10_000, 18_000));
-    changed = true;
-    return changed;
+    const power = game.powerActiveUntil > now;
+    if (power && !talk.power) say("blackout", {}, { readMs: randomInt(800, 2_500) });
+    talk.power = power;
+    const water = game.waterActiveUntil > now;
+    if (water && !talk.water && Math.random() < 0.7) say("water");
+    talk.water = water;
+    const bus = Number(game.transitPausedUntil || 0) > now;
+    if (bus && !talk.bus) say("busStop");
+    talk.bus = bus;
+
+    const vote = game.voteState;
+    if (vote.status !== talk.vote) {
+      if (vote.status === "idle" && talk.vote === "active" && vote.lastOutcome) {
+        const target = gamePlayer(game, vote.lastOutcome.targetId);
+        if (vote.lastOutcome.kind === "wrong" && target) say("voteWrong", { n: target.nickname }, { gapMs: 1_000 });
+        else if (Math.random() < 0.7) say("voteMiss", {}, { gapMs: 1_000 });
+      }
+      talk.vote = vote.status;
+    }
+    const minutes = Math.ceil((game.endsAt - now) / 60_000);
+    if ([5, 1].includes(minutes) && !talk.minutes.has(minutes)) { talk.minutes.add(minutes); say("time", { m: String(minutes) }); }
+
+    if (now >= talk.nextAmbientAt) {
+      talk.nextAmbientAt = now + randomInt(20_000, 46_000);
+      const bot = talkativeBots(game, { now, gapMs: 25_000 })[0];
+      if (bot && vote.status === "active") {
+        // 투표 중에는 투표 창에서 지목된 사람 이야기를 한다.
+        const accused = gamePlayer(game, vote.draft?.accusedId || vote.draft?.nominees?.[0]);
+        if (accused?.id === bot.id) say("defend", { q: botAlibiPlace(game, bot, now) }, { bot, inVote: true });
+        else if (accused) {
+          const opinion = botOpinion(game, bot, now, accused.id);
+          if (opinion || Math.random() < 0.3) botSay(game, bot, opinion?.text || botLine(game, bot, "unsure"), { now, inVote: true });
+        }
+      } else if (bot) {
+        const opinion = botOpinion(game, bot, now);
+        const going = botDestinationName(game, bot);
+        const spoken = opinion && now - Number(game.botClaims?.get(opinion.target.id) || 0) < 75_000;
+        if (opinion && !spoken && opinion.score >= BotBrain.voiceOf(bot).nerve * 0.8) {
+          botClaim(game, bot, opinion, now);
+          botSay(game, bot, opinion.text, { now, meta: { intent: "accuse", targetId: opinion.target.id, depth: 1 } });
+        } else if (going && Math.random() < 0.45) say("going", { g: going }, { bot });
+        else {
+          const friend = Math.random() < 0.4 ? randomOf(livingPlayers(game).filter((player) => player.isBot && player.id !== bot.id)) : null;
+          const ask = friend ? randomOf(["askJobOf", "askWhereOf"]) : null;
+          if (ask) say(ask, { n: friend.nickname }, { bot, meta: { intent: ask, targetId: friend.id, depth: 0 } });
+          else {
+            const mood = game.deaths.length ? (Math.random() < 0.55 ? "recap" : "quiet") : (Math.random() < 0.5 ? "early" : "quiet");
+            say(mood, {}, { bot, meta: { intent: "chat", depth: 0 } });
+          }
+        }
+      }
+    }
+    return botSpeechTick(game, now);
   }
   function botFacilityContext(game, bot, now) {
     const recentClues = game.socialFeed.filter((post) => ["witness", "blood"].includes(post.kind) && now - Number(post.at || 0) <= 180_000);
@@ -1710,21 +2024,11 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       transitDemand: game.players.filter((player) => player.alive && player.transit).length,
     };
   }
-  function botFacilityPlanMessage(bot, facilityId, finished = false, context = {}) {
-    const name = facilityId === "garage" ? "정비소" : facilityId === "restaurant" ? "식당" : "교회";
-    if (finished) {
-      return facilityId === "garage" ? `${name}에서 바퀴 점검을 마쳤어요. 다음 이동은 조금 더 빠를 거예요.`
-        : facilityId === "restaurant" ? `${name}에서 식사를 마쳤어요. 저를 노린 마피아의 혈흔이 더 잘 드러나게 준비했습니다.`
-          : `${name}에서 기도를 마쳤어요. 위치 기록 갱신을 더 자주 확인할게요.`;
-    }
-    return facilityId === "garage" ? `${name}에 들러 이동 시간을 줄일게요. 다음 경로를 잡기 전에 바퀴를 점검하겠습니다.`
-      : facilityId === "restaurant" ? Number(context.recentBloodReports || 0) > 0
-        ? `${name}에서 준비해 둘게요. 최근 혈흔 목격 글이 있어, 다음 사건 때 단서를 놓치지 않으려 합니다.`
-        : `${name}에서 식사하고 올게요. 저를 노린 마피아의 혈흔을 더 잘 드러나게 할 수 있습니다.`
-        : `${name}에 들러 위치 기록 간격을 줄일게요. 나중에 이동 기록을 더 자세히 비교할 수 있습니다.`;
+  function botFacilityPlanMessage(game, bot, facilityId, finished = false) {
+    return botLine(game, bot, finished ? "facilityDone" : "facilityGo", { f: game.facilities[facilityId].name });
   }
   function botFacilityTaskFinish(game, bot, facilityId, now) {
-    if (game && bot?.isBot && facilityId) botChat(game, bot, botFacilityPlanMessage(bot, facilityId, true), now);
+    if (game && bot?.isBot && facilityId && Math.random() < BotBrain.voiceOf(bot).talk * 0.5) botSay(game, bot, botFacilityPlanMessage(game, bot, facilityId, true), { now });
     bot.botUpgradeTargetId = null;
     bot.botUpgradeRequestedBy = null;
     bot.botUpgradeHelpPending = false;
@@ -1745,21 +2049,18 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     if (!BotEngine.shouldRequestFacilityHelp(requester, { ...context, recentlyAsked: false }, Math.random)) return false;
     const facilityId = BotEngine.chooseFacilityPlan(requester, context, Math.random);
     if (!facilityId) return false;
-    const helpers = game.players.filter((player) => player.isBot && player.id !== requester.id && player.alive
+    const helper = game.players.filter((player) => player.isBot && player.id !== requester.id && player.alive
       && player.role === "citizen" && !player.botUpgradeTargetId && !player.botUpgradeHelpPending && !game.civicFacilityTasks.has(player.id)
       && BotEngine.acceptsFacilityRequest(player, facilityId, context, Math.random))
-      .sort((a, b) => distanceBetween(a.position, game.facilities[facilityId]) - distanceBetween(b.position, game.facilities[facilityId]));
-    const helper = helpers[0];
+      .sort((a, b) => distanceBetween(a.position, game.facilities[facilityId]) - distanceBetween(b.position, game.facilities[facilityId]))[0];
     if (!helper) return false;
-    const facilityName = game.facilities[facilityId].name;
-    const text = `${helper.nickname}, ${facilityName}에 가서 ${facilityId === "garage" ? "바퀴를 점검" : facilityId === "restaurant" ? "순두부를 먹고" : "기도를 이어서"} 이동·추적 준비를 해줄래? 내가 상황을 볼게.`;
-    const messageId = botChat(game, requester, text, now);
+    const messageId = botChat(game, requester, botLine(game, requester, "facilityAsk", { n: helper.nickname, f: game.facilities[facilityId].name }), now);
     const requests = game.botFacilityRequests || (game.botFacilityRequests = new Map());
-    requests.set(messageId, { requesterId: requester.id, helperId: helper.id, facilityId, replyAt: now + randomInt(6_000, 12_000), expiresAt: now + 45_000 });
-    requester.botUpgradeHelpNextAt = now + randomInt(240_000, 360_000);
+    requests.set(messageId, { requesterId: requester.id, helperId: helper.id, facilityId, replyAt: now + randomInt(4_000, 9_000), expiresAt: now + 45_000 });
+    requester.botUpgradeHelpNextAt = now + randomInt(360_000, 540_000);
     requester.botUpgradeNextAt = Math.max(Number(requester.botUpgradeNextAt || 0), now + 180_000);
     helper.botUpgradeHelpPending = true;
-    game.botNextFacilityRequestAt = now + randomInt(45_000, 90_000);
+    game.botNextFacilityRequestAt = now + randomInt(180_000, 300_000);
     return true;
   }
   function botProcessFacilityRequests(room, now) {
@@ -1771,16 +2072,15 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       if (now < request.replyAt && now < request.expiresAt) continue;
       const requester = gamePlayer(game, request.requesterId);
       const helper = gamePlayer(game, request.helperId);
-      if (now <= request.expiresAt && requester?.alive && helper?.alive && helper.role === "citizen"
-        && !helper.botUpgradeTargetId && !game.civicFacilityTasks.has(helper.id)) {
+      const slots = { n: requester?.nickname || "", f: game.facilities[request.facilityId].name };
+      const accepted = now <= request.expiresAt && requester?.alive && helper?.alive && helper.role === "citizen"
+        && !helper.botUpgradeTargetId && !game.civicFacilityTasks.has(helper.id);
+      if (accepted) {
         helper.botUpgradeTargetId = request.facilityId;
         helper.botUpgradeRequestedBy = requester.id;
         helper.botUpgradeNextAt = 0;
-        botChat(game, helper, `${requester.nickname}, 알겠어. ${game.facilities[request.facilityId].name}로 가서 준비할게.`, now);
-      } else if (helper?.alive) {
-        helper.botUpgradeHelpPending = false;
-        botChat(game, helper, `${requester?.nickname || "부탁한 사람"}, 지금은 맡기 어려워. 가까운 시설부터 확인해 볼게.`, now);
-      }
+      } else if (helper) helper.botUpgradeHelpPending = false;
+      if (helper?.alive) botChat(game, helper, botLine(game, helper, accepted ? "facilityYes" : "facilityNo", slots), now, messageId);
       requests.delete(messageId);
       changed = true;
     }
@@ -1790,13 +2090,12 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     const game = room.game;
     if (bot.role !== "citizen" || !bot.isBot || game.ended) return false;
     if (!bot.botUpgradeTargetId && now >= Number(bot.botUpgradeNextAt || 0)) {
-      const context = botFacilityContext(game, bot, now);
-      const target = BotEngine.chooseFacilityPlan(bot, context, Math.random);
+      const target = BotEngine.chooseFacilityPlan(bot, botFacilityContext(game, bot, now), Math.random);
       if (target) {
         bot.botUpgradeTargetId = target;
-        if (now >= Number(bot.botNextPlanChatAt || 0)) {
-          botChat(game, bot, botFacilityPlanMessage(bot, target, false, context), now);
-          bot.botNextPlanChatAt = now + randomInt(150_000, 240_000);
+        if (now >= Number(bot.botNextPlanChatAt || 0) && Math.random() < BotBrain.voiceOf(bot).talk * 0.5) {
+          botSay(game, bot, botFacilityPlanMessage(game, bot, target), { now });
+          bot.botNextPlanChatAt = now + randomInt(200_000, 320_000);
         }
       }
     }
@@ -1805,15 +2104,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     if (facilityId === "church" && bot.prayerHoldStartedAt) return true;
     const facility = game.facilities[facilityId];
     if (distanceBetween(bot.position, facility) > 10) {
-      if (Number(game.transitPausedUntil || 0) <= now
-        && (bot.transit?.direction !== "route" || distanceBetween(bot.transit.destination, facility) > 10)) {
-        bot.transit = {
-          id: bot.transit?.id || `BUS-${String(++game.nextVehicleId).padStart(2, "0")}`,
-          direction: "route", destination: { ...facility },
-          nextMoveAt: bot.transit?.direction === "route" ? bot.transit.nextMoveAt : nextTransitMoveAt(game, bot, now),
-          lastProgressAt: now,
-        };
-      }
+      routeTo(game, bot, facility, now);
       return true;
     }
     if (facilityId === "church") {
@@ -1826,197 +2117,138 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       return true;
     }
     if (game.civicFacilityTasks.has(bot.id)) return true;
+    if (facilityId === "restaurant" && Number(bot.soupReadyAt || 0) > now) return true;
     beginCitizenFacilityTask(room, bot, facilityId === "garage" ? "garage.tire" : "restaurant.soup", now);
     if (facilityId === "restaurant") botFacilityTaskFinish(game, bot, facilityId, now);
     return true;
   }
   function botEvidenceScore(game, player, now = Date.now()) {
-    let score = 0;
-    for (const post of game.socialFeed) {
-      if (!Number.isFinite(post.x) || !Number.isFinite(post.y) || !["witness", "blood"].includes(post.kind) || now - post.at > 180_000) continue;
-      const history = (player.positionHistory || []).filter((entry) => Math.abs(Number(entry.at || 0) - Number(post.at || 0)) <= 105_000);
-      const knownPositions = history.map((entry) => entry.position).filter(Boolean);
-      if (!knownPositions.length && now - Number(post.at || 0) <= 20_000) knownPositions.push(player.position);
-      const distance = knownPositions.length ? Math.min(...knownPositions.map((position) => distanceBetween(position, post))) : Infinity;
-      const ageFactor = Math.max(0.25, 1 - (now - post.at) / 240_000);
-      if (distance <= 35) score += (post.kind === "witness" ? 1.4 : 1.1) * ageFactor;
-      else if (distance <= 120) score += .45 * ageFactor;
-    }
-    return score;
+    const judge = { id: "public", nickname: "", role: "citizen", botPersonality: "skeptic", position: { x: -9_999, y: -9_999 } };
+    return Math.max(0, BotBrain.suspicions(game, judge, now).find((entry) => entry.player.id === player.id)?.score || 0);
   }
   function botNominee(game, bot, eligibleIds = null) {
-    let candidates = livingPlayers(game).filter((player) => player.id !== bot.id);
-    if (eligibleIds) candidates = candidates.filter((player) => eligibleIds.includes(player.id));
-    if (bot.role === "mafia") candidates = candidates.filter((player) => player.role === "citizen");
-    if (!candidates.length) return null;
-    const ranked = candidates.map((player) => ({
-      player,
-      score: (bot.role === "mafia" ? -botEvidenceScore(game, player) * .15 : botEvidenceScore(game, player)) + Math.random() * .32,
-    })).sort((a, b) => b.score - a.score);
-    const nearTop = ranked.filter((item) => item.score >= ranked[0].score - .25);
-    return randomOf(nearTop).player;
+    const ranked = botSuspicions(game, bot).filter((entry) => !eligibleIds || eligibleIds.includes(entry.player.id));
+    return ranked[0]?.player || null;
   }
   function botUseJobAbility(room, bot, now) {
     const game = room.game;
     if (!bot.alive || game.ended) return false;
     if (bot.role === "citizen" && bot.jobId === "impersonator" && !bot.possessedBodyId) {
-      const availableBodies = game.players.filter((player) => !player.alive && player.role === "citizen" && !player.possessedById);
-      if (availableBodies.length) {
-        const target = availableBodies.sort((a, b) => b.lastMovedAt - a.lastMovedAt)[0];
+      const target = game.players.filter((player) => !player.alive && player.role === "citizen" && !player.possessedById)
+        .sort((a, b) => b.lastMovedAt - a.lastMovedAt)[0];
+      if (target) {
         bot.possessedBodyId = target.id;
         target.possessedById = bot.id;
         bot.position = { ...target.position };
         bot.facing = target.facing || bot.facing;
         bot.transit = null;
         bot.lastMovedAt = now;
-        queueSkillNotice(game, "\uC0AC\uCE6D \uB2A5\uB825\uC774 \uC0AC\uC6A9\uB418\uC5C8\uC2B5\uB2C8\uB2E4.", bot.position, now);
+        queueSkillNotice(game, "사칭 능력이 사용되었습니다.", bot.position, now);
         return true;
       }
     }
     if (bot.jobId === "power_worker" && bot.role === "mafia" && game.powerActiveUntil <= now
       && now >= Number(bot.powerWorkerHackReadyAt || 0) && !game.facilityTask) {
       beginFacilityTask(room, bot, "power.hack", now);
-      botChat(game, bot, "멀리서 전력 시설을 해킹할 수 있어요. 지도 시야가 바뀌었는지 확인해 주세요.", now);
       return true;
     }
-    if (bot.jobId === "power_worker" && (game.powerActiveUntil > now || game.facilityTask?.action === "power.hack")) {
-      if (now >= Number(bot.botNextPlanChatAt || 0)) {
-        botChat(game, bot, "전력 장애가 확인돼서 지금 복구할게요. 복구가 끝나면 지도를 다시 확인해 주세요.", now);
-        bot.botNextPlanChatAt = now + randomInt(120_000, 210_000);
+    if (bot.jobId === "power_worker" && bot.role === "citizen" && (game.powerActiveUntil > now || game.facilityTask?.action === "power.hack")) {
+      // 정전을 알아채고 고치기까지 잠깐 걸린다.
+      if (game.facilityTask?.action !== "power.hack") {
+        bot.botRepairAt ||= now + (process.env.NODE_ENV === "test" ? 0 : randomInt(6_000, 18_000));
+        if (now < bot.botRepairAt) return false;
       }
+      bot.botRepairAt = 0;
       beginFacilityTask(room, bot, "power.repair", now);
+      if (Math.random() < 0.6) botSay(game, bot, botLine(game, bot, "repair"), { now });
       return true;
     }
     if (bot.jobId === "agitator" && now >= Number(bot.agitatorReadyAt || 0)) {
-      const clues = game.socialFeed.filter((post) => ["witness", "blood"].includes(post.kind) && Number.isFinite(post.x) && Number.isFinite(post.y)).slice(-30).reverse();
       const regions = [];
-      const regionKeys = new Set();
-      for (const clue of clues) {
+      for (const clue of game.socialFeed.filter((post) => ["witness", "blood"].includes(post.kind) && Number.isFinite(post.x) && Number.isFinite(post.y)).slice(-30).reverse()) {
         const region = worldRegion(clue);
-        const key = `${region.x}:${region.y}`;
-        if (regionKeys.has(key)) continue;
-        regionKeys.add(key);
-        regions.push(region);
+        if (!regions.some((item) => item.x === region.x && item.y === region.y)) regions.push(region);
         if (regions.length >= 4) break;
       }
       if (!regions.length) regions.push(worldRegion(bot.position));
       game.agitatorZones = regions.map((region) => ({ x: region.x, y: region.y, ownerId: bot.id, activeUntil: now + 360_000 }));
       game.agitatorZone = game.agitatorZones[0];
       bot.agitatorReadyAt = now + 300_000;
-      queueSkillNotice(game, "\uC120\uB3D9\uAC00\uC758 \uC2DC\uC57C \uAC15\uD654\uAC00 \uBC1C\uB3D9\uB410\uC2B5\uB2C8\uB2E4.", bot.position, now);
+      queueSkillNotice(game, "선동가의 시야 강화가 발동됐습니다.", bot.position, now);
       return true;
     }
     if (bot.jobId === "social_admin") {
       if (!game.pinnedChatMessage && now - Number(game.liveStartedAt || now) >= 45_000) {
         game.pinnedChatMessage = {
-          text: bot.role === "mafia"
-            ? "위치 기록은 갱신 시각을 함께 보고 한 번의 목격만으로 단정하지 마세요."
-            : "위치 기록과 SNS 제보의 시각과 장소를 함께 확인해 주세요.",
-          nickname: presentNickname(bot), at: now,
+          text: randomOf(["제보 뜨면 그때 근처였던 사람부터 보기", "투표 전에 사람들 기록 한 번씩 확인", "같은 사람이 두 번 근처면 의심하기"]),
+          nickname: bot.nickname, at: now,
         };
         return true;
       }
-      const searchable = game.socialFeed.slice(-500);
-      bot.botSearchResults = searchable.filter((post) => /목격|혈흔|교통|좌표|시설/.test(post.text)).slice(-20).map((post) => post.id);
-      if (searchable.length && now >= Number(bot.socialDeleteReadyAt || 0)) {
-        const cluePosts = searchable.filter((post) => ["witness", "blood"].includes(post.kind));
-        const replaceablePosts = searchable.filter((post) => post.kind === "player" || post.kind === "facility" || post.kind === "transit");
-        const relevantClues = cluePosts.filter((post) => now - Number(post.at || 0) <= 180_000)
-          .sort((a, b) => Number(b.at || 0) - Number(a.at || 0));
-        const choices = bot.role === "mafia" ? relevantClues.slice(0, 4) : replaceablePosts.filter((post) => now - Number(post.at || 0) > 120_000).slice(-4);
-        if (!choices.length) return false;
-        const selected = bot.role === "mafia" ? choices[0] : randomOf(choices);
+      if (now >= Number(bot.socialDeleteReadyAt || 0)) {
+        const recent = game.socialFeed.filter((post) => now - Number(post.at || 0) <= 180_000);
+        const selected = bot.role === "mafia"
+          ? recent.filter((post) => ["witness", "blood"].includes(post.kind)).sort((a, b) => Number(b.at || 0) - Number(a.at || 0))[0]
+          : game.socialFeed.find((post) => ["player", "facility", "transit"].includes(post.kind) && now - Number(post.at || 0) > 120_000);
+        if (!selected) return false;
         game.socialFeed = game.socialFeed.filter((post) => post.id !== selected.id);
         bot.socialDeleteReadyAt = now + 240_000;
-        queueSkillNotice(game, "SNS \uAD00\uB9AC \uB2A5\uB825\uC774 \uC0AC\uC6A9\uB418\uC5C8\uC2B5\uB2C8\uB2E4.", bot.position, now);
+        queueSkillNotice(game, "SNS 관리 능력이 사용되었습니다.", bot.position, now);
         return true;
       }
     }
-    const activeTransitCount = game.players.filter((player) => player.alive && player.transit).length;
-    const transitStopThreshold = Math.max(2, Math.ceil(livingPlayers(game).length * .3));
-    if (bot.jobId === "bus_union" && now >= Number(bot.transitStopReadyAt || 0)
-      && now - game.liveStartedAt >= 90_000 && activeTransitCount >= transitStopThreshold) {
-      game.transitPausedUntil = now + 150_000;
-      bot.transitStopReadyAt = now + 420_000;
-      for (const player of game.players) {
-        if (player.transit) {
-          player.transit.nextMoveAt = Math.max(Number(player.transit.nextMoveAt || 0), game.transitPausedUntil);
-          if (player.transit.direction === "route") player.transit.lastProgressAt = Math.max(Number(player.transit.lastProgressAt || now), game.transitPausedUntil);
-        }
+    if (bot.jobId === "bus_union" && now >= Number(bot.transitStopReadyAt || 0) && now - game.liveStartedAt >= 90_000) {
+      const activeTransitCount = game.players.filter((player) => player.alive && player.transit).length;
+      if (activeTransitCount >= Math.max(2, Math.ceil(livingPlayers(game).length * .3))) {
+        pauseTransit(game, bot, now);
+        return true;
       }
-      queueSocialPost(game, { author: "시스템", text: "버스노조의 행동으로 대중교통 운행이 일시 중단되었습니다.", ...bot.position, kind: "transit" }, now);
-      return true;
     }
     return false;
+  }
+  function pauseTransit(game, actor, now) {
+    game.transitPausedUntil = now + 150_000;
+    actor.transitStopReadyAt = now + 420_000;
+    for (const player of game.players) {
+      if (!player.transit) continue;
+      player.transit.nextMoveAt = Math.max(Number(player.transit.nextMoveAt || 0), game.transitPausedUntil);
+      if (player.transit.direction === "route") player.transit.lastProgressAt = Math.max(Number(player.transit.lastProgressAt || now), game.transitPausedUntil);
+    }
+    queueSocialPost(game, { author: "시스템", text: "버스노조의 행동으로 대중교통 운행이 일시 중단되었습니다.", ...actor.position, kind: "transit" }, now);
   }
   function botRespondToCrimeRisk(room, mafia, now) {
     const game = room.game;
     if (mafia.role !== "mafia" || !mafia.isBot) return false;
     const pendingWitnesses = (mafia.botWitnessPursuitIds || [])
       .map((id) => game.bystanderWitnesses?.get(id))
-      .filter((witness) => witness && witness.expiresAt > now && !game.bystanderDeaths.has(witness.id));
+      .filter((witness) => witness && witness.expiresAt > now && !game.bystanderDeaths.has(witness.id)
+        // 이미 제보했다면 쫓아가 봐야 소용없다.
+        && game.socialPending.some((item) => item.post.bystanderId === witness.id));
     mafia.botWitnessPursuitIds = pendingWitnesses.map((witness) => witness.id);
-    if (pendingWitnesses.length) {
-      const witness = pendingWitnesses.sort((first, second) => distanceBetween(mafia.position, first.position) - distanceBetween(mafia.position, second.position))[0];
-      const distance = distanceBetween(mafia.position, witness.position);
-      if (distance <= 20) {
-        if (mafia.botWitnessStageId !== witness.id) {
-          mafia.botWitnessStageId = witness.id;
-          mafia.botWitnessAttackAt = now + randomInt(7_000, 13_000);
-          if (now >= Number(mafia.botNextRiskChatAt || 0)) {
-            botChat(game, mafia, "방금 목격 글이 올라왔네요. 주변 위치 기록부터 확인해 볼게요.", now);
-            mafia.botNextRiskChatAt = now + randomInt(150_000, 240_000);
-          }
-          return true;
-        }
-        if (now < Number(mafia.botWitnessAttackAt || 0)) return true;
-        if (applyBystanderAssassination(room, mafia, { ...witness, isBystander: true }, mafia.activePersonaId || mafia.id, now)) {
-          mafia.botWitnessPursuitIds = mafia.botWitnessPursuitIds.filter((id) => id !== witness.id);
-        }
-        mafia.botWitnessStageId = null;
-        mafia.botWitnessAttackAt = 0;
-      } else if (now >= Number(mafia.teleportReadyAt || 0)) {
-        mafia.position = { ...witness.position };
-        mafia.lastMovedAt = now;
-        mafia.transit = null;
-        mafia.teleportReadyAt = now + TELEPORT_COOLDOWN_MS;
+    const witness = pendingWitnesses.filter((item) => distanceBetween(mafia.position, item.position) <= 20)
+      .sort((first, second) => distanceBetween(mafia.position, first.position) - distanceBetween(mafia.position, second.position))[0];
+    if (witness) {
+      if (mafia.botWitnessStageId !== witness.id) {
         mafia.botWitnessStageId = witness.id;
-        mafia.botWitnessAttackAt = now + randomInt(7_000, 13_000);
-        if (now >= Number(mafia.botNextRiskChatAt || 0)) {
-          botChat(game, mafia, "잠깐 근처로 이동할게요. 목격 내용이랑 시간을 맞춰 보겠습니다.", now);
-          mafia.botNextRiskChatAt = now + randomInt(150_000, 240_000);
-        }
-      } else if (Number(game.transitPausedUntil || 0) <= now && (mafia.transit?.direction !== "route" || distanceBetween(mafia.transit.destination, witness.position) > 10)) {
-        mafia.transit = {
-          id: mafia.transit?.id || `BUS-${String(++game.nextVehicleId).padStart(2, "0")}`,
-          direction: "route", destination: { ...witness.position },
-          nextMoveAt: mafia.transit?.direction === "route" ? mafia.transit.nextMoveAt : nextTransitMoveAt(game, mafia, now),
-        };
+        mafia.botWitnessAttackAt = now + randomInt(3_000, 9_000);
+        mafia.botNextActionAt = mafia.botWitnessAttackAt;
+        return true;
       }
+      if (now < Number(mafia.botWitnessAttackAt || 0)) return true;
+      const nextAttack = mafia.botNextAssassinationAt;
+      applyBystanderAssassination(room, mafia, { ...witness, isBystander: true }, mafia.activePersonaId || mafia.id, now);
+      mafia.botNextAssassinationAt = nextAttack;
+      mafia.botWitnessPursuitIds = mafia.botWitnessPursuitIds.filter((id) => id !== witness.id);
+      mafia.botWitnessStageId = null;
       return true;
     }
-
     if (!mafia.bloodRisk) return false;
     const restroom = [...game.restrooms].sort((first, second) => distanceBetween(mafia.position, first) - distanceBetween(mafia.position, second))[0];
     if (!restroom) return false;
-    if (distanceBetween(mafia.position, restroom) > 10) {
-      if (now >= Number(mafia.botNextCleanupChatAt || 0)) {
-        botChat(game, mafia, "잠깐 화장실에 들렀다가 이동하겠습니다.", now);
-        mafia.botNextCleanupChatAt = now + randomInt(150_000, 240_000);
-      }
-      if (Number(game.transitPausedUntil || 0) <= now && (mafia.transit?.direction !== "route" || distanceBetween(mafia.transit.destination, restroom) > 10)) {
-        mafia.transit = {
-          id: mafia.transit?.id || `BUS-${String(++game.nextVehicleId).padStart(2, "0")}`,
-          direction: "route", destination: { x: restroom.x, y: restroom.y },
-          nextMoveAt: mafia.transit?.direction === "route" ? mafia.transit.nextMoveAt : nextTransitMoveAt(game, mafia, now),
-        };
-      }
-      return true;
-    }
+    if (distanceBetween(mafia.position, restroom) > 10) { routeTo(game, mafia, restroom, now); return true; }
     if (game.waterActiveUntil > now || game.facilityTask) return true;
     mafia.transit = null;
     game.facilityTask = { actorId: mafia.id, action: "restroom.clean", facilityId: restroom.id, completesAt: now + bloodCleaningDurationMs(mafia.bloodRisk) };
-    mafia.botCleaningRestroomId = restroom.id;
     return true;
   }
   function botMafiaTargetPoint(player) {
@@ -2026,16 +2258,17 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     const point = botMafiaTargetPoint(target);
     const distance = distanceBetween(mafia.position, point);
     const nearbyCitizens = livingPlayers(game).filter((player) => player.id !== target.id && player.role === "citizen"
-      && distanceBetween(player.position, point) <= 45).length;
+      && distanceBetween(player.position, point) <= 120).length;
     const reports = game.socialFeed.filter((post) => post.authorId === target.id && ["witness", "blood"].includes(post.kind)
-      && now - Number(post.at || 0) <= 240_000);
-    const witnessValue = reports.filter((post) => post.kind === "witness").length;
-    const bloodValue = reports.filter((post) => post.kind === "blood").length;
+      && now - Number(post.at || 0) <= 240_000).length;
     const localHeat = game.socialFeed.filter((post) => ["witness", "blood"].includes(post.kind)
-      && Number.isFinite(post.x) && Number.isFinite(post.y) && now - Number(post.at || 0) <= 90_000
-      && distanceBetween(point, post) <= 80).length;
-    return witnessValue * 3.4 + bloodValue * 1.6 - nearbyCitizens * 1.25 - localHeat * 0.35
-      - Math.min(5, distance / 1_400) + Math.random() * 0.55;
+      && Number.isFinite(post.x) && now - Number(post.at || 0) <= 90_000 && distanceBetween(point, post) <= 300).length;
+    // 나를 의심한다고 말한 사람부터 없애고 싶어진다.
+    const grudge = target.brain?.lastClaim?.targetId === mafia.id && now - target.brain.lastClaim.at < 240_000 ? 1.8 : 0;
+    // 봇과 혼자 하는 사람이 시작하자마자 탈락하면 배울 틈이 없다.
+    const beginnerGrace = !target.isBot && livingHumans(game).length === 1 && now - game.liveStartedAt < 300_000 ? 4 : 0;
+    return reports * 2.4 + grudge - nearbyCitizens * 1.25 - localHeat * 0.35 - beginnerGrace
+      - Math.min(5, distance / 1_400) + Math.random() * 0.9;
   }
   function chooseBotMafiaTarget(game, mafia, now) {
     const targets = livingPlayers(game).filter((player) => player.role === "citizen");
@@ -2044,61 +2277,48 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       .sort((first, second) => second.score - first.score)[0].player;
   }
   function botMafiaDowntimeRoute(game, mafia, now) {
-    if (Number(game.transitPausedUntil || 0) > now) return false;
-    const clue = game.socialFeed.filter((post) => ["witness", "blood"].includes(post.kind)
-      && Number.isFinite(post.x) && Number.isFinite(post.y) && now - Number(post.at || 0) <= 240_000)
-      .sort((a, b) => Number(b.at || 0) - Number(a.at || 0))[0];
-    if (clue && distanceBetween(mafia.position, clue) > 150
-      && (mafia.transit?.direction !== "route" || distanceBetween(mafia.transit.destination, clue) > 120)) {
-      mafia.transit = {
-        id: mafia.transit?.id || `BUS-${String(++game.nextVehicleId).padStart(2, "0")}`,
-        direction: "route", destination: { x: clue.x, y: clue.y },
-        nextMoveAt: mafia.transit?.direction === "route" ? mafia.transit.nextMoveAt : nextTransitMoveAt(game, mafia, now),
-        lastProgressAt: now,
-      };
-      if (now >= Number(mafia.botNextPlanChatAt || 0)) {
-        botChat(game, mafia, "최근 올라온 기록을 시간순으로 확인하러 갈게요.", now);
-        mafia.botNextPlanChatAt = now + randomInt(120_000, 210_000);
-      }
-      return true;
+    if (Number(game.transitPausedUntil || 0) > now || mafia.transit) return false;
+    if (!mafia.botResting) {
+      mafia.botResting = true;
+      mafia.botRestUntil = now + randomInt(5_000, 24_000);
+      return false;
     }
-    if (!mafia.transit || now >= Number(mafia.botNextTransitChangeAt || 0)) {
-      assignBotTransitDestination(game, mafia, now);
-      mafia.botNextTransitChangeAt = now + randomInt(120_000, 210_000);
-      return true;
-    }
-    return false;
+    if (now < Number(mafia.botRestUntil || 0)) return false;
+    mafia.botResting = false;
+    assignBotTransitDestination(game, mafia, now);
+    return true;
   }
   function botTryMafiaAttack(room, mafia, now) {
     const game = room.game;
     let target = gamePlayer(game, mafia.botTargetId);
-    const targetPlanExpired = now >= Number(mafia.botTargetPlanExpiresAt || 0);
-    if (!target?.alive || target.role !== "citizen" || targetPlanExpired) {
+    if (!target?.alive || target.role !== "citizen" || now >= Number(mafia.botTargetPlanExpiresAt || 0)) {
       target = chooseBotMafiaTarget(game, mafia, now);
       mafia.botTargetId = target?.id || null;
-      mafia.botTargetPlanExpiresAt = now + randomInt(180_000, 300_000);
-      mafia.botAssassinationStageId = null;
-      mafia.botAssassinationAttackAt = 0;
-      if (target && now >= Number(mafia.botNextPlanChatAt || 0)) {
-        const recentReport = game.socialFeed.some((post) => post.authorId === target.id && ["witness", "blood"].includes(post.kind) && now - Number(post.at || 0) <= 240_000);
-        botChat(game, mafia, recentReport ? "최근 목격 글을 올린 분의 시간대도 확인해 봐야겠네요." : "서로 떨어져 있는 분들의 위치 기록을 조금 더 살펴볼게요.", now);
-        mafia.botNextPlanChatAt = now + randomInt(180_000, 300_000);
-      }
+      mafia.botTargetPlanExpiresAt = now + randomInt(90_000, 180_000);
+      mafia.botPatienceUntil = 0;
     }
     if (!target) return botMafiaDowntimeRoute(game, mafia, now);
     const canAttack = now >= Number(mafia.assassinationReadyAt || 0) && now >= Number(mafia.botNextAssassinationAt || 0);
-    const distance = distanceBetween(mafia.position, target.position);
-    if (distance <= 20) {
-      if (!canAttack) return true;
+    // 때가 아닐 때는 표적 곁에 붙어 있지 않고 다른 사람처럼 돌아다닌다.
+    if (!canAttack && Number(mafia.botNextAssassinationAt || 0) - now > 70_000) return botMafiaDowntimeRoute(game, mafia, now);
+    const strike = () => {
       const completed = applyAssassination(room, mafia, target, mafia.activePersonaId || mafia.id, now);
-      mafia.botAssassinationStageId = null;
-      mafia.botAssassinationAttackAt = 0;
       mafia.botTargetId = null;
       mafia.botTargetPlanExpiresAt = 0;
+      mafia.botPatienceUntil = 0;
       return completed;
+    };
+    const crowded = livingPlayers(game).some((player) => player.id !== target.id && player.role === "citizen"
+      && distanceBetween(player.position, target.position) <= 60);
+    if (canAttack && crowded) {
+      mafia.botPatienceUntil ||= now + randomInt(30_000, 60_000);
+      if (now < mafia.botPatienceUntil) {
+        const lonely = chooseBotMafiaTarget(game, mafia, now);
+        if (lonely && lonely.id !== target.id) { mafia.botTargetId = lonely.id; mafia.botPatienceUntil = 0; }
+        return true;
+      }
     }
-    mafia.botAssassinationStageId = null;
-    mafia.botAssassinationAttackAt = 0;
+    if (distanceBetween(mafia.position, target.position) <= 20) return canAttack ? strike() : true;
     if (canAttack && now >= Number(mafia.teleportReadyAt || 0)) {
       const angle = Math.random() * Math.PI * 2;
       const offset = randomInt(6, 14);
@@ -2110,213 +2330,212 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       mafia.transit = null;
       syncPossessedBody(game, mafia);
       mafia.teleportReadyAt = now + TELEPORT_COOLDOWN_MS;
-      const completed = applyAssassination(room, mafia, target, mafia.activePersonaId || mafia.id, now);
-      mafia.botAssassinationStageId = null;
-      mafia.botAssassinationAttackAt = 0;
-      mafia.botTargetId = null;
-      mafia.botTargetPlanExpiresAt = 0;
-      return completed;
+      return strike();
     }
-    if (Number(game.transitPausedUntil || 0) > now) return false;
-    if (mafia.transit?.direction !== "route" || distanceBetween(mafia.transit.destination, target.position) > 120) {
-      mafia.transit = {
-        id: mafia.transit?.id || `BUS-${String(++game.nextVehicleId).padStart(2, "0")}`,
-        direction: "route", destination: { ...target.position },
-        nextMoveAt: mafia.transit?.direction === "route" ? mafia.transit.nextMoveAt : nextTransitMoveAt(game, mafia, now),
-        lastProgressAt: now,
-      };
-    }
-    return true;
+    return routeTo(game, mafia, target.position, now, 15);
   }
   function botTryMafiaFacility(room, mafia, now) {
     const game = room.game;
     if (mafia.role !== "mafia" || !mafia.isBot || now < Number(mafia.botNextSabotageAt || 0) || game.facilityTask) return false;
-    const options = [
-      { id: "power", facility: game.facilities.power, action: "power.hack", readyAt: game.powerReadyAt, activeUntil: game.powerActiveUntil },
-    ].filter((item) => Number(item.readyAt || 0) <= now && Number(item.activeUntil || 0) <= now);
-    if (!options.length) { mafia.botFacilityTargetId = null; return false; }
-    let target = options.find((item) => item.id === mafia.botFacilityTargetId);
-    if (!target) {
-      target = [...options].sort((first, second) => distanceBetween(mafia.position, first.facility) - distanceBetween(mafia.position, second.facility))[0];
-      mafia.botFacilityTargetId = target.id;
-      if (now >= Number(mafia.botNextPlanChatAt || 0)) {
-        botChat(game, mafia, "전력 관리소 쪽에 이상이 있다는 글을 봤어요. 상태를 확인하러 가겠습니다.", now);
-        mafia.botNextPlanChatAt = now + randomInt(180_000, 300_000);
-      }
-    }
-    if (distanceBetween(mafia.position, target.facility) <= 10) {
-      beginFacilityTask(room, mafia, target.action, now);
-      mafia.botFacilityTargetId = null;
+    // 전력관리자는 관리소에 가지 않고 직업 능력으로 해킹한다.
+    if (mafia.jobId === "power_worker") return false;
+    if (Number(game.powerReadyAt || 0) > now || Number(game.powerActiveUntil || 0) > now) return false;
+    const power = game.facilities.power;
+    if (distanceBetween(mafia.position, power) <= 10) {
+      beginFacilityTask(room, mafia, "power.hack", now);
       mafia.botNextSabotageAt = now + randomInt(420_000, 600_000);
       return true;
     }
-    if (Number(game.transitPausedUntil || 0) > now) return false;
-    if (mafia.transit?.direction !== "route" || distanceBetween(mafia.transit.destination, target.facility) > 10) {
-      mafia.transit = {
-        id: mafia.transit?.id || `BUS-${String(++game.nextVehicleId).padStart(2, "0")}`,
-        direction: "route", destination: { ...target.facility },
-        nextMoveAt: mafia.transit?.direction === "route" ? mafia.transit.nextMoveAt : nextTransitMoveAt(game, mafia, now),
-      };
-    }
-    return true;
+    return routeTo(game, mafia, power, now);
   }
   function botTryCitizenWaterFacility(room, bot, now) {
     const game = room.game;
     if (bot.role !== "citizen" || !bot.isBot || game.facilityTask || game.waterActiveUntil > now || game.waterReadyAt > now) return false;
-    const recentBloodReports = game.socialFeed.filter((post) => post.kind === "blood" && now - Number(post.at || 0) <= 150_000);
-    if (!recentBloodReports.length) {
+    const water = game.facilities.water;
+    if (!game.socialFeed.some((post) => post.kind === "blood" && now - Number(post.at || 0) <= 150_000)) {
       if (game.waterDefenseBotId === bot.id) game.waterDefenseBotId = null;
       return false;
     }
     let defender = gamePlayer(game, game.waterDefenseBotId);
     if (!defender?.alive || defender.role !== "citizen" || !defender.isBot) {
       defender = game.players.filter((player) => player.alive && player.role === "citizen" && player.isBot)
-        .sort((first, second) => distanceBetween(first.position, game.facilities.water) - distanceBetween(second.position, game.facilities.water))[0] || null;
+        .sort((first, second) => distanceBetween(first.position, water) - distanceBetween(second.position, water))[0] || null;
       game.waterDefenseBotId = defender?.id || null;
-      if (defender && now >= Number(defender.botNextPlanChatAt || 0)) {
-        const report = recentBloodReports.sort((a, b) => Number(b.at || 0) - Number(a.at || 0))[0];
-        botChat(game, defender, `혈흔 목격 글이 올라왔네요. 화장실 사용을 막기 위해 상수도 시설로 가볼게요. (${report.location})`, now);
-        defender.botNextPlanChatAt = now + randomInt(180_000, 300_000);
-      }
+      if (defender && Math.random() < 0.8) botSay(game, defender, botLine(game, defender, "waterGo"), { now });
     }
     if (!defender || defender.id !== bot.id) return false;
-    const facility = game.facilities.water;
-    if (distanceBetween(bot.position, facility) <= 10) {
+    if (distanceBetween(bot.position, water) <= 10) {
       beginFacilityTask(room, bot, "water.shut", now);
       game.waterDefenseBotId = null;
       return true;
     }
-    if (Number(game.transitPausedUntil || 0) > now) return false;
-    if (bot.transit?.direction !== "route" || distanceBetween(bot.transit.destination, facility) > 10) {
-      bot.transit = {
-        id: bot.transit?.id || `BUS-${String(++game.nextVehicleId).padStart(2, "0")}`,
-        direction: "route", destination: { ...facility },
-        nextMoveAt: bot.transit?.direction === "route" ? bot.transit.nextMoveAt : nextTransitMoveAt(game, bot, now),
-      };
+    return routeTo(game, bot, water, now);
+  }
+  // 볼일이 없을 때 시민 봇이 움직이는 방식: 위험하면 피하고, 부르면 가고, 사건 난 곳을 둘러보고, 가끔은 가만히 있는다.
+  function botCitizenMove(room, bot, now) {
+    const game = room.game;
+    if (Number(game.transitPausedUntil || 0) > now || bot.prayerHoldStartedAt || game.civicFacilityTasks.has(bot.id) || game.facilityTask?.actorId === bot.id) return false;
+    const voice = BotBrain.voiceOf(bot);
+    const chaser = now >= Number(bot.botFleeNextAt || 0)
+      ? botSuspicions(game, bot, now).find((entry) => entry.score >= 1 && distanceBetween(bot.position, entry.player.position) <= 200) : null;
+    if (chaser) {
+      bot.botFleeNextAt = now + randomInt(50_000, 90_000);
+      const from = chaser.player.position;
+      const angle = Math.atan2(bot.position.y - from.y, bot.position.x - from.x) + (Math.random() - 0.5) * 0.9;
+      const run = randomInt(1_100, 2_200);
+      if (Math.random() < voice.talk) {
+        botSay(game, bot, botLine(game, bot, "followed", { n: chaser.player.nickname }), { now, meta: { intent: "accuse", targetId: chaser.player.id, depth: 1 } });
+      }
+      return routeTo(game, bot, {
+        x: Math.round(Math.max(0, Math.min(WORLD_SIZE, bot.position.x + Math.cos(angle) * run))),
+        y: Math.round(Math.max(0, Math.min(WORLD_SIZE, bot.position.y + Math.sin(angle) * run))),
+      }, now);
     }
+    const friend = now < Number(bot.botFollowUntil || 0) ? gamePlayer(game, bot.botFollowId) : null;
+    if (friend?.alive) {
+      const known = distanceBetween(bot.position, friend.position) <= BotBrain.LIVE_RANGE
+        ? friend.position : friend.positionHistory?.[friend.positionHistory.length - 1]?.position;
+      if (known && distanceBetween(bot.position, known) > 60) return routeTo(game, bot, known, now, 50);
+      return false;
+    }
+    if (bot.transit) return false;
+    if (!bot.botResting) {
+      bot.botResting = true;
+      bot.botRestUntil = now + randomInt(6_000, 34_000);
+      return false;
+    }
+    if (now < Number(bot.botRestUntil || 0)) return false;
+    bot.botResting = false;
+    const incident = BotBrain.incidentsOf(game, now, 150_000).sort((a, b) => b.at - a.at)[0];
+    if (incident && bot.botVisitedIncidentId !== incident.id && Math.random() < voice.talk * 0.7) {
+      bot.botVisitedIncidentId = incident.id;
+      const angle = Math.random() * Math.PI * 2;
+      const gap = randomInt(80, 280);
+      return routeTo(game, bot, {
+        x: Math.round(Math.max(0, Math.min(WORLD_SIZE, incident.x + Math.cos(angle) * gap))),
+        y: Math.round(Math.max(0, Math.min(WORLD_SIZE, incident.y + Math.sin(angle) * gap))),
+      }, now);
+    }
+    assignBotTransitDestination(game, bot, now);
     return true;
   }
   function botTryPropose(room, bot, now) {
     const game = room.game;
     const vote = game.voteState;
-    const hasRecentWitnessReport = game.socialFeed.some((post) =>
-      ["witness", "blood"].includes(post.kind) && now - Number(post.at || 0) <= 240_000);
-    const humanRecentlyActive = now - Number(game.lastHumanChatAt || 0) <= 180_000;
-    if (vote.status !== "idle" || vote.attemptsUsed >= vote.maxAttempts
-      || now - game.liveStartedAt < BOT_MIN_VOTE_AGE_MS || !humanRecentlyActive || !hasRecentWitnessReport
-      || now < Number(bot.botNextProposalAt || 0) || now < Number(game.botNextVoteProposalAt || 0)) return false;
-    const target = botNominee(game, bot);
-    if (!target || botEvidenceScore(game, target, now) < .7) return false;
+    if (vote.status !== "idle" || vote.attemptsUsed >= vote.maxAttempts || now - game.liveStartedAt < BOT_MIN_VOTE_AGE_MS
+      || now < Number(bot.botNextProposalAt || 0) || (!bot.botVoteUrged && now < Number(game.botNextVoteProposalAt || 0))) return false;
+    const voice = BotBrain.voiceOf(bot);
+    const opinion = botOpinion(game, bot, now);
+    // 살아 있는 사람이 있으면 먼저 생각할 시간을 준다. 두 번째 사건 전에는 확실한 것만 투표에 부친다.
+    const murders = game.deaths.filter((death) => death.targetKind !== "bystander").length;
+    const early = murders < 2 && livingHumans(game).length ? 0.5 : 0;
+    // 마피아 봇은 근거가 조금만 있어도 남을 몰아간다.
+    const needed = bot.botVoteUrged ? 0.55 : bot.role === "mafia" ? 0.5 + early * 0.6 : 0.75 + voice.nerve * 0.6 + early;
+    if (!opinion || opinion.score < needed) return false;
+    // 먼저 채팅으로 의심을 말한 다음에 투표를 연다.
+    if (!bot.botVoteUrged && bot.brain?.lastClaim?.targetId !== opinion.target.id) {
+      botClaim(game, bot, opinion, now);
+      botSay(game, bot, opinion.text, { now, meta: { intent: "accuse", targetId: opinion.target.id, depth: 1 } });
+      bot.botNextProposalAt = now + randomInt(12_000, 28_000);
+      return true;
+    }
+    bot.botVoteUrged = false;
     bot.botNextProposalAt = now + randomInt(180_000, 300_000);
-    vote.draft = {
-      proposerId: bot.id, nominees: [target.id],
-      evidenceText: "최근 목격 글과 해당 시각의 위치 기록을 함께 확인해 보자는 제안입니다.",
-      botInitiated: true,
-    };
+    game.botNextVoteProposalAt = now + randomInt(120_000, BOT_VOTE_PROPOSAL_COOLDOWN_MS);
+    openVoteProposal(game, bot, opinion.target, botReason(opinion), true, now);
+    if (Math.random() < 0.7) botSay(game, bot, botLine(game, bot, "callVote", { n: opinion.target.nickname }), { now, readMs: 700 });
+    return true;
+  }
+  function botReason({ kind, slots }) {
+    const name = slots.n;
+    if (kind === "suspectJump") return `버스로는 ${slots.a}에서 ${slots.b}까지 그렇게 빨리 못 가요`;
+    if (kind === "suspectSeen") return `${slots.p}에서 ${BotBrain.josa(name, "을/를")} 직접 봤어요`;
+    if (kind === "suspectAgain") return `사건이 날 때마다 ${BotBrain.josa(name, "이/가")} 가까이 있었어요`;
+    return `사건 때 ${BotBrain.josa(name, "이/가")} ${slots.q}에 있었어요`;
+  }
+  function openVoteProposal(game, proposer, target, evidenceText, botInitiated, now) {
+    const vote = game.voteState;
+    vote.draft = { proposerId: proposer.id, nominees: [target.id], accusedId: target.id, evidenceText, botInitiated };
     vote.status = "proposal";
     vote.proposalEndsAt = now + BOT_PROPOSAL_WINDOW_MS;
-    game.botNextVoteProposalAt = now + randomInt(120_000, BOT_VOTE_PROPOSAL_COOLDOWN_MS);
-    vote.approvals = new Set([bot.id]);
+    vote.approvals = new Set([proposer.id]);
     vote.ballots = new Map();
-    for (const voter of game.players) {
-      if (voter.isBot && voter.id !== bot.id) voter.botNextApprovalAt = now + randomInt(8_000, 48_000);
+    for (const voter of game.players) if (voter.isBot && voter.id !== proposer.id) voter.botNextApprovalAt = now + randomInt(4_000, 26_000);
+  }
+  function botVoteTick(room, now) {
+    const game = room.game;
+    const vote = game.voteState;
+    let changed = false;
+    if (vote.status === "proposal") {
+      const accused = gamePlayer(game, vote.draft?.accusedId || vote.draft?.nominees?.[0]);
+      for (const bot of livingPlayers(game)) {
+        if (!bot.isBot || vote.approvals.has(bot.id) || !bot.botNextApprovalAt || now < bot.botNextApprovalAt) continue;
+        bot.botNextApprovalAt = 0;
+        if (!accused || accused.id === bot.id) continue;
+        const score = botSuspicions(game, bot, now).find((entry) => entry.player.id === accused.id)?.score ?? -1;
+        const willing = bot.role === "mafia"
+          ? (accused.role === "mafia" ? 0.05 : 0.8)
+          : Math.max(0.12, Math.min(0.95, 0.42 + score * 0.45 + (0.8 - BotBrain.voiceOf(bot).nerve) * 0.5));
+        const yes = Math.random() < willing;
+        if (yes) { vote.approvals.add(bot.id); changed = true; }
+        if (Math.random() < BotBrain.voiceOf(bot).talk * 0.4) botSay(game, bot, botLine(game, bot, yes ? "voteYes" : "voteNo", { n: accused.nickname }), { now, readMs: 500 });
+        if (vote.approvals.size >= game.voteQuorum) { beginVote(room); if (game.voteState.status === "active") return true; }
+      }
+    } else if (vote.status === "active") {
+      for (const bot of livingPlayers(game)) {
+        if (!bot.isBot || !bot.botNextBallotAt || now < bot.botNextBallotAt || vote.ballots.has(bot.id) || !vote.eligibleVoterIds.includes(bot.id)) continue;
+        bot.botNextBallotAt = 0;
+        const counts = voteTally(vote);
+        const accusedId = vote.draft.accusedId || vote.draft.nominees[0];
+        const options = botSuspicions(game, bot, now).filter((entry) => vote.draft.nominees.includes(entry.player.id)).map((entry) => ({
+          player: entry.player,
+          // 제안된 사람과 이미 표가 몰린 사람에게 조금 끌린다.
+          score: entry.score + (entry.player.id === accusedId ? 0.3 : 0) + (counts.get(entry.player.id) || 0) * (bot.role === "mafia" ? 0.5 : 0.1),
+        })).sort((a, b) => b.score - a.score);
+        const best = options[0];
+        const sure = bot.role === "mafia" ? 0.1 : 0.35 + BotBrain.voiceOf(bot).nerve * 0.2;
+        const choice = best && (best.score >= sure || Math.random() < 0.2) ? best.player.id : SKIP_BALLOT;
+        const weight = bot.jobId === "politician" ? 2 : 1;
+        vote.ballots.set(bot.id, { choices: Array(weight).fill(choice), done: true });
+        if (weight > 1) queueSkillNotice(game, "정치인의 추가 투표가 사용되었습니다.", bot.position, now);
+        if (Math.random() < BotBrain.voiceOf(bot).talk * 0.35) botSay(game, bot, choice === SKIP_BALLOT ? botLine(game, bot, "voteSkip") : botLine(game, bot, "voteFor", { n: best.player.nickname }), { now, readMs: 500, inVote: true });
+        changed = true;
+        resolveVote(room);
+        if (game.ended || game.voteState.status !== "active") return true;
+      }
     }
-    return true;
+    return changed;
+  }
+  function voteTally(vote) {
+    const counts = new Map();
+    for (const ballot of vote.ballots.values()) for (const choice of voteBallotChoices(ballot)) counts.set(choice, (counts.get(choice) || 0) + 1);
+    return counts;
   }
   function botTick(room, now) {
     const game = room.game;
     if (!game || game.ended) return false;
     let changed = botProcessFacilityRequests(room, now);
-    const bots = game.players.filter((player) => player.isBot && player.alive);
-    for (const bot of bots) {
+    if (botVoteTick(room, now)) changed = true;
+    if (game.ended) return true;
+    for (const bot of game.players.filter((player) => player.isBot && player.alive)) {
+      if (!bot.alive) continue;
+      if (now >= Number(bot.botNextLookAt || 0)) {
+        bot.botNextLookAt = now + randomInt(4_000, 7_000);
+        BotBrain.remember(bot, game.players, now);
+      }
       if (bot.botNextActionAt > now) continue;
-      bot.botNextActionAt = now + (bot.role === "mafia" ? randomInt(5_000, 10_000) : randomInt(14_000, 24_000));
+      bot.botNextActionAt = now + (bot.role === "mafia" ? randomInt(3_000, 9_000) : randomInt(5_000, 19_000));
       if (botUseJobAbility(room, bot, now)) changed = true;
       if (game.ended) return true;
-      if (game.voteState.status === "proposal" && !game.voteState.approvals.has(bot.id)) {
-        bot.botNextApprovalAt ||= now + randomInt(12_000, 36_000);
-        if (now >= bot.botNextApprovalAt) {
-          game.voteState.approvals.add(bot.id);
-          bot.botNextApprovalAt = 0;
-          changed = true;
-          if (game.voteState.approvals.size >= game.voteQuorum) beginVote(room);
-        }
-      }
-      if (game.voteState.status === "active" && !game.voteState.ballots.has(bot.id)
-        && now >= Number(bot.botNextBallotAt || 0)
-        && game.voteState.eligibleVoterIds.includes(bot.id)) {
-        const target = botNominee(game, bot, game.voteState.draft.nominees);
-        const skip = !target || (bot.role === "citizen" && botEvidenceScore(game, target, now) < .35 && Math.random() < .4);
-        const choice = skip ? SKIP_BALLOT : target.id;
-        const confidence = target ? botEvidenceScore(game, target, now) : 0;
-        const weight = bot.jobId === "politician" ? confidence >= .45 ? 2 : 1 : 1;
-        game.voteState.ballots.set(bot.id, { choices: Array(weight).fill(choice), done: true });
-        if (bot.jobId === "politician" && weight > 1) queueSkillNotice(game, "\uC815\uCE58\uC778\uC758 \uCD94\uAC00 \uD22C\uD45C\uAC00 \uC0AC\uC6A9\uB418\uC5C8\uC2B5\uB2C8\uB2E4.", bot.position, now);
-        changed = true;
-        resolveVote(room);
-        if (game.ended) return true;
-      }
-      if (game.voteState.status === "active" && now >= bot.botNextVoteChatAt && now >= game.botNextVoteChatAt) {
-        const nominees = (game.voteState.draft?.nominees || []).map((id) => gamePlayer(game, id)).filter((player) => player?.alive);
-        const strongestLead = nominees.map((player) => ({ player, score: botEvidenceScore(game, player, now) }))
-          .sort((first, second) => second.score - first.score)[0];
-        const latestClue = game.socialFeed.filter((post) => ["witness", "blood"].includes(post.kind))
-          .sort((a, b) => Number(b.at || 0) - Number(a.at || 0))[0];
-        const text = bot.role === "mafia"
-          ? "지금 나온 글 하나만으로 결정하지 말고, 같은 시간대의 위치 기록도 비교해 봅시다."
-          : strongestLead?.score >= 0.35
-            ? `${strongestLead.player.nickname}님의 위치 기록과 ${latestClue?.location || "목격 글"}의 시각이 맞는지 확인하고 투표할게요.`
-            : "확실한 목격과 위치 기록이 맞는지 보고 투표하겠습니다.";
-        game.voteChat.push({ id: makeId("vchat"), authorId: bot.id, nickname: bot.nickname, avatarUrl: null, text, at: now });
-        bot.botNextVoteChatAt = now + randomInt(20_000, 35_000);
-        game.botNextVoteChatAt = now + randomInt(20_000, 35_000);
-        if (game.voteChat.length > 80) game.voteChat.splice(0, game.voteChat.length - 80);
-        changed = true;
-      }
       if (game.voteState.status === "idle" && botTryPropose(room, bot, now)) changed = true;
-      if (game.ended) return true;
-      let strategicCitizenRoute = false;
-      if (bot.role === "citizen") {
-        strategicCitizenRoute = botTryCitizenWaterFacility(room, bot, now);
-        if (strategicCitizenRoute) changed = true;
-        else {
-          if (!bot.botUpgradeTargetId && now >= Number(bot.botUpgradeNextAt || 0)
-            && botAskForFacilityHelp(room, bot, now)) changed = true;
-          strategicCitizenRoute = botFacilityPlanTick(room, bot, now);
-          if (strategicCitizenRoute) changed = true;
-        }
-      }
       if (bot.role === "mafia") {
-        const respondingToRisk = botRespondToCrimeRisk(room, bot, now);
-        const sabotagingFacility = !respondingToRisk && botTryMafiaFacility(room, bot, now);
-        const pursuingTarget = !respondingToRisk && !sabotagingFacility && botTryMafiaAttack(room, bot, now);
-        if (respondingToRisk || sabotagingFacility || pursuingTarget) changed = true;
-        else if (botMafiaDowntimeRoute(game, bot, now)) changed = true;
+        if (botRespondToCrimeRisk(room, bot, now) || botTryMafiaFacility(room, bot, now) || botTryMafiaAttack(room, bot, now)) changed = true;
         if (game.ended) return true;
-      } else if (!strategicCitizenRoute && Number(game.transitPausedUntil || 0) <= now && (!bot.transit || now >= Number(bot.botNextTransitChangeAt || 0))) {
-        assignBotTransitDestination(game, bot, now);
-        bot.botNextTransitChangeAt = now + randomInt(90_000, 210_000);
-        changed = true;
+        continue;
       }
-      if (now >= bot.botNextChatAt && now >= game.botNextAmbientChatAt) {
-        const profile = botProfile(bot);
-        const post = game.socialFeed.filter((item) => ["witness", "blood"].includes(item.kind))
-          .sort((a, b) => Number(b.at || 0) - Number(a.at || 0))[0];
-        let text = randomOf(profile.chat);
-        if (post && now - Number(post.at || 0) <= 180_000) {
-          text = bot.role === "mafia"
-            ? post.kind === "witness" ? "목격 글 하나만 보고 단정하지 말고, 그 시각 전후 기록도 같이 봅시다." : "혈흔 글이 올라왔네요. 목격 위치와 시간대가 맞는지 확인해 볼게요."
-            : post.kind === "witness" ? `${post.location} 목격 글을 봤어요. 올라온 시각과 주변 위치 기록을 맞춰 볼까요?` : `${post.location} 혈흔 글이 있네요. 누가 언제 그 근처를 지났는지 확인해 봅시다.`;
-        } else if (bot.role === "citizen" && bot.botUpgradeTargetId) {
-          text = botFacilityPlanMessage(bot, bot.botUpgradeTargetId);
-        } else if (game.voteState.status === "idle" && bot.role === "citizen") {
-          text = "최근 위치 기록은 90초 간격이라, 글이 올라온 시각 전후를 함께 비교해 보면 좋겠어요.";
-        }
-        botChat(game, bot, text, now);
-        bot.botNextChatAt = now + randomInt(55_000, 95_000);
-        game.botNextAmbientChatAt = now + randomInt(20_000, 36_000);
-        changed = true;
-      }
+      if (botTryCitizenWaterFacility(room, bot, now)) { changed = true; continue; }
+      if (!bot.botUpgradeTargetId && now >= Number(bot.botUpgradeNextAt || 0) && botAskForFacilityHelp(room, bot, now)) changed = true;
+      if (botFacilityPlanTick(room, bot, now) || botCitizenMove(room, bot, now)) changed = true;
     }
     return changed;
   }
@@ -2324,6 +2543,13 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     if (!player || player.assistantStatus === status) return false;
     player.assistantStatus = status;
     return true;
+  }
+  // 사용자가 직접 조작하면 AUTO는 하려던 일을 거두고 잠시 물러난다.
+  function assistantYield(player, now = Date.now()) {
+    const changed = Boolean(player.assistantPendingAction);
+    player.assistantPendingAction = null;
+    player.assistantManualOverrideUntil = now + 45_000;
+    return assistantSetStatus(player, "직접 조작 우선 · 잠시 후 자동 재개") || changed;
   }
   function assistantDispatch(room, player, action, data, status, now = Date.now()) {
     if (player.assistantPendingAction) return false;
@@ -2390,7 +2616,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     if (player.role === "mafia" && player.activePersonaId !== player.id) {
       return assistantDispatch(room, player, "mafia.persona.select", { personaId: player.id }, "투표를 위해 본인 프로필로 돌아왔어요", now);
     }
-    if (vote.status === "proposal" && vote.eligibleVoterIds.includes(player.id) && !vote.approvals.has(player.id)) {
+    if (vote.status === "proposal" && vote.draft?.accusedId !== player.id && !vote.approvals.has(player.id)) {
       return assistantDispatch(room, player, "vote.approve", {}, "투표 제안을 확인하고 있어요", now);
     }
     if (vote.status !== "active" || !vote.eligibleVoterIds.includes(player.id)) return false;
@@ -2730,7 +2956,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       const facility = task.action === "water.shut" ? game.facilities.water
         : task.action === "restroom.clean" ? game.restrooms.find((item) => item.id === task.facilityId)
           : game.facilities.power;
-      if (actor?.alive && distanceBetween(actor.position, facility) <= 10) {
+      if (actor?.alive && (task.remote || distanceBetween(actor.position, facility) <= 10)) {
         if (task.action === "power.hack") {
           game.powerActiveUntil = now + 90_000;
           queueSocialPost(game, { author: "시스템", text: "전력 관리소에서 장애가 발생했습니다. 주변 시야가 제한됩니다.", ...facility, kind: "facility" }, now);
@@ -2802,14 +3028,15 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     const host = { ...makeMember(session), lastIp: session.ip };
     const durationMinutes = 20;
     const room = {
-      id, name, durationMinutes, mafiaCount: 1, maxPlayers: MAX_PLAYERS, bannedJobs: new Set(),
-      hostId: host.id, members: new Map([[host.id, host]]), bannedPlayerIds: new Set(), secret, passwordSalt, passwordHash, passwordFailures: new Map(), chat: [], game: null, createdAt: Date.now(),
+      id, name, durationMinutes, mafiaCount: 1, maxPlayers: MAX_PLAYERS, bannedJobs: new Set(), randomJobs: false,
+      hostId: host.id, members: new Map([[host.id, host]]), bannedPlayerIds: new Set(), voiceEnabled: new Set(), secret, passwordSalt, passwordHash, passwordFailures: new Map(), chat: [], game: null, createdAt: Date.now(),
     };
     addSystemChat(room, "사설방이 열렸습니다. 친구를 초대하세요.");
     rooms.set(id, room);
     appendAudit(session, "room.create", id);
     broadcastRoom(room);
   }
+  // 봇과 바로 시작한다. 처음 하는 사람이 방 설정을 몰라도 되게 한다.
   function joinRoom(socket, payload) {
     const session = socket.session;
     if (currentRoom(session.playerId)) actionError("이미 다른 방에 참가 중입니다.");
@@ -2850,7 +3077,8 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     if (vote.status !== "proposal") return;
     vote.approvals = new Set([...vote.approvals].filter((id) => gamePlayer(game, id)?.alive));
     if (vote.approvals.size < game.voteQuorum) return;
-    if (vote.draft?.botInitiated && ![...vote.approvals].some((id) => !gamePlayer(game, id)?.isBot)) return;
+    // 살아 있는 사람이 있으면 봇끼리 투표를 열지 않는다. 사람이 모두 탈락했으면 봇끼리 이어 간다.
+    if (vote.draft?.botInitiated && livingHumans(game).length && ![...vote.approvals].some((id) => !gamePlayer(game, id)?.isBot)) return;
     vote.draft.nominees = vote.draft.nominees.filter((id) => gamePlayer(game, id)?.alive);
     if (!vote.draft.nominees.length) {
       vote.status = "idle";
@@ -2861,6 +3089,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       broadcastRoom(room);
       return;
     }
+    vote.draft.accusedId = vote.draft.nominees[0];
     vote.status = "active";
     vote.attemptsUsed += 1;
     vote.startedAt = Date.now();
@@ -2872,7 +3101,6 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     for (const player of game.players) {
       if (player.isBot) player.botNextBallotAt = vote.startedAt + randomInt(BOT_VOTE_BALLOT_DELAY_MIN_MS, BOT_VOTE_BALLOT_DELAY_MAX_MS);
     }
-    game.botNextVoteChatAt = vote.startedAt + randomInt(12_000, 22_000);
     game.voteChat = [{ id: makeId("vchat"), authorId: "system", nickname: "안내", text: "투표가 시작되었습니다. 제한 시간은 2분입니다.", at: Date.now() }];
     broadcastRoom(room);
   }
@@ -2881,46 +3109,57 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     const now = Date.now();
     if (rateWindows.size > 10_000) for (const [id, stamps] of rateWindows) if (!stamps.some((stamp) => now - stamp < 10_000)) rateWindows.delete(id);
     if (sessionRateWindows.size > 5_000) for (const [id, stamps] of sessionRateWindows) if (!stamps.some((stamp) => now - stamp < 60_000)) sessionRateWindows.delete(id);
-    for (const room of rooms.values()) {
-      const game = room.game;
-      if (!game || game.ended) continue;
-      let changed = advanceWorld(room, now);
-      if (game.phase === "live") {
-        if (checkTeamVictory(room)) continue;
-        if (now >= game.endsAt) { endGame(room, "citizen", "제한 시간이 끝나 시민 팀이 승리했습니다."); continue; }
-      }
-      if (game.voteState.status === "proposal" && game.voteState.proposalEndsAt > 0 && now >= game.voteState.proposalEndsAt) {
-        game.voteState.status = "idle";
-        game.voteState.lastResult = "승인 시간이 지나 투표 제안이 종료되었습니다. 투표 기회는 사용되지 않았습니다.";
-        game.voteState.draft = null;
-        game.voteState.approvals.clear();
-        game.voteState.ballots.clear();
-        game.voteState.startedAt = 0;
-        game.voteState.proposalEndsAt = 0;
-        game.botNextVoteProposalAt = Math.max(Number(game.botNextVoteProposalAt || 0), now + BOT_VOTE_PROPOSAL_COOLDOWN_MS);
-        for (const player of game.players) if (player.isBot) player.botNextApprovalAt = 0;
-        changed = true;
-      }
-      if (game.voteState.status === "active" && now >= game.voteState.endsAt) resolveVote(room);
-      if (botTick(room, now)) changed = true;
-      if (game.ended) continue;
-      if (assistantTick(room, now)) changed = true;
-      if (game.ended) continue;
-      if (botInteractionTick(room, now)) changed = true;
-      if (game.ended) continue;
-      if (changed) broadcastRoom(room);
+    for (const room of [...rooms.values()]) {
+      try { tickRoom(room, now); }
+      catch (error) { process.stderr.write(`Room ${room.id} tick failed: ${error.stack || error.message}\n`); }
     }
+  }
+  function tickRoom(room, now) {
+    const occupied = roomPlayers(room).some((member) => !member.isBot && member.connected);
+    if (occupied) room.emptySince = 0;
+    else {
+      room.emptySince ||= now;
+      if (now - room.emptySince >= ABANDONED_ROOM_MS) { rooms.delete(room.id); broadcastRooms(); return; }
+    }
+    const game = room.game;
+    if (!game || game.ended) return;
+    let changed = advanceWorld(room, now);
+    if (game.phase === "live") {
+      if (checkTeamVictory(room)) return;
+      if (now >= game.endsAt) { endGame(room, "citizen", "제한 시간이 끝나 시민 팀이 승리했습니다."); return; }
+    }
+    const vote = game.voteState;
+    if (vote.status === "proposal" && vote.proposalEndsAt > 0 && now >= vote.proposalEndsAt) {
+      vote.status = "idle";
+      vote.lastResult = "승인 시간이 지나 투표 제안이 종료되었습니다. 투표 기회는 사용되지 않았습니다.";
+      vote.lastOutcome = null;
+      vote.draft = null;
+      vote.approvals.clear();
+      vote.ballots.clear();
+      vote.startedAt = 0;
+      vote.proposalEndsAt = 0;
+      game.botNextVoteProposalAt = Math.max(Number(game.botNextVoteProposalAt || 0), now + BOT_VOTE_PROPOSAL_COOLDOWN_MS);
+      for (const player of game.players) if (player.isBot) player.botNextApprovalAt = 0;
+      changed = true;
+    }
+    if (vote.status === "active" && now >= vote.endsAt) resolveVote(room);
+    for (const step of [botTick, assistantTick, botInteractionTick]) {
+      if (game.ended) return;
+      if (step(room, now)) changed = true;
+    }
+    if (changed && !game.ended) broadcastRoom(room);
   }
   const timer = setInterval(tick, 1000);
   timer.unref();
   if (process.env.NODE_ENV === "test" && typeof testHooks === "function") {
-    testHooks({ newGame, botTick, assistantTick, advanceWorld, botInteractionTick, botUseJobAbility, transitInterval, botFacilityPlanTick, botAskForFacilityHelp, botProcessFacilityRequests });
+    testHooks({ newGame, tickRoom, applyAssassination, snapshotFor, handleGameAction, botVoteTick, botTick, assistantTick, advanceWorld, botInteractionTick, botUseJobAbility, transitInterval, botFacilityPlanTick, botAskForFacilityHelp, botProcessFacilityRequests });
   }
 
   function handleMessage(socket, input) {
     if (!input || typeof input !== "object" || typeof input.type !== "string") return;
     const session = socket.session;
-    if (!rateAllowed(session.playerId)) { sendError(socket, "요청이 너무 빠릅니다.", input.requestId); return; }
+    const rateKey = input.type === "voice.signal" ? `voice:${session.playerId}` : session.playerId;
+    if (!rateAllowed(rateKey, input.type === "voice.signal" ? 260 : 35)) { sendError(socket, "요청이 너무 빠릅니다.", input.requestId); return; }
     try {
       if (input.type === "heartbeat") { send(socket, { type: "pong", at: Date.now() }); return; }
       if (input.type === "rooms.list") {
@@ -2968,7 +3207,41 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
         return;
       }
       const room = requireRoom(socket);
-      if (input.type === "room.chat") {
+      if (input.type === "voice.join") {
+        if (!room.game || room.game.ended) actionError("게임 중에만 음성 채팅을 사용할 수 있습니다.");
+        const member = room.members.get(session.playerId);
+        if (!member || member.isBot) actionError("참가자만 음성 채팅에 연결할 수 있습니다.");
+        room.voiceEnabled ||= new Set();
+        send(socket, {
+          type: "voice.peers",
+          roomId: room.id,
+          playerIds: [...room.voiceEnabled].filter((playerId) => playerId !== session.playerId
+            && room.members.get(playerId)?.connected && sockets.has(playerId)),
+        });
+      } else if (input.type === "voice.state") {
+        const member = room.members.get(session.playerId);
+        if (!member || member.isBot) actionError("참가자만 음성 채팅을 사용할 수 있습니다.");
+        const enabled = Boolean(input.enabled);
+        if (enabled && (!room.game || room.game.ended)) actionError("게임 중에만 마이크를 켤 수 있습니다.");
+        room.voiceEnabled ||= new Set();
+        const changed = enabled ? !room.voiceEnabled.has(session.playerId) : room.voiceEnabled.has(session.playerId);
+        if (enabled) room.voiceEnabled.add(session.playerId);
+        else room.voiceEnabled.delete(session.playerId);
+        if (changed) broadcastVoice(room, { type: "voice.peer", playerId: session.playerId, enabled });
+      } else if (input.type === "voice.signal") {
+        if (!room.game || room.game.ended) actionError("게임 중에만 음성 채팅을 연결할 수 있습니다.");
+        const targetId = typeof input.targetId === "string" ? input.targetId.slice(0, 96) : "";
+        const target = room.members.get(targetId);
+        const targetSocket = sockets.get(targetId);
+        const signal = input.signal;
+        if (!target || target.isBot || !targetSocket || targetId === session.playerId) actionError("음성 참가자를 찾을 수 없습니다.");
+        if (!room.voiceEnabled?.has(session.playerId) && !room.voiceEnabled?.has(targetId)) actionError("마이크가 켜진 참가자와만 음성을 연결할 수 있습니다.");
+        if (!signal || typeof signal !== "object" || !["offer", "answer", "candidate"].includes(signal.type)) actionError("음성 연결 정보가 올바르지 않습니다.");
+        let signalSize = 0;
+        try { signalSize = Buffer.byteLength(JSON.stringify(signal)); } catch { actionError("음성 연결 정보가 올바르지 않습니다."); }
+        if (signalSize > 64 * 1024) actionError("음성 연결 정보가 너무 큽니다.");
+        send(targetSocket, { type: "voice.signal", fromId: session.playerId, signal });
+      } else if (input.type === "room.chat") {
         if (room.game && !room.game.ended) actionError("대기실 채팅은 게임 시작 후 사용할 수 없습니다.");
         const text = cleanText(input.text, 160);
         if (!text) return;
@@ -2978,18 +3251,13 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       } else if (input.type === "room.jobs.randomize") {
         requireHost(socket, room);
         if (room.game && !room.game.ended) actionError("게임이 시작된 뒤에는 직업을 바꿀 수 없습니다.");
-        const unassignedUniqueJobs = new Set([...UNIQUE_JOB_IDS].filter((jobId) => !room.bannedJobs?.has(jobId)));
-        for (const member of shuffle([...room.members.values()])) {
-          const choices = ["civilian", ...unassignedUniqueJobs];
-          const jobId = randomOf(choices);
-          member.jobId = jobId;
-          if (jobId !== "civilian") unassignedUniqueJobs.delete(jobId);
-        }
+        room.randomJobs = true;
         appendAudit(session, "room.jobs.randomize", room.id);
         broadcastRoom(room);
       } else if (input.type === "room.job.select") {
         if (room.game && !room.game.ended) actionError("게임이 시작된 뒤에는 직업을 바꿀 수 없습니다.");
-        const jobId = String(input.jobId || "");
+        const randomJob = input.jobId === "random";
+        const jobId = randomJob ? "civilian" : String(input.jobId || "");
         if (!Object.hasOwn(JOBS, jobId)) actionError("선택할 수 없는 직업입니다.");
         if (room.bannedJobs?.has(jobId)) actionError("방장이 금지한 직업입니다.");
         const targetId = String(input.playerId || session.playerId);
@@ -2999,6 +3267,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
           actionError("이 직업은 이미 다른 참가자가 선택했습니다.");
         }
         member.jobId = jobId;
+        member.randomJob = randomJob;
         broadcastRoom(room);
       } else if (input.type === "room.control.mode") {
         const member = room.members.get(session.playerId);
@@ -3037,7 +3306,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
         broadcastRoom(room);
       } else if (input.type === "room.settings") {
         requireHost(socket, room);
-        if (room.game) actionError("게임이 시작된 뒤에는 설정을 바꿀 수 없습니다.");
+        if (room.game && !room.game.ended) actionError("게임이 시작된 뒤에는 설정을 바꿀 수 없습니다.");
         const maxPlayers = Math.min(MAX_PLAYERS, Math.max(3, Number(input.maxPlayers) || room.maxPlayers || MAX_PLAYERS));
         if (maxPlayers < room.members.size) actionError("방 정원은 현재 참가자 수보다 적게 설정할 수 없습니다.");
         const nextBans = Array.isArray(input.bannedJobs)
@@ -3048,6 +3317,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
         }
         room.maxPlayers = maxPlayers;
         room.bannedJobs = nextBans;
+        if (typeof input.randomJobs === "boolean") room.randomJobs = input.randomJobs;
         room.durationMinutes = Math.min(60, Math.max(10, Number(input.durationMinutes) || 20));
         room.mafiaCount = Math.min(maxMafiaCount(maxPlayers), Math.max(1, Number(input.mafiaCount) || 1));
         broadcastRoom(room);
@@ -3067,6 +3337,9 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
         if (room.game && !room.game.ended) actionError("게임이 이미 진행 중입니다.");
         if (room.members.size < 3) actionError("게임을 시작하려면 참가자가 3명 이상 필요합니다. 봇도 추가할 수 있습니다.");
         newGame(room);
+      } else if (input.type === "game.assistant.hold") {
+        const player = room.game && !room.game.ended && gamePlayer(room.game, session.playerId);
+        if (player?.alive && player.controlMode === "beginner" && assistantYield(player)) broadcastRoom(room);
       } else if (input.type === "game.assistant.action.failed") {
         const player = room.game && gamePlayer(room.game, session.playerId);
         const pending = player?.assistantPendingAction;
@@ -3089,10 +3362,9 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
           player.assistantManualOverrideUntil = 0;
           player.assistantNextActionAt = Date.now() + randomInt(8_000, 13_000);
           player.assistantStatus = "화면 버튼으로 행동을 마쳤어요";
-        } else if (player && player.controlMode === "beginner" && !["game.chat", "vote.chat", "church.prayer.hold"].includes(input.action)) {
-          player.assistantPendingAction = null;
-          player.assistantManualOverrideUntil = Date.now() + 45_000;
-          player.assistantStatus = "직접 조작 우선 · 잠시 후 자동 재개";
+        } else if (player && player.controlMode === "beginner" && !["game.chat", "vote.chat"].includes(input.action)
+          && (input.action !== "church.prayer.hold" || input.data?.byUser === true)) {
+          assistantYield(player);
         }
         broadcastRoom(room);
       } else actionError("지원하지 않는 요청입니다.");
@@ -3148,6 +3420,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
         if (!wasCurrent) return;
         sockets.delete(playerId);
         const current = currentRoom(playerId);
+        notifyVoiceLeft(current, playerId);
         appendAudit(socket.session, "session.leave", current?.id || null);
         if (!current) return;
         const member = current.members.get(playerId);

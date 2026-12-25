@@ -82,6 +82,7 @@
         else if (message.type === "snapshot") dispatch("snapshot", message);
         else if (message.type === "left") dispatch("left", message);
         else if (message.type === "error") dispatch("error", message);
+        else if (message.type.startsWith("voice.")) dispatch("voice", message);
       });
       next.addEventListener("error", () => {
         finish(new Error("온라인 서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요."));

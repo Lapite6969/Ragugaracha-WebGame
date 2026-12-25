@@ -1,0 +1,349 @@
+"use strict";
+
+// 봇의 머리. 두 가지 일을 한다.
+//  1) 의심하기: 사람 참가자가 화면에서 볼 수 있는 정보(제보, 위치 기록, 500m 안의 실시간 위치, 채팅)만 쓴다.
+//  2) 말하기: 성격마다 말투·타자 속도·말수가 다르고, 같은 말을 되풀이하지 않는다.
+// 게임 상태를 바꾸는 일은 online-multiplayer.js가 한다. 여기는 판단과 문장만 만든다.
+
+const VOICES = Object.freeze({
+  observer: { polite: true, talk: 0.5, msPerChar: 135, laugh: 0.05, typo: 0.02, sharp: 0.85, nerve: 0.75 },
+  curious: { polite: true, talk: 0.8, msPerChar: 105, laugh: 0.15, typo: 0.05, sharp: 0.6, nerve: 0.7 },
+  quiet: { polite: false, talk: 0.22, msPerChar: 170, laugh: 0, typo: 0, sharp: 0.8, nerve: 0.9 },
+  social: { polite: false, talk: 0.9, msPerChar: 90, laugh: 0.4, typo: 0.06, sharp: 0.45, nerve: 0.7 },
+  skeptic: { polite: false, talk: 0.65, msPerChar: 115, laugh: 0.05, typo: 0.02, sharp: 0.95, nerve: 0.65 },
+  helper: { polite: true, talk: 0.75, msPerChar: 110, laugh: 0.1, typo: 0.02, sharp: 0.7, nerve: 0.75 },
+  bold: { polite: false, talk: 0.75, msPerChar: 95, laugh: 0.15, typo: 0.05, sharp: 0.55, nerve: 0.48 },
+  cautious: { polite: true, talk: 0.45, msPerChar: 140, laugh: 0.05, typo: 0.01, sharp: 0.75, nerve: 1.0 },
+  playful: { polite: false, talk: 0.9, msPerChar: 85, laugh: 0.55, typo: 0.08, sharp: 0.5, nerve: 0.65 },
+});
+
+// p: 존댓말, c: 반말. {이름:조사} 꼴은 받침에 맞춰 바뀐다.
+const LINES = Object.freeze({
+  greet: {
+    c: ["ㅎㅇ", "ㅎㅇㅎㅇ", "하이", "오 시작했다", "ㄱㄱ", "잘 부탁", "가보자"],
+    p: ["안녕하세요", "안녕하세요~", "잘 부탁드려요", "반가워요", "ㅎㅇ요", "시작했네요"],
+  },
+  greetBack: { c: ["ㅎㅇ", "{n} ㅎㅇ", "오 하이", "하이하이"], p: ["안녕하세요", "{n}님 안녕하세요", "반가워요~", "네 안녕하세요"] },
+  death: {
+    c: ["헐", "헐 {v} 죽음", "뭐야 {v} 죽었네", "아 벌써?", "{v} ㄷㄷ", "와 빠르다", "{v} 갔네", "아 {v}…"],
+    p: ["헐", "{v}님 돌아가셨네요", "어 벌써요?", "아이고 {v}님", "헉", "{v}님…", "아 깜짝이야"],
+  },
+  deathAsk: {
+    c: ["{v} 옆에 누구 있었음?", "{v} 마지막에 어디였지", "제보 뜨나 보자", "근처였던 사람 손"],
+    p: ["{v}님 근처에 누구 있었어요?", "{v}님 마지막에 어디 계셨죠", "제보 올라오는지 볼게요", "혹시 본 사람 있어요?"],
+  },
+  tip: {
+    c: ["{p} 제보 떴다", "{p}에서 봤대", "{p} 누구 있었음?", "{p}이네", "방금 {p} 제보 봄?", "{p} 근처 누구냐"],
+    p: ["{p} 제보 올라왔어요", "{p}에서 봤다는데요", "{p}에 누구 계셨어요?", "{p}이래요", "방금 {p} 제보 보셨어요?"],
+  },
+  tipBlood: {
+    c: ["{p}에 피 묻은 사람 있대", "피 묻은 사람 {p}에서 나옴", "{p} 피 제보 뜸", "아직 못 씻었나 보네 {p}"],
+    p: ["{p}에 피 묻은 사람이 있대요", "{p} 쪽 피 제보 떴어요", "아직 안 씻었나 봐요 {p}래요"],
+  },
+  suspectNear: {
+    c: ["{n} 그때 {q} 쪽이던데", "기록 보니까 {n:이/가} 제일 가까움", "{n} 아님? {q}였는데", "난 {n} 의심됨", "{n} 어디 있었는지 봐봐", "{n:이/가} 좀 수상한데"],
+    p: ["{n}님 그때 {q} 쪽이었어요", "기록상으론 {n}님이 제일 가까워요", "저는 {n}님이 좀 걸려요", "{n}님 기록 한번 보세요", "{n}님 {q}에 계셨던데요"],
+  },
+  suspectJump: {
+    c: ["{n} 기록 이상함 버스로 저 거리 못 감", "{n} {a}에서 {b}까지 어떻게 감?", "{n} 순간이동한 거 아냐?", "저 거리를 버스로? {n} 뭐임"],
+    p: ["{n}님 이동 거리가 이상해요", "{n}님 {a}에서 {b}까지 어떻게 가셨어요?", "버스로는 저 거리 안 나오는데요 {n}님", "{n}님 순간이동 같은데요"],
+  },
+  suspectSeen: {
+    c: ["나 그때 {n} {p}에서 봤어", "{n} 거기 있었음 내가 봄", "{p}에 {n} 있었는데"],
+    p: ["저 그때 {p}에서 {n}님 봤어요", "{n}님 거기 계셨어요 제가 봤어요", "{p}에 {n}님 있었는데요"],
+  },
+  suspectAgain: {
+    c: ["{n} 사건 날 때마다 근처임", "또 {n} 근처네", "{n:이/가} 두 번 다 가까웠어"],
+    p: ["{n}님은 사건 때마다 근처예요", "이번에도 {n}님이 가까웠어요", "두 번 다 {n}님 근처예요"],
+  },
+  unsure: {
+    c: ["아직 모르겠음", "글쎄", "감이 안 옴", "제보 하나 더 봐야 될 듯", "음 애매한데", "딱히 없음 아직"],
+    p: ["아직 잘 모르겠어요", "글쎄요", "제보 하나만 더 보고요", "음 애매해요", "딱 떠오르는 사람이 없네요"],
+  },
+  agree: { c: ["ㅇㅈ", "나도 {n} 보고 있었음", "ㄹㅇ {n} 수상함", "{n} 맞는 듯", "오 나도"], p: ["저도요", "저도 {n}님 보고 있었어요", "맞아요 {n}님 좀 그래요", "인정이요"] },
+  disagree: { c: ["{n:은/는} 아닌 것 같은데", "음 난 {n} 아니라고 봄", "{n}? 그때 {q:이었/였}는데", "{n:은/는} 좀 억울할 듯"], p: ["{n}님은 아닌 것 같아요", "{n}님 그때 {q}에 계셨어요", "음 저는 {n}님은 아니라고 봐요"] },
+  alibi: { c: ["{n} 그때 내 근처였음", "{n:은/는} 나랑 있었어", "{n} 아님 내가 봤음"], p: ["{n}님은 그때 제 근처에 계셨어요", "{n}님은 아니에요 제가 봤어요"] },
+  defend: {
+    c: ["나 그때 {q:이었/였}음 기록 봐", "아니 왜 나야", "나 아님 {q} 있었어", "억까 ㄴㄴ", "기록 보고 말해", "나 시민인데"],
+    p: ["저 그때 {q}에 있었어요 기록 보세요", "저 아니에요", "왜 저예요 ㅠ", "저 {q:이었/였}어요", "기록 한번만 봐 주세요"],
+  },
+  counter: { c: ["나보다 {n:이/가} 더 가까운데", "{n:은/는} 왜 안 봄?", "그러는 {n:은/는}"], p: ["저보다 {n}님이 더 가까운데요", "{n}님도 봐 주세요"] },
+  deny: { c: ["아닌데", "나 시민임", "ㄴㄴ", "내가 마피아면 벌써 이겼지", "왜 나한테 그래"], p: ["아니에요", "저 시민이에요", "저 진짜 아니에요", "왜요 저 뭐 했어요?"] },
+  here: { c: ["나 {q}", "{q}임", "지금 {q}", "{q} 쪽"], p: ["저 {q}요", "지금 {q:이에요/예요}", "{q} 쪽이에요"] },
+  going: { c: ["{g} 가는 중", "{g} 쪽으로 감", "나 {g} 가려고"], p: ["{g} 가는 중이에요", "{g} 쪽으로 가고 있어요", "{g} 들르려고요"] },
+  idle: { c: ["걍 돌아다니는 중", "지도 보는 중", "아무것도 안 함"], p: ["그냥 돌아다니고 있어요", "지도 보고 있어요", "기록 보고 있었어요"] },
+  recordOf: { c: ["{n} {t} 전에 {q}", "기록엔 {q}", "{n} {q:이라고/라고} 나옴"], p: ["{n}님 {t} 전에 {q}요", "기록엔 {q:으로/로} 나와요", "{n}님은 {q}에 계시네요"] },
+  callVote: { c: ["{n} 투표 가자", "투표 열게 {n}", "{n} 찍자", "일단 {n} 투표 ㄱ"], p: ["{n}님 투표해 볼까요", "{n}님으로 투표 열게요", "투표 한번 가요 {n}님"] },
+  voteYes: { c: ["ㅇㅇ 찬성", "ㄱㄱ", "ㅇㅋ 해보자", "찬성"], p: ["찬성이요", "네 해 봐요", "저도 찬성"] },
+  voteNo: { c: ["난 반대", "너무 빠른데", "근거가 약한데", "{n:은/는} 아닌 듯"], p: ["저는 반대요", "조금 이른 것 같아요", "근거가 좀 약해요"] },
+  voteFor: { c: ["{n} 찍음", "난 {n}", "{n} 감"], p: ["저는 {n}님이요", "{n}님 찍었어요"] },
+  voteSkip: { c: ["난 넘김", "이번엔 패스", "확신이 없어서 넘김"], p: ["저는 넘길게요", "이번엔 패스요", "확신이 없어서 넘겼어요"] },
+  voteWrong: { c: ["아 {n} 아니었네", "미안 {n}", "헐 시민이었어", "아 망했다"], p: ["아 {n}님 아니었네요", "{n}님 미안해요", "헉 시민이었네요"] },
+  voteMiss: { c: ["표 갈렸네", "아깝다", "다음에 다시 하자"], p: ["표가 갈렸네요", "아깝네요", "다음에 다시 해요"] },
+  blackout: { c: ["아 정전", "지도 안 보임", "정전 뭐야", "전기 누가 껐냐"], p: ["어 정전이에요", "지도가 안 보여요", "정전됐네요"] },
+  water: { c: ["수도 끊겼다", "오 수도 끊음", "이제 못 씻겠네"], p: ["수도 끊겼어요", "이제 못 씻겠네요", "오 수도 끊으셨네요"] },
+  busStop: { c: ["버스 멈춤?", "아 버스 왜 안 가", "버스 멈췄네"], p: ["버스가 멈췄어요", "어 버스 안 가요", "버스 언제 다시 가요?"] },
+  time: { c: ["{m}분 남음", "{m}분만 버티자", "얼마 안 남았다"], p: ["{m}분 남았어요", "{m}분만 버텨요", "얼마 안 남았어요"] },
+  quiet: {
+    c: ["조용하네", "다들 뭐함", "왤케 조용함", "살아 있는 사람?", "아무도 말 안 하네", "말 좀 해 봐", "심심하다", "나 지금 혼자임", "마피아 뭐 하고 있을까", "괜히 무섭네", "말 없는 사람이 더 수상함", "버스 느리다"],
+    p: ["조용하네요", "다들 어디 계세요?", "너무 조용한데요", "뭐라도 말해 봐요", "심심하네요", "저 지금 혼자예요", "마피아는 뭐 하고 있을까요", "괜히 무섭네요", "말 없는 분이 더 수상해요", "버스가 느리네요"],
+  },
+  // 아직 아무 일도 없을 때
+  early: {
+    c: ["아직 아무 일 없네", "언제 시작하려나", "첫 제보 언제 뜨냐", "일단 흩어지지 말자", "몰려다니면 안전함?", "바퀴부터 갈까"],
+    p: ["아직 아무 일도 없네요", "첫 제보가 언제 뜰까요", "일단 같이 다닐까요", "시설부터 들를까요", "혼자 다니지 마세요"],
+  },
+  // 사건이 난 뒤 함께 정리하는 말
+  recap: {
+    c: ["기록 다시 보는 중", "사람들 기록 한 번씩 눌러 봐", "제보 시간이랑 기록 맞춰 보자", "투표 아껴야 됨", "확실할 때 찍자", "이러다 다 죽겠다"],
+    p: ["기록 다시 보고 있어요", "다들 기록 한 번씩 봐 주세요", "제보 시간이랑 기록을 맞춰 봐요", "투표는 아껴야 해요", "확실할 때 투표해요", "이러다 다 죽겠어요"],
+  },
+  askJobOf: { c: ["{n} 직업 뭐임?", "{n:은/는} 직업 뭐야"], p: ["{n}님 직업 뭐예요?", "{n}님은 직업이 뭐예요?"] },
+  askWhereOf: { c: ["{n} 지금 어디임?", "{n} 어디야"], p: ["{n}님 지금 어디세요?", "{n}님 어디 계세요?"] },
+  come: { c: ["ㅇㅋ 갈게", "거기 있어 봐", "지금 감", "ㅇㅇ 가는 중"], p: ["네 갈게요", "거기 계세요 갈게요", "지금 가요"] },
+  comeNo: { c: ["나 좀 멀어", "지금은 무리", "난 좀 볼일 있음"], p: ["제가 좀 멀어요", "지금은 어려워요"] },
+  job: { c: ["나 {j}", "{j}임", "난 {j:이야/야}"], p: ["저 {j:이에요/예요}", "저는 {j}요"] },
+  jobHide: { c: ["비밀", "그걸 왜 물어봄", "안 알려줌"], p: ["비밀이에요", "그건 좀…", "나중에 말할게요"] },
+  howto: {
+    c: ["제보에서 지도 눌러봐 근처 있던 사람이 범인임", "제보 뜨면 그때 가까웠던 사람 찾으면 됨", "사람들 눌러서 기록 봐 그다음 투표", "노란 줄에 나오는 대로 하면 됨"],
+    p: ["제보에서 '지도에서 보기' 누르면 근처 사람이 보여요", "제보 뜨면 그때 가까웠던 사람을 찾으면 돼요", "위쪽 노란 줄에 나오는 대로 하시면 돼요", "수상한 사람 찾으면 투표 누르면 돼요"],
+  },
+  thanks: { c: ["ㅇㅇ", "ㄱㅊ", "뭘"], p: ["네네", "아니에요", "뭘요"] },
+  laugh: { c: ["ㅋㅋㅋ", "ㅋㅋㅋㅋ", "ㅋㅋ"], p: ["ㅋㅋㅋ", "ㅎㅎ", "ㅋㅋ"] },
+  called: { c: ["응?", "왜", "ㅇ?", "나?"], p: ["네?", "저요?", "왜요?"] },
+  calm: { c: ["진정해", "왜 화냄", "ㄴㄴ 싸우지 마"], p: ["진정하세요", "싸우지 말아요", "에이 왜 그러세요"] },
+  ack: { c: ["ㅇㅎ", "오", "음", "그런가", "그럴 수도"], p: ["아하", "오", "음…", "그런가요", "그럴 수도요"] },
+  why: { c: ["그냥 기록 보니까", "제일 가까웠잖아", "감이지 뭐"], p: ["기록 보니까요", "제일 가까웠거든요", "느낌이 좀 그래요"] },
+  followed: { c: ["{n} 왜 자꾸 따라옴", "{n} 나한테 오는데?", "나 죽으면 {n}임"], p: ["{n}님이 자꾸 따라와요", "{n}님 왜 이쪽으로 오세요", "저 죽으면 {n}님이에요"] },
+  facilityGo: { c: ["나 {f} 들렀다 옴", "{f} 감", "{f} 갔다 올게"], p: ["저 {f} 들렀다 올게요", "{f} 다녀올게요"] },
+  facilityDone: { c: ["{f} 끝", "{f} 갔다 옴", "ㅇㅋ {f} 끝남"], p: ["{f} 다녀왔어요", "{f} 끝났어요"] },
+  facilityAsk: { c: ["{n} {f} 갈 수 있음?", "{n} 시간 되면 {f} 좀"], p: ["{n}님 {f} 가 주실 수 있어요?", "{n}님 혹시 {f} 가능하세요?"] },
+  facilityYes: { c: ["ㅇㅋ {n} {f} 갈게", "{n} ㅇㅇ {f} 감"], p: ["네 {n}님 {f} 갈게요", "{n}님 {f} 다녀올게요"] },
+  facilityNo: { c: ["{n} 지금은 {f} 못 감", "{f}? 나중에 {n}"], p: ["{n}님 지금 {f:은/는} 어려워요"] },
+  waterGo: { c: ["피 제보 떴다 수도 끊으러 감", "수도 끊고 올게 못 씻게"], p: ["수도 끊으러 갈게요 못 씻게요", "피 묻은 채로 있게 수도 끊을게요"] },
+  repair: { c: ["전기 내가 고침", "ㅇㅋ 전기 켰다"], p: ["전기 제가 고쳤어요", "전기 다시 켰어요"] },
+});
+
+// 암살 뒤 마피아 프로필은 다음 채팅 글자 수가 정해진다. 그 길이에 딱 맞는 자연스러운 말.
+const EXACT_LINES = Object.freeze({
+  2: ["ㅇㅇ", "ㄴㄴ", "뭐지", "글쎄", "진짜", "그래"],
+  3: ["그러게", "아니야", "그렇네", "몰라요", "왜그래"],
+  4: ["나 아님", "그건 좀", "잘 몰라", "그러게요", "아닌데요"],
+  5: ["나도 몰라", "아직 몰라", "모르겠는데", "난 아니야"],
+  6: ["좀 더 보자", "기록 보는중", "난 못 봤어"],
+  7: ["제보 더 보자", "아직 모르겠어", "나도 못 봤어"],
+  8: ["조금만 더 보자", "기록 보고 있어", "나는 못 봤는데"],
+  9: ["저는 못 봤는데요", "그 시간엔 몰랐어"],
+  10: ["제보 시간부터 보자", "누가 근처에 있었지"],
+});
+
+const WALK_SPEED = 50; // 버스 1000m / 20초
+const LIVE_RANGE = 500;
+
+function voiceOf(bot) {
+  const base = VOICES[bot?.botPersonality || bot?.personality] || VOICES.observer;
+  const seed = hash(String(bot?.id || "")) % 100 / 100;
+  return { ...base, msPerChar: base.msPerChar * (0.85 + seed * 0.35), laugh: base.laugh * (0.6 + seed * 0.8) };
+}
+
+function hash(text) {
+  let value = 2166136261;
+  for (const character of String(text)) value = Math.imul(value ^ character.charCodeAt(0), 16777619);
+  return value >>> 0;
+}
+function pick(values, random = Math.random) { return values[Math.floor(random() * values.length)]; }
+function distance(a, b) { return Math.hypot(Number(a?.x) - Number(b?.x), Number(a?.y) - Number(b?.y)); }
+
+function josa(word, pair) {
+  const [closed, open] = String(pair).split("/");
+  // 숫자는 읽는 소리(1 일, 3 삼 …)로, 영어는 끝소리로 고른다.
+  const text = String(word).trim().toLowerCase();
+  const code = text.charCodeAt(text.length - 1);
+  const hangul = code >= 0xac00 && code <= 0xd7a3;
+  const rieul = hangul ? (code - 0xac00) % 28 === 8 : /[178l]$/.test(text);
+  const tail = hangul ? (code - 0xac00) % 28 > 0 : rieul || /([036mn]|ng)$/.test(text);
+  return `${word}${tail && !(pair === "으로/로" && rieul) ? closed : open}`;
+}
+function fill(template, slots = {}) {
+  return template.replace(/\{(\w+)(?::([^}]+))?\}/g, (_, key, pair) => {
+    const value = slots[key] ?? "";
+    return pair ? josa(value, pair) : String(value);
+  });
+}
+function normalize(text) { return String(text).replace(/[\s~.!?…ㅋㅎㅠ;]+/g, ""); }
+
+// 말투에 맞는 문장 하나. recent에 있는 말은 피한다.
+function line(bot, intent, slots = {}, recent = [], random = Math.random) {
+  const bank = LINES[intent];
+  if (!bank) return "";
+  const voice = voiceOf(bot);
+  const options = (voice.polite ? bank.p : bank.c)
+    .filter((template) => [...template.matchAll(/\{(\w+)/g)].every((match) => slots[match[1]]))
+    .map((template) => fill(template, slots));
+  if (!options.length) return "";
+  const said = new Set(recent.map(normalize));
+  const fresh = options.filter((option) => !said.has(normalize(option)));
+  return decorate(pick(fresh.length ? fresh : options, random), voice, random);
+}
+function decorate(text, voice, random = Math.random) {
+  let result = text;
+  if (!/[ㅋㅎㅠ]/.test(result) && result.length > 3 && random() < voice.laugh) result += pick([" ㅋㅋ", " ㅋㅋㅋ", "ㅋㅋ"], random);
+  // 급하게 치다 띄어쓰기를 빼먹는 정도의 실수만 낸다.
+  if (random() < voice.typo) result = result.replace(" ", "");
+  return result;
+}
+function exactLine(length, recent = [], random = Math.random) {
+  const options = EXACT_LINES[Math.max(2, Math.min(10, length))];
+  const fresh = options.filter((option) => !recent.includes(option));
+  return pick(fresh.length ? fresh : options, random);
+}
+
+function typingMs(bot, text, random = Math.random) {
+  const voice = voiceOf(bot);
+  return Math.round(Math.max(700, Math.min(8_000, Array.from(text).length * voice.msPerChar * (0.8 + random() * 0.5))));
+}
+function readingMs(bot, text = "", random = Math.random) {
+  return Math.round(900 + Array.from(String(text)).length * 35 + random() * 2_200);
+}
+
+/* ---------- 의심하기 ---------- */
+
+// 가까운 시각·장소의 제보를 사건 하나로 묶는다.
+function incidentsOf(game, now, maxAge = 600_000) {
+  const incidents = [];
+  const posts = (game.socialFeed || []).filter((post) => ["witness", "blood"].includes(post.kind)
+    && Number.isFinite(post.x) && Number.isFinite(post.y) && now - Number(post.at || 0) <= maxAge && Number(post.at || 0) <= now);
+  for (const post of posts) {
+    const same = incidents.find((item) => Math.abs(item.at - post.at) <= 45_000 && distance(item, post) <= 400);
+    if (same) { same.count += 1; if (post.kind === "witness") same.kind = "witness"; }
+    else incidents.push({ id: post.id, at: Number(post.seenAt || post.at), x: post.x, y: post.y, kind: post.kind, count: 1, location: post.location || "" });
+  }
+  return incidents;
+}
+function recordNear(player, at, limit = 110_000) {
+  let best = null;
+  for (const record of player.positionHistory || []) {
+    const gap = Math.abs(Number(record.at || 0) - at);
+    if (gap <= limit && (!best || gap < best.gap)) best = { gap, position: record.position, at: record.at };
+  }
+  return best;
+}
+
+function remember(bot, players, now) {
+  const brain = bot.brain || (bot.brain = { sightings: new Map(), influence: new Map(), lastClaim: null });
+  for (const other of players) {
+    if (other.id === bot.id || !other.alive || distance(bot.position, other.position) > LIVE_RANGE) continue;
+    const list = brain.sightings.get(other.id) || [];
+    if (!list.length || now - list[list.length - 1].at >= 5_000) list.push({ at: now, x: other.position.x, y: other.position.y });
+    while (list.length > 40 || (list.length && now - list[0].at > 360_000)) list.shift();
+    brain.sightings.set(other.id, list);
+  }
+  return brain;
+}
+function nudge(bot, playerId, amount) {
+  const brain = bot.brain || (bot.brain = { sightings: new Map(), influence: new Map(), lastClaim: null });
+  const next = Number(brain.influence.get(playerId) || 0) + amount;
+  brain.influence.set(playerId, Math.max(-0.5, Math.min(0.5, next)));
+}
+
+// 후보별 의심 점수와 그렇게 생각한 이유. 점수가 높은 순서로 돌려준다.
+function suspicions(game, bot, now = Date.now()) {
+  const voice = voiceOf(bot);
+  const candidates = game.players.filter((player) => player.alive && player.id !== bot.id);
+  const incidents = incidentsOf(game, now);
+  const board = new Map(candidates.map((player) => [player.id, { player, score: 0, reasons: [], near: 0 }]));
+
+  // 사람은 제보를 전부 꼼꼼히 보지 않는다. 놓치는 제보도 있고, 기록을 대충 읽기도 한다.
+  const luck = (key) => hash(`${bot.id}:${key}`) % 1000 / 1000;
+  const publicView = bot.id === "public";
+  for (const incident of incidents) {
+    if (!publicView && luck(incident.id) > 0.45 + voice.sharp * 0.4) continue;
+    const age = Math.max(0.4, 1 - (now - incident.at) / 900_000);
+    const weight = (incident.kind === "witness" ? 1.7 : 1.15) * age;
+    const closeness = candidates.map((player) => {
+      const record = recordNear(player, incident.at);
+      if (!record) return { player, value: 0, record: null };
+      return { player, record, value: Math.exp(-(distance(record.position, incident) + record.gap / 1000 * 12) / 1_000) };
+    });
+    const average = closeness.reduce((sum, item) => sum + item.value, 0) / Math.max(1, closeness.length);
+    for (const item of closeness) {
+      const entry = board.get(item.player.id);
+      const seen = (bot.brain?.sightings.get(item.player.id) || []).find((sight) => Math.abs(sight.at - incident.at) <= 12_000);
+      if (seen) {
+        const gap = distance(seen, incident);
+        if (gap <= 150) { entry.score += 1.3 * age; entry.reasons.push({ kind: "suspectSeen", value: 1.3 * age, incident }); continue; }
+        if (gap >= 600) { entry.score -= 1.2 * age; entry.alibi = incident; continue; }
+      }
+      const value = (item.value - average) * weight * (publicView ? 1 : 0.55 + luck(`${incident.id}:${item.player.id}`) * 0.75);
+      entry.score += value;
+      if (value > 0.18) {
+        entry.near += 1;
+        entry.reasons.push({ kind: entry.near >= 2 ? "suspectAgain" : "suspectNear", value: value + (entry.near >= 2 ? 0.1 : 0), incident, record: item.record });
+      }
+    }
+  }
+  for (const entry of board.values()) {
+    const history = entry.player.positionHistory || [];
+    for (let index = 1; index < history.length; index += 1) {
+      const from = history[index - 1];
+      const to = history[index];
+      if (now - to.at > 300_000) continue;
+      const seconds = Math.max(1, (to.at - from.at) / 1000);
+      if (distance(from.position, to.position) > seconds * WALK_SPEED * 1.08) {
+        const value = 0.95 * voice.sharp;
+        entry.score += value;
+        entry.reasons.push({ kind: "suspectJump", value, from: from.position, to: to.position });
+      }
+    }
+    entry.score += Number(bot.brain?.influence.get(entry.player.id) || 0);
+    // 사람마다 다른 "느낌". 2분마다 조금씩 바뀐다.
+    const feeling = hash(`${bot.id}:${entry.player.id}:${Math.floor(now / 120_000)}`) % 1000 / 1000;
+    entry.score += feeling * 0.3 * (1.25 - voice.sharp);
+    // 처음부터 괜히 미덥지 않은 사람도 있다.
+    if (incidents.length && !publicView) entry.score += (luck(`${game.startedAt}:${entry.player.id}`) - 0.5) * 0.7;
+    entry.why = entry.reasons.sort((a, b) => b.value - a.value)[0] || null;
+  }
+  return [...board.values()].sort((a, b) => b.score - a.score);
+}
+
+/* ---------- 말 알아듣기 ---------- */
+
+const COMMON_PREFIX = new Set(["지도", "전력", "정류", "동네", "조용", "작은", "택시", "새벽", "비상", "보도", "한표", "종이", "나는", "마피", "시민"]);
+function mentionedPlayers(text, players) {
+  const value = String(text || "");
+  return players.filter((player) => {
+    const name = String(player.nickname || "");
+    if (name.length < 2) return false;
+    if (value.includes(name)) return true;
+    const characters = Array.from(name);
+    if (characters.length < 4) return false;
+    const short = characters.slice(0, 2).join("");
+    if (COMMON_PREFIX.has(short)) return value.includes(characters.slice(0, 3).join(""));
+    if (players.some((other) => other !== player && String(other.nickname || "").startsWith(short))) return false;
+    return value.includes(short);
+  });
+}
+function understand(text) {
+  const value = String(text || "").trim();
+  if (/^[ㅋㅎ]+$/.test(value)) return "laugh";
+  if (/^(ㅎㅇ|하이|안녕|반가|방가|hi\b|hello)/i.test(value)) return "greet";
+  if (/고마|감사|ㄱㅅ|땡큐/.test(value)) return "thanks";
+  if (/바보|멍청|꺼져|트롤|ㅅㅂ|ㅂㅅ|시발|닥쳐/.test(value)) return "insult";
+  if (/어떻게 (해|하|찾|이기|플레이)|뭐 ?(해야|하면)|하는 ?(법|방법)|처음(이|인|해)|방법|규칙/.test(value)) return "howto";
+  if (/(누구|누가|누굴|누군).*(의심|마피아|범인|수상|같|찍|투표)|(의심|수상).*(누구|사람|있)|(마피아|범인).*(누구|누굴)|누구 ?같/.test(value)) return "askSuspect";
+  if (/^(왜|왜요|이유|근거|어째서)([?？]|$|\s)/.test(value)) return "askWhy";
+  if (/직업|능력이? 뭐/.test(value)) return "askJob";
+  if (/살려|도와|무서|와 ?줘|와 ?주세요|같이 (다|가|있)|이리 와/.test(value)) return "help";
+  if (/어디|위치|어딨/.test(value)) return "askWhere";
+  if (/뭐 ?(해|함|하는|하세요)/.test(value)) return "askDoing";
+  if (/아니야|아님|아니에요|아닌 ?(것|거|듯)|아냐|믿어|억울/.test(value)) return "defend";
+  if (/마피아|범인|의심|수상|이상(해|한|함)|찍자|잡자|죽였|맞지|맞는/.test(value)) return "accuse";
+  if (/투표/.test(value)) return "voteCall";
+  return "other";
+}
+
+module.exports = {
+  VOICES, LINES, EXACT_LINES, LIVE_RANGE,
+  voiceOf, josa, fill, line, exactLine, typingMs, readingMs, hash, distance,
+  incidentsOf, recordNear, remember, nudge, suspicions, mentionedPlayers, understand,
+};
