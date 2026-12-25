@@ -6191,6 +6191,12 @@ body:not(.game-immersive) .modal-card .modal-actions .primary-button:hover { bac
   color: #fff !important;
   opacity: 1 !important;
 }
+#lobbyScreen .lobby-control-mode-toggle[data-auto-mode="manual"] {
+  border-color: #ffe7e7 !important;
+  background: #c52d38 !important;
+  color: #fff !important;
+  opacity: 1 !important;
+}
 #lobbyScreen .lobby-control-mode-toggle .mode-button-label { color: inherit !important; }
 #lobbyScreen .lobby-control-mode-toggle .mode-button-state {
   padding: 3px 8px !important;

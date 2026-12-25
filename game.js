@@ -548,6 +548,19 @@ function showScreen(id) {
     screen.classList.toggle("hidden", screen.id !== id && !keepHome);
   });
   state.screen = id;
+  if (id === "lobbyScreen") {
+    const lobby = $("lobbyScreen");
+    if (lobby) {
+      lobby.scrollTop = 0;
+      lobby.scrollLeft = 0;
+      window.requestAnimationFrame(() => {
+        if (state.screen === "lobbyScreen") {
+          lobby.scrollTop = 0;
+          lobby.scrollLeft = 0;
+        }
+      });
+    }
+  }
   document.body.classList.toggle("game-immersive", id === "gameScreen");
   document.body.classList.toggle("home-active", id === "homeScreen" || keepDesktop);
   if (id !== "gameScreen") document.body.classList.remove("game-starting");
@@ -1872,7 +1885,7 @@ function renderLobby() {
     const controlMode = member.controlMode === "manual" ? "manual" : "beginner";
     const controlModeLabel = controlMode === "beginner" ? "켜짐" : "꺼짐";
     const controlModeButton = member.id === state.userId && !member.isBot
-      ? `<button type="button" class="lobby-control-mode-toggle ${controlMode === "beginner" ? "is-beginner" : "is-manual"}" data-control-mode-toggle aria-pressed="${controlMode === "beginner"}" aria-label="AUTO 모드 ${controlModeLabel}" title="현재 ${controlMode === "beginner" ? "켜짐 · AI가 앱을 열고 필요한 버튼을 순서대로 눌러 행동합니다. 채팅은 직접 입력합니다." : "꺼짐 · 이동과 능력을 직접 조작합니다."}" ${room.gameActive ? "disabled" : ""}><span class="mode-button-label">AUTO 모드</span><span class="mode-button-state ${controlMode === "beginner" ? "is-on" : "is-off"}">${controlModeLabel}</span></button>`
+      ? `<button type="button" class="lobby-control-mode-toggle ${controlMode === "beginner" ? "is-beginner" : "is-manual"}" data-control-mode-toggle data-auto-mode="${controlMode}" aria-pressed="${controlMode === "beginner"}" aria-label="AUTO 모드 ${controlModeLabel}" title="현재 ${controlMode === "beginner" ? "켜짐 · AI가 앱을 열고 필요한 버튼을 순서대로 눌러 행동합니다. 채팅은 직접 입력합니다." : "꺼짐 · 이동과 능력을 직접 조작합니다."}" ${room.gameActive ? "disabled" : ""}><span class="mode-button-label">AUTO 모드</span><span class="mode-button-state ${controlMode === "beginner" ? "is-on" : "is-off"}">${controlModeLabel}</span></button>`
       : "";
     const playerColor = playerUiColor(member.id, room.members);
     return `<div class="lobby-player-row" style="--player-color:${playerColor}">${avatarMarkup(member.nickname, member.avatarUrl, "avatar-block")}<span class="lobby-person"><b>${esc(member.nickname)}${member.id === state.userId ? " · 나" : ""}</b><small>${esc(status)}</small></span>${jobControl}${controlModeButton}${member.id === room.hostId ? "<i class=\"host-chip\">방장</i>" : ""}${kickButton}</div>`;
