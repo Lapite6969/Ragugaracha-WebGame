@@ -78,7 +78,7 @@
                   <summary>세부 설정</summary>
                   <div class="lobby-advanced-content">
                     <div class="duration-setting"><div><label for="gameDurationRange">게임 제한 시간</label><output id="gameDurationOutput" for="gameDurationRange">20분</output></div><input id="gameDurationRange" type="range" min="10" max="60" step="1" value="20" /><small>10분~1시간 · 기본 20분</small></div>
-                    <div class="duration-setting mafia-setting"><div><label for="mafiaCountRange">마피아 수</label><output id="mafiaCountOutput" for="mafiaCountRange">1명</output></div><div class="mafia-count-controls"><button type="button" id="mafiaCountDown" aria-label="마피아 수 줄이기">−</button><input id="mafiaCountRange" type="range" min="1" max="5" step="1" value="1" /><button type="button" id="mafiaCountUp" aria-label="마피아 수 늘리기">＋</button></div><small id="mafiaCountHelp">지금 인원에서는 5명까지 둘 수 있습니다. 마피아를 1명 늘릴 때마다 투표 기회가 2번 늘어납니다.</small></div>
+                    <div class="duration-setting mafia-setting"><div><label for="mafiaCountRange">마피아 수</label><output id="mafiaCountOutput" for="mafiaCountRange">1명</output></div><div class="mafia-count-controls"><button type="button" id="mafiaCountDown" aria-label="마피아 수 줄이기">−</button><input id="mafiaCountRange" type="range" min="1" max="5" step="1" value="1" /><button type="button" id="mafiaCountUp" aria-label="마피아 수 늘리기">＋</button></div><small id="mafiaCountHelp">지금 인원에서는 5명까지 둘 수 있습니다. 마피아가 늘면 투표 기회도 늘어납니다.</small></div>
                     <div class="room-job-ban-setting" id="roomJobBanSettings"><div><h3>직업 금지</h3><p>금지된 직업은 선택할 수 없습니다.</p></div><div class="room-job-ban-list" id="roomJobBanList"></div></div>
                   </div>
                 </details>
@@ -205,14 +205,14 @@
                       <div class="phone-app-header"><button class="phone-back" data-phone-home aria-label="바탕 화면">×</button><div><b>지도</b></div></div>
                       <div id="subscriptionMapPicker" class="transit-map-picker subscription-map-picker hidden"><b>지도에서 칸 고르기</b><span id="subscriptionMapPickerText">관심 칸을 지도에서 선택하세요. 선택한 칸은 노란색으로 표시됩니다.</span><button id="finishSubscriptionMapPick" type="button">선택 완료</button><button id="cancelSubscriptionMapPick" type="button">취소</button></div>
                       <div class="map-app-content">
-                        <div class="gangnam-map-wrap"><div id="gangnamMap" class="gangnam-map" role="img" aria-label="Gangnam district map"></div><div id="agitatorPanel" class="agitator-panel hidden"><h3>선동가 · 지역 시야</h3><small id="agitatorRegionStatus">지도에서 500m 칸을 선택하세요.</small><button id="activateAgitatorBoost" type="button">선택 지역 최소 시야 +10m</button><small id="agitatorCooldownStatus"></small></div></div>
+                        <div class="gangnam-map-wrap"><div id="gangnamMap" class="gangnam-map" role="img" aria-label="Gangnam district map"></div><div id="agitatorPanel" class="agitator-panel hidden"><h3>선동가 · 지역 시야</h3><small id="agitatorRegionStatus">지도에서 칸을 고르세요.</small><button id="activateAgitatorBoost" type="button">선택 지역 적용</button><small id="agitatorCooldownStatus"></small></div></div>
                       </div>
                       <section id="mapTransitActionCard" class="map-transit-action-card hidden" aria-live="polite"><div><span>선택한 목적지</span><b id="mapTransitDestinationName">목적지</b></div><strong id="mapTransitTravelTime">버스로 이동 · 00:00</strong><button type="button" id="confirmMapTransit">이동</button><button type="button" id="cancelMapTransit">취소</button></section>
                     </section>
 
                     <section id="transportApp" class="phone-app hidden">
                       <div class="phone-app-header"><button class="phone-back" data-phone-home aria-label="바탕 화면">×</button><div><b>버스</b></div><span class="transit-step-clock" id="transitStepClock"></span></div>
-                      <div class="transport-app-content"><p id="transitSpeedDescription">버스는 20초마다 1,000m 이동합니다.</p><button id="chooseTransitDestination" type="button" class="secondary-button">지도에서 목적지 고르기</button><small id="transitDestinationStatus" class="transit-destination-status">가고 싶은 곳의 핀을 누르면 출발합니다.</small><div id="transitArrivalStatus" class="transit-arrival-status" aria-live="polite"><b id="transitArrivalEta">미탑승 · 목적지를 선택하세요</b><small id="transitNextStepEta">가고 싶은 곳의 핀을 누르면 출발합니다.</small></div><button id="stopTransit" type="button" class="secondary-button">내리기</button><div id="busUnionControls" class="bus-union-controls hidden"><b>버스노조</b><button id="activateTransitStop" type="button">운행 중단 · 2분 30초</button><small id="transitStopStatus"></small></div><div id="transitVehicleList" class="transit-vehicle-list"></div></div>
+                      <div class="transport-app-content"><p id="transitSpeedDescription">멀수록 오래 걸립니다.</p><button id="chooseTransitDestination" type="button" class="secondary-button">지도에서 목적지 고르기</button><small id="transitDestinationStatus" class="transit-destination-status">가고 싶은 곳의 핀을 누르면 출발합니다.</small><div id="transitArrivalStatus" class="transit-arrival-status" aria-live="polite"><b id="transitArrivalEta">미탑승 · 목적지를 선택하세요</b><small id="transitNextStepEta">가고 싶은 곳의 핀을 누르면 출발합니다.</small></div><button id="stopTransit" type="button" class="secondary-button">내리기</button><div id="busUnionControls" class="bus-union-controls hidden"><b>버스노조</b><button id="activateTransitStop" type="button">버스 운행 중단</button><small id="transitStopStatus"></small></div><div id="transitVehicleList" class="transit-vehicle-list"></div></div>
                     </section>
 
                     <section id="socialApp" class="phone-app hidden">
@@ -331,7 +331,7 @@
     <div id="toast" class="toast" role="status"></div>
     <script src="./online-client.js?v=voice-chat-20261225a" defer></script>
     <script src="./voice-chat.js?v=voice-chat-20261225a" defer></script>
-    <script src="./tutorial.js?v=tutorial-20261225a" defer></script>
-    <script src="./game.js?v=tutorial-20261225a" defer></script>
+    <script src="./tutorial.js?v=tutorial-20261225b" defer></script>
+    <script src="./game.js?v=tutorial-20261225b" defer></script>
   </body>
 </html>
