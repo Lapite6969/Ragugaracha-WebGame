@@ -3862,9 +3862,10 @@ function renderMapApp() {
     const [x, y] = point(facility.x, facility.y).split(",");
     const name = String(facility.name || "시설").replace(/^가상\s*/, "");
     const symbol = ({ power: "ϟ", water: "≈", garage: "⚒", restaurant: "●", church: "✚" })[facility.id] || "◆";
-    const labelX = Number(x) + (facility.id === "power" ? -28 : facility.id === "garage" ? 26 : 15);
-    const labelY = Number(y) + (facility.id === "power" ? -22 : facility.id === "garage" ? 28 : 4);
-    const labelAnchor = facility.id === "power" ? "end" : "start";
+    const atEdge = facility.id !== "power" && Number(x) + 26 + name.length * 14 > 600;
+    const labelX = Number(x) + (facility.id === "power" ? -28 : atEdge ? -15 : facility.id === "garage" ? 26 : 15);
+    const labelY = Number(y) + (facility.id === "power" ? -22 : !atEdge && facility.id === "garage" ? 28 : 4);
+    const labelAnchor = facility.id === "power" || atEdge ? "end" : "start";
     return `<g class="map-facility-marker map-facility-marker-${esc(facility.id)}" data-facility-id="${esc(facility.id)}" data-transit-destination="true" data-map-destination-label="${esc(name)}" data-map-point-x="${facility.x}" data-map-point-y="${facility.y}"><circle class="map-destination-hit" cx="${x}" cy="${y}" r="20"/><rect class="map-facility-marker-base" x="${Number(x) - 12}" y="${Number(y) - 12}" width="24" height="24" rx="6"/><text class="map-facility-symbol" x="${x}" y="${Number(y) + 5}">${symbol}</text><text text-anchor="${labelAnchor}" x="${labelX}" y="${labelY}">${esc(name)}</text></g>`;
   }).join("");
   const ownColor = playerColor(state.userId);

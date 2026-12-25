@@ -6515,6 +6515,7 @@ body.game-immersive .vote-result-window-body > p { font-size: 17px !important; f
 body.game-immersive #toast { bottom: 46px; max-width: min(520px, calc(100vw - 24px)); }
 @media (max-width: 760px) {
   body.game-immersive:not(.tutorial-active) .game-action-panel { width: min(220px, 47vw); }
+  body.game-immersive .game-action-clock { flex-direction: row; align-items: center; min-height: 32px; gap: 6px; padding: 4px 7px; font-size: 12px; }
   body.game-immersive .action-panel-close { width: 32px; min-width: 32px; height: 32px; min-height: 32px; }
   body.game-immersive .phone-bottom #gameControlModeToggle:not(.hidden) :is(.mode-button-label, .mode-button-state) { font-size: 12px !important; letter-spacing: -.02em; }
   body.game-immersive #toast { right: auto; bottom: 88px; left: 8px; max-width: calc(53vw - 30px); padding: 9px 11px; font-size: 14px !important; transform: translateY(9px); }
