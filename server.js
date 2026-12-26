@@ -9,6 +9,7 @@ const net = require("node:net");
 const crypto = require("node:crypto");
 const { OAuth2Client } = require("google-auth-library");
 const { createOnlineMultiplayer } = require("./online-multiplayer.js");
+const { STAGE_POINTS, accountId, createAccounts, fileStore, supabaseStore } = require("./accounts.js");
 const { inlineScripts, securityHeaders } = require("./security-headers.js");
 
 const ROOT = __dirname;
@@ -56,7 +57,7 @@ const MIME = {
   ".json": "application/json; charset=utf-8",
   ".md": "text/markdown; charset=utf-8",
 };
-const PUBLIC_FILES = new Set(["/index.html", "/styles.css", "/game.js", "/tutorial.js", "/online-client.js", "/voice-chat.js", "/google5cda92011db7db62.html"]);
+const PUBLIC_FILES = new Set(["/index.html", "/styles.css", "/game.js", "/profile-frames.js", "/tutorial.js", "/online-client.js", "/voice-chat.js", "/google5cda92011db7db62.html"]);
 
 // 예전 주소로 첫 화면을 열면 새 주소로 넘긴다. 이미 열려 있는 화면의 연결과 파일은 그대로 받아 준다.
 const MOVED_HOSTS = new Map([["ragugaracha.kro.kr", "https://ragugaracha.app"]]);
@@ -336,10 +337,44 @@ function recordOnlineAudit(record) {
   });
 }
 
+const accounts = createAccounts(SUPABASE_CONSENT_ENABLED
+  ? { store: supabaseStore({ url: SUPABASE_URL, headers: supabaseHeaders }), durable: true }
+  : { store: fileStore(path.join(AUDIT_DIR, "accounts.json")) });
+const shopRate = new Map();
+function shopLimited(id) {
+  const now = Date.now();
+  if (shopRate.size > 2_000) for (const [key, stamps] of shopRate) if (now - stamps.at(-1) > 60_000) shopRate.delete(key);
+  const recent = (shopRate.get(id) || []).filter((stamp) => now - stamp < 60_000);
+  recent.push(now);
+  shopRate.set(id, recent.slice(-31));
+  return recent.length > 30;
+}
+
+// 상점 요청. 누구의 계정인지는 서버가 확인한 구글 로그인으로만 정하고, 게스트는 볼 수만 있다.
+async function handleShop(req, res, action) {
+  const subject = currentGoogleSession(req)?.subject;
+  const account = subject ? accountId(subject) : null;
+  try {
+    if (shopLimited(account || remoteIp(req))) { sendJson(res, 429, { error: "잠시 뒤 다시 시도해 주세요." }); return; }
+    if (req.method === "GET" && action === "status") { sendJson(res, 200, { stagePoints: STAGE_POINTS, account: account ? await accounts.summary(account) : null }); return; }
+    if (req.method !== "POST") { sendJson(res, 405, { error: "method not allowed" }); return; }
+    if (!validOrigin(req)) { sendJson(res, 403, { error: "요청 출처가 올바르지 않습니다." }); return; }
+    if (!String(req.headers["content-type"] || "").toLowerCase().startsWith("application/json")) { sendJson(res, 415, { error: "JSON 요청이 필요합니다." }); return; }
+    if (!account) { sendJson(res, 401, { error: "Google 계정을 연결하면 이용할 수 있습니다." }); return; }
+    const input = await readJson(req) || {};
+    await accounts.setFrame(account, input.frame ?? null);
+    sendJson(res, 200, { ok: true });
+  } catch (error) {
+    if (!error.status) process.stderr.write(`상점 오류: ${error.message}\n`);
+    sendJson(res, error.status || 503, { error: error.status ? error.message : "상점을 잠시 사용할 수 없습니다." });
+  }
+}
+
 const onlineMultiplayer = createOnlineMultiplayer({
   secureCookies: GOOGLE_COOKIE_SECURE,
   getClientIp: remoteIp,
   getGoogleSubject: (req) => currentGoogleSession(req)?.subject || null,
+  accounts,
   recordAudit: recordOnlineAudit,
 });
 
@@ -426,6 +461,8 @@ const server = http.createServer(async (req, res) => {
     } catch (error) { sendJson(res, error.status || 503, { error: error.status ? error.message : "consent store unavailable" }); }
     return;
   }
+  const shopAction = { "/api/shop": "status", "/api/shop/frame": "frame" }[url.pathname];
+  if (shopAction) { await handleShop(req, res, shopAction); return; }
   if (req.method === "GET" && url.pathname === "/api/auth/config") {
     sendJson(res, 200, { enabled: Boolean(GOOGLE_CLIENT_ID), clientId: GOOGLE_CLIENT_ID || null });
     return;
@@ -464,6 +501,7 @@ async function startServer() {
   await fs.mkdir(AUDIT_DIR, { recursive: true });
   await loadConsentStore();
   await pruneAudit();
+  accounts.start();
   server.listen(PORT, HOST, () => {
     process.stdout.write(`라꾸까라차 server: http://${HOST}:${PORT}\n`);
     process.stdout.write(`Private participation log: ${path.relative(ROOT, AUDIT_FILE)} (retention: ${AUDIT_RETENTION_DAYS} days)\n`);

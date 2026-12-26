@@ -341,9 +341,11 @@ function saveCurrentRoomPreset() {
 }
 
 function avatarLetter(name) { return Array.from(String(name || "게스트"))[0] || "?"; }
-function avatarMarkup(name, picture = null, className = "post-avatar") {
+// frame이 있으면 테두리를 함께 그린다. color는 둘레에 플레이어 색이 정해져 있지 않은 곳(채팅)에서만 넣는다.
+function avatarMarkup(name, picture = null, className = "post-avatar", frame = null, color = "") {
   const safePicture = typeof picture === "string" && /^https:\/\/[a-z0-9.-]+\.googleusercontent\.com\//i.test(picture) ? picture : "";
-  return '<span class="' + className + '">' + (safePicture ? '<img src="' + esc(safePicture) + '" alt="" referrerpolicy="no-referrer" />' : esc(avatarLetter(name))) + '</span>';
+  const border = profileFrameMarkup(frame);
+  return '<span class="' + className + (border ? ' has-frame"' + (color ? ' data-ui-color="--player-color:' + color + '"' : "") : '"') + '>' + (safePicture ? '<img src="' + esc(safePicture) + '" alt="" referrerpolicy="no-referrer" />' : esc(avatarLetter(name))) + border + '</span>';
 }
 function durationLabel(minutes) { return minutes === 60 ? "1시간" : `${minutes}분`; }
 function userNickname() { return state.nickname || "게스트"; }
@@ -707,7 +709,7 @@ function renderRankingRows() {
       $("rankingList").innerHTML = '<div class="ranking-empty">온라인 승리 점수를 기록한 유저가 아직 없습니다.</div>';
       return;
     }
-    $("rankingList").innerHTML = ranking.map((item, index) => `<div class="rank-row"><span class="rank-no">${String(index + 1).padStart(2, "0")}</span><span class="rank-avatar">${esc(avatarLetter(item.nickname))}</span><span class="rank-name">${esc(item.nickname)}${item.isSelf || item.id === state.userId ? " · 나" : ""}</span><span class="rank-score">${Number(item.score || 0).toLocaleString()} P</span></div>`).join("");
+    $("rankingList").innerHTML = ranking.map((item, index) => `<div class="rank-row"><span class="rank-no">${String(index + 1).padStart(2, "0")}</span>${avatarMarkup(item.nickname, null, "rank-avatar", item.frame)}<span class="rank-name">${esc(item.nickname)}${item.isSelf || item.id === state.userId ? " · 나" : ""}</span><span class="rank-score">${Number(item.score || 0).toLocaleString()} P</span></div>`).join("");
     return;
   }
   const stored = (() => { try { return JSON.parse(storeRead("blockout_scores", "{}")); } catch { return {}; } })();
@@ -726,7 +728,7 @@ function showRankingWindow() {
   openModal({
     title: "이번 시즌 순위",
     kicker: "TOP 5",
-    body: `<p class="ranking-account-note">Google 연결 계정은 같은 계정끼리 점수를 합산합니다. 게스트 점수는 서버가 재시작되기 전까지 유지됩니다.</p><div class="ranking-window-list">${rows}</div><div class="rank-note"><strong>이기면 받는 점수</strong><br />마피아 팀 승리 <b>+100</b><br />시민 팀 승리 <b>+20</b></div>`,
+    body: `<p class="ranking-account-note">Google 계정 점수는 계속 쌓이고, 프로필 테두리도 함께 자랍니다. 게스트 점수는 서버가 다시 켜지면 사라집니다.</p><div class="ranking-window-list">${rows}</div><div class="rank-note"><strong>이기면 받는 점수</strong><br />마피아 팀 승리 <b>+100</b><br />시민 팀 승리 <b>+20</b></div>`,
     confirmText: "닫기",
     hideCancel: true,
   });
@@ -941,7 +943,7 @@ function renderLobby() {
       ? `<button type="button" class="lobby-control-mode-toggle ${controlMode === "beginner" ? "is-beginner" : "is-manual"}" data-control-mode-toggle data-auto-mode="${controlMode}" aria-pressed="${controlMode === "beginner"}" aria-label="AUTO 모드 ${controlModeLabel}" title="현재 ${controlMode === "beginner" ? "켜짐 · AI가 앱을 열고 필요한 버튼을 순서대로 눌러 행동합니다. 채팅은 직접 입력합니다." : "꺼짐 · 이동과 능력을 직접 조작합니다."}" ${room.gameActive ? "disabled" : ""}><span class="mode-button-label">AUTO 모드</span><span class="mode-button-state ${controlMode === "beginner" ? "is-on" : "is-off"}">${controlModeLabel}</span></button>`
       : "";
     const playerColor = playerUiColor(member.id, room.members);
-    return `<div class="lobby-player-row" data-ui-color="--player-color:${playerColor}">${avatarMarkup(member.nickname, member.avatarUrl, "avatar-block")}<span class="lobby-person"><b>${esc(member.nickname)}${member.id === state.userId ? " · 나" : ""}</b><small>${esc(status)}</small></span>${jobControl}${controlModeButton}${member.id === room.hostId ? "<i class=\"host-chip\">방장</i>" : ""}${kickButton}</div>`;
+    return `<div class="lobby-player-row" data-ui-color="--player-color:${playerColor}">${avatarMarkup(member.nickname, member.avatarUrl, "avatar-block", member.frame)}<span class="lobby-person"><b>${esc(member.nickname)}${member.id === state.userId ? " · 나" : ""}</b><small>${esc(status)}</small></span>${jobControl}${controlModeButton}${member.id === room.hostId ? "<i class=\"host-chip\">방장</i>" : ""}${kickButton}</div>`;
   }).join("");
   applyUiColors($("lobbyPlayerList"));
   renderJobPicker();
@@ -2360,9 +2362,9 @@ function renderPlayersApp() {
       ? `<div class="player-location-tools">${locationVisibilityButton}</div>`
       : "";
     const playerColor = playerUiColor(player.id, state.room?.members || game.players);
-    if (detailMode) return `<button type="button" class="player-detail-back" data-player-list-back>← 참가자 목록</button><article class="game-player-app-row player-detail-card ${player.alive ? "alive" : "dead"}" data-ui-color="--player-color:${playerColor}">${avatarMarkup(player.nickname, player.avatarUrl, "player-app-avatar")}<div class="player-app-copy"><b>${esc(player.nickname)}${self ? " · 나" : ""}</b><small>${condition}</small><small class="player-location-latest">${esc(locationLabel)}</small></div><div class="player-detail-actions">${utilityButtons}${actionButtons}${blockControl}</div>${historyDetails}</article>`;
+    if (detailMode) return `<button type="button" class="player-detail-back" data-player-list-back>← 참가자 목록</button><article class="game-player-app-row player-detail-card ${player.alive ? "alive" : "dead"}" data-ui-color="--player-color:${playerColor}">${avatarMarkup(player.nickname, player.avatarUrl, "player-app-avatar", player.frame)}<div class="player-app-copy"><b>${esc(player.nickname)}${self ? " · 나" : ""}</b><small>${condition}</small><small class="player-location-latest">${esc(locationLabel)}</small></div><div class="player-detail-actions">${utilityButtons}${actionButtons}${blockControl}</div>${historyDetails}</article>`;
     const profileActions = actionButtons || utilityButtons ? `<div class="player-list-actions">${actionButtons}${utilityButtons}</div>` : "";
-    return `<article class="game-player-app-row ${player.alive ? "alive" : "dead"}" data-ui-color="--player-color:${playerColor}">${avatarMarkup(player.nickname, player.avatarUrl, "player-app-avatar")}<div class="player-app-copy"><button type="button" class="game-player-name" data-open-player-detail="${esc(player.id)}">${esc(player.nickname)}${self ? " · 나" : ""}</button><small>${condition}</small><small class="player-location-latest">${esc(locationLabel)}</small></div>${profileActions}</article>`;
+    return `<article class="game-player-app-row ${player.alive ? "alive" : "dead"}" data-ui-color="--player-color:${playerColor}">${avatarMarkup(player.nickname, player.avatarUrl, "player-app-avatar", player.frame)}<div class="player-app-copy"><button type="button" class="game-player-name" data-open-player-detail="${esc(player.id)}">${esc(player.nickname)}${self ? " · 나" : ""}</button><small>${condition}</small><small class="player-location-latest">${esc(locationLabel)}</small></div>${profileActions}</article>`;
   }).join("");
   if (picking && !playersToRender.length) playerList.innerHTML = '<p class="skill-pick-empty">지금 고를 수 있는 사람이 없습니다.</p>';
   $("playersApp").classList.toggle("is-picking", Boolean(picking));
@@ -3792,9 +3794,10 @@ function renderLiveChatApp() {
     const own = Boolean(message.own);
     const name = esc(message.nickname) ;
     return '<article class="live-chat-message ' + (own ? "own-message" : "") + '" data-feed-scroll-key="' + esc(scrollKey) + '">' +
-      avatarMarkup(message.nickname, message.avatarUrl, "live-chat-avatar") +
+      avatarMarkup(message.nickname, message.avatarUrl, "live-chat-avatar", message.frame, playerUiColor(message.authorId)) +
       '<div class="live-chat-message-copy"><header><b>' + name + "</b><time>" + time + "</time></header><p>" + esc(message.text) + "</p></div></article>";
   }).join("") || '<div class="live-chat-empty">아직 대화가 없습니다.</div>';
+  applyUiColors(feed);
   restoreFeedViewport(feed, viewport, "bottom", "bottom");
 }
 function normalizeMapCamera(camera = state.mapCamera) {
@@ -4558,7 +4561,7 @@ function renderVoteApp() {
     const canChoose = me.alive && !ownDone && remainingBallots > 0 && !game.ended;
     const skipButton = `<button type="button" class="vote-candidate-button vote-skip-button ${mySkipCount ? "selected" : ""}" data-vote-ballot="${SKIP_BALLOT}" ${canChoose ? "" : "disabled"}><span>투표 건너뛰기${mySkipCount ? ` · 내 표 ${mySkipCount}` : ""}</span><b>${skipTally}표</b></button>`;
     const messages = (game.voteChat || []).map((message) => {
-      const identity = message.authorId === "system" ? "" : avatarMarkup(message.nickname, message.avatarUrl, "vote-chat-avatar");
+      const identity = message.authorId === "system" ? "" : avatarMarkup(message.nickname, message.avatarUrl, "vote-chat-avatar", message.frame, playerUiColor(message.authorId));
       const scrollKey = String(message.id || `${message.at || 0}-${message.authorId || message.nickname || ""}-${message.text || ""}`);
       return `<article class="vote-chat-message" data-feed-scroll-key="${esc(scrollKey)}">${identity}<div class="vote-chat-message-copy"><b>${esc(message.nickname)}</b><p>${esc(message.text)}</p></div></article>`;
     }).join("");
@@ -4724,7 +4727,7 @@ async function enterMatchmaking() {
     openModal({
       title: "참여 기록 안내",
       kicker: "ONLINE PLAY / PARTICIPATION LOG",
-      body: `<p>온라인 대전 운영과 사후 분쟁 확인을 위해 참여 시각·방 코드·닉네임·접속 IP를 기록합니다. 참여 기록은 기본 30일 뒤 삭제되며, 채팅과 사진 내용은 이 로그에 포함하지 않습니다.</p><p>동의 여부는 접속 IP와 연결된 Google 계정 기준으로 기억해 같은 IP 또는 같은 Google 계정에서는 다시 묻지 않습니다. 식별 값은 서버에서 해시해 저장합니다.</p><p>방문 통계를 보려고 Google 태그(쿠키)를 사용합니다.</p><label class="modal-choice"><input id="auditNoticeCheck" type="checkbox" /> 내용을 확인했습니다.</label>`,
+      body: `<p>온라인 대전 운영과 사후 분쟁 확인을 위해 참여 시각·방 코드·닉네임·접속 IP를 기록합니다. 참여 기록은 기본 30일 뒤 삭제되며, 채팅과 사진 내용은 이 로그에 포함하지 않습니다.</p><p>동의 여부는 접속 IP와 연결된 Google 계정 기준으로 기억해 같은 IP 또는 같은 Google 계정에서는 다시 묻지 않습니다. 식별 값은 서버에서 해시해 저장합니다.</p><p>Google 계정을 연결하면 닉네임, 게임 포인트, 프로필 테두리를 계정별로 저장합니다.</p><p>방문 통계를 보려고 Google 태그(쿠키)를 사용합니다.</p><label class="modal-choice"><input id="auditNoticeCheck" type="checkbox" /> 내용을 확인했습니다.</label>`,
       confirmText: "확인하고 계속",
       onConfirm: async () => {
         if (!$('auditNoticeCheck')?.checked) { toast("참여 기록 안내 확인을 선택해 주세요."); return; }
@@ -4906,8 +4909,51 @@ function showProviderInfo(provider) {
 
 function connectGoogleProfile() { openGoogleConnectModal(); }
 
-function showSkinShop() {
-  openModal({ title: "도트 프로필 스킨", kicker: "WEB STORE / PREVIEW", body: `<p>프로필 사진 스킨은 게임 안 채팅에 적용할 수 있도록 별도 상품으로 구성합니다.</p><p>현재는 결제 기능이 연결되지 않았습니다. 실제 구매를 열기 전에는 결제 사업자, 환불·미성년자 안내, 주문 내역 보안이 필요합니다.</p><div class="modal-choice"><span class="skin-swatch skin-default">B</span><span>기본 세이지 픽셀</span><strong>무료 미리보기</strong></div>`, confirmText: "닫기", hideCancel: true });
+// 프로필 테두리 상점. 가진 테두리를 고르고, 단계별 모습을 본다. 뽑기는 아직 열지 않았다.
+let frameShop = null;
+const FRAME_STAGE_GOALS = { 7: "1년", 8: "30등", 9: "20등", 10: "1등" };
+async function showFrameShop() {
+  openModal({ title: "프로필 테두리 상점", kicker: "PROFILE / FRAME", body: '<div id="frameShop" class="frame-shop"><p>불러오는 중입니다.</p></div>', confirmText: "닫기", hideCancel: true });
+  try {
+    const response = await fetch("/api/shop", { credentials: "same-origin", cache: "no-store" });
+    if (!response.ok) throw new Error((await response.json()).error);
+    frameShop = await response.json();
+    frameShop.pick = frameShop.account?.frame || frameShop.account?.frames[0] || Object.keys(PROFILE_FRAMES)[0];
+  } catch { frameShop = null; }
+  renderFrameShop();
+}
+function renderFrameShop() {
+  const root = $("frameShop");
+  if (!root) return;
+  if (!frameShop) { root.innerHTML = "<p>상점을 열지 못했습니다. 잠시 뒤 다시 열어 주세요.</p>"; return; }
+  const { account, stagePoints, pick } = frameShop;
+  const ids = Object.keys(PROFILE_FRAMES), owned = account?.frames || [], stage = account?.stage || 1;
+  const picture = (id, level) => avatarMarkup(userNickname(), state.googleProfile?.picture, "frame-sample", { id, stage: level });
+  const goal = !account ? "뽑기는 준비 중입니다. Google 계정을 연결하면 점수가 쌓입니다."
+    : stage < 7 ? `다음 단계까지 ${(stagePoints[stage] - account.points).toLocaleString()}P`
+      : stage < 10 ? `다음 단계는 순위 ${FRAME_STAGE_GOALS[stage + 1]}` : "가장 높은 단계입니다.";
+  const drawButton = !account ? '<button type="button" class="frame-draw-button" data-frame-login>Google 계정 연결</button>'
+    : '<button type="button" class="frame-draw-button" disabled>뽑기 준비 중</button>';
+  root.innerHTML = `<div class="frame-shop-head"><span class="frame-shop-big">${picture(pick, stage)}</span><div><b>${account ? `내 테두리 ${stage}단계` : "프로필 테두리"}</b><span>${goal}</span>${drawButton}</div></div>
+    <div class="frame-shop-list">${ids.map((id) => `<button type="button" class="${owned.includes(id) ? "is-owned" : "is-locked"}" data-frame-pick="${id}" aria-pressed="${id === pick}">${picture(id, stage)}<b>${PROFILE_FRAMES[id].name}</b>${id === account?.frame ? "<i>사용 중</i>" : ""}</button>`).join("")}</div>
+    ${owned.includes(pick) ? `<button type="button" class="frame-use-button" data-frame-use="${pick === account.frame ? "" : pick}">${pick === account.frame ? "테두리 빼기" : "이 테두리 쓰기"}</button>` : ""}
+    <div class="frame-shop-stages">${Array.from({ length: PROFILE_FRAME_STAGES }, (_, index) => index + 1).map((level) => `<span class="${account && level === stage ? "is-now" : ""}">${picture(pick, level)}<b>${level}</b>${FRAME_STAGE_GOALS[level] ? `<i>${FRAME_STAGE_GOALS[level]}</i>` : ""}</span>`).join("")}</div>
+    <p>게임을 할수록 단계가 오르고, 게임에서는 내 플레이어 색으로 바뀝니다.</p>`;
+}
+async function handleFrameShopClick(event) {
+  const button = event.target.closest("#frameShop button");
+  if (!button || !frameShop) return;
+  if (button.dataset.framePick) { frameShop.pick = button.dataset.framePick; renderFrameShop(); return; }
+  if (button.hasAttribute("data-frame-login")) { openGoogleConnectModal(); return; }
+  if (button.dataset.frameUse === undefined) return;
+  const frame = button.dataset.frameUse || null;
+  button.disabled = true;
+  try {
+    const response = await fetch("/api/shop/frame", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ frame }) });
+    if (!response.ok) throw new Error((await response.json()).error);
+    frameShop.account.frame = frame;
+  } catch (error) { toast(error.message || "테두리를 바꾸지 못했습니다."); }
+  renderFrameShop();
 }
 
 function gameIsOnScreen() { return state.screen === "gameScreen" && !state.tutorialMode; }
@@ -5576,8 +5622,9 @@ function setupEvents() {
   $("lobbyChatForm").addEventListener("submit", (event) => { event.preventDefault(); addLobbyChat($("lobbyChatInput").value); $("lobbyChatInput").value = ""; });
   $("profileButton").addEventListener("click", () => { const open = $("profileMenu").classList.toggle("hidden") === false; $("profileButton").setAttribute("aria-expanded", String(open)); });
   document.querySelectorAll(".provider-option").forEach((button) => button.addEventListener("click", () => showProviderInfo(button.dataset.provider)));
-  $("openSkinShop").addEventListener("click", showSkinShop);
-  $("phoneSkinShop").addEventListener("click", showSkinShop);
+  $("openSkinShop").addEventListener("click", showFrameShop);
+  $("phoneSkinShop").addEventListener("click", showFrameShop);
+  $("modalBody").addEventListener("click", handleFrameShopClick);
   $("saveNickname").addEventListener("click", () => setNickname($("profileNicknameInput").value));
   $("googleProfileConnect").addEventListener("click", connectGoogleProfile);
   for (const [id, view] of [

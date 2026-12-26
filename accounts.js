@@ -1,0 +1,192 @@
+"use strict";
+
+// 구글 계정별 게임 포인트와 프로필 테두리. Supabase가 있으면 거기에, 없으면 파일에 저장한다.
+const crypto = require("crypto");
+const fs = require("fs/promises");
+const path = require("path");
+
+const FRAMES = Object.freeze(["window", "brick", "vine", "gear", "star", "wave", "chain", "roach"]);
+// 1~7단계는 쌓은 포인트로 오른다. 한 판 평균이 16점쯤이라, 7단계는 하루 세 판씩 1년쯤 걸린다.
+const STAGE_POINTS = Object.freeze([0, 100, 500, 1_500, 4_000, 8_000, 15_000]);
+// 8~10단계는 7단계를 채운 사람 가운데 지금 순위로 정한다.
+const RANK_STAGES = Object.freeze([[1, 10], [20, 9], [30, 8]]);
+const RANK_LIMIT = 30;
+const REFRESH_MS = 5 * 60_000;
+const RETRY_MS = 30_000;
+
+function accountId(subject) {
+  return `google_${crypto.createHash("sha256").update(String(subject)).digest("hex").slice(0, 32)}`;
+}
+function frameStage(points, rank = null) {
+  const stage = STAGE_POINTS.filter((needed) => points >= needed).length;
+  if (stage < STAGE_POINTS.length || !rank) return stage;
+  return RANK_STAGES.find(([limit]) => rank <= limit)?.[1] || stage;
+}
+
+function supabaseStore({ url, headers }) {
+  async function call(target, { method = "GET", query = {}, body, prefer = "" } = {}) {
+    const address = new URL(`/rest/v1/${target}`, url);
+    for (const [name, value] of Object.entries(query)) address.searchParams.set(name, value);
+    const response = await fetch(address, { method, headers: headers(prefer), body: body === undefined ? undefined : JSON.stringify(body), signal: AbortSignal.timeout(6_000) });
+    // 저장만 하는 요청은 성공해도 답이 비어 있다.
+    if (response.ok) return JSON.parse(await response.text() || "null");
+    const problem = await response.json().catch(() => ({}));
+    throw Object.assign(new Error(`Supabase ${target} ${response.status} ${problem.code || ""}`.trim()), { duplicate: problem.code === "23505" });
+  }
+  return {
+    async read(id) {
+      const [account] = await call("game_accounts", { query: { select: "points,frame", account_id: `eq.${id}` } });
+      // 테두리를 얻는 방법은 아직 열지 않았다.
+      return { points: Number(account?.points || 0), frame: account?.frame || null, frames: [] };
+    },
+    async addPoints({ entry, id, nickname, points }) {
+      return Number(await call("rpc/add_game_points", { method: "POST", body: { p_entry: entry, p_account: id, p_nickname: nickname, p_points: points } }));
+    },
+    async setFrame(id, frame) {
+      await call("game_accounts", { method: "POST", query: { on_conflict: "account_id" }, prefer: "resolution=merge-duplicates,return=minimal", body: { account_id: id, frame } });
+    },
+    async top(limit) {
+      const rows = await call("game_accounts", { query: { select: "account_id,nickname,points,frame", points: "gt.0", order: "points.desc,account_id.asc", limit: String(limit) } });
+      return rows.map((row) => ({ id: row.account_id, nickname: row.nickname, points: Number(row.points), frame: row.frame }));
+    },
+  };
+}
+
+function fileStore(file) {
+  let data = null;
+  let writing = Promise.resolve();
+  async function open() {
+    if (data) return data;
+    let saved = {};
+    try { saved = JSON.parse(await fs.readFile(file, "utf8")); }
+    catch (error) { if (error.code !== "ENOENT") throw error; }
+    return data ||= { accounts: saved.accounts || {}, entries: saved.entries || {} };
+  }
+  async function save() {
+    writing = writing.catch(() => {}).then(async () => {
+      await fs.mkdir(path.dirname(file), { recursive: true });
+      const temporary = `${file}.${process.pid}.tmp`;
+      await fs.writeFile(temporary, `${JSON.stringify(data)}\n`, { encoding: "utf8", mode: 0o600 });
+      await fs.rename(temporary, file);
+    });
+    await writing;
+  }
+  const account = (id) => data.accounts[id] ||= { nickname: "게스트", points: 0, frame: null };
+  return {
+    async read(id) {
+      await open();
+      const saved = data.accounts[id];
+      return { points: saved?.points || 0, frame: saved?.frame || null, frames: [] };
+    },
+    async addPoints({ entry, id, nickname, points }) {
+      await open();
+      if (!Object.hasOwn(data.entries, entry)) {
+        data.entries[entry] = points;
+        account(id).points += points;
+      }
+      account(id).nickname = nickname;
+      await save();
+      return account(id).points;
+    },
+    async setFrame(id, frame) { await open(); account(id).frame = frame; await save(); },
+    async top(limit) {
+      await open();
+      return Object.entries(data.accounts).map(([id, saved]) => ({ id, ...saved })).filter((item) => item.points > 0)
+        .sort((a, b) => b.points - a.points || a.id.localeCompare(b.id)).slice(0, limit);
+    },
+  };
+}
+
+function createAccounts({ store, durable = false }) {
+  const cache = new Map();
+  const listeners = new Set();
+  let leaders = [];
+  let ready = false;
+  let saving = null;
+
+  const entryOf = (id) => {
+    if (!cache.has(id)) cache.set(id, { points: 0, frame: null, frames: [], loadedAt: 0, loading: null, pending: new Map() });
+    return cache.get(id);
+  };
+  const changed = () => { for (const listener of listeners) listener(); };
+  // 아직 저장하지 못한 점수까지 더한 값
+  function points(id) {
+    const entry = cache.get(id);
+    const saved = Math.max(entry?.points || 0, leaders.find((leader) => leader.id === id)?.points || 0);
+    return saved + [...(entry?.pending.values() || [])].reduce((sum, item) => sum + item.points, 0);
+  }
+  function rank(id) {
+    const index = leaders.findIndex((leader) => leader.id === id);
+    return index < 0 ? null : index + 1;
+  }
+  function stage(id) { return frameStage(points(id), rank(id)); }
+  function frame(id) {
+    const entry = cache.get(id);
+    const name = entry?.loadedAt ? entry.frame : leaders.find((leader) => leader.id === id)?.frame;
+    return name ? { id: name, stage: stage(id) } : null;
+  }
+  function apply(id, saved) {
+    const entry = entryOf(id);
+    // 포인트는 줄지 않는다. 읽는 사이에 저장된 점수를 옛 값으로 덮지 않는다.
+    entry.points = Math.max(entry.points, saved.points);
+    entry.frames = FRAMES.filter((name) => saved.frames.includes(name));
+    entry.frame = entry.frames.includes(saved.frame) ? saved.frame : null;
+    entry.loadedAt = Date.now();
+    return entry;
+  }
+  async function load(id, { fresh = false } = {}) {
+    const entry = entryOf(id);
+    if (!fresh && entry.loadedAt && Date.now() - entry.loadedAt < REFRESH_MS) return entry;
+    entry.loading ||= store.read(id).then((saved) => { apply(id, saved); changed(); }).finally(() => { entry.loading = null; });
+    await entry.loading;
+    return entry;
+  }
+  // 저장이 늦거나 실패해도 게임은 그대로 진행한다. 실패한 점수는 남겨 두었다가 다시 저장한다.
+  function addPoints(id, nickname, amount, key) {
+    if (amount > 0) entryOf(id).pending.set(key, { nickname, points: amount });
+    flush();
+  }
+  function flush() {
+    saving ||= (async () => {
+      let saved = false;
+      try {
+        for (const [id, entry] of cache) for (const [key, item] of entry.pending) {
+          entry.points = await store.addPoints({ entry: key, id, nickname: item.nickname, points: item.points });
+          entry.pending.delete(key);
+          saved = true;
+        }
+      } catch (error) { process.stderr.write(`포인트 저장 실패: ${error.message}\n`); }
+      if (saved) await refreshLeaders();
+    })().finally(() => { saving = null; });
+    return saving;
+  }
+  async function refreshLeaders() {
+    try { leaders = await store.top(RANK_LIMIT); ready = true; changed(); }
+    catch (error) { ready = false; process.stderr.write(`순위 읽기 실패: ${error.message}\n`); }
+  }
+  async function setFrame(id, name) {
+    const entry = await load(id);
+    if (name !== null && !entry.frames.includes(name)) throw Object.assign(new Error("가지고 있지 않은 테두리입니다."), { status: 400 });
+    await store.setFrame(id, name);
+    entry.frame = name;
+    changed();
+  }
+  // 상점 창에 보일 내 계정. 저장소를 아직 읽지 못했으면 지금 아는 값으로 보여 준다.
+  async function summary(id) {
+    const entry = await load(id, { fresh: true }).catch((error) => { if (ready) throw error; return entryOf(id); });
+    return { points: points(id), rank: rank(id), stage: stage(id), frame: entry.frame, frames: entry.frames };
+  }
+  function start() {
+    refreshLeaders();
+    setInterval(refreshLeaders, REFRESH_MS).unref();
+    setInterval(() => { if ([...cache.values()].some((entry) => entry.pending.size)) flush(); }, RETRY_MS).unref();
+  }
+  return {
+    store, durable, start, load, addPoints, flush, refreshLeaders, setFrame, summary, points, rank, stage, frame,
+    isReady: () => ready,
+    leaders: () => leaders,
+    onChange: (listener) => { listeners.add(listener); },
+  };
+}
+
+module.exports = { FRAMES, STAGE_POINTS, accountId, createAccounts, fileStore, frameStage, supabaseStore };

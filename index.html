@@ -23,7 +23,7 @@
     <meta name="twitter:description" content="강남의 지도 위에서 펼쳐지는 실시간 추격전. 마피아의 흔적을 좇고 시민과 함께 범인을 찾아보세요." />
     <link rel="icon" href="./assets/site-icon.svg?v=roach-20261222" type="image/svg+xml" />
     <link rel="preload" href="./assets/fonts/neodgm.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="./styles.css?v=play-20261226h" />
+    <link rel="stylesheet" href="./styles.css?v=play-20261227a" />
     <script src="https://accounts.google.com/gsi/client" async defer></script>
   </head>
   <body class="home-active">
@@ -40,7 +40,7 @@
           <div class="profile-menu hidden" id="profileMenu">
             <div class="profile-menu-title"><b>계정과 프로필</b><small id="profileMenuStatus">Google 계정을 연결하면 프로필 사진을 사용할 수 있어요.</small></div>
             <button class="provider-option" data-provider="Google"><span class="provider-logo google-logo">G</span><span>Google 계정 연결</span><small id="googleHeaderConnectState">설정 중</small></button>
-            <button class="profile-menu-link" id="openSkinShop">프로필 스킨 상점 <span>↗</span></button>
+            <button class="profile-menu-link" id="openSkinShop">프로필 테두리 상점 <span>↗</span></button>
           </div>
         </div>
       </header>
@@ -282,7 +282,7 @@
                       <label class="profile-label" for="profileNicknameInput">기본 닉네임</label><input id="profileNicknameInput" class="phone-profile-input" maxlength="18" placeholder="닉네임" />
                       <button class="secondary-button wide-button" id="saveNickname">닉네임 저장</button>
                       <button class="google-connect-button" id="googleProfileConnect"><span class="google-connect-mark">G</span><span><b>Google 계정 연결</b><small id="googlePhoneConnectState">설정 확인 중</small></span><span>→</span></button>
-                      <div class="skin-preview"><span class="skin-swatch skin-default">B</span><div><b>도트 프로필 스킨</b><small>웹 상점 결제 연동 준비 중</small></div><button id="phoneSkinShop">상점</button></div>
+                      <div class="skin-preview"><b>프로필 테두리</b><button id="phoneSkinShop">상점</button></div>
                     </section>
                   </div>
                   <div class="phone-bottom"><button class="phone-exit-button" id="exitGameButton">게임 나가기</button><span id="phoneAppName">바탕 화면</span><button type="button" id="skillButton" class="skill-button hidden" aria-pressed="false"></button><button type="button" id="gameControlModeToggle" class="game-control-mode-toggle hidden" aria-pressed="true"><span class="mode-button-label">AUTO 모드</span><span class="mode-button-state is-on">켜짐</span></button><button type="button" id="gameTaskbarNotice" class="game-taskbar-notice" aria-label="할 일 목록 열기" aria-controls="gameActionPicker" aria-expanded="false">할 일 목록</button><button type="button" class="volume-toggle" data-volume-toggle aria-label="소리 크기" aria-expanded="false" title="소리 크기"></button><span class="game-taskbar-clock" id="gameClock">--:--</span></div>
@@ -380,7 +380,8 @@
     <div id="toast" class="toast" role="status"></div>
     <script src="./online-client.js?v=play-20261225a" defer></script>
     <script src="./voice-chat.js?v=play-20261225a" defer></script>
+    <script src="./profile-frames.js?v=play-20261227a" defer></script>
     <script src="./tutorial.js?v=play-20261226h" defer></script>
-    <script src="./game.js?v=play-20261226h" defer></script>
+    <script src="./game.js?v=play-20261227a" defer></script>
   </body>
 </html>

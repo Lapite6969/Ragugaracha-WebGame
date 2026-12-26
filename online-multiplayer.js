@@ -6,6 +6,7 @@ const path = require("node:path");
 const { WebSocketServer, WebSocket } = require("ws");
 const BotEngine = require("./bot-engine.js");
 const BotBrain = require("./bot-brain.js");
+const { accountId } = require("./accounts.js");
 
 const SESSION_COOKIE = "raku_play";
 const SESSION_LIFETIME = 30 * 24 * 60 * 60 * 1000;
@@ -297,7 +298,7 @@ async function readBody(req, limit = 8 * 1024) {
   catch { throw Object.assign(new Error("JSON 형식이 올바르지 않습니다."), { status: 400 }); }
 }
 
-function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "unknown", getGoogleSubject = () => null, recordAudit = () => {}, testHooks = null } = {}) {
+function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "unknown", getGoogleSubject = () => null, accounts = null, recordAudit = () => {}, testHooks = null } = {}) {
   const sessions = new Map();
   const rooms = new Map();
   const sockets = new Map();
@@ -312,11 +313,18 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
 
   function rankingIdentity(session) {
     if (session?.googleSubject) {
-      const digest = crypto.createHash("sha256").update(String(session.googleSubject)).digest("hex").slice(0, 32);
-      return `google_${digest}`;
+      return accountId(session.googleSubject);
     }
     return session.playerId;
   }
+  // 구글 계정의 점수와 테두리는 계정 저장소에, 게스트 점수는 서버가 켜져 있는 동안만 여기에 둔다.
+  const isSavedAccount = (id) => Boolean(accounts) && String(id).startsWith("google_");
+  function scoreOf(id) { return isSavedAccount(id) ? accounts.points(id) : scores.get(id) || 0; }
+  function addScore(id, nickname, points, key) {
+    if (isSavedAccount(id)) accounts.addPoints(id, nickname, points, key);
+    else scores.set(id, scoreOf(id) + points);
+  }
+  function frameOf(player) { return player && !player.isBot && isSavedAccount(player.rankingKey) ? accounts.frame(player.rankingKey) : null; }
 
   function refreshRankingIdentity(session, req) {
     const subject = getGoogleSubject(req);
@@ -325,12 +333,13 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     const nextKey = rankingIdentity(session);
     if (previousKey !== nextKey && !previousKey.startsWith("google_")) {
       const guestScore = scores.get(previousKey) || 0;
-      if (guestScore) scores.set(nextKey, (scores.get(nextKey) || 0) + guestScore);
+      if (guestScore) addScore(nextKey, session.nickname, guestScore, makeId("guest"));
       scores.delete(previousKey);
       scoreProfiles.delete(previousKey);
     }
     session.rankingKey = nextKey;
-    if (!scores.has(nextKey)) scores.set(nextKey, 0);
+    if (isSavedAccount(nextKey)) accounts.load(nextKey).catch(() => {});
+    else if (!scores.has(nextKey)) scores.set(nextKey, 0);
     scoreProfiles.set(nextKey, { nickname: session.nickname, avatarUrl: session.avatarUrl || null });
     return nextKey;
   }
@@ -407,8 +416,10 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     })).sort((a, b) => a.id.localeCompare(b.id));
   }
   function publicRanking() {
-    return [...scoreProfiles.entries()]
-      .map(([id, profile]) => ({ id, nickname: profile.nickname || "게스트", avatarUrl: profile.avatarUrl || null, score: scores.get(id) || 0 }))
+    const profiles = new Map((accounts?.leaders() || []).map((leader) => [leader.id, leader]));
+    for (const [id, profile] of scoreProfiles) profiles.set(id, profile);
+    return [...profiles.entries()]
+      .map(([id, profile]) => ({ id, nickname: profile.nickname || "게스트", avatarUrl: profile.avatarUrl || null, score: scoreOf(id), frame: frameOf({ rankingKey: id }) }))
       .filter((item) => item.score > 0)
       .sort((a, b) => b.score - a.score || a.nickname.localeCompare(b.nickname, "ko"))
       .slice(0, 5);
@@ -442,6 +453,16 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       send(socket, { type: "ranking", ranking: ranking.map((item) => ({ ...item, isSelf: item.id === selfKey })) });
     }
   }
+  // 저장소에서 점수나 테두리를 읽어 오면 순위와 방 화면을 고친다. 한꺼번에 여러 번 바뀌면 한 번만 보낸다.
+  let accountsChanged = null;
+  accounts?.onChange(() => {
+    accountsChanged ||= setTimeout(() => {
+      accountsChanged = null;
+      broadcastRanking();
+      for (const room of rooms.values()) if (roomPlayers(room).some((member) => isSavedAccount(member.rankingKey))) broadcastRoom(room);
+    }, 200);
+    accountsChanged.unref?.();
+  });
   function maskedSet(values, viewerId) {
     const result = new Set();
     let index = 0;
@@ -486,7 +507,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
         ? gamePlayer?.jobId || member.jobId || "civilian"
         : member.jobId || gamePlayer?.jobId || "civilian";
       return {
-        id: member.id, nickname: presentNickname(gamePlayer, member.nickname), avatarUrl: presentAvatar(gamePlayer, member.avatarUrl || null),
+        id: member.id, nickname: presentNickname(gamePlayer, member.nickname), avatarUrl: presentAvatar(gamePlayer, member.avatarUrl || null), frame: frameOf(member),
         jobId: maySeeJob ? visibleJobId : null,
         randomJob: maySeeJob && Boolean(member.randomJob),
         controlMode: member.id === viewerId ? member.controlMode || "beginner" : null,
@@ -519,7 +540,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       proposalSeconds: vote.status === "proposal" ? Math.max(0, Math.ceil((vote.proposalEndsAt - Date.now()) / 1000)) : 0,
     };
     const safePlayers = game.players.map((player) => ({
-      id: player.id, nickname: presentNickname(player), avatarUrl: presentAvatar(player),
+      id: player.id, nickname: presentNickname(player), avatarUrl: presentAvatar(player), frame: frameOf(player),
       jobId: ended || player.id === viewerId ? player.jobId || "civilian" : null,
       locationHistory: canSeePlayerLocation(player)
         ? (player.positionHistory || []).map((record) => ({ at: record.at, location: locationLabel(record.position) }))
@@ -542,7 +563,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       return {
         id: message.id, authorId: mine ? message.personaId : message.displayPersonaId || message.personaId,
         nickname: persona && !persona.alive ? `${nickname} - 관전` : nickname,
-        avatarUrl: persona?.avatarUrl || message.displayAvatarUrl || null, text: message.text, at: message.at,
+        avatarUrl: persona?.avatarUrl || message.displayAvatarUrl || null, frame: frameOf(persona), text: message.text, at: message.at,
         own: mine,
         spectatorOnly: Boolean(message.spectatorOnly),
       };
@@ -725,7 +746,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       } : null,
       assassinationTargets,
       messages: visibleMessages,
-      voteChat: vote.status === "active" ? game.voteChat.slice(-80).map(({ controllerId, ...item }) => ({ ...item, own: controllerId === viewerId })) : [],
+      voteChat: vote.status === "active" ? game.voteChat.slice(-80).map(({ controllerId, ...item }) => ({ ...item, frame: frameOf(gamePlayer(game, item.authorId)), own: controllerId === viewerId })) : [],
       voteQuorum: voteQuorum(game), voteState: safeVote,
       startedAt: game.startedAt, liveStartedAt: game.liveStartedAt, duration: game.duration,
       seconds: Math.max(0, Math.ceil((game.endsAt - now) / 1000)),
@@ -950,13 +971,14 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     game.outcome = winner;
     game.endedAt = Date.now();
     game.endReason = reason;
+    const endKey = makeId("end");
     for (const player of game.players) {
       const won = (player.role === "mafia" && winner === "mafia") || (player.role === "citizen" && winner === "citizen");
       const identity = player.rankingKey || player.id;
-      const previousScore = scores.get(identity) ?? player.score ?? 0;
-      player.score = won ? previousScore + (winner === "mafia" ? 100 : 20) : previousScore;
-      if (player.isBot) continue;
-      scores.set(identity, player.score || 0);
+      const earned = won ? (winner === "mafia" ? 100 : 20) : 0;
+      if (player.isBot) { player.score = (player.score || 0) + earned; continue; }
+      addScore(identity, player.nickname, earned, `${endKey}:${identity}`);
+      player.score = scoreOf(identity);
       scoreProfiles.set(identity, { nickname: player.nickname, avatarUrl: player.avatarUrl || null });
     }
     broadcastRanking();
@@ -1023,7 +1045,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       assistantNextAssassinationAt: 0,
       assistantNextSabotageAt: 0,
       assistantWitnessIds: [],
-      blocks: new Set(), score: scores.get(member.rankingKey || member.id) || 0, rankingKey: member.rankingKey || member.id, activePersonaId: member.id, ownedPersonaIds: [member.id],
+      blocks: new Set(), score: scoreOf(member.rankingKey || member.id), rankingKey: member.rankingKey || member.id, activePersonaId: member.id, ownedPersonaIds: [member.id],
       position: startPoints[index], visionRange: randomInt(10, 30), facing: randomOf(["north", "east", "south", "west"]),
       transit: null, lastMovedAt: now, teleportReadyAt: now + TELEPORT_COOLDOWN_MS,
       tireChanges: 0, soupBloodBonus: 0, locationSampleIntervalMs: LOCATION_SAMPLE_INTERVAL_MS,
@@ -3993,7 +4015,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
   }, SOCKET_PING_MS);
   pingTimer.unref();
   if (process.env.NODE_ENV === "test" && typeof testHooks === "function") {
-    testHooks({ addBot, useJobAbility, planJobAbility, playTicTacToe, collectHerb, frozenUntil, isHidden, nearbyBystanders, jobEffectsTick, spreadStartPoints, applyBystanderAssassination, killGap, voteQuorum, publicRooms, rooms, botWatchMafiaPin, newGame, tickRoom, applyAssassination, snapshotFor, handleGameAction, botVoteTick, botTick, assistantTick, advanceWorld, botInteractionTick, botUseJobAbility, transitInterval, botFacilityPlanTick, botAskForFacilityHelp, botProcessFacilityRequests });
+    testHooks({ addBot, useJobAbility, planJobAbility, playTicTacToe, collectHerb, frozenUntil, isHidden, nearbyBystanders, jobEffectsTick, spreadStartPoints, applyBystanderAssassination, killGap, voteQuorum, publicRooms, rooms, botWatchMafiaPin, newGame, tickRoom, applyAssassination, snapshotFor, handleGameAction, botVoteTick, botTick, assistantTick, advanceWorld, botInteractionTick, botUseJobAbility, transitInterval, botFacilityPlanTick, botAskForFacilityHelp, botProcessFacilityRequests, endGame });
   }
 
   function handleMessage(socket, input) {

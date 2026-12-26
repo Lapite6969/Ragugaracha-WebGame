@@ -1,6 +1,6 @@
-# 무료 동의 저장소 설정
+# 무료 저장소 설정
 
-Render Free의 로컬 파일은 재시작·절전·재배포 뒤 보존되지 않습니다. 이 프로젝트는 Supabase Free의 Postgres를 통해 IP와 검증된 Google 계정 동의를 저장할 수 있습니다.
+Render Free의 로컬 파일은 재시작·절전·재배포 뒤 보존되지 않습니다. 이 프로젝트는 Supabase Free의 Postgres를 통해 IP와 검증된 Google 계정 동의, 게임 포인트와 프로필 테두리를 저장할 수 있습니다.
 
 ## 1. Supabase 프로젝트와 테이블 만들기
 
@@ -15,6 +15,50 @@ create table if not exists public.participation_consents (
 alter table public.participation_consents enable row level security;
 revoke all on public.participation_consents from anon, authenticated;
 grant select, insert on public.participation_consents to service_role;
+```
+
+### 포인트와 프로필 테두리 테이블
+
+구글 계정별 게임 포인트와 테두리를 저장하려면 같은 **SQL Editor**에서 아래도 한 번 실행합니다. 실행하기 전에도 게임은 그대로 되지만, 포인트는 서버가 다시 켜질 때 사라집니다.
+
+```sql
+create table if not exists public.game_accounts (
+  account_id text primary key check (account_id ~ '^google_[a-f0-9]{32}$'),
+  nickname text not null default '게스트',
+  points bigint not null default 0 check (points >= 0),
+  frame text,
+  created_at timestamptz not null default now()
+);
+create index if not exists game_accounts_points on public.game_accounts (points desc, account_id);
+
+create table if not exists public.game_point_entries (
+  entry_id text primary key,
+  account_id text not null,
+  points integer not null check (points > 0),
+  created_at timestamptz not null default now()
+);
+
+create or replace function public.add_game_points(p_entry text, p_account text, p_nickname text, p_points integer)
+returns bigint language plpgsql set search_path = '' as $$
+declare total bigint;
+begin
+  insert into public.game_accounts (account_id, nickname) values (p_account, p_nickname)
+  on conflict (account_id) do update set nickname = excluded.nickname;
+  insert into public.game_point_entries (entry_id, account_id, points) values (p_entry, p_account, p_points)
+  on conflict (entry_id) do nothing;
+  if found then
+    update public.game_accounts set points = points + p_points where account_id = p_account;
+  end if;
+  select points into total from public.game_accounts where account_id = p_account;
+  return total;
+end $$;
+
+alter table public.game_accounts enable row level security;
+alter table public.game_point_entries enable row level security;
+revoke all on public.game_accounts, public.game_point_entries from anon, authenticated;
+revoke all on function public.add_game_points(text, text, text, integer) from public, anon, authenticated;
+grant select, insert, update on public.game_accounts, public.game_point_entries to service_role;
+grant execute on function public.add_game_points(text, text, text, integer) to service_role;
 ```
 
 ## 2. Render 환경 변수 넣기
