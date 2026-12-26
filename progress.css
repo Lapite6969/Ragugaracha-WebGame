@@ -193,6 +193,7 @@ progress::-moz-progress-bar { background: repeating-linear-gradient(90deg, var(-
 html:not([data-fx="full"]) :is(.rank-result.is-up .tier-badge, .rank-waiting b::after, .job-stage-name.is-in) { animation: none; }
 
 /* ---------- 메인화면 홍보 ---------- */
+.home-row { display: grid; justify-items: center; }
 .promo { --promo-color: #ffd23f; position: relative; width: min(392px, calc(100vw - 190px)); min-width: 256px; margin-top: 14px; }
 .promo.hidden { display: none; }
 .promo-card { position: relative; display: grid; grid-template-columns: 150px minmax(0, 1fr); align-items: stretch; gap: 0; width: 100%; min-height: 112px; padding: 0; overflow: hidden; border: 3px outset #eee; background: linear-gradient(115deg, #101532 20%, var(--promo-color) 190%); color: #fff; text-align: left; box-shadow: 5px 5px 0 rgba(0, 0, 0, .35), 0 0 26px -4px var(--promo-color); cursor: pointer; isolation: isolate; }
@@ -208,10 +209,13 @@ html:not([data-fx="full"]) :is(.rank-result.is-up .tier-badge, .rank-waiting b::
 .promo-copy i { justify-self: start; padding: 2px 9px; border-radius: 9px; background: var(--promo-color); color: #111; font: 700 12px/1.4 var(--sans); }
 .promo-copy b { font: 700 20px/1.2 var(--font-display); text-shadow: 0 1px 6px #000; word-break: keep-all; }
 .promo-copy span { font-size: 14px; line-height: 1.35; word-break: keep-all; }
-.promo-copy progress { height: 9px; margin-top: 2px; border: 1px solid rgba(255, 255, 255, .7); }
+.promo-copy progress { height: 10px; margin-top: 2px; border: 1px solid rgba(255, 255, 255, .75); background: rgba(0, 0, 0, .45); }
+.promo-copy progress::-webkit-progress-bar { background: rgba(0, 0, 0, .45); }
+.promo-copy progress::-webkit-progress-value { background: var(--promo-color); }
+.promo-copy progress::-moz-progress-bar { background: var(--promo-color); }
 .promo-dots { position: absolute; right: 8px; top: 8px; display: flex; gap: 2px; }
 .promo-dots button { width: 20px; height: 20px; padding: 6px; border: 0 !important; background: none !important; box-shadow: none !important; cursor: pointer; }
-.promo-dots button::before { content: ""; display: block; width: 8px; height: 8px; border-radius: 50%; background: rgba(255, 255, 255, .45); }
+.promo-dots button::before { content: ""; display: block; width: 8px; height: 8px; border-radius: 50%; outline: 2px solid rgba(10, 14, 40, .55); background: rgba(255, 255, 255, .6); }
 .promo-dots button[aria-pressed="true"]::before { background: #fff; box-shadow: 0 0 8px #fff; }
 
 /* ---------- 랭킹전 준비 화면 ---------- */
@@ -343,4 +347,27 @@ html.prep-open { overflow: hidden; }
 }
 @media (max-height: 700px) and (min-width: 761px) {
   .prep-ban { min-height: 32px; } .prep-ban img { width: 24px; height: 24px; } .prep-seat { padding: 4px 7px; } .prep-job img { width: 36px; height: 36px; }
+}
+/* 옆자리가 있으면 홍보 카드를 메뉴 오른쪽에 메뉴와 같은 높이로 세운다. 좁은 세로 화면에서만 메뉴 아래에 둔다.
+   카드가 늦게 나와도 메뉴가 움직이지 않도록 자리는 늘 비워 둔다. */
+@media (min-width: 620px) {
+  .home-row { grid-template-columns: auto minmax(0, 300px); justify-content: center; gap: 16px; width: calc(100vw - 24px); }
+  .promo { display: grid; width: 100%; min-width: 0; margin: 0; }
+  .promo-card { grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); }
+  .promo-copy { padding: 11px 14px 15px; }
+}
+/* 가로로 돌린 휴대폰은 높이가 모자라니 눕힌 카드로 첫 화면 안에 넣는다. */
+@media (min-width: 620px) and (max-height: 480px) {
+  .home-row { gap: 12px; }
+  .promo { align-self: start; height: calc(100dvh - 190px); }
+  .promo-card { grid-template: minmax(0, 1fr) / 36% minmax(0, 1fr); min-height: 0; }
+  .promo-copy { padding: 28px 9px 8px; }
+}
+/* 화면이 짧은 휴대폰에서는 메뉴를 조금 낮춰 아래 카드까지 한눈에 보이게 한다. */
+@media (max-width: 619px) and (max-height: 620px) {
+  .home-screen { padding-top: 0; }
+  body .start-menu-button { min-height: 40px; padding-block: 2px; }
+  .promo { margin-top: 8px; }
+  .promo-card { min-height: 88px; }
+  .promo-copy { gap: 3px; padding: 4px 10px 6px; }
 }

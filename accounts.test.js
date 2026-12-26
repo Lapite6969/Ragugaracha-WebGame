@@ -6,7 +6,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs/promises");
 const os = require("node:os");
 const path = require("node:path");
-const { FRAMES, STAGE_POINTS, accountId, createAccounts, fileStore, frameStage } = require("./accounts.js");
+const { FRAMES, STAGE_POINTS, accountId, createAccounts, fileStore, frameStage, supabaseStore } = require("./accounts.js");
 const { createOnlineMultiplayer } = require("./online-multiplayer.js");
 
 const ME = accountId("me"), OTHER = accountId("other");
@@ -61,6 +61,55 @@ test("게임이 끝나면 구글 계정에만 포인트가 쌓이고, 저장이 
   assert.equal((await fileStore(path.join(folder, "accounts.json")).read(ME)).points, 100, "두 번 더해지지 않는다");
   assert.equal(accounts.points(OTHER), 0);
   assert.deepEqual(accounts.leaders().map((leader) => leader.id), [ME]);
+});
+
+test("게임 중에 나가면 포인트가 깎이고, 저장이 실패해도 한 번만 깎이며 0보다 작아지지 않는다", async (t) => {
+  const { accounts, folder } = await setup(t);
+  let hooks;
+  createOnlineMultiplayer({ accounts, testHooks: (value) => { hooks = value; } });
+  accounts.addPoints(ME, "a", 50, "first");
+  await accounts.flush();
+  const members = new Map([["a", ME], ["b", "p_guest"], ["c", OTHER], ["d", "p_guest2"]].map(([id, rankingKey]) => [id, { id, nickname: id, connected: true, jobId: "civilian", rankingKey }]));
+  const room = { id: "R1", name: "점검", hostId: "a", members, durationMinutes: 20, mafiaCount: 1, bannedJobs: new Set(), maxPlayers: 30, chat: [] };
+  hooks.newGame(room);
+  const take = accounts.store.takePoints;
+  accounts.store.takePoints = async () => { throw new Error("연결 끊김"); };
+  hooks.leaveActiveGame(room, room.game.players.find((player) => player.id === "a"));
+  await accounts.flush();
+  assert.equal(accounts.points(ME), 30, "저장이 끝나지 않아도 화면에는 바로 보인다");
+  accounts.store.takePoints = take;
+  await accounts.flush();
+  await accounts.flush();
+  assert.equal(accounts.points(ME), 30);
+  assert.equal((await fileStore(path.join(folder, "accounts.json")).read(ME)).points, 30);
+  hooks.leaveActiveGame(room, room.game.players.find((player) => player.id === "c"));
+  await accounts.flush();
+  assert.equal(accounts.points(OTHER), 0);
+});
+
+test("Supabase에서 점수를 깎을 때 그사이 바뀌었으면 다시 하고, 답을 못 받았으면 두 번 깎지 않는다", async (t) => {
+  let saved = 50, broken = "";
+  const real = globalThis.fetch;
+  t.after(() => { globalThis.fetch = real; });
+  globalThis.fetch = async (address, { method, body }) => {
+    const url = new URL(address);
+    if (method === "GET") return new Response(JSON.stringify([{ points: saved }]));
+    assert.equal(method, "PATCH");
+    if (broken === "바뀜") saved += 100;
+    if (url.searchParams.get("points") !== `eq.${saved}`) return new Response("[]");
+    saved = JSON.parse(body).points;
+    if (broken === "답 없음") throw new Error("답 없음");
+    return new Response(JSON.stringify([{ points: saved }]));
+  };
+  const store = supabaseStore({ url: "https://example.test", headers: () => ({}) });
+  const item = {};
+  broken = "바뀜";
+  await assert.rejects(store.takePoints({ id: ME, points: 20, item }), /바뀌었습니다/);
+  broken = "답 없음";
+  await assert.rejects(store.takePoints({ id: ME, points: 20, item }), /답 없음/);
+  broken = "";
+  assert.equal(await store.takePoints({ id: ME, points: 20, item }), 130);
+  assert.equal(saved, 130);
 });
 
 test("사칭한 채팅에는 사칭당한 사람의 테두리가 보인다", async (t) => {

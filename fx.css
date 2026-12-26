@@ -96,26 +96,14 @@ html:not([data-fx="off"]) .map-nearby-pin.is-mafia { filter: drop-shadow(0 0 7px
 @keyframes fx-route { to { stroke-dashoffset: -12; } }
 
 /* ---------- 게임 시작, 투표, 끝 ---------- */
-.game-cutin { --cutin-color: #2f7bff; --cutin-text: #cfe6ff; overflow: hidden; }
-.game-cutin[data-kind="vote"] { --cutin-color: #f5a400; --cutin-text: #fff0c4; }
-.game-cutin[data-kind="voteEnd"] { --cutin-color: #6f86b8; --cutin-text: #e8efff; }
-.game-cutin[data-kind="win"] { --cutin-color: #ffc21a; --cutin-text: #fff6d2; }
-.game-cutin[data-kind="lose"] { --cutin-color: #c2183a; --cutin-text: #ffd6dc; }
-.cutin-light { position: absolute; z-index: 1; inset: 0; overflow: hidden; background: radial-gradient(circle at 50% 48%, color-mix(in srgb, var(--cutin-color) 58%, #060a1c) 0, #070b20 58%, #03040c); }
-.cutin-light i { position: absolute; top: 50%; left: 50%; width: 220vmax; height: 220vmax; margin: -110vmax 0 0 -110vmax; background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--cutin-color) 46%, transparent) 0 5deg, transparent 11deg 18deg); -webkit-mask-image: radial-gradient(circle, #000 0, transparent 34%); mask-image: radial-gradient(circle, #000 0, transparent 34%); }
-[data-fx="full"] .cutin-light i { animation: fx-rays 34s linear infinite; }
-@keyframes fx-rays { to { transform: rotate(1turn); } }
-[data-fx="off"] .cutin-light i { display: none; }
-.game-cutin.message-visible .cutin-stage { animation: fx-cutin .62s var(--fx-ease) both; }
-@keyframes fx-cutin { from { opacity: 0; scale: 1.5; filter: blur(16px); } to { opacity: 1; scale: none; filter: none; } }
-[data-fx="calm"] .game-cutin.message-visible .cutin-stage { animation: fx-window-calm .3s ease both; }
-[data-fx="off"] .game-cutin.message-visible .cutin-stage { animation: none; }
-.game-cutin .cutin-stage { width: auto; max-width: 96vw; min-height: 0; overflow: visible; }
-.game-cutin .cutin-stage h2 { font-size: clamp(38px, 7.4vw, 84px) !important; line-height: 1.15 !important; text-shadow: 0 0 18px var(--cutin-color), 0 0 52px var(--cutin-color), 0 3px 0 rgba(0, 0, 0, .55); }
-.cutin-stage h2::after { content: ""; display: block; width: min(560px, 78vw); height: 3px; margin: 16px auto 0; border-radius: 3px; background: linear-gradient(90deg, transparent, var(--cutin-text), transparent); box-shadow: 0 0 20px var(--cutin-color); }
-html:not([data-fx="off"]) .game-cutin.message-visible .cutin-stage h2::after { animation: fx-line .8s .12s var(--fx-ease) both; }
-@keyframes fx-line { from { opacity: 0; transform: scaleX(0); } }
-.game-cutin .cutin-stage p { margin: 16px 0 0; padding: 0; border: 0; background: none; color: var(--cutin-text); font-size: clamp(16px, 2vw, 22px) !important; }
+/* 번쩍이지 않고, 작은 윈도우97 안내 창이 조용히 떴다가 사라진다. */
+.game-cutin { position: fixed; z-index: 120; inset: 0; display: grid; place-items: center; padding: 16px; background: rgba(0, 24, 32, .32); opacity: 0; transition: opacity .18s ease; }
+.game-cutin.hidden { display: none; }
+.game-cutin.is-visible { opacity: 1; }
+.cutin-window { width: min(440px, 100%); border: 3px outset #eee; background: var(--window-gray); color: #111; box-shadow: 5px 5px 0 rgba(0, 0, 0, .42); }
+.cutin-window .window-titlebar { margin: 0; }
+.cutin-window .window-titlebar::after { content: none; }
+.cutin-window p { margin: 0; padding: 34px 22px 36px; font: 700 24px/1.45 var(--font-display); text-align: center; word-break: keep-all; }
 .game-immersive:not(.game-starting) .phone-device-row { animation: none; }
 
 /* ---------- 화면 효과 고르기 ---------- */

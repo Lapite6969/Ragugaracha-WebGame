@@ -102,7 +102,6 @@ function renderPrepBan(room, prep) {
       FX.pop(document.querySelectorAll(".prep-table .prep-seat")[index]?.querySelector(".prep-ban"), "#ff4b5c", { count: 22, power: 300 });
       FX.pop(document.querySelector(`[data-ban-job="${seat.ban}"]`), "#ff4b5c", { count: 10, power: 140 });
     });
-    if (rankPrep.bans) playSfx("ban");
     rankPrep.bans = bans;
   }
   if (rankPrep.turn !== prep.turn) {
@@ -114,7 +113,7 @@ function renderPrepBan(room, prep) {
 /* ---------- 직업과 시작 위치 ---------- */
 
 function renderPrepPick(room, prep, isNew) {
-  if (isNew) { FX.wash("#7a3cff", { alpha: .55, life: 1_400 }); FX.beam("#e2ccff", { alpha: .5 }); playSfx("phase"); }
+  if (isNew) { FX.wash("#7a3cff", { alpha: .55, life: 1_400 }); FX.beam("#e2ccff", { alpha: .5 }); }
   const own = room.members.find((member) => member.id === state.userId);
   if (!prep.ready && !rankPrep.map) {
     patchMarkup($("prepBody"), "job", "");
@@ -140,16 +139,16 @@ function handlePrepClick(event) {
   const prep = state.room?.prep;
   if (!prep) return;
   if (event.target.closest("#prepLeave")) {
-    openModal({ title: "랭킹전에서 나가기", body: "<p>아직 시작하지 않아 점수는 그대로입니다.</p>", confirmText: "나가기", onConfirm: leaveRankedRoom });
+    openModal({ title: "랭킹전에서 나가기", body: "<p>지금 나가면 20점이 깎입니다. 자리는 봇이 이어받습니다.</p>", confirmText: "나가기", onConfirm: leaveRankedRoom });
     return;
   }
   const card = event.target.closest("[data-ban-job]");
-  if (card && !card.disabled) { rankPrep.choice = card.dataset.banJob; playSfx("pick"); renderPrep(); return; }
+  if (card && !card.disabled) { rankPrep.choice = card.dataset.banJob; renderPrep(); return; }
   if (event.target.closest("[data-ban-confirm]") && rankPrep.choice) { onlineSend("room.ban", { jobId: rankPrep.choice }); return; }
   if (event.target.closest("[data-ban-skip]")) { onlineSend("room.ban", { jobId: "" }); return; }
   if (event.target.closest("[data-prep-back]")) { rankPrep.map = false; renderPrep(); return; }
   if (event.target.closest("[data-prep-ready]")) {
-    if (onlineSend("room.ready")) { FX.pop(event.target, "#6dffb0", { count: 34, power: 380 }); playSfx("lock"); }
+    if (onlineSend("room.ready")) FX.pop(event.target, "#6dffb0", { count: 34, power: 380 });
     return;
   }
   const map = event.target.closest("#prepMap svg");
@@ -157,7 +156,7 @@ function handlePrepClick(event) {
     // 그림이 상자보다 작게 그려져도 누른 자리가 정확하도록 svg의 좌표계로 바꾼다.
     const spot = new DOMPoint(event.clientX, event.clientY).matrixTransform(map.getScreenCTM().inverse());
     if (spot.x < 0 || spot.x > 600 || spot.y < 0 || spot.y > 600) return;
-    if (onlineSend("room.start.point", { x: Math.round(spot.x * 10), y: Math.round(spot.y * 10) })) { FX.ring(event.clientX, event.clientY, { color: "#ffe27a", size: 110 }); FX.burst(event.clientX, event.clientY, { color: "#ffd23f", count: 22 }); playSfx("pin"); }
+    if (onlineSend("room.start.point", { x: Math.round(spot.x * 10), y: Math.round(spot.y * 10) })) { FX.ring(event.clientX, event.clientY, { color: "#ffe27a", size: 110 }); FX.burst(event.clientX, event.clientY, { color: "#ffd23f", count: 22 }); }
   }
 }
 // 직업을 정하면 지도에서 시작 위치를 고르러 간다.

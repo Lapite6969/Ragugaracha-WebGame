@@ -42,6 +42,17 @@ function supabaseStore({ url, headers }) {
     async addPoints({ entry, id, nickname, points }) {
       return Number(await call("rpc/add_game_points", { method: "POST", body: { p_entry: entry, p_account: id, p_nickname: nickname, p_points: points } }));
     },
+    // 점수를 깎는다. 그사이 점수가 바뀌었으면 쓰지 않고 다음에 다시 한다. 저장은 됐는데 답을 못 받았으면 두 번 깎지 않는다.
+    async takePoints({ id, points, item }) {
+      const [row] = await call("game_accounts", { query: { select: "points", account_id: `eq.${id}` } });
+      const now = Number(row?.points || 0);
+      const next = Math.max(0, now - points);
+      if (now === next || item.after === now) return now;
+      item.after = next;
+      const saved = await call("game_accounts", { method: "PATCH", query: { account_id: `eq.${id}`, points: `eq.${now}` }, prefer: "return=representation", body: { points: next } });
+      if (!saved.length) throw new Error("점수가 그사이 바뀌었습니다.");
+      return next;
+    },
     async setFrame(id, frame) {
       await call("game_accounts", { method: "POST", query: { on_conflict: "account_id" }, prefer: "resolution=merge-duplicates,return=minimal", body: { account_id: id, frame } });
     },
@@ -88,6 +99,7 @@ function fileStore(file) {
       await save();
       return account(id).points;
     },
+    async takePoints({ id, points }) { await open(); account(id).points = Math.max(0, account(id).points - points); await save(); return account(id).points; },
     async setFrame(id, frame) { await open(); account(id).frame = frame; await save(); },
     async top(limit) {
       await open();
@@ -113,7 +125,7 @@ function createAccounts({ store, durable = false }) {
   function points(id) {
     const entry = cache.get(id);
     const saved = Math.max(entry?.points || 0, leaders.find((leader) => leader.id === id)?.points || 0);
-    return saved + [...(entry?.pending.values() || [])].reduce((sum, item) => sum + item.points, 0);
+    return Math.max(0, saved + [...(entry?.pending.values() || [])].reduce((sum, item) => sum + item.points, 0));
   }
   function rank(id) {
     const index = leaders.findIndex((leader) => leader.id === id);
@@ -127,7 +139,7 @@ function createAccounts({ store, durable = false }) {
   }
   function apply(id, saved) {
     const entry = entryOf(id);
-    // 포인트는 줄지 않는다. 읽는 사이에 저장된 점수를 옛 값으로 덮지 않는다.
+    // 읽는 사이에 저장된 점수를 옛 값으로 덮지 않는다.
     entry.points = Math.max(entry.points, saved.points);
     entry.frames = FRAMES.filter((name) => saved.frames.includes(name));
     entry.frame = entry.frames.includes(saved.frame) ? saved.frame : null;
@@ -141,9 +153,9 @@ function createAccounts({ store, durable = false }) {
     await entry.loading;
     return entry;
   }
-  // 저장이 늦거나 실패해도 게임은 그대로 진행한다. 실패한 점수는 남겨 두었다가 다시 저장한다.
+  // 저장이 늦거나 실패해도 게임은 그대로 진행한다. 실패한 점수는 남겨 두었다가 다시 저장한다. amount가 0보다 작으면 깎는다.
   function addPoints(id, nickname, amount, key) {
-    if (amount > 0) entryOf(id).pending.set(key, { nickname, points: amount });
+    if (amount) entryOf(id).pending.set(key, { nickname, points: amount });
     flush();
   }
   function flush() {
@@ -151,7 +163,9 @@ function createAccounts({ store, durable = false }) {
       let saved = false;
       try {
         for (const [id, entry] of cache) for (const [key, item] of entry.pending) {
-          entry.points = await store.addPoints({ entry: key, id, nickname: item.nickname, points: item.points });
+          entry.points = item.points > 0
+            ? await store.addPoints({ entry: key, id, nickname: item.nickname, points: item.points })
+            : await store.takePoints({ id, points: -item.points, item });
           entry.pending.delete(key);
           saved = true;
         }

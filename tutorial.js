@@ -517,7 +517,7 @@ const TUTORIAL_COURSES = {
   },
 };
 
-// 직업 편. 순서와 설명은 게임 규칙의 "직업은 무엇이 있나요?"와 같다. on 의 skill 은 작업 표시줄의 스킬 버튼, quick: 은 빠른 행동 창의 단추다.
+// 직업 편. on 의 skill 은 작업 표시줄의 스킬 버튼, quick: 은 빠른 행동 창의 단추다.
 const TUTORIAL_CITIZEN_JOB = { role: "citizen", names: ["수빈", "재민", "하린", "이진우"], own: TUTORIAL_PLACE.도곡동 };
 const TUTORIAL_MAFIA_STEP = { role: "mafia", names: ["민준", "윤서", "재민"] };
 const TUTORIAL_JOBS = {

@@ -17,6 +17,8 @@ const MMR_STEP = 40;
 // 마피아가 이기면 많이, 져도 적게 준다. 시민은 그 반대다.
 const MAFIA_HANDICAP = Object.freeze([250, 230, 230, 190, 170, 500]);
 const FINISH_BONUS = 2;
+// 중간에 나가면 진 것보다 이만큼 더 깎인다.
+const LEAVE_MMR = 20;
 const RANK_LIMIT = 30;
 
 const SKINS = Object.freeze({
@@ -70,7 +72,8 @@ const problem = (message, status = 400) => Object.assign(new Error(message), { s
 // 한국 시각 자정과 월요일에 바뀐다.
 const dayOf = (now) => Math.floor((now + 9 * 3_600_000) / DAY_MS);
 const weekOf = (now) => Math.floor((dayOf(now) + 3) / 7);
-const missionsOf = (pools, turn) => pools.map((pool) => pool[turn % pool.length]);
+// 게스트는 랭킹전을 할 수 없으므로 랭킹전 미션을 빼고 준다.
+const missionsOf = (pools, turn, ranked) => pools.map((pool) => ranked ? pool : pool.filter((item) => item.event !== "ranked_play")).map((pool) => pool[turn % pool.length]);
 function tierOf(mmr) { return TIERS.filter((tier) => mmr >= tier.from).at(-1); }
 
 function fresh() {
@@ -79,11 +82,11 @@ function fresh() {
 }
 function readable(saved) { return { ...fresh(), ...(saved && typeof saved === "object" ? structuredClone(saved) : {}) }; }
 // 날이나 주가 바뀌면 미션을 새로 준다. 다 해 놓고 받지 않은 별은 이때 넣어 준다.
-function roll(data, now) {
+function roll(data, now, ranked) {
   for (const [slot, pools, turn, stars] of [["day", DAILY, dayOf(now), DAILY_STARS], ["week", WEEKLY, weekOf(now), WEEKLY_STARS]]) {
     const old = data[slot];
     if (old.turn >= turn) continue;
-    if (old.turn) for (const item of missionsOf(pools, old.turn)) if (!old.got.includes(item.id) && (old.counts[item.event] || 0) >= item.need) data.stars += stars;
+    if (old.turn) for (const item of missionsOf(pools, old.turn, ranked)) if (!old.got.includes(item.id) && (old.counts[item.event] || 0) >= item.need) data.stars += stars;
     data[slot] = { turn, counts: {}, got: [] };
   }
 }
@@ -171,7 +174,7 @@ function createProgress({ store, now = () => Date.now() }) {
   function change(id, apply) {
     const entry = entryOf(id);
     const at = now();
-    const item = { key: crypto.randomBytes(6).toString("base64url"), apply: (data) => { roll(data, at); apply(data); openJobsByMission(data); } };
+    const item = { key: crypto.randomBytes(6).toString("base64url"), apply: (data) => { roll(data, at, isSaved(id)); apply(data); openJobsByMission(data); } };
     item.apply(entry.data);
     if (isSaved(id)) {
       entry.waiting.push(item);
@@ -225,7 +228,7 @@ function createProgress({ store, now = () => Date.now() }) {
   // 보기만 할 때는 기록을 새로 만들지 않는다.
   function peek(id) {
     const data = structuredClone(cache.get(id)?.data || fresh());
-    roll(data, now());
+    roll(data, now(), isSaved(id));
     return data;
   }
 
@@ -235,8 +238,8 @@ function createProgress({ store, now = () => Date.now() }) {
     if (!id || amount <= 0) return;
     change(id, (data) => { for (const counts of [data.counts, data.day.counts, data.week.counts]) counts[event] = (counts[event] || 0) + amount; });
   }
-  function findMission(data, slot, missionId) {
-    const item = missionsOf(slot === "day" ? DAILY : WEEKLY, data[slot].turn).find((candidate) => candidate.id === missionId);
+  function findMission(id, data, slot, missionId) {
+    const item = missionsOf(slot === "day" ? DAILY : WEEKLY, data[slot].turn, isSaved(id)).find((candidate) => candidate.id === missionId);
     if (!item) throw problem("이미 바뀐 미션입니다.");
     if (data[slot].got.includes(item.id)) throw problem("이미 받았습니다.");
     if ((data[slot].counts[item.event] || 0) < item.need) throw problem("아직 다 하지 않은 미션입니다.");
@@ -245,7 +248,7 @@ function createProgress({ store, now = () => Date.now() }) {
   const slotOf = (value) => value === "week" ? "week" : "day";
   function claimMission(id, kind, missionId) {
     const slot = slotOf(kind);
-    const item = findMission(peek(id), slot, String(missionId));
+    const item = findMission(id, peek(id), slot, String(missionId));
     const stars = slot === "week" ? WEEKLY_STARS : DAILY_STARS;
     change(id, (data) => { if (!data[slot].got.includes(item.id)) { data[slot].got.push(item.id); data.stars += stars; } });
     return stars;
@@ -291,12 +294,14 @@ function createProgress({ store, now = () => Date.now() }) {
     return Math.round(MMR_STEP * ((won ? 1 : 0) - 1 / (1 + 10 ** (gap / 400))) * (alone ? 0.5 : 1)) + FINISH_BONUS;
   }
   function recordRanked(player, players, won, { left = false, level = 0 } = {}) {
-    const delta = left ? -MMR_STEP / 2 : rankDelta(player, players, won, level);
+    // players가 비어 있으면 시작하기 전에 나간 것이라 판 수에는 넣지 않는다.
+    const lost = left && players.length ? Math.min(0, rankDelta(player, players, false, level)) : 0;
+    const delta = left ? lost - LEAVE_MMR : rankDelta(player, players, won, level);
     const before = mmr(player.key);
     entryOf(player.key).nickname = player.nickname;
     change(player.key, (data) => {
       data.mmr = Math.max(MIN_MMR, data.mmr + delta);
-      data.games += 1;
+      if (players.length) data.games += 1;
       if (won) data.wins += 1;
       if (!left) for (const counts of [data.counts, data.day.counts, data.week.counts]) counts.ranked_play = (counts.ranked_play || 0) + 1;
     });
@@ -334,7 +339,7 @@ function createProgress({ store, now = () => Date.now() }) {
     const at = now();
     const tier = tierOf(data.mmr);
     const next = TIERS[TIERS.indexOf(tier) + 1] || null;
-    const list = (slot, pools, stars) => missionsOf(pools, data[slot].turn).map((item) => ({
+    const list = (slot, pools, stars) => missionsOf(pools, data[slot].turn, isSaved(id)).map((item) => ({
       id: item.id, text: item.text, need: item.need, count: Math.min(item.need, data[slot].counts[item.event] || 0), stars, got: data[slot].got.includes(item.id),
     }));
     return {

@@ -570,6 +570,34 @@ test("의사는 관전 중인 사람을 한 번만 되살린다", () => {
   assert.throws(() => use({ targetId: others[1].id }), /모두 썼습니다/);
 });
 
+test("탈락한 사람의 좌표는 지도에서 사라지고, 탈락한 시민은 마피아를 실시간으로 볼 수 없다", () => {
+  const { room, internals, game, others, mafia, act, view } = makeJobGame("civilian");
+  const [victim, watcher] = others;
+  const now = Date.now();
+  const pin = (viewer) => view(viewer).nearbyCoordinates.find((item) => item.id === victim.id);
+  const watchPins = () => view(watcher).subscriptionAlerts.filter((alert) => alert.kind === "location" && Number.isFinite(Number(alert.x)));
+  watcher.position = { x: 5_800, y: 300 };
+  act("subscriptions.set", { rules: [{ targetId: victim.id, cells: [{ x: Math.floor(victim.position.x / 500), y: Math.floor(victim.position.y / 500) }] }] }, watcher);
+  assert.equal(watchPins().length, 1);
+  mafia.position = { ...victim.position };
+  assert.equal(view(victim).nearbyPings.filter((ping) => ping.kind === "mafia").length, 1, "살아 있을 때는 다가온 마피아가 보인다");
+
+  assert.equal(internals.applyAssassination(room, mafia, victim, mafia.id, now), true);
+  for (const viewer of [watcher, mafia, victim]) assert.equal(pin(viewer), undefined);
+  assert.equal(watchPins().length, 0, "구독해서 찍힌 핀도 사라진다");
+  assert.ok(view(watcher).subscriptionAlerts.some((alert) => alert.kind === "location"), "알림 글은 남는다");
+  mafia.position = { x: mafia.position.x + 100, y: mafia.position.y };
+  assert.deepEqual(view(victim).nearbyPings, []);
+  assert.equal(view(victim).nearbyCoordinates.find((item) => item.id === mafia.id).live, false);
+  assert.deepEqual(view(victim).world.vehicles, []);
+
+  const records = victim.positionHistory.length;
+  internals.advanceWorld(room, now + 10 * 60_000);
+  assert.equal(victim.positionHistory.length, records, "탈락한 뒤에는 위치를 기록하지 않는다");
+  Object.assign(victim, { alive: true, spectating: false });
+  assert.ok(pin(watcher), "되살아나면 다시 보인다");
+});
+
 test("닌자가 숨으면 지도·접근 표시·기록·알림에 나오지 않고 암살도 당하지 않는다", () => {
   const { use, actor, others, view, internals, room, game } = makeJobGame("ninja", "mafia");
   const citizen = others[0];
@@ -1116,4 +1144,58 @@ test("틱택토를 두는 봇은 이길 자리에 두고 질 자리를 막는다
   assert.equal(BotEngine.ticTacToeMove(["a", "a", "", "b", "b", "", "", "", ""], "a"), 2);
   assert.equal(BotEngine.ticTacToeMove(["a", "a", "", "b", "", "", "", "", ""], "b", () => 0), 2);
   assert.equal(BotEngine.ticTacToeWinner(["a", "b", "a", "a", "b", "b", "b", "a", "a"]), "draw");
+});
+
+test("게임 중에 나간 사람의 자리는 봇이 그대로 이어받고, 사람이 없으면 게임이 끝난다", () => {
+  const { room, internals } = makeHarness();
+  const { game } = room;
+  internals.rooms.set(room.id, room);
+  const friend = { id: "friend", nickname: "친구", connected: true, isBot: false, jobId: "civilian", rankingKey: "friend" };
+  const spare = game.players.find((player) => player.isBot);
+  room.members.delete(spare.id);
+  room.members.set(friend.id, friend);
+  Object.assign(spare, friend, { controlMode: "manual" });
+  const me = game.players.find((player) => player.id === "human_host");
+  me.role = "mafia";
+  Object.assign(game, { mafiaId: me.id, mafiaIds: [me.id] });
+  const before = { position: { ...me.position }, count: game.players.length, history: me.positionHistory };
+  game.ticTacToe = null;
+  internals.leaveActiveGame(room, me);
+  assert.ok(internals.rooms.has(room.id) && !game.ended, "마피아가 나가도 게임은 이어진다");
+  assert.equal(game.players.length, before.count);
+  assert.deepEqual([me.isBot, me.role, me.nickname, me.position, me.positionHistory], [true, "mafia", "테스트유저", before.position, before.history]);
+  assert.equal(room.hostId, friend.id);
+  assert.match(game.messages.at(-1).text, /봇이 이어받았습니다/);
+  const seen = internals.snapshotFor(room, friend.id);
+  assert.ok(!JSON.stringify(seen).includes('"role":"mafia"'), "이어받은 봇의 역할이 드러나지 않는다");
+  // 이어받은 봇이 실제로 움직인다.
+  const start = { ...me.position };
+  let moved = false;
+  for (let at = Date.now(), step = 0; step < 240 && !moved && !game.ended; step += 1) { internals.tickRoom(room, at += 1_000); moved = me.position.x !== start.x || me.position.y !== start.y; }
+  assert.ok(moved || game.ended);
+  if (game.ended) return;
+  internals.leaveActiveGame(room, spare);
+  assert.equal(internals.rooms.has(room.id), false);
+});
+
+test("연결이 끊긴 채 돌아오지 않으면 나간 것으로 보고, 판이 끝나면 이어받은 봇은 방에서 나간다", () => {
+  const { room, internals } = makeHarness();
+  const { game } = room;
+  internals.rooms.set(room.id, room);
+  const friend = { id: "friend", nickname: "친구", connected: true, isBot: false, jobId: "civilian", rankingKey: "friend" };
+  const spare = game.players.find((player) => player.isBot);
+  room.members.delete(spare.id);
+  room.members.set(friend.id, friend);
+  Object.assign(spare, friend, { controlMode: "manual" });
+  game.players.find((player) => player.isBot).role = "mafia";
+  const now = Date.now();
+  Object.assign(friend, { connected: false, disconnectedAt: now });
+  internals.tickRoom(room, now + 60_000);
+  assert.equal(spare.isBot, false, "잠깐 끊긴 사람은 기다린다");
+  internals.tickRoom(room, now + 91_000);
+  assert.equal(spare.isBot, true);
+  assert.equal(room.members.get("friend").isBot, true);
+  if (!game.ended) internals.endGame(room, "citizen", "시험");
+  assert.equal(room.members.has("friend"), false);
+  assert.ok(room.members.has("human_host"));
 });

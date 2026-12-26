@@ -17,12 +17,12 @@ async function setup(t, { mmr = {}, ai = null } = {}) {
   const clock = { now: Date.now() };
   const progress = createProgress({ store: fileProgressStore(path.join(folder, "progress.json")), now: () => clock.now });
   const real = progress.mmr;
-  progress.mmr = (id) => mmr[id] ?? real(id);
+  progress.mmr = (id) => mmr[id.replace("google_", "")] ?? real(id);
   let hooks;
   createOnlineMultiplayer({ progress, ai, testHooks: (value) => { hooks = value; } });
-  const join = (id) => {
+  const join = (id, rankingKey = `google_${id}`) => {
     const got = [];
-    const socket = { session: { playerId: id, nickname: id, ip: "test" }, readyState: 1, OPEN: 1, bufferedAmount: 0, send: (text) => got.push(JSON.parse(text)), got };
+    const socket = { session: { playerId: id, rankingKey, nickname: id, ip: "test" }, readyState: 1, OPEN: 1, bufferedAmount: 0, send: (text) => got.push(JSON.parse(text)), got };
     hooks.sockets.set(id, socket);
     hooks.handleMessage(socket, { type: "match.join" });
     return socket;
@@ -45,6 +45,21 @@ test("랭킹전은 30초가 지나면 봇으로 12명을 채우고 30분, 마피
   until(hooks, room, () => room.game);
   assert.equal(room.game.players.length, 12);
   assert.equal(room.game.mafiaIds.length, 2);
+});
+
+test("게스트는 랭킹전에 들어갈 수 없고, 랭킹전 미션도 받지 않는다", async (t) => {
+  const { hooks, join, open, progress, clock } = await setup(t);
+  const guest = join("손님", "손님");
+  assert.match(guest.got.find((item) => item.type === "error")?.message || "", /Google/);
+  assert.equal(open(), undefined);
+  assert.equal(hooks.rooms.size, 0);
+  let given = 0;
+  for (let day = 0; day < 60; day += 1, clock.now += 86_400_000) {
+    const texts = (id) => { const { day: today, week } = progress.view(id); return [...today, ...week].map((item) => item.text).join(); };
+    assert.doesNotMatch(texts("손님"), /랭킹전/);
+    if (/랭킹전/.test(texts("google_가"))) given += 1;
+  }
+  assert.ok(given > 0, "Google 계정에는 그대로 나온다");
 });
 
 test("금지는 네 방향이 차례로 하고, 금지한 직업은 아무도 고를 수 없다", async (t) => {
@@ -87,15 +102,55 @@ test("직업은 겹쳐도 되고, 고른 직업과 시작 위치는 본인에게
 });
 
 test("준비 중에 나가면 그 자리를 봇이 이어받고, 모두 나가면 방이 없어진다", async (t) => {
-  const { hooks, join, say, open } = await setup(t);
+  const { hooks, join, say, open, progress } = await setup(t);
   const first = join("가"), second = join("나");
   const room = open();
   const seat = room.prep.seats.indexOf("가");
   say(first, { type: "room.leave" });
+  assert.deepEqual([progress.view("google_가").rank.mmr, progress.view("google_가").rank.games], [980, 0], "준비 중에 나가도 점수가 깎인다");
   assert.equal(room.members.size, 12);
   assert.equal(room.members.get(room.prep.seats[seat]).isBot, true);
   say(second, { type: "room.leave" });
   assert.equal(hooks.rooms.size, 0);
+});
+
+test("랭킹전에서 살아 있을 때 나가면 진 것보다 더 깎이고, 탈락한 뒤 나가면 판이 끝날 때 결과를 받는다", async (t) => {
+  const { hooks, join, say, open, progress } = await setup(t);
+  const [left, out, last] = ["가", "나", "다"].map((id) => join(id));
+  const room = open();
+  until(hooks, room, () => room.game);
+  const { game } = room;
+  for (const player of game.players) player.role = "citizen";
+  const mafias = game.players.filter((player) => player.isBot).slice(0, 2);
+  for (const mafia of mafias) mafia.role = "mafia";
+  Object.assign(game, { mafiaIds: mafias.map((mafia) => mafia.id), mafiaId: mafias[0].id });
+  const player = (id) => game.players.find((item) => item.id === id);
+  player("나").alive = false;
+  say(left, { type: "room.leave" });
+  say(out, { type: "room.leave" });
+  assert.equal(progress.mmr("google_나"), 1_000, "탈락한 뒤에 나가면 그 자리에서는 깎이지 않는다");
+  assert.equal(game.players.length, 12);
+  hooks.endGame(room, "mafia", "시험");
+  const result = out.got.find((message) => message.type === "match")?.result;
+  assert.equal(result.won, false);
+  assert.ok(progress.mmr("google_가") < progress.mmr("google_다") - 15, "나간 사람은 진 사람보다 더 깎인다");
+  assert.equal(progress.mmr("google_나"), progress.mmr("google_다"));
+  assert.deepEqual([...game.rankResults.keys()].sort(), ["나", "다"], "나간 사람의 점수를 두 번 깎지 않는다");
+  assert.ok(last);
+});
+
+test("랭킹전에 사람이 없으면 바로 끝나고, 탈락한 뒤 마지막으로 나간 사람은 진 것이 된다", async (t) => {
+  const { hooks, join, say, open, progress } = await setup(t);
+  const me = join("가");
+  const room = open();
+  until(hooks, room, () => room.game);
+  room.game.players.find((player) => player.id === "가").alive = false;
+  say(me, { type: "room.leave" });
+  assert.equal(hooks.rooms.size, 0);
+  const result = me.got.find((message) => message.type === "match")?.result;
+  assert.equal(result.won, false);
+  assert.ok(result.after < 1_000 && result.after > 980, "나간 벌점은 없다");
+  assert.equal(progress.mmr("google_가"), result.after);
 });
 
 test("AUTO는 브론즈만 쓰고, 봇의 실력은 티어를 따른다", async (t) => {

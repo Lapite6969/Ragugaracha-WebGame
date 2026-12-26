@@ -61,7 +61,10 @@ const PREP_INTRO_MS = 5_000;
 const PREP_BAN_MS = 10_000;
 const PREP_PICK_MS = 40_000;
 const PREP_SIDES = 4;
-const RANKED_ABSENT_MS = 90_000;
+// 게임 중에 연결이 끊긴 채 이만큼 돌아오지 않으면 나간 것으로 본다.
+const ABSENT_MS = 90_000;
+// 게임 중에 나가면 깎이는 점수(랭킹전이 아닌 게임)
+const LEAVE_POINTS = 20;
 // 미션은 이 인원 이상으로 시작한 판에서만 센다. 봇 두 명을 두고 순식간에 끝내는 판은 세지 않는다.
 const MISSION_LEAST_PLAYERS = 5;
 const JOB_SKILL_ACTIONS = new Set(["job.use", "agitator.boost", "transit.pause", "impersonator.possess", "social.delete", "herb.collect"]);
@@ -350,7 +353,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
   function scoreOf(id) { return isSavedAccount(id) ? accounts.points(id) : scores.get(id) || 0; }
   function addScore(id, nickname, points, key) {
     if (isSavedAccount(id)) accounts.addPoints(id, nickname, points, key);
-    else scores.set(id, scoreOf(id) + points);
+    else scores.set(id, Math.max(0, scoreOf(id) + points));
   }
   function frameOf(player) { return player && !player.isBot && isSavedAccount(player.rankingKey) ? accounts.frame(player.rankingKey) : null; }
 
@@ -435,7 +438,8 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
   }
 
   function roomPlayers(room) { return [...room.members.values()]; }
-  function currentRoom(playerId) { return [...rooms.values()].find((room) => room.members.has(playerId)) || null; }
+  // 나간 사람의 자리를 봇이 이어받으면 아이디는 남지만, 그 사람은 이제 그 방에 없다.
+  function currentRoom(playerId) { return [...rooms.values()].find((room) => room.members.has(playerId) && !room.members.get(playerId).isBot) || null; }
   function publicRooms() {
     return [...rooms.values()].filter((room) => !room.ranked && (!room.game || room.game.ended)).map((room) => ({
       id: room.id, name: room.name, hostId: room.hostId, secret: Boolean(room.secret),
@@ -531,6 +535,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
   function joinQueue(socket) {
     const session = socket.session;
     if (!progress) actionError("랭킹전을 준비하는 중입니다.");
+    if (!progressKey(session).startsWith("google_")) actionError("랭킹전은 Google 계정을 연결해야 할 수 있습니다.");
     if (currentRoom(session.playerId)) actionError("먼저 참가 중인 방에서 나가 주세요.");
     if (rooms.size >= 500) actionError("현재 열 수 있는 방이 가득 찼습니다.");
     if (!matchQueue.has(session.playerId)) matchQueue.set(session.playerId, { session, at: Date.now() });
@@ -629,10 +634,22 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     const humans = roomPlayers(room).filter((other) => !other.isBot);
     return Math.round(humans.reduce((sum, other) => sum + progress.mmr(other.rankingKey || other.id), 0) / Math.max(1, humans.length));
   }
+  // 게임 중이나 랭킹전 준비 중에 나간 사람의 점수를 깎는다. 랭킹전에서는 진 것보다 더 깎인다.
+  function penalizeLeaver(room, member) {
+    const key = member.rankingKey || member.id;
+    if (room.ranked) {
+      const rows = room.game ? [...room.game.players, ...(room.game.absentees || [])].map(rankedRow) : [];
+      progress.recordRanked(rows.find((row) => row.id === member.id) || { key, nickname: member.nickname }, rows, false, { left: true, level: room.botLevel });
+      return;
+    }
+    addScore(key, member.nickname, -LEAVE_POINTS, `${makeId("leave")}:${key}`);
+    broadcastRanking();
+  }
   function rankedRow(player) { return { id: player.id, key: player.rankingKey || player.id, nickname: player.nickname, role: player.role, mmr: player.mmr, isBot: Boolean(player.isBot) }; }
   function settleRanked(room, winner) {
     const game = room.game;
-    const rows = [...game.players, ...(game.absentees || [])].map(rankedRow);
+    const absentees = game.absentees || [];
+    const rows = [...game.players.filter((player) => !absentees.some((item) => item.id === player.id)), ...absentees].map(rankedRow);
     game.rankResults = new Map(rows.filter((row) => !row.isBot).map((row) => [row.id, progress.recordRanked(row, rows, row.role === winner, { level: room.botLevel })]));
     // 탈락한 뒤 먼저 나간 사람에게도 결과를 알린다.
     for (const player of game.absentees || []) if (sockets.has(player.id)) send(sockets.get(player.id), { type: "match", result: game.rankResults.get(player.id) });
@@ -679,7 +696,8 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     const canSeePlayerLocation = (player) => player.id === viewerId || Boolean(game?.ended || (own && !inBlackout));
     // 시민에게는 가까운 사람의 이름을 숨긴다. 시민만 이름이 보이면 이름 없는 빨간 핀이 누구인지 바로 드러난다.
     const seesEveryone = Boolean(game && (game.ended || own?.role === "mafia"));
-    const isNearViewer = (player) => distanceBetween(viewerPosition, player.position) <= NEARBY_RANGE;
+    // 탈락한 사람은 주변을 느끼지 못한다. 그렇지 않으면 죽은 자리에서 마피아를 실시간으로 볼 수 있다.
+    const isNearViewer = (player) => Boolean(own?.alive) && distanceBetween(viewerPosition, player.position) <= NEARBY_RANGE;
     // 갇힌 사람과 감시하는 칸에 있는 사람은 모두에게 실시간으로 보인다. 감시 중이라도 500m 안은 이름 없는 핀으로 남긴다.
     const isShownLive = (player) => player.alive && !game.ended && (isJailed(player)
       || (!inBlackout && isWatched(game, player) && !isNearViewer(player)));
@@ -858,10 +876,11 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       herbs: own?.alive ? (own.herbs || []).map((herb) => ({ ...herb, distance: Math.round(distanceBetween(viewerPosition, herb)) })) : [],
       population: game.bystanderCount + (game.crowds || []).reduce((sum, crowd) => sum + crowd.count, 0),
     };
-    const nearbyCoordinates = game.players.map((player) => {
+    // 탈락한 사람의 좌표는 아무에게도 보내지 않는다.
+    const nearbyCoordinates = game.players.filter((player) => player.alive).map((player) => {
       const history = player.positionHistory || [];
       const latestSnapshot = history[history.length - 1];
-      const isRealtime = !isUnseen(player) && (seesEveryone || player.id === viewerId || isShownLive(player) || (!player.alive && isNearViewer(player)));
+      const isRealtime = !isUnseen(player) && (seesEveryone || player.id === viewerId || isShownLive(player));
       const position = isRealtime ? player.position : latestSnapshot?.position;
       if (!position || (inBlackout && !isRealtime)) return null;
       const snapshotAt = isRealtime ? now : Number(latestSnapshot?.at || 0);
@@ -971,7 +990,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       // 500m 안에 온 사람은 이름 없는 핀으로만 보이므로 알림도 울리지 않는다.
       const hiddenNearby = !game.ended && viewer?.role === "citizen" && target.id !== viewerId && target.alive
         && distanceBetween(viewer.position, target.position) <= NEARBY_RANGE;
-      if (watchesCurrentCell && !hiddenNearby && subscription.lastLocationCell !== locationCell) {
+      if (target.alive && watchesCurrentCell && !hiddenNearby && subscription.lastLocationCell !== locationCell) {
         addAlert({
           kind: "location", targetId: target.id, nickname: presentNickname(target), cellX, cellY,
           x: target.position.x, y: target.position.y,
@@ -1001,6 +1020,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     game.subscriptionAlerts.set(viewerId, alerts);
   }
   function sendSnapshot(room, playerId) {
+    if (room.members.get(playerId)?.isBot) return;
     const socket = sockets.get(playerId);
     // 받는 쪽이 밀려 있으면 이번 화면은 건너뛴다. 다음 틱에 최신 상태를 통째로 다시 보낸다.
     if (socket && socket.readyState === WebSocket.OPEN && socket.bufferedAmount < SOCKET_BACKLOG_BYTES) send(socket, snapshotFor(room, playerId));
@@ -1089,6 +1109,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     room.members.delete(playerId);
     room.mafiaCount = Math.min(maxMafiaCount(room.members.size), Math.max(1, room.mafiaCount || 1));
     appendAudit({ playerId: member.id, nickname: member.nickname, ip: member.lastIp || "unknown" }, "room.leave", room.id);
+    if (room.prep && !room.game) penalizeLeaver(room, member);
     if (!room.members.size) { rooms.delete(room.id); broadcastRooms(); return; }
     if (!roomPlayers(room).some((remaining) => !remaining.isBot)) { disbandRoom(room); return; }
     if (room.hostId === playerId) {
@@ -1114,62 +1135,61 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     rooms.delete(room.id);
     if (session) appendAudit(session, "room.disband", room.id);
     for (const member of room.members.values()) {
-      const memberSocket = sockets.get(member.id);
+      const memberSocket = member.isBot ? null : sockets.get(member.id);
       if (memberSocket) send(memberSocket, { type: "left", disbanded: true });
     }
     broadcastRooms();
   }
 
+  // 나간 사람의 이름, 역할, 직업, 위치, 기록은 그대로 두고 조작만 봇이 이어받는다.
+  function handOverToBot(room, actor, now) {
+    const game = room.game;
+    const member = room.members.get(actor.id);
+    const botPersonality = randomOf(Object.keys(BotEngine.personalities));
+    const seat = { avatarUrl: null, rankingKey: null, connected: true, isBot: true, botPersonality, botStyle: BotEngine.personalities[botPersonality].label };
+    room.members.set(actor.id, { id: actor.id, nickname: actor.nickname, jobId: member?.jobId || actor.jobId, ...seat, standIn: true });
+    notifyVoiceLeft(room, actor.id);
+    stopImpersonation(game, actor);
+    const later = (at, from, to) => Math.max(Number(at || 0), now + randomInt(from, to));
+    Object.assign(actor, seat, {
+      controlMode: "manual", assistantStatus: "", assistantPendingAction: null, assistantNextActionAt: 0, assistantGoalId: null, prayerHoldStartedAt: 0,
+      blocks: new Set(), brain: null, botSearchResults: [],
+      botFacilityTargetId: null, botUpgradeTargetId: null, botUpgradeRequestedBy: null, botUpgradeHelpPending: false, botPrayerTargetCycles: 0,
+      botNextActionAt: now + randomInt(4_000, 10_000),
+      botNextAssassinationAt: later(actor.botNextAssassinationAt, 30_000, 90_000), botNextSabotageAt: later(actor.botNextSabotageAt, 120_000, 300_000),
+      botUpgradeNextAt: now + randomInt(60_000, 150_000), botUpgradeHelpNextAt: now + randomInt(150_000, 300_000),
+      botNextChatAt: now + randomInt(24_000, 48_000), botNextProposalAt: now + randomInt(90_000, 240_000), botNextVoteChatAt: now + randomInt(18_000, 36_000),
+      botNextApprovalAt: game.voteState.status === "proposal" ? now + randomInt(4_000, 12_000) : 0,
+      botNextBallotAt: game.voteState.status === "active" ? now + randomInt(6_000, 25_000) : 0,
+      ...(room.ranked ? { skill: Math.min(1, room.botLevel / (TIERS.length - 2)) } : {}),
+    });
+    game.messages.push({ id: makeId("msg"), system: true, text: `${actor.nickname}님이 나가서 봇이 이어받았습니다.`, at: now });
+  }
   function leaveActiveGame(room, actor, socket = null) {
     const game = room.game;
-    const wasMafia = actor.role === "mafia";
     const member = room.members.get(actor.id);
-    // 랭킹전에서 살아 있을 때 나가면 진 것으로 기록한다. 탈락한 뒤에는 나가도 판이 끝나면 결과를 받는다.
-    if (room.ranked && !actor.isBot) {
-      if (actor.alive) progress.recordRanked(rankedRow(actor), [], false, { left: true });
-      else (game.absentees ||= []).push(actor);
-    }
-    clearPossession(game, actor);
-    game.players = game.players.filter((player) => player.id !== actor.id);
-    for (const player of game.players) player.blocks.delete(actor.id);
-
-    const vote = game.voteState;
-    vote.approvals.delete(actor.id);
-    vote.ballots.delete(actor.id);
-    vote.eligibleVoterIds = (vote.eligibleVoterIds || []).filter((id) => id !== actor.id);
-    if (vote.draft?.nominees) {
-      vote.draft.nominees = vote.draft.nominees.filter((id) => id !== actor.id);
-      removeNomineeBallots(vote, actor.id);
-    }
-
-    room.members.delete(actor.id);
+    // 살아 있을 때 나가면 점수가 깎인다. 탈락한 뒤에는 나가도 되고, 랭킹전이면 판이 끝날 때 결과를 받는다.
+    const wasAlive = actor.alive;
+    if (wasAlive) penalizeLeaver(room, actor);
+    else if (room.ranked) (game.absentees ||= []).push({ ...actor });
+    const own = game.absentees?.at(-1);
     appendAudit({ playerId: actor.id, nickname: actor.nickname, ip: member?.lastIp || socket?.session.ip || "unknown" }, "room.leave", room.id);
+    handOverToBot(room, actor, Date.now());
     if (room.hostId === actor.id) {
       const nextHost = roomPlayers(room).find((player) => !player.isBot && player.connected) || roomPlayers(room).find((player) => !player.isBot);
       if (nextHost) room.hostId = nextHost.id;
     }
     if (socket) send(socket, { type: "left", gameExit: true });
-
-    if (!roomPlayers(room).some((remaining) => !remaining.isBot) && !game.absentees?.length) {
+    // 남은 사람이 없으면 판을 바로 끝낸다. 탈락한 뒤 마지막으로 나간 사람은 진 것으로 기록한다.
+    if (!roomPlayers(room).some((remaining) => !remaining.isBot)) {
+      if (room.ranked && !wasAlive) {
+        const rows = game.players.map((player) => rankedRow(player.id === own.id ? own : player));
+        const result = progress.recordRanked(rows.find((row) => row.id === own.id), rows, false, { level: room.botLevel });
+        if (sockets.has(own.id)) send(sockets.get(own.id), { type: "match", result });
+      }
       disbandRoom(room);
       return;
     }
-
-    if (wasMafia) {
-      game.mafiaIds = game.mafiaIds.filter((id) => id !== actor.id);
-      game.mafiaId = game.mafiaIds[0] || null;
-      game.mafiaCount = game.mafiaIds.length;
-      game.voteState.maxAttempts = 2 + 2 * Math.max(0, game.mafiaCount - 1);
-      room.mafiaCount = game.mafiaCount;
-    }
-    if (vote.status === "proposal" && vote.approvals.size >= voteQuorum(game)) beginVote(room);
-    if (!room.members.size || (!room.ranked && game.players.length <= 3)) {
-      disbandRoom(room);
-      return;
-    }
-    if (checkTeamVictory(room, wasMafia ? "마피아가 모두 게임에서 나가 시민 팀이 승리했습니다." : "인원 비율이 바뀌어 마피아 팀이 승리했습니다.")) return;
-    addSystemChat(room, `${actor.nickname}님이 게임에서 나갔습니다.`);
-    if (vote.status === "active") resolveVote(room);
     broadcastRoom(room);
   }
 
@@ -1196,6 +1216,8 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       if (won && winner === "citizen" && player.alive) tally(game, player, "survive");
     }
     broadcastRanking();
+    // 자리를 이어받았던 봇은 판이 끝나면 방에서 나간다.
+    for (const member of [...room.members.values()]) if (member.standIn) room.members.delete(member.id);
     for (const member of room.members.values()) if (!member.isBot) appendAudit({ playerId: member.id, nickname: member.nickname, ip: member.lastIp || "unknown" }, "game.finish", room.id);
     broadcastRoom(room);
   }
@@ -1596,6 +1618,12 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     player.prayerHoldStartedAt = 0;
     game.civicFacilityTasks?.delete(player.id);
     game.facilityTasks = game.facilityTasks.filter((task) => task.actorId !== player.id);
+    // 이 사람을 구독해서 지도에 찍힌 핀도 지운다. 알림 글은 남는다.
+    for (const alerts of game.subscriptionAlerts?.values() || []) for (const alert of alerts) {
+      if (alert.kind !== "location" || alert.targetId !== player.id) continue;
+      delete alert.x;
+      delete alert.y;
+    }
   }
   // 전력·상수도·화장실 작업은 서로 막지 않는다. 다만 한 사람은 한 번에 한 가지만 한다(원거리 해킹은 몸이 묶이지 않는다).
   function facilityTaskAt(game, facilityId) { return game.facilityTasks.find((task) => task.facilityId === facilityId) || null; }
@@ -2227,7 +2255,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       }
       case "earth_transcender": {
         const center = mafia ? prey && worldRegion(prey.position) : incident && now - incident.at <= 45_000 && worldRegion(incident);
-        if (!center) return null;
+        if (!center || game.groundSeal) return null;
         return plan("땅을 봉쇄하고 있어요", { regions: allCells.filter((cell) => Math.abs(cell.x - center.x) <= 1 && Math.abs(cell.y - center.y) <= 1) });
       }
       case "sky_transcender": {
@@ -4061,6 +4089,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
           }
         }
       }
+      if (!player.alive) continue;
       const interval = Math.max(1_000, Number(player.locationSampleIntervalMs || LOCATION_SAMPLE_INTERVAL_MS));
       if (!player.nextLocationSnapshotAt) player.nextLocationSnapshotAt = now + interval;
       if (now < player.nextLocationSnapshotAt) continue;
@@ -4254,7 +4283,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       // 이미 다시 연결했다면 새로고침이었던 것이다.
       if (member.leavingAt && member.connected && now >= member.leavingAt) member.leavingAt = 0;
       const closedTab = (Number(member.leavingAt || 0) > 0 && now >= member.leavingAt)
-        || Boolean(room.ranked && player && !member.connected && now - Number(member.disconnectedAt || now) >= RANKED_ABSENT_MS);
+        || Boolean(player && !member.connected && now - Number(member.disconnectedAt || now) >= ABSENT_MS);
       if (closedTab && player) leaveActiveGame(room, player, sockets.get(member.id) || null);
       else if (closedTab || (!player && !member.connected && now - Number(member.disconnectedAt || now) >= LOBBY_RECONNECT_MS)) {
         leaveRoom(room, member.id, closedTab ? "나갔습니다." : "연결이 끊겨 대기실에서 나갔습니다.");
@@ -4279,8 +4308,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     if (occupied) room.emptySince = 0;
     else {
       room.emptySince ||= now;
-      const unfinished = room.ranked && room.game && !room.game.ended;
-      if (now - room.emptySince >= ABANDONED_ROOM_MS && !unfinished) { rooms.delete(room.id); broadcastRooms(); return; }
+      if (now - room.emptySince >= ABANDONED_ROOM_MS) { rooms.delete(room.id); broadcastRooms(); return; }
     }
     if (room.prep && !room.game) { prepTick(room, now); return; }
     const game = room.game;

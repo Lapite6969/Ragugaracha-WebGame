@@ -59,12 +59,15 @@ function tierBadge(id) {
 }
 const tierImage = (id, className = "tier-badge") => `<img class="${className}" src="${tierBadge(id)}" alt="${TIER_LIST.find((tier) => tier.id === id)?.name || ""}" />`;
 const progressBar = (value, max) => `<progress max="${max}" value="${Math.min(max, value)}"></progress>`;
-const guestNote = () => progressUi.data && !progressUi.data.saved ? '<p class="progress-note">게스트 기록은 서버가 다시 켜지면 사라집니다. Google 계정을 연결하면 남습니다.</p>' : "";
 const waitingNote = '<p class="progress-note">서버에 연결하는 중입니다.</p>';
 
 /* ---------- 랭킹전 ---------- */
 
+// 랭킹전은 Google 계정으로만 한다. 연결 상태를 아직 모르면 막지 않는다(서버가 다시 확인한다).
+const rankNeedsGoogle = () => !state.googleProfile && !progressUi.data?.saved && (state.googleConfigReady || Boolean(progressUi.data));
+function renderRankButton() { $("rankButton").setAttribute("aria-disabled", String(rankNeedsGoogle())); }
 function openRankScreen() {
+  if (rankNeedsGoogle()) { toast("랭킹전은 Google 계정을 연결해야 할 수 있습니다."); return; }
   showScreen("rankScreen");
   if (window.OnlineGame?.connected) { window.OnlineGame.send("progress.get"); window.OnlineGame.send("rooms.list"); }
   renderRankScreen();
@@ -80,7 +83,7 @@ function renderRankScreen() {
     ? `<div class="rank-now">${tierImage(rank.tier, "tier-badge is-big")}<div><b>${rank.tierName}</b><span>MMR ${rank.mmr}</span></div></div>
       <div class="rank-next">${rank.to ? `${progressBar(rank.mmr - rank.from, rank.to - rank.from)}<span>${rank.nextName}까지 ${rank.to - rank.mmr}</span>` : "<span>가장 높은 티어입니다.</span>"}</div>
       <ol class="rank-ladder">${TIER_LIST.map((tier, index) => `<li class="${index === now ? "is-now" : index > now ? "is-later" : ""}">${tierImage(tier.id)}<span>${tier.name}</span></li>`).join("")}</ol>
-      ${button}<p class="progress-note">12명이 30분 동안 합니다. 자리가 남으면 티어에 맞는 봇이 들어옵니다.${rank.tier === "master" ? " 마스터 티어의 봇은 스스로 배우는 AI가 지휘합니다." : ""}</p>${guestNote()}`
+      ${button}<p class="progress-note">12명이 30분 동안 합니다. 자리가 남으면 티어에 맞는 봇이 들어옵니다.${rank.tier === "master" ? " 마스터 티어의 봇은 스스로 배우는 AI가 지휘합니다." : ""}</p>`
     : waitingNote);
   for (const tab of document.querySelectorAll("[data-rank-tab]")) tab.setAttribute("aria-selected", String(tab.dataset.rankTab === progressUi.rankTab));
   const points = progressUi.rankTab === "points";
@@ -157,8 +160,7 @@ function renderMissionScreen() {
     pass: () => {
       const next = data.levels.find((level) => !level.open);
       return `<div class="pass-head"><b>★ ${data.stars}</b>${next ? `${progressBar(data.stars - (next.level - 1) * data.levelStars, data.levelStars)}<span>다음 보상까지 ★ ${next.level * data.levelStars - data.stars}</span>` : "<span>모든 단계를 열었습니다.</span>"}</div>
-        <ol class="pass-levels">${data.levels.map((level) => `<li class="${level.got ? "is-got" : level.open ? "is-done" : ""}"><small>${level.level}단계</small>${level.reward === "ticket" ? '<span class="job-ticket" aria-hidden="true">♟</span>' : skinSample(level.reward)}<b>${level.name}</b>${level.got ? "<i>받음</i>" : level.open ? `<button type="button" class="primary-button" data-pass-claim="${level.level}">받기</button>` : `<i>★ ${level.level * data.levelStars}</i>`}</li>`).join("")}</ol>
-        <p class="progress-note">미션에서 받은 별로 열립니다. 돈이 들지 않습니다.</p>`;
+        <ol class="pass-levels">${data.levels.map((level) => `<li class="${level.got ? "is-got" : level.open ? "is-done" : ""}"><small>${level.level}단계</small>${level.reward === "ticket" ? '<span class="job-ticket" aria-hidden="true">♟</span>' : skinSample(level.reward)}<b>${level.name}</b>${level.got ? "<i>받음</i>" : level.open ? `<button type="button" class="primary-button" data-pass-claim="${level.level}">받기</button>` : `<i>★ ${level.level * data.levelStars}</i>`}</li>`).join("")}</ol>`;
     },
     jobs: () => `${data.tickets ? `<p class="progress-note"><b>직업 선택권 ${data.tickets}장</b> · 직업을 눌러 바로 열 수 있습니다.</p>` : ""}<ul class="mission-list">${Object.entries(data.jobs).sort(([, a], [, b]) => Number(a.open) - Number(b.open) || b.count / b.need - a.count / a.need)
       .map(([id, job]) => `<li class="mission-job ${job.open ? "is-got" : "is-locked"}"><button type="button" data-open-codex="${id}"><img src="${JOB_ART.portrait(id)}" alt="" /><b>${jobLabel(id)}</b><span>${job.text}</span>${job.open ? "<i>얻음</i>" : `${progressBar(job.count, job.need)}<span class="mission-count">${job.count} / ${job.need}</span>`}</button></li>`).join("")}</ul>`,
@@ -167,7 +169,7 @@ function renderMissionScreen() {
       return `<li class="${skin.id === data.skin ? "is-now" : skin.open ? "" : "is-locked"}">${skinSample(skin.id)}<b>${skin.name}</b>${skin.id === data.skin ? "<i>쓰는 중</i>" : skin.open ? `<button type="button" class="secondary-button" data-skin-use="${skin.id}">쓰기</button>` : `<i>패스 ${level}단계</i>`}</li>`;
     }).join("")}</ul>`,
   }[progressUi.missionTab]();
-  setMarkup($("missionBody"), body + guestNote());
+  setMarkup($("missionBody"), body);
 }
 function applyProgress(data) {
   if (!data) return;
@@ -179,6 +181,7 @@ function applyProgress(data) {
   if (opened.includes(jobPicker.openedId)) { playSfx("fanfare"); FX.win(JOB_ART.color(jobPicker.openedId)); }
   progressUi.newJobs.push(...opened.filter((id) => id !== jobPicker.openedId && !progressUi.newJobs.includes(id)));
   jobPicker.openedId = "";
+  renderRankButton();
   renderRankScreen();
   renderMissionScreen();
   renderJobPicker();

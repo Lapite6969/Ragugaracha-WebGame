@@ -200,7 +200,7 @@ const FX = (() => {
   // 누른 자리에 작은 물결이 번진다.
   document.addEventListener("pointerdown", (event) => {
     const button = event.target.closest?.("button, a[href], summary, [role='button'], [data-transit-destination]");
-    if (!button || button.disabled) return;
+    if (!button || button.disabled || button.getAttribute("aria-disabled") === "true") return;
     const strong = button.matches(".primary-button, .start-menu-button, .job-confirm, .rank-start, .vote-primary-button");
     ring(event.clientX, event.clientY, { color: strong ? "#bff3ff" : "#ffffff", size: strong ? 74 : 38, width: strong ? 3.5 : 2, life: strong ? 560 : 420, alpha: .8 });
     if (strong) burst(event.clientX, event.clientY, { color: "#8fe3ff", count: 12, power: 190, size: 8, life: 520 });
