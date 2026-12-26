@@ -973,7 +973,7 @@ function renderLobby() {
   restoreTextInputState($("lobbyScreen"), textInputs);
 }
 
-// 직업 선택 창. 대기실에서만 열리고, 게임이 시작되거나 방에서 나오면 닫힌다.
+// 직업 선택 창. 대기실에서만 열리고, 게임이 시작되거나 방에서 나오면 닫힌다. 열려 있는 동안 뒤의 화면은 누를 수 없다.
 function canChooseJob(member, room = state.room) {
   return Boolean(member && isOnlineRoom() && !room.gameActive && !room.randomJobs
     && (member.id === state.userId || (room.hostId === state.userId && member.isBot)));
@@ -986,7 +986,12 @@ function openJobPicker(memberId) {
 }
 function closeJobPicker() {
   state.jobPickerMemberId = "";
-  $("jobPicker").classList.add("hidden");
+  showJobPicker(false);
+}
+function showJobPicker(open) {
+  $("jobPicker").classList.toggle("hidden", !open);
+  // 확인 창은 직업 선택 창보다 위에 뜨므로 막지 않는다.
+  for (const element of document.body.children) if (!["jobPicker", "modalBackdrop", "toast"].includes(element.id)) element.inert = open;
 }
 function renderJobPicker() {
   const room = state.room;
@@ -1005,7 +1010,7 @@ function renderJobPicker() {
     return `<button type="button" class="job-card${id === chosen ? " is-chosen" : ""}" data-pick-job="${id}" aria-pressed="${id === chosen}" ${banned || taken ? "disabled" : ""}><b>${label}</b>${mark ? `<i>${mark}</i>` : ""}<span>${esc(about)}</span></button>`;
   }).join(""));
   if (changed && wasFocused) $("jobPickerList").querySelector(`[data-pick-job="${wasFocused}"]`)?.focus();
-  $("jobPicker").classList.remove("hidden");
+  showJobPicker(true);
 }
 
 function transferHost() {
@@ -3951,10 +3956,15 @@ function renderMapApp() {
     const clueType = target.kind === "blood" ? "혈흔 목격 행인" : "암살 목격 행인";
     return `<g class="map-bystander-pin" data-transit-destination="true" data-map-destination-label="목격 행인" data-map-point-x="${target.x}" data-map-point-y="${target.y}"><circle class="map-destination-hit" cx="${x}" cy="${y}" r="14"/><path d="M${x} ${Number(y) - 8} C${Number(x) - 7} ${Number(y) - 8}, ${Number(x) - 8} ${Number(y)}, ${x} ${Number(y) + 9} C${Number(x) + 8} ${Number(y)}, ${Number(x) + 7} ${Number(y) - 8}, ${x} ${Number(y) - 8} Z" /><circle cx="${x}" cy="${Number(y) - 2}" r="2.5" /><title>${clueType} · ${target.distance}m</title></g>`;
   }).join("") : "";
-  const socialPinMarkers = (blackout ? [] : game.socialFeed || []).filter((post) => state.socialMapPins.has(post.id) && post.x !== null && post.x !== undefined && post.y !== null && post.y !== undefined && Number.isFinite(Number(post.x)) && Number.isFinite(Number(post.y))).map((post, index) => {
-    const [x, y] = point(post.x, post.y).split(",");
-    const offset = (index % 3) * 5;
-    return `<g class="map-social-pin" data-transit-destination="true" data-map-destination-label="SNS · ${esc(post.location || "목격 위치")}" data-map-point-x="${Number(post.x)}" data-map-point-y="${Number(post.y)}"><path d="M${x} ${Number(y) - 13 - offset} C${Number(x) - 9} ${Number(y) - 13 - offset}, ${Number(x) - 10} ${Number(y) - 2 - offset}, ${x} ${Number(y) + 7 - offset} C${Number(x) + 10} ${Number(y) - 2 - offset}, ${Number(x) + 9} ${Number(y) - 13 - offset}, ${x} ${Number(y) - 13 - offset} Z" /><circle cx="${x}" cy="${Number(y) - 6 - offset}" r="3" /><text x="${Number(x) + 9}" y="${Number(y) - 10 - offset}">SNS · ${esc(post.author || "행인")}</text><title>${esc(post.location || "목격 위치")} · ${esc(post.text || "SNS 목격 글 핀")}</title></g>`;
+  // 지도에 추가한 SNS 글. 꼬리 끝이 글이 가리키는 곳이고, 가까이 모인 글은 이름을 한 번만 쓴다.
+  const reportLabels = [];
+  const socialPinMarkers = (blackout ? [] : game.socialFeed || []).filter((post) => state.socialMapPins.has(post.id) && post.x !== null && post.x !== undefined && post.y !== null && post.y !== undefined && Number.isFinite(Number(post.x)) && Number.isFinite(Number(post.y))).map((post) => {
+    const [x, y] = point(post.x, post.y).split(",").map(Number);
+    const up = y < 40 ? 1 : -1;
+    const middle = y + up * 14;
+    const labelled = reportLabels.every((label) => Math.abs(label.x - x) > 60 || Math.abs(label.y - middle) > 16);
+    if (labelled) reportLabels.push({ x, y: middle });
+    return `<g class="map-social-pin" data-transit-destination="true" data-map-destination-label="제보글" data-map-point-x="${Number(post.x)}" data-map-point-y="${Number(post.y)}"><circle class="map-destination-hit" cx="${x}" cy="${middle}" r="13"/><path d="M${x} ${y}l-4 ${up * 6}h-7v${up * 16}h22v${up * -16}h-7z"/><path class="map-social-mark" d="M${x} ${middle - 5}v6M${x} ${middle + 5}v.1"/>${labelled ? `<text x="${Math.max(24, Math.min(576, x))}" y="${y + (up < 0 ? -26 : 37)}">제보글</text>` : ""}<title>제보글</title></g>`;
   }).join("");
   const subscriptionPinMarkers = (blackout ? [] : game.subscriptionAlerts || []).filter((alert) => alert.kind === "location" && !hiddenPlayerLocationIds.has(alert.targetId) && Number.isFinite(Number(alert.x)) && Number.isFinite(Number(alert.y))).slice(-32).map((alert) => {
     const [x, y] = point(alert.x, alert.y).split(",");
@@ -5713,7 +5723,7 @@ function setupEvents() {
       const sent = onlineSend("room.job.select", { jobId, playerId: state.jobPickerMemberId });
       if (sent && jobId === "random") toast("직업은 게임이 시작될 때 랜덤으로 정해집니다.");
       if (sent) closeJobPicker();
-    } else if (event.target === $("jobPicker") || event.target.closest("#jobPickerClose")) closeJobPicker();
+    } else if (event.target.closest("#jobPickerClose")) closeJobPicker();
   });
   $("lobbyPlayerList").addEventListener("click", (event) => {
     const jobButton = event.target.closest("[data-open-job-picker]");

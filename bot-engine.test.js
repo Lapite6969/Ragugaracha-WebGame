@@ -290,6 +290,16 @@ test("시작 위치는 서로 500m보다 멀어서 시작하자마자 마피아 
   assert.equal(internals.snapshotFor(room, citizen.id).game.nearbyPings.length, 0);
 });
 
+test("방에 추가한 봇의 직업은 모두 일반인이다", () => {
+  let internals;
+  createOnlineMultiplayer({ testHooks: (value) => { internals = value; } });
+  const host = { id: "human_host", nickname: "방장", connected: true, isBot: false, jobId: "civilian" };
+  const room = { id: "bot-job-test", name: "봇 추가", hostId: host.id, members: new Map([[host.id, host]]), durationMinutes: 20, mafiaCount: 1, chat: [] };
+  for (let count = 0; count < 29; count += 1) internals.addBot(room);
+  assert.equal(room.members.size, 30);
+  assert.ok([...room.members.values()].every((member) => member.jobId === "civilian" && !member.randomJob));
+});
+
 test("비밀방도 방 목록에 비밀방이라고 표시되어 나온다", () => {
   const { room, internals } = makeHarness();
   room.game = null;

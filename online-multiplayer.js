@@ -850,13 +850,10 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     if (!available.length) actionError("이 방에는 봇 29명이 모두 참가했습니다.");
     const profile = randomOf(available);
     const personality = BotEngine.personalities[profile.personality];
-    const uniqueJobTaken = UNIQUE_JOB_IDS.has(profile.jobId)
-      && roomPlayers(room).some((member) => member.jobId === profile.jobId);
-    const profileJobBanned = (room.bannedJobs || new Set()).has(profile.jobId);
     const member = {
       id: profile.id, nickname: profile.nickname, avatarUrl: null, connected: true, isBot: true,
       botPersonality: profile.personality, botStyle: personality?.label || "자유로운 참가자",
-      jobId: profileJobBanned || uniqueJobTaken ? "civilian" : profile.jobId,
+      jobId: "civilian",
     };
     room.members.set(member.id, member);
     room.mafiaCount = Math.min(maxMafiaCount(room.maxPlayers || MAX_PLAYERS), Math.max(1, room.mafiaCount || 1));
@@ -3994,7 +3991,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
   }, SOCKET_PING_MS);
   pingTimer.unref();
   if (process.env.NODE_ENV === "test" && typeof testHooks === "function") {
-    testHooks({ useJobAbility, planJobAbility, playTicTacToe, collectHerb, frozenUntil, isHidden, nearbyBystanders, jobEffectsTick, spreadStartPoints, applyBystanderAssassination, killGap, voteQuorum, publicRooms, rooms, botWatchMafiaPin, newGame, tickRoom, applyAssassination, snapshotFor, handleGameAction, botVoteTick, botTick, assistantTick, advanceWorld, botInteractionTick, botUseJobAbility, transitInterval, botFacilityPlanTick, botAskForFacilityHelp, botProcessFacilityRequests });
+    testHooks({ addBot, useJobAbility, planJobAbility, playTicTacToe, collectHerb, frozenUntil, isHidden, nearbyBystanders, jobEffectsTick, spreadStartPoints, applyBystanderAssassination, killGap, voteQuorum, publicRooms, rooms, botWatchMafiaPin, newGame, tickRoom, applyAssassination, snapshotFor, handleGameAction, botVoteTick, botTick, assistantTick, advanceWorld, botInteractionTick, botUseJobAbility, transitInterval, botFacilityPlanTick, botAskForFacilityHelp, botProcessFacilityRequests });
   }
 
   function handleMessage(socket, input) {

@@ -2680,8 +2680,9 @@ body.game-immersive #gameScreen {
 .map-player-pin path { fill: #c83d32; stroke: #641d18; stroke-width: 2; }
 .map-player-pin circle { fill: #fff7e7; stroke: #641d18; stroke-width: 1.5; }
 .map-social-pin { overflow: visible; pointer-events: none; }
-.map-social-pin path { fill: #f0b52a; stroke: #664500; stroke-width: 2; }
-.map-social-pin circle { fill: #fff; stroke: #664500; stroke-width: 1.5; }
+.map-social-pin path { fill: #7a2ea0; stroke: #fff; stroke-width: 2; }
+.map-social-pin text { text-anchor: middle; }
+.map-social-pin .map-social-mark { fill: none; stroke-width: 3; stroke-linecap: round; }
 .map-social-pin text { fill: #111; font: 700 9px var(--sans); paint-order: stroke; stroke: #fff; stroke-width: 5px; stroke-linejoin: round; }
 .map-own-pin path { fill: #000080; stroke: #fff; stroke-width: 2; }
 .map-own-pin circle { fill: #fff; stroke: #000; stroke-width: 1; }
@@ -6539,7 +6540,7 @@ body.game-immersive #toast { bottom: 46px; max-width: min(520px, calc(100vw - 24
 }
 
 /* ---- 직업 선택 창 ---- 대기실 위에 뜨는 대화 상자. 게임이 시작되면 저절로 닫힌다. */
-.job-picker { position: fixed; z-index: 80; inset: 0 0 42px; display: flex; align-items: center; justify-content: center; padding: 14px; background: rgba(0, 0, 0, .38); }
+.job-picker { position: fixed; z-index: 85; inset: 0; display: flex; align-items: center; justify-content: center; padding: 14px; background: rgba(0, 0, 0, .38); }
 .job-picker.hidden { display: none; }
 .job-picker-window { display: flex; flex-direction: column; width: min(760px, 100%); max-height: 100%; border: 3px outset #eee; background: #c0c0c0; color: #111; box-shadow: 6px 6px 0 rgba(0, 0, 0, .5); }
 .job-picker-window .window-titlebar { flex: 0 0 auto; margin: 0; }
