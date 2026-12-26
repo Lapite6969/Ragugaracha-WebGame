@@ -756,16 +756,17 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     };
     return snapshot;
   }
+  function addWatchAlert(alerts, alert, now) {
+    alerts.push({ id: makeId("watch"), at: now, ...alert });
+    if (alerts.length > 80) alerts.splice(0, alerts.length - 80);
+  }
   function updateLocationSubscriptions(game, viewerId, now, presentNickname) {
     const subscriptions = game.locationSubscriptions?.get(viewerId) || [];
     if (!subscriptions.length) return;
     const viewer = gamePlayer(game, viewerId);
     const alerts = game.subscriptionAlerts.get(viewerId) || [];
     const alreadyAlertedPosts = new Set(alerts.filter((alert) => alert.postId).map((alert) => alert.postId));
-    const addAlert = (alert) => {
-      alerts.push({ id: makeId("watch"), at: now, ...alert });
-      if (alerts.length > 80) alerts.splice(0, alerts.length - 80);
-    };
+    const addAlert = (alert) => addWatchAlert(alerts, alert, now);
     for (const subscription of subscriptions) {
       const target = game.players.find((player) => player.id === subscription.targetId);
       if (!target) {
@@ -796,6 +797,8 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
         subscription.seenPostIds.add(post.id);
         if (subscription.seenPostIds.size > 500) subscription.seenPostIds.delete(subscription.seenPostIds.values().next().value);
         if (alreadyAlertedPosts.has(post.id)) continue;
+        // 같은 칸의 스킬로 이미 알린 일은 SNS 글로 한 번 더 알리지 않는다.
+        if (alerts.some((alert) => alert.kind === "skill" && alert.at === post.seenAt && alert.cellX === postCellX && alert.cellY === postCellY)) continue;
         const postAuthor = post.displayAuthor || (post.authorId ? presentNickname(game.players.find((player) => player.id === post.authorId)) : post.author) || "SNS";
         addAlert({
           kind: "social", targetId: target.id, nickname: postAuthor, postId: post.id,
@@ -1197,6 +1200,25 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
   function queueSkillNotice(game, text, point, now = Date.now()) {
     queueSocialPost(game, { author: "시스템", text, ...point, kind: "skill" }, now);
   }
+  // 스킬 알림은 상관있는 사람에게만 뜬다. 스킬에 당한 사람(told)에게는 각 능력이 따로 알리고, 여기서는 나머지를 맡는다.
+  // everyone: 지도에 공개되고 오래 기다려야 쓰는 큰 필드 스킬이라 살아 있는 모두에게 알린다.
+  // 지도에 보이는 다른 스킬은 알림 설정에 그 칸을 넣어 둔 사람에게만 알린다. 함께 고른 참가자가 누구인지는 따지지 않는다.
+  // inDark: 정전 중에도 시민의 지도에 보이는 스킬
+  function alertFieldSkill(game, actor, text, cells, now, { told = () => false, everyone = false, inDark = false } = {}) {
+    const dark = game.powerActiveUntil > now && !inDark;
+    for (const player of livingPlayers(game)) {
+      if (player.id === actor.id || told(player)) continue;
+      const rules = dark && player.role === "citizen" ? [] : game.locationSubscriptions?.get(player.id) || [];
+      const cell = cells.find((item) => rules.some((rule) => rule.cells.some((watched) => watched.x === item.x && watched.y === item.y)));
+      if (cell) {
+        const alerts = game.subscriptionAlerts.get(player.id) || [];
+        addWatchAlert(alerts, { kind: "skill", cellX: cell.x, cellY: cell.y, ...cellCenter(cell), text }, now);
+        game.subscriptionAlerts.set(player.id, alerts);
+      }
+      if (everyone) tellPlayer(player, text, now);
+      else if (cell) tellPlayer(player, `알림 설정한 ${cell.x + 1}-${cell.y + 1}칸: ${text}`, now);
+    }
+  }
   function playerCanSee(observer, point, game, now = Date.now()) {
     if (!observer?.alive || distanceBetween(observer.position, point) > (game.powerActiveUntil > now ? 5 : observer.visionRange)) return false;
     const dx = point.x - observer.position.x;
@@ -1590,7 +1612,9 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
         if (crowd === cell) game.crowds.push(crowd);
         crowd.count = Number(crowd.count || 0) + Math.round(CROWD_SIZE / cells.length);
       }
-      queueSkillNotice(game, "인플루언서가 행인을 불러 모았습니다.", actor.position, now);
+      const text = "인플루언서가 행인을 불러 모았습니다.";
+      queueSkillNotice(game, text, actor.position, now);
+      alertFieldSkill(game, actor, text, cells, now);
     },
     bomber(room, actor, data, now) {
       const { game } = room;
@@ -1598,6 +1622,8 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       const insideIds = new Set(livingPlayers(game).filter((player) => pointInRegion(player.position, cell)).map((player) => player.id));
       // 마피아가 놓은 폭탄은 터지기 전에 들어온 시민도 노린다.
       game.bombs.push({ id: makeId("bomb"), ...cell, ownerId: actor.id, trap: actor.role === "mafia", insideIds, explodesAt: now + BOMB_FUSE_MS });
+      // 그 칸에 있던 사람은 자기 화면에서 따로 경고를 받는다.
+      alertFieldSkill(game, actor, "봄버가 폭탄을 놓았습니다.", [cell], now, { told: (player) => insideIds.has(player.id), inDark: true });
     },
     doctor(room, actor, data, now) {
       const { game } = room;
@@ -1608,6 +1634,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
         botNextActionAt: target.isBot ? now + randomInt(8_000, 16_000) : 0, assistantPendingAction: null, assistantNextActionAt: now + 8_000,
       });
       tellPlayer(target, "의사가 나를 되살렸습니다. 다시 게임을 할 수 있습니다.", now);
+      // 탈락한 사람이 돌아온 일은 암살처럼 모두에게 알린다.
       game.messages.push({ id: makeId("msg"), system: true, kind: "revive", text: `의사가 ${target.nickname}님을 되살렸습니다.`, at: now });
     },
     ninja(room, actor, data, now) {
@@ -1619,7 +1646,9 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       stopTransitAtCurrentPosition(game, target, now);
       target.jailedUntil = now + JAIL_MS;
       tellPlayer(target, "교도소장이 나를 가뒀습니다. 2분 동안 움직일 수 없고 내 위치가 모두에게 보입니다.", now);
-      queueSkillNotice(game, "교도소장이 참가자 한 명을 가뒀습니다.", target.position, now);
+      const text = "교도소장이 참가자 한 명을 가뒀습니다.";
+      queueSkillNotice(game, text, target.position, now);
+      alertFieldSkill(game, actor, text, [worldRegion(target.position)], now, { told: (player) => player === target });
     },
     // 시민이면 마피아 한 명과, 마피아면 시민 한 명과 둔다. 상대는 무작위로 정해진다.
     game_master(room, actor, data, now) {
@@ -1630,8 +1659,6 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       if (game.ticTacToe) actionError("다른 틱택토가 끝난 뒤에 신청해 주세요.");
       game.ticTacToe = { id: makeId("ttt"), masterId: actor.id, rivalId: rival.id, loserDies, board: Array(9).fill(""), turn: "master", turnEndsAt: now + TIC_TAC_TOE_TURN_MS, botMoveAt: now + randomInt(3_000, 9_000), result: null };
       tellPlayer(rival, `게임 마스터가 틱택토를 신청했습니다. ${loserDies ? "지거나 " : ""}35초 안에 두지 않으면 암살됩니다.`, now, true);
-      // 상대가 시민인지 마피아인지 밝히면 게임 마스터의 역할이 드러나므로 적지 않는다.
-      game.messages.push({ id: makeId("msg"), system: true, kind: "notice", text: "게임 마스터가 틱택토를 신청했습니다.", at: now });
     },
     architect(room, actor, data, now) {
       const { game } = room;
@@ -1642,7 +1669,9 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
         .map(([x, y]) => ({ x: point.x + x * MOVED_FACILITY_GAP, y: point.y + y * MOVED_FACILITY_GAP }))
         .filter((spot) => spot.x >= 0 && spot.x <= WORLD_SIZE && spot.y >= 0 && spot.y <= WORLD_SIZE);
       Object.values(game.facilities).forEach((facility, index) => Object.assign(facility, spots[index]));
-      queueSkillNotice(game, "건축가가 모든 시설을 옮겼습니다.", point, now);
+      const text = "건축가가 모든 시설을 옮겼습니다.";
+      queueSkillNotice(game, text, point, now);
+      alertFieldSkill(game, actor, text, Object.values(game.facilities).map(worldRegion), now, { everyone: true });
     },
     dimension_walker(room, actor, data, now) {
       const { game } = room;
@@ -1685,7 +1714,9 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
         stopTransitAtCurrentPosition(game, player, now);
         tellPlayer(player, "대지의 초월자가 이곳을 봉쇄했습니다. 1분 30초 동안 움직일 수 없습니다.", now);
       }
-      queueSkillNotice(game, "대지의 초월자가 땅을 봉쇄했습니다.", cellCenter(cells[0]), now);
+      const text = "대지의 초월자가 땅을 봉쇄했습니다.";
+      queueSkillNotice(game, text, cellCenter(cells[0]), now);
+      alertFieldSkill(game, actor, text, cells, now, { told: (player) => pointInCells(player.position, cells), everyone: true, inDark: true });
     },
     sky_transcender(room, actor, data, now) {
       const { game } = room;
@@ -1693,7 +1724,9 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       game.facilityTasks = [];
       game.civicFacilityTasks.clear();
       for (const player of game.players) player.prayerHoldStartedAt = 0;
-      queueSkillNotice(game, "천공의 초월자가 모든 건물을 멈췄습니다.", actor.position, now);
+      const text = "천공의 초월자가 모든 건물을 멈췄습니다.";
+      queueSkillNotice(game, text, actor.position, now);
+      alertFieldSkill(game, actor, text, [], now, { everyone: true });
     },
     clown(room, actor, data, now) {
       const { game } = room;
@@ -1704,7 +1737,9 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       const moves = order.map((from, index) => ({ from, to: order[(index + 1) % order.length] }));
       game.tileShuffle = { cells, moves, until: now + TILE_SHUFFLE_MS };
       shiftTiles(game, moves, now, "광대가 칸을 뒤섞어 다른 곳으로 옮겨졌습니다.");
-      queueSkillNotice(game, "광대가 지도 네 칸을 뒤섞었습니다.", actor.position, now);
+      const text = "광대가 지도 네 칸을 뒤섞었습니다.";
+      queueSkillNotice(game, text, actor.position, now);
+      alertFieldSkill(game, actor, text, cells, now, { told: (player) => pointInCells(player.position, cells), everyone: true });
     },
     martial_artist(room, actor, data, now) {
       const target = randomOf(martialTargets(room.game, actor, now));
@@ -1733,11 +1768,18 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
         if (hides) player.positionHistory = (player.positionHistory || []).filter((record) => !pointInRegion(record.position, cell));
         if (player.alive && player.id !== actor.id && pointInRegion(player.position, cell)) tellPlayer(player, "감시자가 내가 있는 칸을 감시하기 시작했습니다.", now);
       }
-      queueSkillNotice(game, "감시자가 감시할 칸을 늘렸습니다.", actor.position, now);
+      const text = "감시자가 감시할 칸을 늘렸습니다.";
+      queueSkillNotice(game, text, actor.position, now);
+      alertFieldSkill(game, actor, text, [cell], now, { told: (player) => pointInRegion(player.position, cell) });
     },
   };
   function martialTargets(game, actor, now) {
     return livingPlayers(game).filter((player) => player.id !== actor.id && !isHidden(player, now) && distanceBetween(actor.position, player.position) <= MARTIAL_RANGE);
+  }
+  function announceAgitation(game, actor, now) {
+    const text = "선동가가 지역 행인의 시야를 바꿨습니다.";
+    queueSkillNotice(game, text, actor.position, now);
+    alertFieldSkill(game, actor, text, game.agitatorZones, now);
   }
   function useJobAbility(room, actor, data, now = Date.now()) {
     const ability = JOB_ABILITIES[actor.jobId];
@@ -2122,7 +2164,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       game.agitatorZones = agitatorZonesFor(actor, readCells(game, data, 1, 4, now), now);
       game.agitatorZone = game.agitatorZones[0];
       actor.agitatorReadyAt = now + AGITATOR_COOLDOWN_MS;
-      queueSkillNotice(game, "선동가가 지역 행인의 시야를 바꿨습니다.", actor.position, now);
+      announceAgitation(game, actor, now);
     } else if (action === "job.use") {
       useJobAbility(room, actor, data);
     } else if (action === "herb.collect") {
@@ -2912,7 +2954,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       game.agitatorZones = agitatorZonesFor(bot, regions, now);
       game.agitatorZone = game.agitatorZones[0];
       bot.agitatorReadyAt = now + AGITATOR_COOLDOWN_MS;
-      queueSkillNotice(game, "선동가가 지역 행인의 시야를 바꿨습니다.", bot.position, now);
+      announceAgitation(game, bot, now);
       return true;
     }
     if (bot.jobId === "social_admin") {

@@ -557,14 +557,15 @@ test("봄버의 폭탄은 18초 뒤 역할과 관계없이 터지고, 마피아�
 });
 
 test("의사는 관전 중인 사람을 한 번만 되살린다", () => {
-  const { use, others, game, actor } = makeJobGame("doctor");
+  const { use, others, view, actor } = makeJobGame("doctor");
   assert.throws(() => use({ targetId: others[0].id }), /관전 중인/);
   assert.equal(actor.jobUsesLeft, 1, "잘못 고르면 횟수가 줄지 않는다");
   Object.assign(others[0], { alive: false, spectating: true });
   use({ targetId: others[0].id });
   assert.equal(others[0].alive, true);
   assert.equal(others[0].spectating, false);
-  assert.ok(game.messages.some((message) => message.kind === "revive"));
+  assert.match(view(others[0]).privateNotices.at(-1).text, /나를 되살렸습니다/);
+  assert.ok(view(others[1]).messages.some((message) => message.kind === "revive"), "되살아난 일은 모두에게 알린다");
   Object.assign(others[1], { alive: false, spectating: true });
   assert.throws(() => use({ targetId: others[1].id }), /모두 썼습니다/);
 });
@@ -1012,6 +1013,72 @@ test("5분도 안 되어 다시 쓸 수 있는 능력은 SNS에 나오지 않고
   const shared = makeJobGame("influencer");
   shared.use({ regions: [{ x: 5, y: 5 }] });
   assert.equal(skillPosts(shared.game).length, 1);
+});
+
+test("스킬 알림은 당한 사람과 알림 설정에 그 칸을 넣은 사람에게만 가고, 큰 필드 스킬은 모두에게 간다", () => {
+  const texts = (scene, player) => scene.view(player).privateNotices.map((notice) => notice.text);
+  const watch = (scene, player, target, cells) => scene.act("subscriptions.set", { rules: [{ targetId: target.id, cells }] }, player);
+  const skillAlerts = (scene, player) => scene.view(player).subscriptionAlerts.filter((alert) => alert.kind === "skill");
+
+  const master = makeJobGame("game_master");
+  master.use({});
+  assert.equal(texts(master, master.mafia).length, 1);
+  assert.equal(texts(master, master.others[0]).length, 0);
+  assert.ok(!master.view(master.others[0]).messages.some((message) => /틱택토/.test(message.text)));
+
+  // others[0]은 봉쇄한 칸 안에, 나머지는 밖에 있다.
+  const seal = makeJobGame("earth_transcender");
+  seal.others[0].position = { x: 1_100, y: 1_100 };
+  seal.use({ regions: [{ x: 2, y: 2 }, { x: 3, y: 2 }] });
+  assert.deepEqual(texts(seal, seal.others[0]).map((text) => /움직일 수 없습니다/.test(text)), [true]);
+  assert.deepEqual(texts(seal, seal.others[1]), ["대지의 초월자가 땅을 봉쇄했습니다."]);
+  assert.equal(texts(seal, seal.actor).length, 0);
+  for (const [job, data] of [["sky_transcender", {}], ["architect", { x: 3_000, y: 3_000 }], ["clown", { regions: [0, 1, 2, 3].map((x) => ({ x, y: 0 })) }]]) {
+    const scene = makeJobGame(job);
+    scene.use(data);
+    assert.equal(texts(scene, scene.others[1]).length, 1, job);
+  }
+
+  // 함께 고른 참가자가 멀리 있어도 칸만 맞으면 알린다.
+  for (const [job, data] of [["influencer", { regions: [{ x: 7, y: 7 }] }], ["bomber", { regions: [{ x: 7, y: 7 }] }], ["watcher", { regions: [{ x: 7, y: 7 }] }]]) {
+    const scene = makeJobGame(job);
+    watch(scene, scene.others[0], scene.others[3], [{ x: 6, y: 6 }, { x: 7, y: 7 }]);
+    watch(scene, scene.others[1], scene.others[3], [{ x: 1, y: 1 }]);
+    scene.use(data);
+    assert.equal(texts(scene, scene.others[0]).length, 1, job);
+    assert.match(texts(scene, scene.others[0])[0], /^알림 설정한 8-8칸: /);
+    assert.equal(skillAlerts(scene, scene.others[0]).length, 1, job);
+    assert.equal(texts(scene, scene.others[1]).length, 0, job);
+    assert.equal(texts(scene, scene.others[2]).length, 0, job);
+  }
+  const agitator = makeJobGame("agitator");
+  watch(agitator, agitator.others[0], agitator.others[3], [{ x: 7, y: 7 }]);
+  agitator.act("agitator.boost", { regions: [{ x: 7, y: 7 }] });
+  assert.equal(texts(agitator, agitator.others[0]).length, 1);
+  assert.equal(texts(agitator, agitator.others[1]).length, 0);
+  const warden = makeJobGame("warden");
+  warden.others[3].position = { x: 3_600, y: 3_600 };
+  watch(warden, warden.others[0], warden.others[2], [{ x: 7, y: 7 }]);
+  warden.use({ targetId: warden.others[3].id });
+  assert.equal(texts(warden, warden.others[0]).length, 1);
+  assert.equal(texts(warden, warden.others[1]).length, 0);
+  // SNS 글이 같은 칸에 올라와도 알림은 하나뿐이다.
+  warden.internals.jobEffectsTick(warden.room, Date.now());
+  warden.game.socialFeed.push(...warden.game.socialPending.splice(0).map((item) => item.post));
+  assert.equal(warden.view(warden.others[0]).subscriptionAlerts.length, 1);
+
+  // 지도에 보이지 않는 스킬과, 정전 때문에 지도에서 안 보이는 스킬은 알리지 않는다. 폭탄은 정전 중에도 보인다.
+  const walker = makeJobGame("dimension_walker");
+  watch(walker, walker.others[0], walker.others[3], [{ x: 7, y: 7 }]);
+  walker.use({ x: 3_600, y: 3_600 });
+  assert.equal(texts(walker, walker.others[0]).length, 0);
+  for (const [job, count] of [["watcher", 0], ["bomber", 1]]) {
+    const scene = makeJobGame(job);
+    scene.game.powerActiveUntil = Date.now() + 60_000;
+    watch(scene, scene.others[0], scene.others[3], [{ x: 7, y: 7 }]);
+    scene.use({ regions: [{ x: 7, y: 7 }] });
+    assert.equal(texts(scene, scene.others[0]).length, count, job);
+  }
 });
 
 test("봇과 AUTO는 새 직업 능력을 규칙에 맞게 쓴다", () => {

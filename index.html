@@ -23,7 +23,7 @@
     <meta name="twitter:description" content="강남의 지도 위에서 펼쳐지는 실시간 추격전. 마피아의 흔적을 좇고 시민과 함께 범인을 찾아보세요." />
     <link rel="icon" href="./assets/site-icon.svg?v=roach-20261222" type="image/svg+xml" />
     <link rel="preload" href="./assets/fonts/neodgm.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="./styles.css?v=play-20261227a" />
+    <link rel="stylesheet" href="./styles.css?v=play-20261227b" />
     <script src="https://accounts.google.com/gsi/client" async defer></script>
   </head>
   <body class="home-active">
@@ -122,7 +122,6 @@
                         <button class="phone-app-icon" id="openMessenger" data-game-app="chat"><span class="chat-app-icon-wrap"><img src="./assets/app-chat.svg" alt="" /><i class="app-notification-dot hidden" id="chatNotificationDot" aria-label="새 전체 채팅"></i></span><b>채팅</b></button>
                         <button class="phone-app-icon" id="openSNS" data-game-app="social"><span class="system-app-icon sns-app-icon">@<i class="app-notification-dot hidden" id="socialNotificationDot" aria-label="새 목격 글"></i></span><b>SNS</b></button>
                         <button class="phone-app-icon" id="openSubscriptions" type="button" data-game-app="subscriptions"><span class="system-app-icon subscription-app-icon">◎<i class="app-notification-dot hidden" id="subscriptionNotificationDot" aria-label="새 알림"></i></span><b>알림 설정</b></button>
-                        <button class="phone-app-icon" id="openTransport" data-game-app="transport"><span class="system-app-icon transport-app-icon">▰</span><b>버스</b></button>
                         <button class="phone-app-icon" id="openVote" data-game-app="vote"><span class="system-app-icon vote-app-icon">✓<i class="app-notification-dot hidden" id="voteNotificationDot" aria-label="새 투표 제안"></i></span><b>투표</b></button>
                         <button class="phone-app-icon" id="openRulesApp" data-game-app="rules"><span class="system-app-icon rules-app-icon">?</span><b>규칙</b></button>
                       </div>
@@ -218,12 +217,7 @@
                         <div class="gangnam-map-wrap"><div id="gangnamMap" class="gangnam-map" role="img" aria-label="Gangnam district map"></div></div>
                       </div>
                       <div id="jobMapPanel" class="job-map-panel hidden"><div aria-live="polite"><b id="jobMapPanelTitle">직업 능력</b><small id="jobMapPanelStatus"></small></div><button id="applyJobPick" type="button">적용</button><button id="cancelJobPick" type="button">취소</button></div>
-                      <section id="mapTransitActionCard" class="map-transit-action-card hidden" aria-live="polite"><div><span>선택한 목적지</span><b id="mapTransitDestinationName">목적지</b></div><strong id="mapTransitTravelTime">버스로 이동 · 00:00</strong><button type="button" id="confirmMapTransit">이동</button><button type="button" id="cancelMapTransit">취소</button></section>
-                    </section>
-
-                    <section id="transportApp" class="phone-app hidden">
-                      <div class="phone-app-header"><button class="phone-back" data-phone-home aria-label="바탕 화면">×</button><div><b>버스</b></div><span class="transit-step-clock" id="transitStepClock"></span></div>
-                      <div class="transport-app-content"><div id="transitArrivalStatus" class="transit-arrival-status" aria-live="polite"><b id="transitArrivalEta">어디로 갈까요?</b><small id="transitNextStepEta">지도에서 핀을 누르면 출발합니다. 멀수록 오래 걸립니다.</small></div><button id="chooseTransitDestination" type="button" class="secondary-button">지도에서 목적지 고르기</button><button id="stopTransit" type="button" class="secondary-button hidden">내리기</button><div id="transitVehicleList" class="transit-vehicle-list"></div></div>
+                      <section id="mapTransitActionCard" class="map-transit-action-card hidden"><div aria-live="polite"><span id="mapTransitCaption">선택한 목적지</span><b id="mapTransitDestinationName">목적지</b></div><strong id="mapTransitTravelTime">버스로 이동 · 00:00</strong><button type="button" id="confirmMapTransit">이동</button><button type="button" id="cancelMapTransit">취소</button></section>
                     </section>
 
                     <section id="socialApp" class="phone-app hidden">
@@ -235,7 +229,7 @@
 
                     <section id="subscriptionApp" class="phone-app hidden">
                       <div class="phone-app-header"><button class="phone-back" data-phone-home aria-label="바탕 화면">×</button><div><b>알림 설정</b></div></div>
-                      <p class="subscription-intro">참가자와 칸을 고르면, 그 칸에 위치 기록이나 목격 글이 생길 때 알려 줍니다.</p>
+                      <p class="subscription-intro">고른 참가자가 고른 칸에 오면 알려 줍니다. 그 칸에 글이 올라오거나 스킬이 쓰여도 알려 줍니다.</p>
                       <div class="subscription-editor">
                         <label for="subscriptionTarget">관심 참가자</label><select id="subscriptionTarget"></select>
                         <div class="subscription-cell-control"><b id="subscriptionSelectedCellLabel">아직 고른 칸이 없습니다.</b><button type="button" id="pickSubscriptionCells">지도에서 칸 고르기</button></div>
@@ -381,7 +375,7 @@
     <script src="./online-client.js?v=play-20261225a" defer></script>
     <script src="./voice-chat.js?v=play-20261225a" defer></script>
     <script src="./profile-frames.js?v=play-20261227a" defer></script>
-    <script src="./tutorial.js?v=play-20261226h" defer></script>
-    <script src="./game.js?v=play-20261227a" defer></script>
+    <script src="./tutorial.js?v=play-20261227c" defer></script>
+    <script src="./game.js?v=play-20261227c" defer></script>
   </body>
 </html>

@@ -513,7 +513,7 @@ const TUTORIAL_COURSES = {
         ],
       },
     ],
-    done: { title: "알림 설정 끝!", points: ["지켜볼 사람과 지도 칸을 고릅니다.", "알림이 오면 눌러서 자리를 확인합니다."], note: "몰라도 게임을 하는 데 문제가 없습니다. 지도를 계속 보기 힘들 때 쓰면 편합니다." },
+    done: { title: "알림 설정 끝!", points: ["지켜볼 사람과 지도 칸을 고릅니다.", "그 칸에 누군가 스킬을 써도 알려 줍니다.", "알림이 오면 눌러서 자리를 확인합니다."], note: "몰라도 게임을 하는 데 문제가 없습니다. 지도를 계속 보기 힘들 때 쓰면 편합니다." },
   },
 };
 
@@ -573,11 +573,12 @@ const TUTORIAL_JOBS = {
     name: "레이서", about: "버스가 2배 빠릅니다",
     steps: [
       {
-        app: "actions", scene: citizenTutorialScene,
+        app: "home", scene: citizenTutorialScene,
         say: "레이서가 타는 버스는 [2배] 빠릅니다. 따로 켜지 않아도 늘 빠릅니다.",
-        ask: "[빠른 행동] 창에서 버스를 열어 볼까요?",
+        ask: "버스를 타려면 무엇을 열까요?",
         picks: [
-          { on: "quick:transport", name: "레이서 버스", ok: true, app: "transport", result: "버스 창이 열렸습니다. 실제 게임에서는 여기서 목적지를 고르면 출발합니다." },
+          { on: "#openPlayers", name: "참가자", app: "players", result: "참가자 창에서는 사람들의 위치 기록을 봅니다. 버스는 다른 곳에서 탑니다." },
+          { on: "#openMap", name: "지도", ok: true, app: "map", result: "지도가 열렸습니다. 실제 게임에서는 가고 싶은 곳을 누르고 [이동]을 누르면 버스가 출발합니다." },
         ],
       },
       {
@@ -596,11 +597,11 @@ const TUTORIAL_JOBS = {
     name: "버스노조", about: "모든 버스를 잠시 멈춥니다",
     steps: [
       {
-        app: "actions", scene: citizenTutorialScene,
+        app: "home", scene: citizenTutorialScene,
         say: "방금 수빈이 역삼동에서 암살당했습니다. 마피아가 버스를 타고 달아나려고 합니다.",
         ask: "마피아를 잡아 두려면 무엇을 누를까요?",
         picks: [
-          { on: "quick:transport", name: "버스 이동", app: "transport", result: "버스로 역삼동까지 가는 사이에 마피아가 달아납니다. 먼저 버스를 멈춰 보세요." },
+          { on: "#openMap", name: "지도", app: "map", result: "버스로 역삼동까지 가는 사이에 마피아가 달아납니다. 먼저 버스를 멈춰 보세요." },
           { on: "skill", name: "버스 운행 중단", ok: true, app: "players", after: busUnionTutorialPaused, result: "모든 버스가 멈췄습니다. 마피아가 멀리 가지 못합니다. 이제 역삼동에 있는 사람을 찾으면 됩니다." },
         ],
       },
@@ -676,11 +677,11 @@ const TUTORIAL_JOBS = {
     name: "전력관리자", about: "정전을 멀리서 바로 고칩니다",
     steps: [
       {
-        app: "actions", scene: powerTutorialBlackout,
+        app: "home", scene: powerTutorialBlackout,
         say: "정전입니다. 시민은 멀리 있는 사람을 볼 수 없습니다. 전력 관리소는 여기서 멉니다.",
         ask: "무엇을 누를까요?",
         picks: [
-          { on: "quick:transport", name: "버스 이동", app: "map", result: "전력 관리소까지 가는 동안 지도가 계속 어둡습니다. 전력관리자는 가지 않아도 고칠 수 있습니다." },
+          { on: "#openMap", name: "지도", app: "map", result: "전력 관리소까지 가는 동안 지도가 계속 어둡습니다. 전력관리자는 가지 않아도 고칠 수 있습니다." },
           { on: "skill", name: "전력 복구", ok: true, app: "map", after: (game) => { game.world.facilities.power.active = false; tutorialSkillPost(game, "전력관리자가 전력 시설을 즉시 복구했습니다.", game.world.facilities.power, "facility"); }, result: "어디에 있든 바로 고쳐집니다. 지도에 사람들이 다시 보입니다. 정전이 될 때마다 쓸 수 있습니다." },
         ],
       },
@@ -704,7 +705,7 @@ const TUTORIAL_JOBS = {
         say: "사칭은 살아 있는 다른 사람의 이름과 사진으로 채팅하는 능력입니다.",
         ask: "화면 아래의 [스킬 버튼]을 눌러 볼까요?",
         picks: [
-          { on: "skill", name: "사칭하기", ok: true, app: "players", after: () => { state.skillPick = "possess"; }, result: "참가자 창이 열렸습니다. 이제 [사칭] 단추로 사람을 고르면 됩니다." },
+          { on: "skill", name: "사칭하기", ok: true, app: "players", after: () => { state.skillPick = "possess"; }, result: "고르는 창이 열렸습니다. 이제 사람 옆의 [사칭]을 누르면 됩니다." },
         ],
       },
       {
@@ -722,7 +723,7 @@ const TUTORIAL_JOBS = {
         ask: "누구 이름으로 말할까요?",
         picks: [
           { text: "내 이름으로 말한다", after: (game) => { Object.assign(game, { possessedBodyId: null, possessedBodyNickname: "" }); impersonatorTutorialAsk(game, userNickname()); }, result: "이진우가 나를 바로 알아봤습니다. 다음에 나를 노릴 수 있습니다." },
-          { text: "하린의 이름으로 말한다", ok: true, after: (game) => impersonatorTutorialAsk(game, "하린"), result: "채팅에 하린으로 나옵니다. 누가 쓴 글인지 바로 알기 어렵습니다. [사칭 해제]를 누르면 내 이름으로 돌아옵니다." },
+          { text: "하린의 이름으로 말한다", ok: true, after: (game) => impersonatorTutorialAsk(game, "하린"), result: "채팅에 하린으로 나옵니다. 누가 쓴 글인지 바로 알기 어렵습니다. 스킬 버튼을 다시 눌러 [되돌리기]를 누르면 내 이름으로 돌아옵니다." },
         ],
       },
     ],
@@ -732,11 +733,11 @@ const TUTORIAL_JOBS = {
     name: "인플루언서", about: "고른 곳에 행인을 불러 모읍니다",
     steps: [
       {
-        app: "actions", scene: agitatorTutorialScene,
+        app: "home", scene: agitatorTutorialScene,
         say: "하린이 대치동에 혼자 있습니다. 마피아가 노리기 쉽습니다. 인플루언서는 고른 곳에 [행인을 불러 모읍니다].",
         ask: "무엇을 누를까요?",
         picks: [
-          { on: "quick:transport", name: "버스 이동", app: "transport", result: "내가 가는 사이에 마피아가 먼저 갈 수 있습니다. 능력은 멀리서도 쓸 수 있습니다." },
+          { on: "#openMap", name: "지도", app: "map", result: "버스를 타고 가는 사이에 마피아가 먼저 갈 수 있습니다. 능력은 멀리서도 쓸 수 있습니다." },
           { on: "skill", name: "행인 부르기", ok: true, app: "map", after: () => tutorialPickCells(), result: "지도가 열렸습니다. 이제 행인을 부를 칸을 고르면 됩니다." },
         ],
       },
@@ -803,11 +804,11 @@ const TUTORIAL_JOBS = {
     name: "닌자", about: "25초 동안 지도에서 사라집니다",
     steps: [
       {
-        app: "actions", scene: citizenTutorialApproach,
+        app: "home", scene: citizenTutorialApproach,
         say: "마피아가 다가옵니다. 닌자는 [25초 동안] 모습을 숨길 수 있습니다. 게임에서 한 번만 됩니다.",
         ask: "무엇을 누를까요?",
         picks: [
-          { on: "quick:transport", name: "버스 이동", app: "transport", result: "버스를 타도 마피아에게는 내가 보입니다. 먼저 숨은 다음 떠나면 더 안전합니다." },
+          { on: "#openMap", name: "지도", app: "map", result: "버스를 타도 마피아에게는 내가 보입니다. 먼저 숨은 다음 떠나면 더 안전합니다." },
           { on: "skill", name: "모습 숨기기", ok: true, app: "map", after: (game) => { game.world.hiddenClientUntil = Date.now() + 25_000; tutorialUseJob(game, 0); }, result: "이제 마피아에게도 내가 보이지 않습니다. 나를 암살할 수도 없습니다. 이 틈에 버스를 타고 멀리 가세요." },
         ],
       },
@@ -860,11 +861,11 @@ const TUTORIAL_JOBS = {
         ],
       },
       {
-        app: "actions", scene: (game) => { herbalistTutorialScene(game); tutorialMoveMe(game, { x: 1600, y: 3350 }); game.world.herbs[0].distance = 0; },
+        app: "home", scene: (game) => { herbalistTutorialScene(game); tutorialMoveMe(game, { x: 1600, y: 3350 }); game.world.herbs[0].distance = 0; },
         say: "약초 바로 옆입니다.",
         ask: "무엇을 누를까요?",
         picks: [
-          { on: "quick:transport", name: "버스 이동", app: "transport", result: "약초를 두고 떠나게 됩니다. 먼저 캐고 가세요." },
+          { on: "#openMap", name: "지도", app: "map", result: "이미 약초 옆이라 더 갈 필요가 없습니다. 스킬 버튼으로 캐세요." },
           { on: "skill", name: "약초 캐기", ok: true, app: "map", after: (game) => { game.world.herbs.shift(); }, result: "약초를 캤습니다. 이제 마피아가 나를 암살하면 피를 씻는 데 더 오래 걸립니다. 약초는 시간이 지나면 또 자랍니다." },
         ],
       },
@@ -1018,11 +1019,11 @@ const TUTORIAL_JOBS = {
     name: "천공의 초월자", about: "모든 건물을 잠시 멈춥니다",
     steps: [
       {
-        app: "actions", scene: citizenTutorialScene,
+        app: "home", scene: citizenTutorialScene,
         say: "방금 수빈이 암살당했습니다. 마피아는 화장실에서 피를 씻으려고 합니다. 천공의 초월자는 [모든 건물]을 멈춥니다.",
         ask: "무엇을 누를까요?",
         picks: [
-          { on: "quick:transport", name: "버스 이동", app: "transport", result: "버스로 찾아가는 사이에 마피아가 피를 다 씻습니다. 먼저 건물을 멈춰 보세요." },
+          { on: "#openMap", name: "지도", app: "map", result: "버스로 찾아가는 사이에 마피아가 피를 다 씻습니다. 먼저 건물을 멈춰 보세요." },
           { on: "skill", name: "모든 건물 멈추기", ok: true, app: "actions", after: (game) => { game.world.buildingsOffClientUntil = Date.now() + 90_000; tutorialUseJob(game, 900, "천공의 초월자가 모든 건물을 멈췄습니다."); }, result: "1분 30초 동안 화장실과 시설을 아무도 쓸 수 없습니다. 마피아는 옷에 피가 묻은 채로 있어야 합니다." },
         ],
       },
@@ -1075,11 +1076,11 @@ const TUTORIAL_JOBS = {
         ],
       },
       {
-        app: "actions", scene: martialTutorialScene,
+        app: "home", scene: martialTutorialScene,
         say: "가까이에 마피아만 있습니다. 더 다가오면 내가 당합니다.",
         ask: "무엇을 누를까요?",
         picks: [
-          { on: "quick:transport", name: "버스 이동", app: "transport", result: "달아나도 됩니다. 하지만 마피아만 가까이 있는 지금이 좋은 기회입니다." },
+          { on: "#openMap", name: "지도", app: "map", result: "버스로 달아나도 됩니다. 하지만 마피아만 가까이 있는 지금이 좋은 기회입니다." },
           { on: "skill", name: "가까운 사람 암살", ok: true, app: "home", after: (game) => { tutorialPerson(game, "이진우").alive = false; game.ended = true; }, result: "이진우가 암살됐습니다. 마피아가 모두 사라져 시민이 이겼습니다!" },
         ],
       },
@@ -1181,7 +1182,6 @@ function startTutorial(course) {
   state.room = { id: "PRACTICE", name: "튜토리얼", hostId: state.userId, online: true, gameActive: true };
   state.gameActionNavigation = null;
   state.selectedMapTransitDestination = null;
-  state.transitDestinationPickMode = false;
   state.mapCamera = { scale: 1, x: 0, y: 0 };
   state.socialMapPins = new Set();
   state.hiddenPlayerLocationIds = new Set();
