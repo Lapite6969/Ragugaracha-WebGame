@@ -3776,10 +3776,12 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       }
     }
     for (const [playerId, task] of game.civicFacilityTasks || []) {
-      if (task.completesAt > now) continue;
       const actor = gamePlayer(game, playerId);
       const facility = game.facilities[task.facilityId];
-      if (actor?.alive && actor.role === "citizen" && facility && distanceBetween(actor.position, facility) <= 10) {
+      const working = actor?.alive && actor.role === "citizen" && facility && distanceBetween(actor.position, facility) <= 10;
+      // 도중에 시설을 벗어나면 바로 중단한다.
+      if (working && task.completesAt > now) continue;
+      if (working) {
         if (task.action === "garage.tire") actor.tireChanges = Math.max(0, Number(actor.tireChanges || 0)) + 1;
         else if (task.action === "restaurant.soup") actor.soupBloodBonus = Math.min(100, Math.max(0, Number(actor.soupBloodBonus || 0)) + 1);
         actor.lastCivicFacilityCompletion = { action: task.action, at: now };

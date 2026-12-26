@@ -6585,6 +6585,13 @@ body.game-immersive .gangnam-map.is-job-picking [data-transit-destination] { poi
   body.game-immersive #playersApp.is-picking #gamePlayersAppList > .game-player-app-row { grid-template-columns: auto minmax(0, 1fr) auto !important; grid-template-rows: auto !important; align-items: center !important; min-height: 0; }
   body.game-immersive #playersApp.is-picking #gamePlayersAppList > .game-player-app-row .player-list-actions { grid-column: 3 !important; grid-row: 1 !important; width: auto !important; margin: 0 !important; }
 }
+body.game-immersive #playersApp.is-picking #gamePlayersAppList .player-app-actions :is(.player-job-button, .player-possess-button) {
+  min-width: 104px !important;
+  max-width: none;
+  min-height: 52px;
+  padding: 8px 10px;
+  font-size: 17px !important;
+}
 .skill-pick-empty { margin: 0; padding: 18px 12px; font: 15px/1.5 var(--sans); }
 #socialAdminStatus:empty { display: none; }
 

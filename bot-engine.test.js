@@ -300,6 +300,26 @@ test("방에 추가한 봇의 직업은 모두 일반인이다", () => {
   assert.ok([...room.members.values()].every((member) => member.jobId === "civilian" && !member.randomJob));
 });
 
+test("타이어를 바꾸다 정비소를 벗어나면 바로 중단되고, 돌아오면 새로 할 수 있다", () => {
+  const { game, internals, room, actor, act } = makeJobGame("civilian");
+  const garage = { x: game.facilities.garage.x, y: game.facilities.garage.y };
+  const away = { x: garage.x > 3_000 ? garage.x - 1_000 : garage.x + 1_000, y: garage.y };
+  const now = Date.now();
+  actor.position = { ...garage };
+  act("facility.action", { action: "garage.tire" });
+  internals.advanceWorld(room, now + 1_000);
+  assert.ok(game.civicFacilityTasks.has(actor.id), "정비소에 있으면 이어진다");
+  actor.position = away;
+  internals.advanceWorld(room, now + 2_000);
+  assert.equal(game.civicFacilityTasks.has(actor.id), false);
+  actor.position = { ...garage };
+  internals.advanceWorld(room, now + 5_000);
+  assert.equal(actor.tireChanges || 0, 0, "중단된 일은 돌아와도 완료되지 않는다");
+  act("facility.action", { action: "garage.tire" });
+  internals.advanceWorld(room, Date.now() + 5_000);
+  assert.equal(actor.tireChanges, 1);
+});
+
 test("비밀방도 방 목록에 비밀방이라고 표시되어 나온다", () => {
   const { room, internals } = makeHarness();
   room.game = null;

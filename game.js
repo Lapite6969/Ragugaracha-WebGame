@@ -233,11 +233,12 @@ function ensureRoomPresetControls() {
   else slot.insertAdjacentHTML("beforebegin", markup);
 }
 
+// 빨간 핀은 마피아뿐이다. 헷갈리지 않게 참가자 색에는 빨간 계열을 넣지 않는다.
 const PLAYER_UI_COLORS = Object.freeze([
-  "#c43f47", "#286fb4", "#2b8a62", "#a64d9e", "#d07a24", "#397f9a", "#7e6ab0", "#687f25",
-  "#bd5a32", "#246b78", "#9a6d20", "#5467b8", "#9c3f6f", "#3d8050", "#805239", "#4f758f",
-  "#ae6231", "#547431", "#644da0", "#287c8b", "#b34561", "#6a7130", "#a34e2d", "#3e67a0",
-  "#7a4e7b", "#37725f", "#a47723", "#475e8c", "#9b4543", "#4f7662",
+  "#353575", "#286fb4", "#2b8a62", "#a64d9e", "#d07a24", "#397f9a", "#7e6ab0", "#687f25",
+  "#1f4d61", "#246b78", "#9a6d20", "#5467b8", "#6d2675", "#3d8050", "#3b3bb8", "#4f758f",
+  "#584475", "#547431", "#644da0", "#287c8b", "#863bb8", "#6a7130", "#8c2d8c", "#3e67a0",
+  "#7a4e7b", "#37725f", "#a47723", "#475e8c", "#1f611f", "#4f7662",
 ]);
 function playerUiColor(playerId, roster = state.room?.members || state.game?.players || []) {
   const roomId = state.room?.id || "current";
@@ -1212,7 +1213,9 @@ const GAME_APP_WINDOWS = Object.freeze({
   players: { id: "playersApp", label: "참가자" }, map: { id: "mapApp", label: "강남 지도" },
   chat: { id: "chatApp", label: "전체 채팅" }, social: { id: "socialApp", label: "SNS" },
   subscriptions: { id: "subscriptionApp", label: "알림 설정" },
-  transport: { id: "transportApp", label: "버스" }, blocked: { id: "blockedApp", label: "채팅 차단 관리" },
+  // 버스 창은 내용이 짧아 작게 연다.
+  transport: { id: "transportApp", label: "버스", width: 440, height: 300 },
+  blocked: { id: "blockedApp", label: "채팅 차단 관리" },
   profile: { id: "phoneProfileApp", label: "내 프로필" }, vote: { id: "voteApp", label: "투표 채팅" },
   voteResult: { id: "voteResultApp", label: "투표 결과" }, rules: { id: "rulesApp", label: "게임 규칙" },
   garage: { id: "garageApp", label: "정비소" }, restaurant: { id: "restaurantApp", label: "식당" }, church: { id: "churchApp", label: "교회" },
@@ -1276,9 +1279,20 @@ function syncFacilityAppShortcuts() {
       button.setAttribute("aria-hidden", String(!available));
     }
     if (available) visible += 1;
-    else if (appWindowIsOpen(view)) closePhoneAppWindow($(GAME_APP_WINDOWS[view].id));
+    else {
+      cancelFacilityPuzzle(view);
+      if (appWindowIsOpen(view)) closePhoneAppWindow($(GAME_APP_WINDOWS[view].id));
+    }
   }
   wrapper.classList.toggle("hidden", visible === 0);
+}
+// 시설을 벗어나거나 암살당하면 하던 미션을 버린다. 남겨 두면 돌아왔을 때 새로 시작할 수 없다.
+function cancelFacilityPuzzle(view) {
+  if (!Object.hasOwn(state.facilityPuzzleRefreshTimers, view)) return;
+  if (state.facilityPuzzlePending?.action === FACILITY_APP_CONFIG[view].action) state.facilityPuzzlePending = null;
+  if (state.facilityPuzzleRefreshTimers[view]) clearInterval(state.facilityPuzzleRefreshTimers[view]);
+  state.facilityPuzzleRefreshTimers[view] = null;
+  state.facilityPuzzles[view] = null;
 }
 function clearFacilityPuzzleRefreshTimers() {
   for (const view of ["garage", "restaurant"]) {
@@ -1666,16 +1680,17 @@ function placePhoneAppWindow(app, view) {
   const smallScreen = width <= 760;
   const visibleCount = Object.values(GAME_APP_WINDOWS).filter((spec) => !$(spec.id).classList.contains("hidden")).length;
   const phoneScreen = width <= 520;
-  const desiredWidth = phoneScreen ? width - 54 : Math.min(smallScreen ? 520 : 820, width * (smallScreen ? .54 : width <= 1200 ? .55 : .58));
+  const compact = GAME_APP_WINDOWS[view] || {};
+  const desiredWidth = phoneScreen ? width - 54 : Math.min(compact.width || Infinity, smallScreen ? 520 : 820, width * (smallScreen ? .54 : width <= 1200 ? .55 : .58));
   const maxWindowHeight = Math.max(160, workspaceHeight - 8);
-  const desiredHeight = phoneScreen ? Math.min(620, workspaceHeight - 66) : Math.min(smallScreen ? 470 : 560, maxWindowHeight, height * (smallScreen ? .72 : .68));
+  const desiredHeight = phoneScreen ? Math.min(compact.height || 620, workspaceHeight - 66) : Math.min(compact.height || Infinity, smallScreen ? 470 : 560, maxWindowHeight, height * (smallScreen ? .72 : .68));
   const windowWidth = own.width ? Math.min(width - 16, own.width) : Math.max(Math.min(300, width - 16), Math.min(width - (smallScreen ? 16 : 500), desiredWidth));
   const windowHeight = Math.max(Math.min(220, maxWindowHeight), Math.min(maxWindowHeight, own.height || desiredHeight));
   app.dataset.windowOrder ||= String(Math.max(0, visibleCount - 1) % 5);
   const cascade = Number(app.dataset.windowOrder) * (smallScreen ? 17 : 38);
   const left = own.left !== undefined ? Math.max(0, Math.min(width - windowWidth, own.left)) : smallScreen
     ? Math.max(8, Math.min(width - windowWidth - 8, phoneScreen ? width : (width - windowWidth) / 2 + cascade))
-    : Math.max(205, Math.min((width - windowWidth - 360) / 2 + cascade, width - windowWidth - 300));
+    : Math.max(205, Math.min((width - windowWidth - (compact.width ? 0 : 360)) / 2 + cascade, width - windowWidth - 300));
   const top = own.top !== undefined ? Math.max(0, Math.min(workspaceHeight - windowHeight, own.top)) : smallScreen
     ? Math.max(0, Math.min(58 + cascade, workspaceHeight - windowHeight - 8))
     : Math.max(0, Math.min(156 + cascade, workspaceHeight - windowHeight - 8));
