@@ -718,7 +718,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       privateNotices: (own?.privateNotices || []).map((notice) => ({ ...notice })),
       unmaskedMafiaIds: [...(own?.unmaskedMafiaIds || [])],
       ticTacToe: ended ? null : ticTacToeFor(game, viewerId),
-      myBloodRisk: own?.role === "mafia" && own.bloodRisk > 0 ? 1 : 0,
+      myBloodRisk: own?.role === "mafia" ? Math.round(Number(own.bloodRisk) || 0) : 0,
       upgrades: own?.role === "citizen" ? {
         tires: Number(own.tireChanges || 0), stepMs: transitInterval(own), baseStepMs: transitInterval({ jobId: own.jobId }),
         soup: Number(own.soupBloodBonus || 0), recordMs: Number(own.locationSampleIntervalMs || LOCATION_SAMPLE_INTERVAL_MS), baseRecordMs: LOCATION_SAMPLE_INTERVAL_MS,
@@ -1347,6 +1347,10 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
   function requireBuildings(game, now = Date.now()) {
     if (buildingsOff(game, now)) actionError(`천공의 초월자가 모든 건물을 멈췄습니다. ${Math.ceil((game.buildingsOffUntil - now) / 1000)}초 뒤에 쓸 수 있습니다.`);
   }
+  // 씻기 전까지는 암살할 때마다 피가 쌓인다. 순두부와 약초를 먹은 사람을 암살하면 더 묻는다.
+  function addBlood(mafia, target = null) {
+    mafia.bloodRisk = Math.min(100, Number(mafia.bloodRisk || 0) + randomInt(5, 50) + Math.max(0, Number(target?.soupBloodBonus || 0)));
+  }
   function bloodCleaningDurationMs(bloodRisk) {
     const percent = Math.max(0, Math.min(100, Number(bloodRisk) || 0));
     return Math.round(percent * 1_200);
@@ -1430,8 +1434,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     const constraints = game.profileChatConstraints.get(personaId) || [];
     constraints.push(crypto.randomInt(2, 11));
     game.profileChatConstraints.set(personaId, constraints);
-    // 이미 묻은 피는 다음 암살로 줄지 않는다. 줄면 식당에서 강화한 효과가 사라진다.
-    mafia.bloodRisk = Math.max(Number(mafia.bloodRisk || 0), Math.min(100, randomInt(5, 50) + Math.max(0, Number(target.soupBloodBonus || 0))));
+    addBlood(mafia, target);
     mafia.lastCrimePosition = { ...target.position };
     queueAssassinationWitnesses(game, mafia, target, now);
     captureBotWitnessPursuit(game, mafia, target.position, now);
@@ -1479,7 +1482,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     const constraints = game.profileChatConstraints.get(personaId) || [];
     constraints.push(crypto.randomInt(2, 11));
     game.profileChatConstraints.set(personaId, constraints);
-    mafia.bloodRisk = Math.max(Number(mafia.bloodRisk || 0), randomInt(5, 50));
+    addBlood(mafia);
     mafia.lastCrimePosition = { ...target.position };
     // 목격한 행인을 없앤 일이 다시 목격되면 끝없이 이어진다. 그래서 행인 암살은 목격 글을 남기지 않는다.
     return true;
@@ -1525,14 +1528,15 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     const until = frozenUntil(game, player, now);
     if (until) actionError(`지금은 움직일 수 없습니다. ${Math.ceil((until - now) / 1000)}초 뒤에 풀립니다.`);
   }
-  // 역할을 가리지 않는 직업 암살. 마피아의 암살과 달리 혈흔이나 채팅 글자 수 제한은 남지 않는다. 승패는 부른 쪽이 한꺼번에 확인한다.
-  // quiet: 암살 음성을 당한 사람에게만 들려준다. 채팅 안내는 모두에게 나간다.
-  function jobKill(room, target, now, killer = null, quiet = false) {
+  // 역할을 가리지 않는 직업 암살. 암살한 사람이 마피아면 피가 묻는다. 채팅 글자 수 제한은 남지 않는다. 승패는 부른 쪽이 한꺼번에 확인한다.
+  // witnessed: 가까이 있던 사람이 목격 글을 올린다. quiet: 암살 음성을 당한 사람에게만 들려준다. 채팅 안내는 모두에게 나간다.
+  function jobKill(room, target, now, killer, { witnessed = false, quiet = false } = {}) {
     const game = room.game;
     if (!target?.alive || game.ended) return false;
     eliminate(game, target);
     recordDeath(game, target.position, now);
-    if (killer) queueAssassinationWitnesses(game, killer, target, now);
+    if (killer?.alive && killer.role === "mafia") addBlood(killer, target);
+    if (witnessed) queueAssassinationWitnesses(game, killer, target, now);
     announceDeath(room, target, now, quiet);
     return true;
   }
@@ -1574,7 +1578,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       const [cell] = readCells(game, data, 1, 1, now);
       const insideIds = new Set(livingPlayers(game).filter((player) => pointInRegion(player.position, cell)).map((player) => player.id));
       // 마피아가 놓은 폭탄은 터지기 전에 들어온 시민도 노린다.
-      game.bombs.push({ id: makeId("bomb"), ...cell, trap: actor.role === "mafia", insideIds, explodesAt: now + BOMB_FUSE_MS });
+      game.bombs.push({ id: makeId("bomb"), ...cell, ownerId: actor.id, trap: actor.role === "mafia", insideIds, explodesAt: now + BOMB_FUSE_MS });
     },
     doctor(room, actor, data, now) {
       const { game } = room;
@@ -1686,7 +1690,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     martial_artist(room, actor, data, now) {
       const target = randomOf(martialTargets(room.game, actor, now));
       if (!target) actionError(`${MARTIAL_RANGE}m 안에 아무도 없습니다.`);
-      jobKill(room, target, now, actor);
+      jobKill(room, target, now, actor, { witnessed: true });
       tellPlayer(actor, `${target.nickname}님을 암살했습니다.`, now);
     },
     // 마피아가 쏘면 칸을 고를 수 없다. 봉쇄된 칸을 뺀 지도 어딘가의 세로 2칸에 무작위로 맞는다.
@@ -1696,7 +1700,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       if (cells.some((cell, index) => cell.x !== cells[0].x || cell.y !== cells[0].y + index)) actionError("세로로 이어진 2칸을 골라 주세요.");
       queueSkillNotice(game, "저격수가 총을 쐈습니다.", cellCenter(cells[0]), now);
       const targets = livingPlayers(game).filter((player) => player.id !== actor.id && pointInCells(player.position, cells));
-      for (const target of targets) jobKill(room, target, now);
+      for (const target of targets) jobKill(room, target, now, actor);
       tellPlayer(actor, targets.length ? `${targets.map((target) => target.nickname).join(", ")}님을 저격했습니다.` : "저격한 곳에 아무도 없었습니다.", now);
     },
     watcher(room, actor, data, now) {
@@ -1778,7 +1782,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     const who = loser === master ? "게임 마스터가" : `${loser.role === "mafia" ? "마피아 " : ""}${loser.nickname}님이`;
     tellPlayer(winner, timedOut ? `${who} 틱택토 시간을 넘겨 암살됐습니다.` : `틱택토에서 이겼습니다. ${who} 암살됐습니다.`, now);
     if (timedOut) tellPlayer(loser, "틱택토 시간을 넘겨 암살됐습니다.", now);
-    jobKill(room, loser, now);
+    jobKill(room, loser, now, winner);
     checkTeamVictory(room);
   }
   function ticTacToeTick(room, now) {
@@ -1821,7 +1825,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
         changed = true;
       }
       for (const player of caught) {
-        if (Math.random() < BOMB_KILL_CHANCE) { if (jobKill(room, player, now, null, true)) changed = true; }
+        if (Math.random() < BOMB_KILL_CHANCE) { if (jobKill(room, player, now, gamePlayer(game, bomb.ownerId), { quiet: true })) changed = true; }
         else if (exploded) tellPlayer(player, "폭탄이 터졌지만 살아남았습니다.", now);
       }
     }

@@ -145,7 +145,7 @@ function mafiaTutorialArrived(game) {
 function mafiaTutorialKilled(game, witness = false) {
   mafiaTutorialArrived(game);
   tutorialKill(game, "민준");
-  game.myBloodRisk = 1;
+  game.myBloodRisk = 35;
   if (witness) game.mafiaBystanders = [{ id: "tutorial-witness", kind: "crime", x: 3764, y: 1756, distance: 13, location: tutorialPlaceLabel(TUTORIAL_PLACE.삼성동) }];
   game.world.restrooms = [{ id: "tutorial-restroom", x: 4350, y: 2350, distance: 850 }];
 }

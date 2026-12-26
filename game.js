@@ -838,16 +838,18 @@ function joinRoom(seed, password = null) {
   toast("온라인 서버에서 만든 방만 참가할 수 있습니다.");
 }
 
+// 비밀방 비밀번호는 친구에게 알려 주는 방 암호다. type="password"로 두면 브라우저가 비밀번호를 추천하고 저장할지 물어보므로 글자 칸을 쓴다.
+const ROOM_CODE_INPUT = 'type="text" maxlength="32" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"';
 function promptSecretRoomPassword(roomId) {
   const normalizedRoomId = String(roomId || "").toUpperCase();
   state.pendingSecretRoomId = normalizedRoomId;
   openModal({
     title: "비밀방 참가",
     kicker: "비밀방",
-    body: '<p>방장이 설정한 비밀번호를 입력하세요.</p><label class="section-kicker" for="joinSecretRoomPassword">참가 비밀번호</label><input class="modal-input" id="joinSecretRoomPassword" type="password" maxlength="32" autocomplete="current-password" />',
+    body: `<p>방장이 설정한 비밀번호를 입력하세요.</p><label class="section-kicker" for="joinRoomCode">참가 비밀번호</label><input class="modal-input" id="joinRoomCode" ${ROOM_CODE_INPUT} />`,
     confirmText: "참가",
     onConfirm: () => {
-      const password = $("joinSecretRoomPassword")?.value || "";
+      const password = $("joinRoomCode")?.value || "";
       if (password.length < 4 || password.length > 32) {
         toast("비밀번호는 4~32자로 입력해 주세요.");
         promptSecretRoomPassword(normalizedRoomId);
@@ -859,7 +861,7 @@ function promptSecretRoomPassword(roomId) {
       if (state.pendingSecretRoomId === normalizedRoomId) state.pendingSecretRoomId = null;
     },
   });
-  $("joinSecretRoomPassword")?.focus();
+  $("joinRoomCode")?.focus();
 }
 
 async function newRoom(name, options = {}) {
@@ -3533,7 +3535,7 @@ function renderGameActionPanel() {
     const assassinationSeconds = remaining(game.assassinationClientReadyAt);
     clocks.push(["순간이동 쿨타임", teleportSeconds ? formatTimer(teleportSeconds) : "사용 가능"]);
     clocks.push(["암살 쿨타임", assassinationSeconds ? formatTimer(assassinationSeconds) : "사용 가능"]);
-    if (game.myBloodRisk > 0) clocks.push(["묻은 혈흔", "있음"]);
+    if (game.myBloodRisk > 0) clocks.push(["묻은 혈흔", `${game.myBloodRisk}%`]);
   }
   if (transit?.direction === "route" && game.world?.clientTransitArrivalAt) {
     const pausedSeconds = transitPauseSeconds(game);
@@ -4620,12 +4622,12 @@ async function startNewRoomModal(values = {}) {
   openModal({
     title: "방 만들기",
     kicker: "방 설정",
-    body: `<p>방 이름을 정하고 친구를 초대하세요.</p><label class="section-kicker" for="newRoomName">방 이름</label><input class="modal-input" id="newRoomName" maxlength="28" value="${esc(initialName)}" autocomplete="off" /><label class="room-secret-toggle"><input type="checkbox" id="newRoomSecret" ${isSecretInitially ? "checked" : ""} /><span><b>비밀방</b><small>방 목록에 보이지만, 비밀번호를 아는 사람만 들어올 수 있습니다.</small></span></label><div id="newRoomPasswordField" class="room-secret-password ${isSecretInitially ? "" : "hidden"}"><label class="section-kicker" for="newRoomPassword">참가 비밀번호</label><input class="modal-input" id="newRoomPassword" type="password" minlength="4" maxlength="32" autocomplete="new-password" ${isSecretInitially ? "" : "disabled"} /><small>비밀방 링크를 받은 참가자에게 비밀번호를 알려주세요.</small></div>`,
+    body: `<p>방 이름을 정하고 친구를 초대하세요.</p><label class="section-kicker" for="newRoomName">방 이름</label><input class="modal-input" id="newRoomName" maxlength="28" value="${esc(initialName)}" autocomplete="off" /><label class="room-secret-toggle"><input type="checkbox" id="newRoomSecret" ${isSecretInitially ? "checked" : ""} /><span><b>비밀방</b><small>방 목록에 보이지만, 비밀번호를 아는 사람만 들어올 수 있습니다.</small></span></label><div id="newRoomPasswordField" class="room-secret-password ${isSecretInitially ? "" : "hidden"}"><label class="section-kicker" for="newRoomCode">참가 비밀번호</label><input class="modal-input" id="newRoomCode" ${ROOM_CODE_INPUT} ${isSecretInitially ? "" : "disabled"} /><small>비밀방 링크를 받은 참가자에게 비밀번호를 알려주세요.</small></div>`,
     confirmText: "방 만들기",
     onConfirm: () => {
       const name = $("newRoomName")?.value.trim();
       const secret = Boolean($("newRoomSecret")?.checked);
-      const password = $("newRoomPassword")?.value || "";
+      const password = $("newRoomCode")?.value || "";
       if (!name) { toast("방 이름을 입력해 주세요."); startNewRoomModal({ name: initialName, secret }); return; }
       if (secret && (password.length < 4 || password.length > 32)) {
         toast("비밀방 비밀번호는 4~32자로 입력해 주세요.");
@@ -4638,7 +4640,7 @@ async function startNewRoomModal(values = {}) {
   $("newRoomSecret")?.addEventListener("change", (event) => {
     const enabled = event.currentTarget.checked;
     $("newRoomPasswordField")?.classList.toggle("hidden", !enabled);
-    const password = $("newRoomPassword");
+    const password = $("newRoomCode");
     if (password) {
       password.disabled = !enabled;
       if (!enabled) password.value = "";
@@ -4717,7 +4719,7 @@ const RULE_QUESTIONS = [
   ["투표는 어떻게 하나요?", ["[투표]에서 한 사람을 지목하고 이유를 적어 제안합니다.", "살아 있는 사람 5명 중 2명꼴로 찬성하면 투표가 열립니다. 몇 명이 필요한지는 투표 창에 나옵니다.", "살아 있는 사람의 절반이 넘는 표를 받으면 탈락합니다. 그 사람이 마피아면 시민이 바로 이깁니다.", "투표 기회는 한 판에 마피아 1명당 2번입니다."]],
   ["다른 곳으로 어떻게 가나요?", ["[지도]에서 가고 싶은 곳을 누르고 [이동]을 누르면 버스가 출발합니다.", "멀수록 오래 걸립니다. 걸리는 시간은 출발하기 전에 보입니다."]],
   ["마피아는 무엇을 할 수 있나요?", ["모두의 위치를 실시간으로 보고, 버스도 조금 더 빠릅니다. 대신 500m 안의 시민에게는 자신이 빨간 핀으로 보입니다. 이름은 보이지 않습니다.", "20m 안에 있는 시민을 암살합니다. 버스를 타고 지나가는 시민도 암살할 수 있습니다.", "다른 참가자 곁으로 순간이동합니다. 6분마다 한 번 쓸 수 있습니다."]],
-  ["마피아는 왜 들키나요?", ["가까이 있던 사람이 암살을 보면 SNS에 글이 올라갑니다. 행인은 글이 올라오기 전에 막을 수 있고, 행인을 암살한 일은 목격되지 않습니다.", "암살하면 옷에 피가 묻습니다. 화장실에서 씻어야 합니다.", "암살한 뒤 첫 채팅은 정해진 글자 수로만 보낼 수 있습니다."]],
+  ["마피아는 왜 들키나요?", ["가까이 있던 사람이 암살을 보면 SNS에 글이 올라갑니다. 행인은 글이 올라오기 전에 막을 수 있고, 행인을 암살한 일은 목격되지 않습니다.", "암살할 때마다 옷에 피가 쌓입니다. 많이 묻을수록 눈에 잘 띄니 화장실에서 씻으세요.", "암살한 뒤 첫 채팅은 정해진 글자 수로만 보낼 수 있습니다."]],
   ["시설에서는 무엇을 하나요?", ["전력 관리소: 마피아가 정전을 일으킵니다. 정전 동안 시민은 멀리 있는 사람을 볼 수 없습니다. 시민은 여기서 고칠 수 있습니다.", "상수도 관리소: 시민이 물을 끊습니다. 그동안 마피아는 피를 씻지 못합니다.", "정비소: 시민이 타이어를 갈 때마다 버스가 조금씩 빨라집니다.", "식당: 시민이 순두부를 먹으면, 자신을 암살한 마피아에게 피가 더 많이 묻습니다.", "교회: 시민이 기도하면 자신의 위치가 더 자주 기록됩니다."]],
   ["직업은 무엇이 있나요?", ["능력은 화면 맨 아래의 노란 스킬 버튼을 눌러 씁니다. 버튼이 없는 직업은 저절로 적용됩니다.", "일반인: 특별한 능력이 없습니다.", "정치인: 투표할 때 2표를 씁니다.", "레이서: 버스가 2배 빠릅니다.", "버스노조: 모든 버스를 잠시 멈춥니다.", "SNS관리자: 목격 글을 찾아 지우고, 채팅 맨 위에 글을 고정합니다. 시민이라면 행인의 제보가 조금 더 빨리 올라옵니다.", "선동가: 지도에서 고른 곳의 행인이 더 멀리 보게 합니다. 마피아라면 가까운 곳만 보게 합니다.", "전력관리자: 정전을 멀리서 바로 고칩니다. 마피아라면 게임 중반부터 멀리서 정전을 일으킵니다.", "사칭: 살아 있는 다른 사람의 이름과 사진으로 채팅합니다."]],
   ["새 직업 17개는 무엇인가요?", ["인플루언서: 고른 곳에 행인을 늘립니다. 행인이 많으면 사건을 볼 가능성이 커집니다.", "봄버: 고른 칸에 18초 뒤 터지는 폭탄을 놓습니다. 폭탄은 모두에게 보이고, 터질 때 그 칸에 있으면 죽을 수 있습니다.", "의사: 탈락한 사람을 한 번 되살립니다.", "닌자: 25초 동안 지도에서 사라집니다. 한 번 쓸 수 있습니다.", "교도소장: 고른 사람을 2분 동안 멈춥니다. 그 사람의 위치가 모두에게 보입니다.", "약초 수집가: 나에게만 보이는 약초를 캐면, 나를 암살한 마피아에게 피가 더 묻습니다.", "게임 마스터: 마피아와 틱택토를 한 번 둡니다. 지면 암살되고, 이기면 아무 일도 없습니다. 마피아가 쓰면 시민과 두고, 지는 사람이 암살됩니다. 35초 안에 두지 않은 사람은 누구든 암살됩니다.", "건축가: 지도의 모든 시설을 원하는 곳으로 한꺼번에 옮깁니다. 두 번 쓸 수 있습니다.", "차원 이동자: 지도에서 고른 곳으로 순간이동합니다.", "차원 유폐자: 고른 사람을 원하는 곳으로 보냅니다.", "차원 교환자: 고른 사람과 자리를 바꿉니다.", "대지의 초월자: 고른 칸에 있는 사람을 1분 30초 동안 멈춥니다. 나는 움직일 수 있습니다.", "천공의 초월자: 시설과 화장실을 1분 30초 동안 모두 멈춥니다.", "광대: 고른 4칸을 1분 동안 뒤섞습니다. 그곳의 사람도 함께 옮겨집니다.", "무술가: 250m 안에 있는 한 사람을 한 번 암살합니다. 누가 될지는 고를 수 없습니다.", "저격수: 세로 2칸 안에 있는 사람을 한 번에 모두 암살합니다. 마피아가 쓰면 칸을 고를 수 없고 무작위로 맞습니다.", "감시자: 고른 칸에 있는 사람이 게임이 끝날 때까지 모두에게 보입니다. 마피아가 쓰면 반대로 그 칸에 있는 사람의 위치가 시민에게 안 보입니다."]],

@@ -818,6 +818,101 @@ test("마피아 저격수는 칸을 고를 수 없고 지도 어딘가의 세로
   assert.deepEqual(planned?.data, {}, "봇과 AUTO도 칸을 고르지 않는다");
 });
 
+test("마피아의 피는 암살할 때마다 새 난수만큼 쌓이고 100에서 멈추며, 본인에게만 보인다", () => {
+  const { room, internals, game, others, mafia: killer, view } = makeJobGame("civilian", "mafia");
+  const added = [];
+  let before = 0;
+  for (const target of others.slice(0, 2)) {
+    target.position = { ...killer.position };
+    target.positionHistory = [];
+    assert.ok(internals.applyAssassination(room, killer, target, killer.id));
+    added.push(killer.bloodRisk - before);
+    before = killer.bloodRisk;
+  }
+  assert.ok(added.every((amount) => amount >= 5 && amount <= 50), added.join(", "));
+  assert.equal(view(killer).myBloodRisk, killer.bloodRisk);
+  assert.equal(view(others[2]).myBloodRisk, 0);
+
+  killer.bloodRisk = 30;
+  const [bystander] = internals.nearbyBystanders(game, killer.position, 200, 1);
+  assert.ok(internals.applyBystanderAssassination(room, killer, { ...bystander, position: { ...killer.position }, isBystander: true }, killer.id));
+  assert.ok(killer.bloodRisk >= 35 && killer.bloodRisk <= 80, String(killer.bloodRisk));
+
+  killer.bloodRisk = 10;
+  Object.assign(others[2], { position: { ...killer.position }, positionHistory: [], soupBloodBonus: 20 });
+  internals.applyAssassination(room, killer, others[2], killer.id);
+  assert.ok(killer.bloodRisk >= 35 && killer.bloodRisk <= 80, "순두부를 먹은 만큼 더 묻는다");
+  killer.bloodRisk = 98;
+  Object.assign(others[3], { position: { ...killer.position }, positionHistory: [] });
+  game.ended = false;
+  internals.applyAssassination(room, killer, others[3], killer.id);
+  assert.equal(killer.bloodRisk, 100);
+});
+
+test("저격수, 무술가, 폭탄, 틱택토로 암살해도 마피아에게만 피가 묻는다", () => {
+  const between = (value, low, high, label) => assert.ok(value >= low && value <= high, `${label}: ${value}`);
+  for (const role of ["mafia", "citizen"]) {
+    const [low, high] = role === "mafia" ? [5, 50] : [0, 0];
+
+    const martial = makeJobGame("martial_artist", role);
+    martial.others[0].position = { ...martial.actor.position };
+    martial.use();
+    assert.equal(martial.others[0].alive, false);
+    between(martial.actor.bloodRisk, low, high, "무술가");
+
+    const bomb = makeJobGame("bomber", role);
+    bomb.others[0].position = { x: 1_100, y: 1_100 };
+    bomb.others[1].position = { x: 1_100, y: 1_100 };
+    bomb.use({ regions: [{ x: 2, y: 2 }] });
+    assert.ok(!("ownerId" in bomb.view(bomb.others[0]).world.bombs[0]), "누가 놓았는지는 보내지 않는다");
+    withRandom(0, () => bomb.internals.jobEffectsTick(bomb.room, Date.now() + 19_000));
+    assert.deepEqual(bomb.others.slice(0, 2).map((player) => player.alive), [false, false]);
+    between(bomb.actor.bloodRisk, low * 2, high * 2, "폭탄으로 두 명");
+
+    const master = makeJobGame("game_master", role);
+    master.use();
+    const rival = master.game.players.find((player) => player.id === master.game.ticTacToe.rivalId);
+    master.act("gamemaster.play", { cell: 0 });
+    master.internals.jobEffectsTick(master.room, Date.now() + 36_000);
+    assert.equal(rival.alive, false);
+    between(master.actor.bloodRisk, low, high, "틱택토");
+  }
+
+  // 마피아가 상대로 불려 나와 이겨도 피가 묻는다.
+  const rival = makeJobGame("game_master");
+  rival.use();
+  rival.internals.jobEffectsTick(rival.room, Date.now() + 36_000);
+  assert.equal(rival.actor.alive, false);
+  between(rival.mafia.bloodRisk, 5, 50, "틱택토 상대");
+
+  // 폭탄을 놓고 죽은 마피아에게는 묻지 않는다.
+  const dead = makeJobGame("bomber", "mafia");
+  dead.others[0].position = { x: 1_100, y: 1_100 };
+  dead.use({ regions: [{ x: 2, y: 2 }] });
+  dead.actor.alive = false;
+  withRandom(0, () => dead.internals.jobEffectsTick(dead.room, Date.now() + 19_000));
+  assert.equal(dead.others[0].alive, false);
+  assert.equal(dead.actor.bloodRisk, 0);
+
+  // 저격은 마피아면 어디에 맞을지 알 수 없으므로 여러 번 쏘아 맞았을 때만 본다.
+  let hits = 0;
+  for (let attempt = 0; attempt < 2_000 && hits < 3; attempt += 1) {
+    const sniper = makeJobGame("sniper", "mafia");
+    sniper.others[0].position = { x: 1_200, y: 1_200 };
+    sniper.others.slice(1).forEach((player) => { player.position = { ...sniper.actor.position }; });
+    sniper.use();
+    const killed = sniper.others.filter((player) => !player.alive).length;
+    if (killed) hits += 1;
+    between(sniper.actor.bloodRisk, killed ? Math.min(100, killed * 5) : 0, Math.min(100, killed * 50), "저격수");
+  }
+  assert.ok(hits, "한 번은 맞아야 한다");
+  const shooter = makeJobGame("sniper");
+  shooter.others[0].position = { x: 1_100, y: 1_100 };
+  shooter.use({ regions: [{ x: 2, y: 2 }, { x: 2, y: 1 }] });
+  assert.equal(shooter.others[0].alive, false);
+  assert.equal(shooter.actor.bloodRisk, 0);
+});
+
 test("시민 감시자가 고른 칸의 사람은 모두에게 실시간으로 보인다", () => {
   const { actor, others, use, view, game } = makeJobGame("watcher");
   const seen = (viewer) => view(viewer).nearbyCoordinates.find((item) => item.id === others[4].id);
