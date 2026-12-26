@@ -676,12 +676,12 @@ test("대지의 초월자는 고른 칸의 사람을 붙잡고 그 칸의 다른
   game.bombs.push({ id: "bomb", x: 1, y: 1, insideIds: new Set(), explodesAt: Date.now() + 9_000 });
   game.crowds.push({ x: 1, y: 1, count: 500 }, { x: 9, y: 9, count: 500 });
   game.agitatorZones = [{ x: 2, y: 2, activeUntil: Date.now() + 90_000 }];
-  others[1].watchedCells = [{ x: 0, y: 0 }];
+  game.watchedCells = [{ x: 0, y: 0 }];
   use({ regions: cells });
   assert.equal(game.bombs.length, 0);
   assert.equal(game.crowds.length, 1);
   assert.equal(game.agitatorZones.length, 0);
-  assert.equal(others[1].watchedCells.length, 0);
+  assert.equal(game.watchedCells.length, 0);
   assert.throws(() => act("transport.destination", { x: 5_000, y: 5_000 }, others[0]), /움직일 수 없습니다/);
   act("transport.destination", { x: 5_000, y: 5_000 });
   // 밖에서 버스를 타고 들어온 사람도 멈춘다.
@@ -727,7 +727,7 @@ test("광대는 네 칸을 섞어 사람과 시설을 함께 옮기고, 1분 뒤
   assert.ok(others[1].position.x >= 5_999 && others[1].position.y >= 5_999);
 });
 
-test("무술가는 250m 안의 한 명을, 저격수는 세로 3칸의 모두를 역할과 관계없이 암살한다", () => {
+test("무술가는 250m 안의 한 명을, 저격수는 세로 2칸의 모두를 역할과 관계없이 암살한다", () => {
   const martial = makeJobGame("martial_artist");
   assert.throws(() => martial.use(), /아무도 없습니다/);
   martial.mafia.position = { x: martial.actor.position.x + 240, y: martial.actor.position.y };
@@ -738,27 +738,84 @@ test("무술가는 250m 안의 한 명을, 저격수는 세로 3칸의 모두를
   const sniper = makeJobGame("sniper");
   sniper.actor.position = { x: 1_100, y: 1_100 };
   sniper.others[0].position = { x: 1_200, y: 600 };
-  sniper.others[1].position = { x: 1_300, y: 1_900 };
+  sniper.others[1].position = { x: 1_300, y: 1_400 };
   sniper.others[2].position = { x: 1_600, y: 1_100 };
-  assert.throws(() => sniper.use({ regions: [{ x: 2, y: 1 }, { x: 3, y: 1 }, { x: 4, y: 1 }] }), /세로/);
-  sniper.use({ regions: [{ x: 2, y: 3 }, { x: 2, y: 1 }, { x: 2, y: 2 }] });
+  assert.throws(() => sniper.use({ regions: [{ x: 2, y: 1 }, { x: 3, y: 1 }] }), /세로/);
+  assert.throws(() => sniper.use({ regions: [{ x: 2, y: 1 }, { x: 2, y: 2 }, { x: 2, y: 3 }] }), /2칸/);
+  sniper.use({ regions: [{ x: 2, y: 2 }, { x: 2, y: 1 }] });
   assert.deepEqual(sniper.others.map((player) => player.alive), [false, false, true, true, true, true]);
   assert.ok(sniper.actor.alive);
 });
 
-test("감시자는 감시하는 칸의 사람을 실시간으로 본다. 다른 시민은 보지 못한다", () => {
+test("시민 감시자가 고른 칸의 사람은 모두에게 실시간으로 보인다", () => {
   const { actor, others, use, view, game } = makeJobGame("watcher");
   const seen = (viewer) => view(viewer).nearbyCoordinates.find((item) => item.id === others[4].id);
   others[4].position = { x: 5_100, y: 600 };
   assert.equal(seen(actor).live, false);
   use({ regions: [{ x: 10, y: 1 }] });
   assert.deepEqual([seen(actor).live, seen(actor).x], [true, 5_100]);
-  assert.equal(seen(others[0]).live, false);
-  assert.deepEqual(view(others[0]).world.watchedCells, []);
+  assert.deepEqual([seen(others[0]).live, seen(others[0]).x], [true, 5_100]);
+  assert.deepEqual(view(others[0]).world.watchedCells, [{ x: 10, y: 1 }]);
+  assert.match(view(others[4]).privateNotices.at(-1).text, /감시하기 시작/);
   actor.position = { x: 5_200, y: 700 };
   assert.equal(seen(actor).live, false, "500m 안에서는 이름 없는 핀으로만 보인다");
   game.powerActiveUntil = Date.now() + 60_000;
   assert.equal(seen(actor), undefined);
+});
+
+test("마피아 감시자가 고른 칸에 있는 사람의 위치는 마피아에게만 보이고, 접근 알림은 그대로 간다", () => {
+  const { actor, mafia, others, use, view, game, internals, room } = makeJobGame("watcher");
+  Object.assign(actor, { role: "mafia" });
+  Object.assign(mafia, { role: "citizen" });
+  Object.assign(game, { mafiaId: actor.id, mafiaIds: [actor.id] });
+  const [target, viewer, near] = others;
+  target.position = { x: 5_100, y: 600 };
+  target.positionHistory = [{ at: Date.now() - 100_000, position: { x: 4_100, y: 600 } }, { at: Date.now() - 10_000, position: { x: 5_100, y: 600 } }];
+  use({ regions: [{ x: 10, y: 1 }] });
+  const seen = (player) => view(player).nearbyCoordinates.find((item) => item.id === target.id);
+  assert.deepEqual([seen(viewer).live, seen(viewer).x], [false, 4_100], "가린 칸의 기록은 지워지고 그 전 기록만 남는다");
+  assert.deepEqual([seen(actor).live, seen(actor).x], [true, 5_100]);
+  assert.deepEqual(view(viewer).world.watchedCells, [{ x: 10, y: 1 }], "마피아가 가렸다는 것은 알 수 없다");
+  assert.equal(view(actor).world.watchedCells[0].hides, true);
+  // 가린 칸에 있는 동안에는 새 기록이 남지 않는다.
+  const count = target.positionHistory.length;
+  target.nextLocationSnapshotAt = Date.now() - 1;
+  internals.advanceWorld(room, Date.now());
+  assert.equal(target.positionHistory.length, count);
+  // 가린 칸의 마피아는 빨간 핀이 뜨지 않지만 다가왔다는 것은 알린다.
+  near.position = { x: 5_100, y: 1_050 };
+  actor.position = { x: 5_200, y: 700 };
+  assert.equal(view(near).nearbyPings.filter((ping) => ping.kind === "mafia").length, 0);
+  assert.equal(view(near).mafiaNearUnseen, true);
+  assert.equal(view(viewer).mafiaNearUnseen, false);
+  actor.position = { x: 5_200, y: 1_100 };
+  assert.equal(view(near).nearbyPings.filter((ping) => ping.kind === "mafia").length, 1);
+  assert.equal(view(near).mafiaNearUnseen, false);
+});
+
+test("5분도 안 되어 다시 쓸 수 있는 능력은 SNS에 나오지 않고 당한 사람에게만 알린다", () => {
+  const skillPosts = (game) => [...game.socialPending.map((item) => item.post), ...game.socialFeed].filter((post) => post.kind === "skill");
+  const swap = makeJobGame("dimension_swapper");
+  swap.use({ targetId: swap.others[0].id });
+  assert.equal(skillPosts(swap.game).length, 0);
+  assert.match(swap.view(swap.others[0]).privateNotices.at(-1).text, /자리를 바꿨습니다/);
+  assert.equal(swap.view(swap.others[1]).privateNotices.length, 0);
+
+  const bomb = makeJobGame("bomber");
+  bomb.others[0].position = { x: 250, y: 250 };
+  bomb.use({ regions: [{ x: 0, y: 0 }] });
+  const random = Math.random;
+  Math.random = () => 0;
+  try { bomb.internals.jobEffectsTick(bomb.room, Date.now() + 19_000); } finally { Math.random = random; }
+  assert.equal(skillPosts(bomb.game).length, 0);
+  assert.equal(bomb.others[0].alive, false);
+  const death = (viewer) => bomb.view(viewer).messages.find((message) => message.kind === "death");
+  assert.equal(death(bomb.others[0]).quiet, undefined, "당한 사람에게는 음성이 나온다");
+  assert.equal(death(bomb.others[1]).quiet, true);
+
+  const shared = makeJobGame("influencer");
+  shared.use({ regions: [{ x: 5, y: 5 }] });
+  assert.equal(skillPosts(shared.game).length, 1);
 });
 
 test("봇과 AUTO는 새 직업 능력을 규칙에 맞게 쓴다", () => {

@@ -259,10 +259,10 @@ function recordNear(player, at, limit = 110_000) {
   return best;
 }
 
-function remember(bot, players, now) {
+function remember(bot, players, now, range = LIVE_RANGE) {
   const brain = bot.brain || (bot.brain = { sightings: new Map(), influence: new Map(), lastClaim: null });
   for (const other of players) {
-    if (other.id === bot.id || !other.alive || distance(bot.position, other.position) > LIVE_RANGE) continue;
+    if (other.id === bot.id || !other.alive || distance(bot.position, other.position) > range) continue;
     const list = brain.sightings.get(other.id) || [];
     if (!list.length || now - list[list.length - 1].at >= 5_000) list.push({ at: now, x: other.position.x, y: other.position.y });
     while (list.length > 40 || (list.length && now - list[0].at > 360_000)) list.shift();
@@ -307,6 +307,14 @@ function nudge(bot, playerId, amount) {
 function learnMafia(bot, playerId) {
   const brain = remember(bot, [], 0);
   (brain.known ||= new Set()).add(playerId);
+}
+
+// 두 사람의 기록이 같은 무렵 서로의 자리로 뒤바뀌었으면 자리를 바꾸는 능력으로 본다. SNS에는 나오지 않지만 기록을 보면 알 수 있다.
+function tradedPlaces(game, player, from, to) {
+  return game.players.some((other) => other !== player && (other.positionHistory || []).some((record, index, list) => {
+    const before = list[index - 1];
+    return before && Math.abs(record.at - to.at) <= 90_000 && distance(before.position, to.position) <= 1_500 && distance(record.position, from.position) <= 1_500;
+  }));
 }
 
 // 후보별 의심 점수와 그렇게 생각한 이유. 점수가 높은 순서로 돌려준다.
@@ -356,7 +364,7 @@ function suspicions(game, bot, now = Date.now()) {
       // 그사이에 자리를 옮기는 능력이 쓰였다면(SNS에 나온다) 순간이동으로 몰지 않는다.
       if ((game.forcedMoves || []).some((at) => at >= from.at && at <= to.at)) continue;
       const seconds = Math.max(1, (to.at - from.at) / 1000);
-      if (distance(from.position, to.position) > seconds * FASTEST_BUS * 1.08) {
+      if (distance(from.position, to.position) > seconds * FASTEST_BUS * 1.08 && !tradedPlaces(game, entry.player, from, to)) {
         const value = 0.95 * voice.sharp;
         entry.score += value;
         entry.reasons.push({ kind: "suspectJump", value, from: from.position, to: to.position });
