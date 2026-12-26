@@ -1,0 +1,425 @@
+"use strict";
+
+// 랭킹전, 미션, 직업 도감, 스킨 화면. 기록은 서버(progress.js)가 정하고 여기서는 보여 주기만 한다.
+const TIER_LIST = Object.freeze([
+  { id: "bronze", name: "브론즈", colors: ["#5a2f12", "#b06a34", "#e6a068"] },
+  { id: "silver", name: "실버", colors: ["#3d4652", "#93a1b0", "#dfe7ee"] },
+  { id: "gold", name: "골드", colors: ["#6b4300", "#dba01c", "#ffe27a"] },
+  { id: "platinum", name: "플래티넘", colors: ["#0c4a44", "#2fa58f", "#a5f0d8"] },
+  { id: "diamond", name: "다이아", colors: ["#143a86", "#3f86e8", "#b8e4ff"] },
+  { id: "master", name: "마스터", colors: ["#4a0f5e", "#a637c9", "#ffb0f4"] },
+]);
+const progressUi = { data: null, ranks: [], match: null, missionTab: "basic", rankTab: "tier", newJobs: [] };
+const jobPicker = { mode: "", memberId: "", jobId: "", isNew: false, openedId: "", stage: null, audio: null };
+
+/* ---------- 스킨 ---------- */
+
+function applySkin(skin) {
+  document.documentElement.dataset.skin = skin;
+  storeWrite("blockout_skin", skin);
+  const desk = getComputedStyle(document.documentElement).getPropertyValue("--desktop-teal").trim();
+  if (desk) document.querySelector('meta[name="theme-color"]')?.setAttribute("content", desk);
+}
+
+/* ---------- 티어 그림 ---------- */
+
+const tierBadges = new Map();
+function tierBadge(id) {
+  if (tierBadges.has(id)) return tierBadges.get(id);
+  const rank = Math.max(0, TIER_LIST.findIndex((tier) => tier.id === id));
+  const [dark, mid, light] = TIER_LIST[rank].colors;
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 32;
+  const context = canvas.getContext("2d");
+  const box = (x, y, width, height, color) => { context.fillStyle = color; context.fillRect(x, y, width, height); };
+  const stamp = (x, y, color, rows) => rows.forEach((row, line) => [...row].forEach((cell, column) => { if (cell === "#") box(x + column, y + line, 1, 1, color); }));
+  // 플래티넘부터 날개가 붙는다.
+  if (rank >= 3) for (let feather = 0; feather < 4; feather += 1) {
+    const length = 7 - feather, y = 11 + feather * 3;
+    for (const x of [8 - length, 24]) { box(x, y, length, 3, dark); box(x + 1, y, Math.max(1, length - 2), 1, light); box(x + 1, y + 1, Math.max(1, length - 2), 1, mid); }
+  }
+  for (let y = 0; y < 24; y += 1) {
+    const half = y < 13 ? 9 : 9 - Math.floor((y - 12) * .78);
+    if (half < 1) break;
+    box(16 - half, 6 + y, half * 2, 1, dark);
+    if (y > 1 && half > 2) { box(18 - half, 6 + y, half - 2, 1, light); box(16, 6 + y, half - 2, 1, mid); }
+  }
+  const chevron = ["#.......#", "##.....##", ".##...##.", "..##.##..", "...###...", "....#...."];
+  const star = ["....#....", "....#....", "...###...", "#########", ".#######.", "..#####..", "..#####..", ".##...##.", ".#.....#."];
+  const gem = ["..#####..", ".#######.", "#########", ".#######.", "..#####..", "...###...", "....#...."];
+  if (rank === 0) stamp(12, 13, dark, chevron);
+  if (rank === 1) { stamp(12, 10, dark, chevron); stamp(12, 15, dark, chevron); }
+  if (rank === 2 || rank === 3) stamp(12, 11, dark, star);
+  if (rank >= 4) { stamp(12, 12, dark, gem); box(14, 13, 3, 1, "#fff"); box(13, 14, 2, 1, "#fff"); }
+  // 마스터에는 왕관이 붙는다.
+  if (rank === 5) stamp(9, 0, "#6b4300", ["#.....##.....#", "##...####...##", "###.######.###", "##############", "##############", "##############", "##############"]);
+  if (rank === 5) stamp(10, 1, "#ffd23f", ["#....##....#", "##..####..##", "############", "############", "############"]);
+  tierBadges.set(id, canvas.toDataURL());
+  return tierBadges.get(id);
+}
+const tierImage = (id, className = "tier-badge") => `<img class="${className}" src="${tierBadge(id)}" alt="${TIER_LIST.find((tier) => tier.id === id)?.name || ""}" />`;
+const progressBar = (value, max) => `<progress max="${max}" value="${Math.min(max, value)}"></progress>`;
+const guestNote = () => progressUi.data && !progressUi.data.saved ? '<p class="progress-note">게스트 기록은 서버가 다시 켜지면 사라집니다. Google 계정을 연결하면 남습니다.</p>' : "";
+const waitingNote = '<p class="progress-note">서버에 연결하는 중입니다.</p>';
+
+/* ---------- 랭킹전 ---------- */
+
+function openRankScreen() {
+  showScreen("rankScreen");
+  if (window.OnlineGame?.connected) { window.OnlineGame.send("progress.get"); window.OnlineGame.send("rooms.list"); }
+  renderRankScreen();
+}
+function renderRankScreen() {
+  if (!$("rankScreen")) return;
+  const rank = progressUi.data?.rank, match = progressUi.match;
+  const now = TIER_LIST.findIndex((tier) => tier.id === rank?.tier);
+  const button = match?.waiting
+    ? `<div class="rank-waiting" role="status"><b>같이 할 사람을 찾는 중</b><span>${match.count} / ${match.players}명${match.seconds ? ` · ${match.seconds}초 뒤 시작` : ""}</span><button type="button" class="secondary-button" data-rank-leave>취소</button></div>`
+    : '<button type="button" class="primary-button rank-start" data-rank-start>빠른 매치</button>';
+  setMarkup($("rankMe"), rank
+    ? `<div class="rank-now">${tierImage(rank.tier, "tier-badge is-big")}<div><b>${rank.tierName}</b><span>MMR ${rank.mmr}</span></div></div>
+      <div class="rank-next">${rank.to ? `${progressBar(rank.mmr - rank.from, rank.to - rank.from)}<span>${rank.nextName}까지 ${rank.to - rank.mmr}</span>` : "<span>가장 높은 티어입니다.</span>"}</div>
+      <ol class="rank-ladder">${TIER_LIST.map((tier, index) => `<li class="${index === now ? "is-now" : index > now ? "is-later" : ""}">${tierImage(tier.id)}<span>${tier.name}</span></li>`).join("")}</ol>
+      ${button}<p class="progress-note">12명이 30분 동안 합니다. 자리가 남으면 티어에 맞는 봇이 들어옵니다.${rank.tier === "master" ? " 마스터 티어의 봇은 스스로 배우는 AI가 지휘합니다." : ""}</p>${guestNote()}`
+    : waitingNote);
+  for (const tab of document.querySelectorAll("[data-rank-tab]")) tab.setAttribute("aria-selected", String(tab.dataset.rankTab === progressUi.rankTab));
+  const points = progressUi.rankTab === "points";
+  const rows = points ? state.onlineRanking.slice(0, 10) : progressUi.ranks;
+  setMarkup($("rankBoard"), `${rows.length
+    ? `<ol class="rank-rows">${rows.map((row, index) => `<li class="${row.isSelf || row.id === state.accountId ? "is-me" : ""}"><b>${index + 1}</b>${avatarMarkup(row.nickname, null, "rank-avatar", row.frame)}<span>${esc(row.nickname)}</span>${points ? "" : tierImage(row.tier)}<strong>${Number(points ? row.score || 0 : row.mmr).toLocaleString()}${points ? "P" : ""}</strong></li>`).join("")}</ol>`
+    : `<p class="progress-note">${points ? "아직 점수를 얻은 사람이 없습니다." : "아직 랭킹전을 한 사람이 없습니다."}</p>`}
+    ${points ? '<p class="progress-note">이기면 받습니다. 마피아 100P, 시민 20P</p>' : ""}`);
+}
+function leaveQueue() {
+  if (!progressUi.match?.waiting) return;
+  progressUi.match = null;
+  window.OnlineGame?.send("match.leave");
+  renderRankScreen();
+}
+function applyMatch(message) {
+  if (message.result) { showRankResultLater(message.result); return; }
+  progressUi.match = message.waiting ? message : null;
+  // 기다리다가 다른 화면으로 갔으면 찾기를 멈춘다.
+  if (message.waiting && state.screen !== "rankScreen") leaveQueue();
+  renderRankScreen();
+}
+function rankResultMarkup(result) {
+  const tier = TIER_LIST.find((item) => item.id === result.tier);
+  return `<div class="rank-result${result.tierUp ? " is-up" : ""}">${tierImage(result.tier, "tier-badge is-big")}<div><b>${result.tierUp ? `${tier.name} 승급!` : tier.name}</b><span>MMR ${result.after} <em class="${result.delta < 0 ? "is-down" : ""}">${result.delta < 0 ? "−" : "+"}${Math.abs(result.delta)}</em></span></div></div>`;
+}
+// 탈락한 뒤 먼저 나온 판이 끝났을 때
+function showRankResultLater(result) {
+  if (state.screen === "gameScreen" || jobPicker.mode || !$("modalBackdrop").classList.contains("hidden")) { toast(`먼저 나온 랭킹전에서 ${result.won ? "이겼습니다" : "졌습니다"}. MMR ${result.after}`); return; }
+  openModal({ title: result.won ? "랭킹전 승리" : "랭킹전 패배", kicker: "먼저 나온 판의 결과", body: rankResultMarkup(result), confirmText: "확인", hideCancel: true });
+}
+function leaveRankedRoom() {
+  if (state.room) sendLeaveRoom(state.room.id);
+  closePrep();
+  resetToRoomList();
+}
+
+/* ---------- 미션 ---------- */
+
+function openMissionScreen(tab = progressUi.missionTab) {
+  progressUi.missionTab = tab;
+  showScreen("missionScreen");
+  if (window.OnlineGame?.connected) window.OnlineGame.send("progress.get");
+  renderMissionScreen();
+  $("missionBody").scrollTop = 0;
+}
+function leftUntil(at) {
+  const minutes = Math.max(1, Math.ceil((at - Date.now()) / 60_000));
+  return minutes >= 1440 ? `${Math.floor(minutes / 1440)}일 뒤 바뀝니다` : minutes >= 60 ? `${Math.floor(minutes / 60)}시간 뒤 바뀝니다` : `${minutes}분 뒤 바뀝니다`;
+}
+function missionRow(slot, item) {
+  const done = item.count >= item.need;
+  const buttons = item.got ? "<i>받음</i>"
+    : done ? `<button type="button" class="primary-button" data-mission-claim="${item.id}" data-slot="${slot}">받기</button>`
+      : "";
+  return `<li class="${item.got ? "is-got" : done ? "is-done" : ""}"><b>${item.text}</b><span class="mission-stars">★ ${item.stars}</span>${progressBar(item.count, item.need)}<span class="mission-count">${item.count} / ${item.need}</span>${buttons ? `<div class="mission-buttons">${buttons}</div>` : ""}</li>`;
+}
+const skinSample = (skin) => `<span class="skin-sample" data-skin="${skin}" aria-hidden="true"><i></i></span>`;
+function renderMissionScreen() {
+  if (!$("missionScreen")) return;
+  const data = progressUi.data;
+  const ready = data ? [...data.day, ...data.week].filter((item) => !item.got && item.count >= item.need).length : 0;
+  const passReady = data ? data.levels.filter((level) => level.open && !level.got).length : 0;
+  for (const [id, count] of [["missionCount", ready + passReady], ["missionTabCount", ready], ["passTabCount", passReady]]) {
+    $(id).textContent = count || "";
+    $(id).classList.toggle("hidden", !count);
+  }
+  for (const tab of document.querySelectorAll("[data-mission-tab]")) tab.setAttribute("aria-selected", String(tab.dataset.missionTab === progressUi.missionTab));
+  if (!data) { setMarkup($("missionBody"), waitingNote); return; }
+  const body = {
+    basic: () => `<h2>오늘 <small>${leftUntil(data.dayEndsAt)}</small></h2><ul class="mission-list">${data.day.map((item) => missionRow("day", item)).join("")}</ul>
+      <h2>이번 주 <small>${leftUntil(data.weekEndsAt)}</small></h2><ul class="mission-list">${data.week.map((item) => missionRow("week", item)).join("")}</ul>
+      <p class="progress-note">5명 이상 모인 게임에서만 올라갑니다. 봇도 포함됩니다.</p>`,
+    pass: () => {
+      const next = data.levels.find((level) => !level.open);
+      return `<div class="pass-head"><b>★ ${data.stars}</b>${next ? `${progressBar(data.stars - (next.level - 1) * data.levelStars, data.levelStars)}<span>다음 보상까지 ★ ${next.level * data.levelStars - data.stars}</span>` : "<span>모든 단계를 열었습니다.</span>"}</div>
+        <ol class="pass-levels">${data.levels.map((level) => `<li class="${level.got ? "is-got" : level.open ? "is-done" : ""}"><small>${level.level}단계</small>${level.reward === "ticket" ? '<span class="job-ticket" aria-hidden="true">♟</span>' : skinSample(level.reward)}<b>${level.name}</b>${level.got ? "<i>받음</i>" : level.open ? `<button type="button" class="primary-button" data-pass-claim="${level.level}">받기</button>` : `<i>★ ${level.level * data.levelStars}</i>`}</li>`).join("")}</ol>
+        <p class="progress-note">미션에서 받은 별로 열립니다. 돈이 들지 않습니다.</p>`;
+    },
+    jobs: () => `${data.tickets ? `<p class="progress-note"><b>직업 선택권 ${data.tickets}장</b> · 직업을 눌러 바로 열 수 있습니다.</p>` : ""}<ul class="mission-list">${Object.entries(data.jobs).sort(([, a], [, b]) => Number(a.open) - Number(b.open) || b.count / b.need - a.count / a.need)
+      .map(([id, job]) => `<li class="mission-job ${job.open ? "is-got" : "is-locked"}"><button type="button" data-open-codex="${id}"><img src="${JOB_ART.portrait(id)}" alt="" /><b>${jobLabel(id)}</b><span>${job.text}</span>${job.open ? "<i>얻음</i>" : `${progressBar(job.count, job.need)}<span class="mission-count">${job.count} / ${job.need}</span>`}</button></li>`).join("")}</ul>`,
+    skins: () => `<ul class="skin-list">${data.skins.map((skin) => {
+      const level = data.levels.find((item) => item.reward === skin.id)?.level;
+      return `<li class="${skin.id === data.skin ? "is-now" : skin.open ? "" : "is-locked"}">${skinSample(skin.id)}<b>${skin.name}</b>${skin.id === data.skin ? "<i>쓰는 중</i>" : skin.open ? `<button type="button" class="secondary-button" data-skin-use="${skin.id}">쓰기</button>` : `<i>패스 ${level}단계</i>`}</li>`;
+    }).join("")}</ul>`,
+  }[progressUi.missionTab]();
+  setMarkup($("missionBody"), body + guestNote());
+}
+function applyProgress(data) {
+  if (!data) return;
+  const before = progressUi.data;
+  progressUi.data = data;
+  if (data.skin !== document.documentElement.dataset.skin) applySkin(data.skin);
+  const opened = before ? Object.keys(data.jobs).filter((id) => data.jobs[id].open && before.jobs[id] && !before.jobs[id].open) : [];
+  // 선택권으로 연 직업은 보고 있는 창에서 바로 나타난다.
+  if (opened.includes(jobPicker.openedId)) { playSfx("fanfare"); FX.win(JOB_ART.color(jobPicker.openedId)); }
+  progressUi.newJobs.push(...opened.filter((id) => id !== jobPicker.openedId && !progressUi.newJobs.includes(id)));
+  jobPicker.openedId = "";
+  renderRankScreen();
+  renderMissionScreen();
+  renderJobPicker();
+  renderPromo();
+  celebrateNewJobs();
+}
+function applyReward(message) {
+  if (message.jobId) { jobPicker.openedId = message.jobId; return; }
+  if (message.stars) toast(`별 ${message.stars}개를 받았습니다.`);
+  else if (message.item === "ticket") toast("직업 선택권을 받았습니다. 직업 탭에서 쓸 수 있습니다.");
+  else if (message.item) toast("새 스킨을 받아 바로 바꿨습니다.");
+  if (message.stars) { playSfx("coin"); FX.pop($("missionBody"), "#ffd23f", { count: 30, power: 420 }); }
+  else if (message.item) { playSfx("fanfare"); FX.win(); }
+}
+// 새로 얻은 직업은 게임이 끝나 다른 창이 없을 때 하나씩 보여 준다.
+function celebrateNewJobs() {
+  if (!progressUi.newJobs.length || state.screen === "gameScreen" || state.tutorialMode || jobPicker.mode || !$("modalBackdrop").classList.contains("hidden")) return;
+  const id = progressUi.newJobs.shift();
+  openCodex(id, true);
+  playSfx("fanfare");
+  FX.win(JOB_ART.color(id));
+}
+
+/* ---------- 메인화면 홍보 ---------- */
+
+// 미션과 패스로 얻는 것을 메인화면에서 번갈아 보여 준다. 누르면 그 자리로 간다.
+const promo = { slides: [], index: 0, timer: 0, stage: null, shown: "" };
+function promoSlides() {
+  const data = progressUi.data;
+  if (!data) return [];
+  const slides = [];
+  const today = data.day.find((item) => !item.got), next = data.levels.find((level) => !level.got && level.reward !== "ticket") || data.levels.find((level) => !level.got);
+  const locked = Object.entries(data.jobs).filter(([, job]) => !job.open).sort(([, a], [, b]) => b.count / b.need - a.count / a.need);
+  const dayTurn = Math.floor(Date.now() / 86_400_000);
+  for (const [id, job] of [locked[0], locked[1 + dayTurn % Math.max(1, locked.length - 1)]].filter(Boolean)) slides.push({ key: `job-${id}`, job: id, tag: "새 직업", title: jobLabel(id), text: job.text, value: job.count, need: job.need, go: () => openCodex(id) });
+  if (next) slides.splice(1, 0, { key: `pass-${next.level}`, skin: next.reward, tag: `패스 ${next.level}단계`, title: next.name, text: next.open ? "지금 받을 수 있습니다" : `별 ${next.level * data.levelStars - data.stars}개를 더 모으면 받습니다`, value: Math.min(data.stars, next.level * data.levelStars), need: next.level * data.levelStars, go: () => openMissionScreen("pass") });
+  if (today) slides.push({ key: `day-${today.id}`, star: today.stars, tag: "오늘의 미션", title: today.text, text: today.count >= today.need ? "다 했습니다. 별을 받으세요" : `하면 별 ${today.stars}개를 받습니다`, value: today.count, need: today.need, go: () => openMissionScreen("basic") });
+  return slides;
+}
+function renderPromo(step = 0) {
+  promo.slides = promoSlides();
+  $("promo").classList.toggle("hidden", !promo.slides.length);
+  const visible = promo.slides.length && state.screen === "homeScreen" && !jobPicker.mode;
+  clearTimeout(promo.timer);
+  if (!visible) { promo.stage?.stop(); promo.shown = ""; return; }
+  promo.index = (promo.index + step + promo.slides.length) % promo.slides.length;
+  promo.timer = setTimeout(() => renderPromo(document.hidden ? 0 : 1), 6_500);
+  const slide = promo.slides[promo.index];
+  $("promo").dataset.kind = slide.job ? "job" : slide.skin ? "skin" : "star";
+  $("promo").style.setProperty("--promo-color", slide.job ? JOB_ART.color(slide.job) : slide.skin === "ticket" ? "#ffd23f" : slide.skin ? "#5ad1ff" : "#ffd23f");
+  setMarkup($("promoDots"), promo.slides.map((item, index) => `<button type="button" data-promo="${index}" aria-label="${index + 1}번째 보기" aria-pressed="${index === promo.index}"></button>`).join(""));
+  setMarkup($("promoCopy"), `<i>${slide.tag}</i><b>${slide.title}</b><span>${slide.text}</span>${progressBar(slide.value, slide.need)}`);
+  if (promo.shown === slide.key) return;
+  promo.shown = slide.key;
+  $("promoStage").classList.toggle("hidden", !slide.job);
+  setMarkup($("promoPicture"), slide.job ? "" : slide.skin === "ticket" ? '<span class="job-ticket">♟</span>' : slide.skin ? skinSample(slide.skin) : `<span class="promo-star">★<small>${slide.star}</small></span>`);
+  if (slide.job) { promo.stage ||= JOB_ART.createStage($("promoStage")); promo.stage.play(slide.job); } else promo.stage?.stop();
+  // 새 내용이 빛과 함께 미끄러져 들어온다.
+  $("promoCard").classList.remove("is-in");
+  void $("promoCard").offsetWidth;
+  $("promoCard").classList.add("is-in");
+}
+
+/* ---------- 직업 고르기와 직업 도감 ---------- */
+
+// 능력 설명은 게임 규칙에 적힌 글을 그대로 쓴다.
+const jobStories = new Map();
+function jobStory(id) {
+  if (id === "random") return "게임이 시작될 때 정해집니다. 아직 얻지 못한 직업도 나올 수 있습니다.";
+  if (!jobStories.size) for (const [, answers] of RULE_QUESTIONS) for (const answer of answers) {
+    const [name, ...rest] = answer.split(": ");
+    const job = JOB_OPTIONS.find(([, label]) => label === name);
+    if (job) jobStories.set(job[0], rest.join(": "));
+  }
+  return jobStories.get(id) || "";
+}
+// 대기실에서만 열리고, 게임이 시작되거나 방에서 나오면 닫힌다. 열려 있는 동안 뒤의 화면은 누를 수 없다.
+function canChooseJob(member, room = state.room) {
+  return Boolean(member && isOnlineRoom() && !room.gameActive && !room.randomJobs
+    && (member.id === state.userId || (room.hostId === state.userId && member.isBot)));
+}
+function openJobPicker(memberId, mode = "pick") {
+  const member = state.room?.members.find((candidate) => candidate.id === memberId);
+  if (!canChooseJob(member)) return;
+  Object.assign(jobPicker, { mode, memberId, isNew: false, jobId: member.randomJob ? "random" : member.jobId || "civilian" });
+  showJobPicker();
+}
+function openCodex(jobId = "civilian", isNew = false) {
+  Object.assign(jobPicker, { mode: "codex", memberId: "", jobId, isNew });
+  showJobPicker();
+}
+function showJobPicker() {
+  $("jobPicker").classList.remove("hidden");
+  renderPromo();
+  blockBehindJobPicker(true);
+  renderJobPicker();
+  $("jobPickerList").scrollTop = 0;
+  const card = $("jobPickerList").querySelector(".is-chosen");
+  if (card) { card.focus({ preventScroll: true }); card.scrollIntoView({ block: "nearest" }); }
+}
+function closeJobPicker() {
+  if (!jobPicker.mode) return;
+  jobPicker.mode = "";
+  jobPicker.stage?.stop();
+  renderPromo();
+  $("jobPicker").classList.add("hidden");
+  blockBehindJobPicker(false);
+}
+function blockBehindJobPicker(open) {
+  // 확인 창은 직업 선택 창보다 위에 뜨므로 막지 않는다.
+  for (const element of document.body.children) if (!["jobPicker", "rankPrep", "modalBackdrop", "toast", "fxLayer"].includes(element.id)) element.inert = open;
+}
+function renderJobPicker() {
+  if (!jobPicker.mode) return;
+  const { mode, jobId } = jobPicker, room = state.room, codex = mode === "codex", ranked = mode === "ranked";
+  const member = codex ? null : room?.members.find((candidate) => candidate.id === jobPicker.memberId);
+  if (!codex && !canChooseJob(member, room)) { closeJobPicker(); return; }
+  const chosen = member ? (member.randomJob ? "random" : member.jobId || "civilian") : "";
+  const jobs = progressUi.data?.jobs || {}, tickets = progressUi.data?.tickets || 0;
+  const isLocked = (id) => Boolean((codex || member.id === state.userId) && jobs[id] && !jobs[id].open);
+  const markOf = (id) => codex ? "" : id === chosen ? "선택함" : (room.bannedJobs || []).includes(id) ? "금지" : ranked ? ""
+    : id !== "civilian" && id !== "random" && room.members.some((candidate) => candidate.id !== member.id && candidate.jobId === id) ? "다른 사람" : "";
+  $("jobPickerTitle").textContent = jobPicker.isNew ? "새 직업을 얻었습니다!" : codex ? "직업 도감" : member.id === state.userId ? "내 직업 고르기" : `${member.nickname} 직업 고르기`;
+  $("jobPicker").dataset.mode = mode;
+  // 게임에서 고를 때는 랜덤도 있다.
+  const list = [...(codex ? [] : [["random", "랜덤"]]), ...JOB_OPTIONS];
+  const focused = document.activeElement?.dataset?.pickJob;
+  const changed = setMarkup($("jobPickerList"), list.map(([id, label]) => {
+    const locked = isLocked(id), mark = markOf(id);
+    return `<button type="button" class="job-card${id === jobId ? " is-chosen" : ""}${locked ? " is-locked" : ""}${mark && id !== chosen ? " is-taken" : ""}" data-pick-job="${id}" aria-pressed="${id === jobId}"><img src="${JOB_ART.portrait(id)}" alt="" /><b>${label}</b>${mark ? `<i>${mark}</i>` : ""}${locked ? '<i class="job-card-lock">잠김</i>' : ""}</button>`;
+  }).join(""));
+  if (changed && focused) $("jobPickerList").querySelector(`[data-pick-job="${focused}"]`)?.focus({ preventScroll: true });
+
+  const locked = isLocked(jobId), mission = locked ? jobs[jobId] : null, mark = markOf(jobId);
+  const label = jobId === "random" ? "랜덤" : jobLabel(jobId);
+  setMarkup($("jobStageInfo"), `<p>${esc(jobStory(jobId))}</p>${mission ? `<div class="job-mission"><b>얻는 방법</b><span>${mission.text}</span>${progressBar(mission.count, mission.need)}<span class="mission-count">${mission.count} / ${mission.need}</span></div>` : ""}`);
+  const confirm = $("jobPickerConfirm");
+  const [text, action] = locked ? (tickets ? [`직업 선택권으로 열기 (${tickets}장)`, "open"] : ["아직 얻지 못했습니다", ""])
+    : codex ? ["", ""]
+      : mark && mark !== "선택함" ? [mark === "금지" ? ranked ? "이번 판에 금지된 직업입니다" : "방장이 금지한 직업입니다" : "다른 사람이 골랐습니다", ""]
+        : ["이 직업으로 하기", ranked ? "next" : "pick"];
+  confirm.textContent = text;
+  confirm.dataset.action = action;
+  confirm.disabled = !action;
+  confirm.classList.toggle("hidden", codex && !action);
+  $("jobStageName").textContent = label;
+  $("jobStageLock").classList.toggle("hidden", !locked);
+  jobPicker.stage ||= JOB_ART.createStage($("jobStage"));
+  if (jobPicker.stage.play(jobId)) restartJobNameEffect();
+}
+function restartJobNameEffect() {
+  const name = $("jobStageName");
+  name.classList.remove("is-in");
+  void name.offsetWidth;
+  name.classList.add("is-in");
+}
+// 캐릭터가 내려와 땅을 밟는 소리. 게임 소리 크기를 따른다.
+function playJobSound() {
+  const loud = gameSoundVolume("click");
+  const Context = window.AudioContext || window.webkitAudioContext;
+  if (!loud || !Context) return;
+  const audio = jobPicker.audio ||= new Context();
+  if (audio.state === "suspended") audio.resume().catch(() => {});
+  const tone = (type, from, to, at, length, level) => {
+    const wave = audio.createOscillator(), gain = audio.createGain(), start = audio.currentTime + at;
+    wave.type = type;
+    wave.frequency.setValueAtTime(from, start);
+    wave.frequency.exponentialRampToValueAtTime(to, start + length);
+    gain.gain.setValueAtTime(loud * level, start);
+    gain.gain.exponentialRampToValueAtTime(.0001, start + length);
+    wave.connect(gain).connect(audio.destination);
+    wave.start(start);
+    wave.stop(start + length);
+  };
+  tone("triangle", 1100, 160, 0, .4, .5);
+  tone("square", 130, 42, .42, .24, .9);
+  [523, 659, 784, 1047].forEach((note, index) => tone("square", note, note * 1.001, .5 + index * .07, .15, .28));
+}
+function handleJobPickerClick(event) {
+  const card = event.target.closest("[data-pick-job]");
+  if (card) {
+    const again = card.dataset.pickJob === jobPicker.jobId;
+    jobPicker.jobId = card.dataset.pickJob;
+    const locked = card.classList.contains("is-locked");
+    // 랭킹전은 시간이 다 되면 바로 시작하므로 누르는 대로 골라 둔다.
+    if (jobPicker.mode === "ranked" && !locked && !again && !(state.room.bannedJobs || []).includes(jobPicker.jobId)) onlineSend("room.job.select", { jobId: jobPicker.jobId, playerId: state.userId });
+    renderJobPicker();
+    if (again && jobPicker.stage.play(jobPicker.jobId, true)) restartJobNameEffect();
+    playJobSound();
+    return;
+  }
+  if (event.target.closest("#jobPickerClose")) {
+    closeJobPicker();
+    celebrateNewJobs();
+    return;
+  }
+  const action = event.target.closest("#jobPickerConfirm")?.dataset.action;
+  if (action === "open") onlineSend("job.open", { jobId: jobPicker.jobId });
+  else if (action === "next") goToStartMap();
+  else if (action === "pick" && onlineSend("room.job.select", { jobId: jobPicker.jobId, playerId: jobPicker.memberId })) closeJobPicker();
+}
+
+/* ---------- 연결 ---------- */
+
+function setupProgress() {
+  $("rankButton").addEventListener("click", openRankScreen);
+  $("missionButton").addEventListener("click", () => openMissionScreen());
+  $("codexButton").addEventListener("click", () => openCodex());
+  $("promoCard").addEventListener("click", () => promo.slides[promo.index]?.go());
+  $("promoDots").addEventListener("click", (event) => { const dot = event.target.closest("[data-promo]"); if (dot) renderPromo(Number(dot.dataset.promo) - promo.index); });
+  $("jobPicker").addEventListener("click", handleJobPickerClick);
+  $("rankPrep").addEventListener("click", handlePrepClick);
+  $("rankScreen").addEventListener("click", (event) => {
+    const tab = event.target.closest("[data-rank-tab]");
+    if (tab) { progressUi.rankTab = tab.dataset.rankTab; renderRankScreen(); }
+    else if (event.target.closest("[data-rank-start]")) enterMatchmaking(() => { if (onlineSend("match.join")) audit("session.join", null); });
+    else if (event.target.closest("[data-rank-leave]")) leaveQueue();
+  });
+  $("missionScreen").addEventListener("click", (event) => {
+    const button = event.target.closest("button");
+    if (!button) return;
+    const { missionTab, missionClaim, slot, passClaim, skinUse, openCodex: codexJob } = button.dataset;
+    if (missionTab) openMissionScreen(missionTab);
+    else if (missionClaim) onlineSend("mission.claim", { slot, id: missionClaim });
+    else if (passClaim) onlineSend("pass.claim", { level: Number(passClaim) });
+    else if (skinUse) onlineSend("skin.use", { skin: skinUse });
+    else if (codexJob) openCodex(codexJob);
+  });
+  window.addEventListener("online:ready", () => window.OnlineGame.send("progress.get"));
+  window.addEventListener("online:status", (event) => { if (!event.detail?.connected && progressUi.match) { progressUi.match = null; renderRankScreen(); } });
+  window.addEventListener("online:progress", (event) => applyProgress(event.detail.progress));
+  window.addEventListener("online:ranks", (event) => { progressUi.ranks = event.detail.ranks || []; renderRankScreen(); });
+  window.addEventListener("online:match", (event) => applyMatch(event.detail));
+  window.addEventListener("online:reward", (event) => applyReward(event.detail));
+  // 고르지 못한 직업이면(다른 사람이 먼저 골랐으면) 지금 직업으로 되돌린다.
+  window.addEventListener("online:error", () => {
+    if (rankPrep.step === "ban") { rankPrep.choice = ""; renderPrep(); }
+    if (jobPicker.mode !== "ranked") return;
+    const own = state.room?.members.find((member) => member.id === state.userId);
+    if (own) { jobPicker.jobId = own.randomJob ? "random" : own.jobId || "civilian"; renderJobPicker(); }
+  });
+  renderRankScreen();
+  renderMissionScreen();
+}

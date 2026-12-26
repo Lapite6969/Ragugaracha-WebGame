@@ -15,6 +15,10 @@
     <title>라꾸까라차 — 온라인 마피아 게임</title>
     <meta property="og:type" content="website" />
     <link rel="canonical" href="https://ragugaracha.app/" />
+    <link rel="alternate" hreflang="ko" href="https://ragugaracha.app/" />
+    <link rel="alternate" hreflang="en" href="https://ragugaracha.app/?lang=en" />
+    <link rel="alternate" hreflang="ja" href="https://ragugaracha.app/?lang=ja" />
+    <link rel="alternate" hreflang="x-default" href="https://ragugaracha.app/" />
     <meta property="og:url" content="https://ragugaracha.app/" />
     <meta property="og:title" content="라꾸까라차 — 온라인 마피아 게임" />
     <meta property="og:description" content="강남의 지도 위에서 펼쳐지는 실시간 추격전. 마피아의 흔적을 좇고 시민과 함께 범인을 찾아보세요." />
@@ -23,7 +27,10 @@
     <meta name="twitter:description" content="강남의 지도 위에서 펼쳐지는 실시간 추격전. 마피아의 흔적을 좇고 시민과 함께 범인을 찾아보세요." />
     <link rel="icon" href="./assets/site-icon.svg?v=roach-20261222" type="image/svg+xml" />
     <link rel="preload" href="./assets/fonts/neodgm.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="./styles.css?v=play-20261227b" />
+    <script src="./lang.js?v=play-20261227e"></script>
+    <link rel="stylesheet" href="./styles.css?v=play-20261227e" />
+    <link rel="stylesheet" href="./progress.css?v=play-20261227e" />
+    <link rel="stylesheet" href="./fx.css?v=play-20261227e" />
     <script src="https://accounts.google.com/gsi/client" async defer></script>
   </head>
   <body class="home-active">
@@ -33,6 +40,11 @@
           <span class="brand-glyph" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
           <span>라꾸까라차</span>
         </a>
+        <select class="language-select" id="languageSelect" aria-label="언어">
+          <option value="ko" data-raw>한국어</option>
+          <option value="en">English</option>
+          <option value="ja">日本語</option>
+        </select>
         <div class="header-profile-wrap">
           <button class="profile-button" id="profileButton" aria-expanded="false">
             <span class="profile-avatar" id="headerAvatar"><span id="headerAvatarInitial">나</span><img id="headerAvatarImage" alt="" hidden /></span><span id="headerNickname">게스트</span><b>⌄</b>
@@ -50,12 +62,22 @@
           <div class="home-title-row">
             <span aria-hidden="true"></span>
             <h1>라꾸까라차</h1>
-            <img src="./assets/site-icon.svg" alt="" aria-hidden="true" />
+            <img src="./assets/roach.svg" alt="" aria-hidden="true" />
           </div>
           <section class="start-menu-frame" id="startMenuWindow" aria-label="메인 메뉴">
             <button class="start-menu-button start-menu-primary" id="onlineMatchButton"><b>온라인 대전</b><span class="start-menu-arrow">→</span></button>
+            <button class="start-menu-button" id="rankButton"><b>랭킹전</b><span class="start-menu-arrow">→</span></button>
+            <button class="start-menu-button" id="missionButton"><b>미션 <i class="count-badge hidden" id="missionCount"></i></b><span class="start-menu-arrow">→</span></button>
+            <button class="start-menu-button" id="codexButton"><b>직업 도감</b><span class="start-menu-arrow">→</span></button>
             <button class="start-menu-button" id="rulesButton"><b>규칙 설명</b><span class="start-menu-arrow">→</span></button>
             <button class="start-menu-button" id="tutorialButton"><b>튜토리얼</b><span class="start-menu-arrow">▶</span></button>
+          </section>
+          <section class="promo hidden" id="promo" aria-label="미션과 패스 보상">
+            <button type="button" class="promo-card" id="promoCard">
+              <span class="promo-art"><canvas id="promoStage" class="hidden"></canvas><span id="promoPicture"></span></span>
+              <span class="promo-copy" id="promoCopy"></span>
+            </button>
+            <div class="promo-dots" id="promoDots"></div>
           </section>
           <p class="home-tagline">마피아와 시민들의 끈질긴 추격전</p>
           <div class="privacy-note"><b>접속 기록 안내</b><span>참여 시각·닉네임·방·IP는 분쟁 확인을 위해 비공개 기록으로 30일 보관됩니다. 채팅 내용은 기록하지 않습니다.</span></div>
@@ -63,15 +85,36 @@
 
         <section id="roomsScreen" class="screen hidden">
           <div class="window-titlebar"><span><i class="window-app-glyph" aria-hidden="true">▣</i> 온라인 대전</span><button id="roomsWindowClose" aria-label="온라인 대전 창 닫기">×</button></div>
-          <div class="screen-heading"><div><h1>방 목록</h1><p>친구나 봇을 모아 한 판을 시작하세요.</p></div><div class="room-window-actions"><button class="secondary-button compact-button" id="showRankingButton">★ 순위</button><button class="quiet-button" id="refreshRooms">새로고침 <span>↻</span></button></div></div>
+          <div class="screen-heading"><div><h1>방 목록</h1><p>친구나 봇을 모아 한 판을 시작하세요.</p></div><div class="room-window-actions"><button class="quiet-button" id="refreshRooms">새로고침 <span>↻</span></button></div></div>
           <div class="room-browser">
             <section class="room-list-card panel">
               <div class="panel-head"><div><h2>열려 있는 방</h2></div><button class="primary-button compact-button" id="createRoomButton">＋ 방 만들기</button></div>
               <div class="room-list" id="roomList"></div>
             </section>
           </div>
-          <div id="rankingList" class="ranking-data-store hidden" aria-hidden="true"></div>
           <footer class="page-footer"><span id="onlineConnectionStatus" role="status" aria-live="polite">온라인 서버 연결 확인 중</span><div class="online-status-area"><button class="quiet-button compact-button hidden" id="retryOnlineConnection" type="button">새로고침</button></div></footer>
+        </section>
+
+        <section id="rankScreen" class="screen desk-window hidden">
+          <div class="window-titlebar"><span><i class="window-app-glyph" aria-hidden="true">★</i> 랭킹전</span><button data-go="home" aria-label="랭킹전 창 닫기">×</button></div>
+          <div class="rank-layout">
+            <section class="rank-me" id="rankMe" aria-label="내 티어"></section>
+            <section class="rank-board" aria-label="순위">
+              <div class="desk-tabs" role="tablist"><button type="button" role="tab" data-rank-tab="tier">티어 순위</button><button type="button" role="tab" data-rank-tab="points">점수 순위</button></div>
+              <div class="desk-tab-page" id="rankBoard"></div>
+            </section>
+          </div>
+        </section>
+
+        <section id="missionScreen" class="screen desk-window hidden">
+          <div class="window-titlebar"><span><i class="window-app-glyph" aria-hidden="true">✓</i> 미션</span><button data-go="home" aria-label="미션 창 닫기">×</button></div>
+          <div class="desk-tabs" role="tablist">
+            <button type="button" role="tab" data-mission-tab="basic">일반 <i class="count-badge hidden" id="missionTabCount"></i></button>
+            <button type="button" role="tab" data-mission-tab="pass">패스 <i class="count-badge hidden" id="passTabCount"></i></button>
+            <button type="button" role="tab" data-mission-tab="jobs">직업</button>
+            <button type="button" role="tab" data-mission-tab="skins">스킨</button>
+          </div>
+          <div class="desk-tab-page" id="missionBody"></div>
         </section>
 
         <section id="lobbyScreen" class="screen hidden">
@@ -298,7 +341,7 @@
       </main>
     </div>
 
-    <div class="game-cutin hidden" id="gameCutin" role="status" aria-live="assertive" aria-atomic="true"><div class="pixel-curtain" id="pixelCurtain" aria-hidden="true"></div><div class="cutin-stage"><span class="cutin-eyebrow" id="cutinEyebrow">게임 안내</span><h2 id="cutinTitle">게임 시작</h2><p id="cutinSubtitle">게임이 시작되었습니다</p></div></div>
+    <div class="game-cutin hidden" id="gameCutin" role="status" aria-live="assertive" aria-atomic="true"><div class="cutin-light" id="cutinLight" aria-hidden="true"><i></i></div><div class="cutin-stage"><span class="cutin-eyebrow" id="cutinEyebrow">게임 안내</span><h2 id="cutinTitle">게임 시작</h2><p id="cutinSubtitle">게임이 시작되었습니다</p></div></div>
     <section class="screen tutorial-picker hidden" id="tutorialPicker" role="region" aria-labelledby="tutorialPickerTitle">
       <div class="tutorial-picker-window">
         <div class="window-titlebar"><span><i class="window-app-glyph" aria-hidden="true">?</i><span id="tutorialPickerTitle">튜토리얼</span></span><button id="tutorialPickerClose" type="button" aria-label="튜토리얼 닫기">×</button></div>
@@ -318,17 +361,29 @@
         </details>
         </div>
         <div class="tutorial-page is-hidden" id="tutorialPageJob" role="tabpanel" aria-label="직업">
-        <p class="tutorial-picker-intro">직업마다 능력이 다릅니다. 직업은 방에 들어가서 고르고, 나만 볼 수 있습니다.</p>
+        <p class="tutorial-picker-intro">직업마다 능력이 다릅니다. 직업은 방에 들어가서 고르고, 나만 볼 수 있습니다. 여기서는 아직 얻지 못한 직업도 해 볼 수 있습니다.</p>
         <div class="tutorial-job-list" id="tutorialJobList"></div>
         </div>
         </div>
       </div>
     </section>
+    <section class="rank-prep hidden" id="rankPrep" role="dialog" aria-modal="true" aria-labelledby="prepTitle">
+      <div class="prep-lights" aria-hidden="true"><i></i><i></i><i></i></div>
+      <header class="prep-head"><span class="prep-name">랭킹전</span><h2 id="prepTitle" aria-live="polite"></h2><b id="prepClock" role="timer"></b><button type="button" class="secondary-button" id="prepLeave">나가기</button></header>
+      <div class="prep-body" id="prepBody"></div>
+    </section>
+
     <section class="job-picker hidden" id="jobPicker" role="dialog" aria-modal="true" aria-labelledby="jobPickerTitle">
       <div class="job-picker-window">
         <div class="window-titlebar"><span><i class="window-app-glyph" aria-hidden="true">♟</i><b id="jobPickerTitle">직업 고르기</b></span><button type="button" id="jobPickerClose" aria-label="닫기">×</button></div>
-        <p id="jobPickerHint"></p>
-        <div class="job-picker-list" id="jobPickerList"></div>
+        <div class="job-picker-main">
+          <section class="job-stage">
+            <div class="job-stage-view"><canvas id="jobStage" aria-hidden="true"></canvas><i class="job-stage-lock hidden" id="jobStageLock">잠김</i><b class="job-stage-name" id="jobStageName"></b></div>
+            <div class="job-stage-info" id="jobStageInfo" aria-live="polite"></div>
+            <button type="button" class="primary-button job-confirm" id="jobPickerConfirm"></button>
+          </section>
+          <div class="job-picker-list" id="jobPickerList"></div>
+        </div>
       </div>
     </section>
     <section class="tic-tac-toe-window hidden" id="ticTacToeWindow" role="dialog" aria-modal="false" aria-labelledby="ticTacToeTitle">
@@ -364,18 +419,25 @@
       </section>
     </div>
     <section class="volume-panel hidden" id="volumePanel" role="dialog" aria-modal="false" aria-labelledby="volumePanelTitle">
-      <div class="window-titlebar"><span><i class="window-app-glyph" aria-hidden="true">♪</i><b id="volumePanelTitle">소리 크기</b></span><button type="button" id="volumePanelClose" aria-label="닫기">×</button></div>
+      <div class="window-titlebar"><span><i class="window-app-glyph" aria-hidden="true">♪</i><b id="volumePanelTitle">소리와 효과</b></span><button type="button" id="volumePanelClose" aria-label="닫기">×</button></div>
       <label for="gameVolumeSlider"><span>게임 소리</span><output id="gameVolumeValue" for="gameVolumeSlider"></output></label>
       <input type="range" id="gameVolumeSlider" min="0" max="100" step="5" />
       <label for="voiceVolumeSlider"><span>마이크(다른 사람 목소리)</span><output id="voiceVolumeValue" for="voiceVolumeSlider"></output></label>
       <input type="range" id="voiceVolumeSlider" min="0" max="100" step="5" />
       <p>마이크로 대화하는 동안에는 게임 소리가 저절로 작아집니다.</p>
+      <fieldset id="fxLevels"><legend>화면 효과</legend><button type="button" data-fx-level="full">화려하게</button><button type="button" data-fx-level="calm">은은하게</button><button type="button" data-fx-level="off">끄기</button></fieldset>
     </section>
     <div id="toast" class="toast" role="status"></div>
-    <script src="./online-client.js?v=play-20261225a" defer></script>
+    <script src="./online-client.js?v=play-20261227e" defer></script>
     <script src="./voice-chat.js?v=play-20261225a" defer></script>
     <script src="./profile-frames.js?v=play-20261227a" defer></script>
-    <script src="./tutorial.js?v=play-20261227c" defer></script>
-    <script src="./game.js?v=play-20261227c" defer></script>
+    <script src="./tutorial.js?v=play-20261227e" defer></script>
+    <script src="./fx.js?v=play-20261227e" defer></script>
+    <script src="./sound.js?v=play-20261227e" defer></script>
+    <script src="./game-fx.js?v=play-20261227e" defer></script>
+    <script src="./job-art.js?v=play-20261227e" defer></script>
+    <script src="./progress-ui.js?v=play-20261227e" defer></script>
+    <script src="./ranked-prep.js?v=play-20261227e" defer></script>
+    <script src="./game.js?v=play-20261227e" defer></script>
   </body>
 </html>

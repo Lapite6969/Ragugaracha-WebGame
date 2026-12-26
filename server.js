@@ -10,6 +10,9 @@ const crypto = require("node:crypto");
 const { OAuth2Client } = require("google-auth-library");
 const { createOnlineMultiplayer } = require("./online-multiplayer.js");
 const { STAGE_POINTS, accountId, createAccounts, fileStore, supabaseStore } = require("./accounts.js");
+const { createProgress, fileProgressStore, supabaseProgressStore } = require("./progress.js");
+const { createAi, fileAiStore, supabaseAiStore } = require("./ai-commander.js");
+const { localizePage } = require("./page-language.js");
 const { inlineScripts, securityHeaders } = require("./security-headers.js");
 
 const ROOT = __dirname;
@@ -57,7 +60,7 @@ const MIME = {
   ".json": "application/json; charset=utf-8",
   ".md": "text/markdown; charset=utf-8",
 };
-const PUBLIC_FILES = new Set(["/index.html", "/styles.css", "/game.js", "/profile-frames.js", "/tutorial.js", "/online-client.js", "/voice-chat.js", "/google5cda92011db7db62.html"]);
+const PUBLIC_FILES = new Set(["/index.html", "/styles.css", "/game.js", "/profile-frames.js", "/job-art.js", "/progress-ui.js", "/progress.css", "/ranked-prep.js", "/fx.js", "/sound.js", "/game-fx.js", "/fx.css", "/tutorial.js", "/online-client.js", "/voice-chat.js", "/lang.js", "/lang-words.js", "/google5cda92011db7db62.html"]);
 
 // 예전 주소로 첫 화면을 열면 새 주소로 넘긴다. 이미 열려 있는 화면의 연결과 파일은 그대로 받아 준다.
 const MOVED_HOSTS = new Map([["ragugaracha.kro.kr", "https://ragugaracha.app"]]);
@@ -340,6 +343,14 @@ function recordOnlineAudit(record) {
 const accounts = createAccounts(SUPABASE_CONSENT_ENABLED
   ? { store: supabaseStore({ url: SUPABASE_URL, headers: supabaseHeaders }), durable: true }
   : { store: fileStore(path.join(AUDIT_DIR, "accounts.json")) });
+// 마스터 티어 랭킹전의 AI. 함께 올린 ai-model.json에서 시작해 실제 판이 끝날 때마다 조금씩 배운다.
+const ai = createAi({
+  store: SUPABASE_CONSENT_ENABLED ? supabaseAiStore({ url: SUPABASE_URL, headers: supabaseHeaders }) : fileAiStore(path.join(AUDIT_DIR, "ai-model.json")),
+  shipped: require("./ai-model.json"),
+});
+const progress = createProgress({
+  store: SUPABASE_CONSENT_ENABLED ? supabaseProgressStore({ url: SUPABASE_URL, headers: supabaseHeaders }) : fileProgressStore(path.join(AUDIT_DIR, "progress.json")),
+});
 const shopRate = new Map();
 function shopLimited(id) {
   const now = Date.now();
@@ -375,6 +386,8 @@ const onlineMultiplayer = createOnlineMultiplayer({
   getClientIp: remoteIp,
   getGoogleSubject: (req) => currentGoogleSession(req)?.subject || null,
   accounts,
+  progress,
+  ai,
   recordAudit: recordOnlineAudit,
 });
 
@@ -398,7 +411,7 @@ async function pruneAudit() {
   await fs.rename(temporary, AUDIT_FILE);
 }
 
-async function serveStatic(pathname, res) {
+async function serveStatic(pathname, res, visitor = {}) {
   const requested = pathname === "/" ? "/index.html" : pathname;
   let decoded;
   try { decoded = decodeURIComponent(requested); } catch { res.writeHead(400); res.end("Bad request"); return; }
@@ -413,7 +426,7 @@ async function serveStatic(pathname, res) {
     res.setHeader("Content-Type", type);
     res.setHeader("Cache-Control", path.basename(fullPath) === "index.html" ? "no-store" : "public, max-age=300");
     res.writeHead(200);
-    res.end(file);
+    res.end(decoded === "/index.html" ? localizePage(file.toString("utf8"), visitor) : file);
   } catch {
     res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
     res.end("Not found");
@@ -494,7 +507,7 @@ const server = http.createServer(async (req, res) => {
     return;
   }
   if (req.method !== "GET" && req.method !== "HEAD") { sendJson(res, 405, { error: "method not allowed" }); return; }
-  await serveStatic(url.pathname, res);
+  await serveStatic(url.pathname, res, { country: String(req.headers["cf-ipcountry"] || "").toUpperCase(), lang: url.searchParams.get("lang") });
 });
 
 async function startServer() {
@@ -502,6 +515,8 @@ async function startServer() {
   await loadConsentStore();
   await pruneAudit();
   accounts.start();
+  progress.start();
+  ai.start();
   server.listen(PORT, HOST, () => {
     process.stdout.write(`라꾸까라차 server: http://${HOST}:${PORT}\n`);
     process.stdout.write(`Private participation log: ${path.relative(ROOT, AUDIT_FILE)} (retention: ${AUDIT_RETENTION_DAYS} days)\n`);

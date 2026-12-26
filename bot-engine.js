@@ -146,7 +146,7 @@ function facilityRequestFromText(text) {
   if (/\uC815\uBE44\uC18C|\uD0C0\uC774\uC5B4/.test(value)) return "garage";
   if (/\uC2DD\uB2F9|\uC21C\uB450\uBD80/.test(value)) return "restaurant";
   if (/\uAD50\uD68C|\uAE30\uB3C4/.test(value)) return "church";
-  return null;
+  return require("./bot-words.js").facilityIn(value);
 }
 
 module.exports = {

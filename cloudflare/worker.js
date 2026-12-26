@@ -1,5 +1,6 @@
 // Cloudflare 입구. 화면 파일은 여기서 바로 내보내고, /api 와 /ws 는 게임 서버 컨테이너로 넘긴다.
 import { DurableObject } from "cloudflare:workers";
+import { localizePage } from "../page-language.js";
 import { inlineScripts, securityHeaders } from "../security-headers.js";
 
 const PORT = 8080;
@@ -119,9 +120,12 @@ async function toFile(request, env, url) {
   if (request.method !== "GET" && request.method !== "HEAD") return json(405, { error: "method not allowed" });
   if (url.pathname === "/") url.pathname = "/index.html";
   const [file, hashes] = await Promise.all([env.ASSETS.fetch(new Request(url, request)), loadScriptHashes(env, url)]);
-  const response = new Response(file.body, file);
+  // 첫 화면에는 접속한 나라를 적어 보낸다. 화면이 그것을 보고 언어를 정한다.
+  const page = url.pathname === "/index.html" && file.ok && request.method === "GET";
+  const response = new Response(page ? localizePage(await file.text(), { country: request.cf?.country, lang: url.searchParams.get("lang") }) : file.body, file);
+  if (page) for (const name of ["Content-Length", "ETag"]) response.headers.delete(name);
   for (const [name, value] of Object.entries(securityHeaders(hashes))) response.headers.set(name, value);
-  response.headers.set("Cache-Control", file.ok && url.pathname !== "/index.html" ? "public, max-age=300" : "no-store");
+  response.headers.set("Cache-Control", file.ok && !url.pathname.endsWith(".html") ? "public, max-age=300" : "no-store");
   return response;
 }
 

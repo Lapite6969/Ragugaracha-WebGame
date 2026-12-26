@@ -88,7 +88,7 @@
     closedByUser = false;
     replaced = false;
     const protocol = location.protocol === "https:" ? "wss:" : "ws:";
-    const next = new WebSocket(`${protocol}//${location.host}/ws`);
+    const next = new WebSocket(`${protocol}//${location.host}/ws?lang=${LANG.code}`);
     socket = next;
     let settled = false;
     let readyTimer = null;
@@ -122,6 +122,7 @@
           finish(null, player);
         } else if (message.type === "rooms") dispatch("rooms", message.rooms || []);
         else if (message.type === "ranking") dispatch("ranking", message.ranking || []);
+        else if (["ranks", "progress", "match", "reward"].includes(message.type)) dispatch(message.type, message);
         else if (message.type === "snapshot") dispatch("snapshot", message);
         else if (message.type === "left") dispatch("left", message);
         else if (message.type === "error") dispatch("error", message);

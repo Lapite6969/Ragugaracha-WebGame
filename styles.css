@@ -1174,10 +1174,19 @@ body::before { display: none; }
   font-weight: 400;
   font-display: swap;
 }
+/* 일본어 글자. 일본어가 화면에 나올 때만 받는다. */
+@font-face {
+  font-family: "DotGothic16";
+  src: url("./assets/fonts/dotgothic16-ja.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+2E80-30FF, U+4E00-9FFF, U+FF01-FF65;
+}
 :root {
   --font-display: "NeoDunggeunmo", "Malgun Gothic", system-ui, sans-serif;
   --font-body: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "Malgun Gothic", "Noto Sans KR", sans-serif;
-  --font-mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+  --font-mono: ui-monospace, "Cascadia Code", Consolas, "DotGothic16", monospace;
   --sans: var(--font-body);
   --mono: var(--font-mono);
 }
@@ -1500,7 +1509,7 @@ body::before { display: none; }
 /* Windows 95 palette: teal desktop, raised gray windows, blue title bars. */
 :root {
   color-scheme: light;
-  --bg: #008080;
+  --bg: var(--desktop-teal);
   --panel: #c0c0c0;
   --panel2: #dfdfdf;
   --line: #606060;
@@ -1510,15 +1519,15 @@ body::before { display: none; }
   --dim: #565656;
   --green: #008000;
   --orange: #e07000;
-  --blue: #000080;
+  --blue: var(--title-blue);
   --red: #bd2727;
-  --sans: "NeoDunggeunmo", "MS Sans Serif", Tahoma, sans-serif;
-  --font-display: "NeoDunggeunmo", Tahoma, sans-serif;
+  --sans: "NeoDunggeunmo", "DotGothic16", "MS Sans Serif", Tahoma, sans-serif;
+  --font-display: "NeoDunggeunmo", "DotGothic16", Tahoma, sans-serif;
 }
 body {
   color: #111;
   font-family: var(--sans);
-  background-color: #008080;
+  background-color: var(--desktop-teal);
   background-image: linear-gradient(90deg, rgba(255,255,255,.06) 1px, transparent 1px), linear-gradient(rgba(0,0,0,.035) 1px, transparent 1px);
   background-size: 8px 8px;
 }
@@ -1528,7 +1537,7 @@ body {
   padding: 0 12px;
   border: 2px solid;
   border-color: #f7f7f7 #454545 #454545 #f7f7f7;
-  background: linear-gradient(90deg, #000080, #1767b5 72%, #38a8ce);
+  background: linear-gradient(90deg, var(--title-blue), var(--title-blue-light));
   color: #fff;
   box-shadow: 2px 2px 0 rgba(0,0,0,.28);
 }
@@ -1536,22 +1545,22 @@ body {
 .brand-glyph i { background: #ffdc3e; box-shadow: 1px 1px 0 #172b6b; }
 .header-tag i, .room-list-tools i, .live-dot-label i { background: #00ff72; box-shadow: 1px 1px 0 #004a24; }
 .profile-button, .profile-menu, .provider-option, .profile-menu-link { border-radius: 0; }
-.profile-button { border: 2px outset #eee; background: #c0c0c0; color: #111; }
+.profile-button { border: 2px outset #eee; background: var(--window-gray); color: #111; }
 .profile-button b { color: #303030; }
 .profile-avatar { border-radius: 0; border: 2px inset #eee; background: #ffcf3a; color: #111; }
-.profile-menu { border: 2px outset #eee; background: #c0c0c0; color: #111; box-shadow: 3px 3px 0 rgba(0,0,0,.35); }
+.profile-menu { border: 2px outset #eee; background: var(--window-gray); color: #111; box-shadow: 3px 3px 0 rgba(0,0,0,.35); }
 .provider-option, .profile-menu-link { color: #111; }
-.provider-option:hover, .profile-menu-link:hover { background: #000080; color: #fff; }
+.provider-option:hover, .profile-menu-link:hover { background: var(--title-blue); color: #fff; }
 .hero-art { border: 3px inset #ddd; border-radius: 0; box-shadow: 3px 3px 0 #333; }
 .home-action-frame, .panel, .modal-card, .lobby-players-panel, .lobby-chat-panel, .mission-card, .player-panel, .game-footnote, .text-analysis, .duration-setting {
   border-radius: 0 !important;
   border: 2px solid;
   border-color: #fff #555 #555 #fff;
-  background: #c0c0c0;
+  background: var(--window-gray);
   color: #111;
   box-shadow: 2px 2px 0 rgba(0,0,0,.22);
 }
-.home-action-frame { background: #c0c0c0; }
+.home-action-frame { background: var(--window-gray); }
 .home-menu-card, .room-row, .rank-row, .lobby-player-row, .game-player-row, .post-card, .vote-card {
   border-radius: 0 !important;
 }
@@ -1560,15 +1569,15 @@ body {
 .menu-icon { border-radius: 0; border: 2px inset #fff; box-shadow: none; }
 .panel-head h2, .home-menu-card b, .screen-heading h1, .hero-copy h1 { color: #111; }
 .panel-head h2 small, .section-kicker, .eyebrow, .header-tag { color: #333; }
-.hero-copy h1 em, .screen-heading h1 em { color: #000080; }
+.hero-copy h1 em, .screen-heading h1 em { color: var(--title-blue); }
 .hero-copy p, .screen-heading p, .home-footer, .page-footer { color: #222; }
-.rank-avatar, .avatar-block, .post-avatar { border-radius: 0 !important; border: 2px inset #fff; background: #fff2a6; color: #000080; }
+.rank-avatar, .avatar-block, .post-avatar { border-radius: 0 !important; border: 2px inset #fff; background: #fff2a6; color: var(--title-blue); }
 .rank-row { border-top: 1px solid #8a8a8a; }
 .rank-name, .rank-score, .room-row-info b { color: #111; }
 .rank-note, .room-list-tools, .lobby-chat-feed, .duration-setting, .text-analysis { border-radius: 0 !important; background: #dfdfdf; color: #222; }
 .room-row { border: 2px outset #eee; background: #dfdfdf; }
 .room-row-info span, .rank-name, .lobby-person b, .game-player-row span:nth-child(2) { color: #222; }
-.room-row-tags i { border-radius: 0; border-color: #777; background: #fff; color: #000080; }
+.room-row-tags i { border-radius: 0; border-color: #777; background: #fff; color: var(--title-blue); }
 button, .button, .primary-button, .secondary-button, .quiet-button, .vote-primary-button, .vote-secondary-button, .phone-bottom button, .phone-exit-button {
   border-radius: 0 !important;
   border: 2px outset #eee;
@@ -1582,7 +1591,7 @@ button:active:not(:disabled), .button:active:not(:disabled) { transform: transla
 button:disabled { color: #777 !important; text-shadow: 1px 1px 0 #fff; opacity: 1; }
 .primary-button, .vote-primary-button, .start-menu-button:hover, .phone-exit-button {
   border-color: #fff #00005b #00005b #fff;
-  background: linear-gradient(#2486d6, #000080);
+  background: linear-gradient(#2486d6, var(--title-blue));
   color: #fff;
 }
 .secondary-button, .vote-secondary-button { background: linear-gradient(#fff5c3, #e7a52a); color: #222; }
@@ -1593,24 +1602,24 @@ input, textarea, select {
   color: #111 !important;
   box-shadow: none !important;
 }
-input:focus, textarea:focus, select:focus { outline: 1px dotted #000080; outline-offset: -4px; }
-.page-footer { border: 2px outset #eee; background: #c0c0c0; color: #111; padding: 7px 9px; }
+input:focus, textarea:focus, select:focus { outline: 1px dotted var(--title-blue); outline-offset: -4px; }
+.page-footer { border: 2px outset #eee; background: var(--window-gray); color: #111; padding: 7px 9px; }
 .game-layout { color: #111; }
 .game-sidebar { color: #111; }
 .phone-device-row { filter: drop-shadow(3px 3px 0 rgba(0,0,0,.3)); }
 .phone {
   border: 4px outset #eee;
   border-radius: 0 !important;
-  background: #c0c0c0;
+  background: var(--window-gray);
   box-shadow: none;
 }
 .phone-frame { border: 3px inset #f4f4f4; border-radius: 0 !important; background: #dfdfdf; }
-.phone-status { color: #111; background: #c0c0c0; }
-.phone-home { background: #008080; }
+.phone-status { color: #111; background: var(--window-gray); }
+.phone-home { background: var(--desktop-teal); }
 .phone-home::before { background: linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.44) 50%, #c0c0c0); }
 .phone-home-heading, .phone-home-feed { border: 2px outset #eee; border-radius: 0; background: #dfdfdf; color: #111; box-shadow: none; }
 .phone-home-heading span, .phone-home-heading small, .phone-home-feed p { color: #303030; }
-.phone-home-heading b, .phone-home-feed b { color: #000080; }
+.phone-home-heading b, .phone-home-feed b { color: var(--title-blue); }
 .phone-app-icon { border-radius: 0; color: #fff !important; text-shadow: 1px 1px 0 #000; }
 .phone-app-icon:nth-child(1) img, .phone-app-icon:nth-child(1) .system-app-icon { background-color: #ffbf2e; }
 .phone-app-icon:nth-child(2) img, .phone-app-icon:nth-child(2) .system-app-icon { background-color: #47b4e5; }
@@ -1621,12 +1630,12 @@ input:focus, textarea:focus, select:focus { outline: 1px dotted #000080; outline
 .phone-app-icon img, .system-app-icon { border-radius: 0; border: 2px outset #fff; box-shadow: 2px 2px 0 rgba(0,0,0,.28); image-rendering: pixelated; }
 .phone-app-icon b, .phone-app-icon strong { color: #fff !important; }
 .phone-app-icon small { color: #f9f9f9 !important; }
-.phone-app-header { border-bottom: 2px outset #eee; background: linear-gradient(90deg, #000080, #2579bd); color: #fff; }
+.phone-app-header { border-bottom: 2px outset #eee; background: linear-gradient(90deg, var(--title-blue), var(--title-blue-light)); color: #fff; }
 .phone-app-header b, .phone-app-header small, .phone-back, .phone-more { color: #fff; }
-.phone-bottom { border-top: 2px outset #eee; background: #c0c0c0; }
+.phone-bottom { border-top: 2px outset #eee; background: var(--window-gray); }
 .phone-bottom button { color: #111; }
 .phone-exit-button { min-height: 34px; }
-.vote-app-scroll, .block-list { background: #c0c0c0; }
+.vote-app-scroll, .block-list { background: var(--window-gray); }
 .vote-evidence-card, .vote-intro, .phone-profile-card {
   border-radius: 0 !important;
   border: 2px inset #eee;
@@ -1639,17 +1648,17 @@ input:focus, textarea:focus, select:focus { outline: 1px dotted #000080; outline
 .phone-role-badge.role-mafia { background: #ffc6c1; color: #8c0000; }
 .phone-role-badge.role-citizen { background: #c2e8ff; color: #003d88; }
 .modal-backdrop { background: rgba(0,0,64,.48); backdrop-filter: none; }
-.modal-card { border-radius: 0 !important; border-width: 3px; padding-top: 38px; background: #c0c0c0; box-shadow: 4px 4px 0 rgba(0,0,0,.4); }
-.modal-card::before { content: "라꾸까라차"; position: absolute; top: 0; left: 0; right: 0; height: 29px; display: flex; align-items: center; padding: 0 9px; background: linear-gradient(90deg, #000080, #227ac1); color: #fff; font: 14px var(--font-display); }
-.modal-card .modal-close { top: 3px; right: 4px; z-index: 1; width: 22px; height: 22px; padding: 0; border: 2px outset #eee; background: #c0c0c0; color: #111; font-size: 18px; }
-.modal-kicker { color: #000080; }
+.modal-card { border-radius: 0 !important; border-width: 3px; padding-top: 38px; background: var(--window-gray); box-shadow: 4px 4px 0 rgba(0,0,0,.4); }
+.modal-card::before { content: "라꾸까라차"; position: absolute; top: 0; left: 0; right: 0; height: 29px; display: flex; align-items: center; padding: 0 9px; background: linear-gradient(90deg, var(--title-blue), var(--title-blue-light)); color: #fff; font: 14px var(--font-display); }
+.modal-card .modal-close { top: 3px; right: 4px; z-index: 1; width: 22px; height: 22px; padding: 0; border: 2px outset #eee; background: var(--window-gray); color: #111; font-size: 18px; }
+.modal-kicker { color: var(--title-blue); }
 .modal-card h2 { color: #111; }
 .modal-body { color: #222; }
 .toast { border: 2px outset #eee; border-radius: 0 !important; background: #ffffc7; color: #111; box-shadow: 3px 3px 0 rgba(0,0,0,.35); }
 .game-cutin { background: rgba(0,0,0,.7); }
-.cutin-stage { border: 4px outset #eee; border-radius: 0; background: #c0c0c0; color: #111; box-shadow: 6px 6px 0 #000; }
-.cutin-eyebrow { background: linear-gradient(90deg,#000080,#247abe); color: #fff; }
-.cutin-stage h2 { color: #000080; }
+.cutin-stage { border: 4px outset #eee; border-radius: 0; background: var(--window-gray); color: #111; box-shadow: 6px 6px 0 #000; }
+.cutin-eyebrow { background: linear-gradient(90deg, var(--title-blue), var(--title-blue-light)); color: #fff; }
+.cutin-stage h2 { color: var(--title-blue); }
 .cutin-stage p, .cutin-press { color: #222; }
 .cutin-pixel-figure i, .cutin-pixel-figure b { background: #ffcc32; }
 .death-clue-card { display: grid; gap: 8px; padding: 11px; border: 3px outset #f1d26c; background: #fff2a6; color: #111; box-shadow: 2px 2px 0 rgba(0,0,0,.24); }
@@ -1683,12 +1692,12 @@ input:focus, textarea:focus, select:focus { outline: 1px dotted #000080; outline
   .hero-art { box-shadow: 2px 2px 0 #333; }
   .death-clue-card { padding: 8px; }
 }
-body.game-immersive { background-color: #008080; background-image: linear-gradient(90deg, rgba(255,255,255,.06) 1px, transparent 1px), linear-gradient(rgba(0,0,0,.035) 1px, transparent 1px); background-size: 8px 8px; }
-.game-immersive .phone { border: 4px outset #eee !important; border-radius: 0 !important; background: #c0c0c0; box-shadow: 3px 3px 0 #333; }
+body.game-immersive { background-color: var(--desktop-teal); background-image: linear-gradient(90deg, rgba(255,255,255,.06) 1px, transparent 1px), linear-gradient(rgba(0,0,0,.035) 1px, transparent 1px); background-size: 8px 8px; }
+.game-immersive .phone { border: 4px outset #eee !important; border-radius: 0 !important; background: var(--window-gray); box-shadow: 3px 3px 0 #333; }
 .game-immersive .phone-frame { border: 3px inset #f4f4f4 !important; border-radius: 0 !important; background: #dfdfdf; }
-.game-immersive .phone-bottom { border-top: 2px outset #eee; background: #c0c0c0; }
+.game-immersive .phone-bottom { border-top: 2px outset #eee; background: var(--window-gray); }
 .game-immersive .modal-backdrop { border-radius: 0; background: rgba(0,0,64,.48); }
-.site-header::after { content: "—  □  ×"; display: grid; place-items: center; min-width: 56px; height: 25px; margin-left: 4px; border: 2px outset #eee; background: #c0c0c0; color: #111; font: 12px var(--mono); letter-spacing: 1px; }
+.site-header::after { content: "—  □  ×"; display: grid; place-items: center; min-width: 56px; height: 25px; margin-left: 4px; border: 2px outset #eee; background: var(--window-gray); color: #111; font: 12px var(--mono); letter-spacing: 1px; }
 @media (max-width: 520px) { .site-header::after { min-width: 39px; font-size: 9px; letter-spacing: 0; } }
 
 /* Keep the header free of fake window controls. */
@@ -1708,7 +1717,7 @@ body.game-immersive { background-color: #008080; background-image: linear-gradie
   cursor: pointer;
 }
 #roomsScreen .back-link:hover {
-  border-color: #000080;
+  border-color: var(--title-blue);
   background: #fff4bf;
 }
 .home-screen .privacy-note {
@@ -1744,7 +1753,7 @@ body.game-immersive { background-color: #008080; background-image: linear-gradie
 }
 .lobby-job-picker button { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; min-height: 34px; padding: 3px 9px; border: 2px outset #f4f4f4; background: #d4d0c8; color: #111; font: 13px var(--sans); text-align: left; cursor: pointer; }
 .lobby-job-picker button b { overflow-wrap: anywhere; font-size: 14px; line-height: 1.2; }
-.lobby-job-picker button small { flex: 0 0 auto; color: #000080; font-size: 12px; }
+.lobby-job-picker button small { flex: 0 0 auto; color: var(--title-blue); font-size: 12px; }
 .lobby-job-picker button:hover:not(:disabled) { background: #cde5ff; }
 .lobby-job-picker button:active:not(:disabled) { border-style: inset; }
 .lobby-job-picker button:disabled { color: #555; cursor: default; }
@@ -1796,7 +1805,7 @@ body.game-immersive { background-color: #008080; background-image: linear-gradie
 .teleport-form button:disabled, .social-compose button:disabled { opacity: .55; cursor: not-allowed; }
 .teleport-form small { color: #3d4b35; font: 10px var(--mono); }
 .map-empty { margin: 4px; color: #555; font-size: 10px; }
-.social-feed { display: flex; min-height: 0; flex: 1 1 auto; flex-direction: column; gap: 7px; overflow: auto; padding: 8px; background: #c0c0c0; }
+.social-feed { display: flex; min-height: 0; flex: 1 1 auto; flex-direction: column; gap: 7px; overflow: auto; padding: 8px; background: var(--window-gray); }
 .social-post-card { flex: 0 0 auto; min-height: 110px; padding: 9px; border: 2px outset #eee; background: #fff; color: #111; }
 .social-post-card.witness { background: #fff7d2; }
 .social-post-card.blood { background: #fae5e5; }
@@ -1835,6 +1844,7 @@ body.game-immersive { background-color: #008080; background-image: linear-gradie
   --window-light: #f1f1f1;
   --window-dark: #555;
   --title-blue: #000080;
+  --title-blue-mid: #1748b0;
   --title-blue-light: #287fc1;
   --desktop-ink: #111;
 }
@@ -1864,7 +1874,7 @@ body {
   margin: 6px 6px 0;
   padding: 0 10px;
   border: 2px outset #eee;
-  background: linear-gradient(90deg, var(--title-blue), #1748b0 68%, var(--title-blue-light));
+  background: linear-gradient(90deg, var(--title-blue), var(--title-blue-mid) 68%, var(--title-blue-light));
   box-shadow: 2px 2px 0 #004d4d;
 }
 .site-header::after { content: none !important; display: none !important; }
@@ -1873,14 +1883,14 @@ body {
 .profile-button {
   min-height: 40px;
   border: 2px outset #eee;
-  background: #c0c0c0;
+  background: var(--window-gray);
   color: #111;
   font-size: 14px;
 }
 .profile-menu {
   z-index: 40;
   border: 2px outset #eee;
-  background: #c0c0c0;
+  background: var(--window-gray);
   color: #111;
   box-shadow: 3px 3px 0 #333;
 }
@@ -1918,19 +1928,19 @@ body {
   display: grid;
   place-items: center;
   border: 2px outset #eee;
-  background: #c0c0c0;
-  color: #000080;
+  background: var(--window-gray);
+  color: var(--title-blue);
   font: 700 25px var(--mono);
   text-shadow: none;
 }
 .desktop-shortcut-icon.internet { background: #d8e8ff; color: #0752ad; }
-.desktop-shortcut-icon.help { background: #fff1a8; color: #000080; }
+.desktop-shortcut-icon.help { background: #fff1a8; color: var(--title-blue); }
 main {
   position: relative;
   min-height: calc(100dvh - 112px);
 }
 .home-screen {
-  min-height: calc(100dvh - 110px);
+  min-height: calc(100dvh - 116px);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1956,7 +1966,7 @@ main {
   gap: 5px;
   padding: 0 10px 10px;
   border: 3px outset #eee;
-  background: #c0c0c0;
+  background: var(--window-gray);
   box-shadow: 4px 4px 0 #333;
   overflow: auto;
   resize: both;
@@ -1970,7 +1980,7 @@ main {
   gap: 8px;
   margin: 0 -10px 5px;
   padding: 3px 5px 3px 9px;
-  background: linear-gradient(90deg, var(--title-blue), #226fc0);
+  background: linear-gradient(90deg, var(--title-blue), var(--title-blue-light));
   color: #fff;
   font: 700 16px/1.2 var(--font-display);
   user-select: none;
@@ -2000,7 +2010,7 @@ main {
   min-height: 27px;
   padding: 0;
   border: 2px outset #eee;
-  background: #c0c0c0;
+  background: var(--window-gray);
   color: #111;
   font: 700 20px/1 var(--sans);
 }
@@ -2019,7 +2029,7 @@ main {
 .start-menu-index { color: #222; font-size: .8em; }
 .start-menu-arrow { color: #111; }
 .start-menu-primary { background: linear-gradient(#b4d8ff, #78b0ed); }
-.start-menu-button:hover { border-color: #000080; background: #d6e9ff; }
+.start-menu-button:hover { border-color: var(--title-blue); background: #d6e9ff; }
 .home-tagline {
   margin: 12px 0;
   color: #fff;
@@ -2032,7 +2042,7 @@ main {
   margin: auto 0 0;
   padding: 8px 12px;
   border: 2px outset #eee;
-  background: #c0c0c0;
+  background: var(--window-gray);
   color: #111;
   font-size: 12px;
 }
@@ -2050,7 +2060,7 @@ main {
   gap: 6px;
   padding: 3px 5px;
   border-top: 2px outset #eee;
-  background: #c0c0c0;
+  background: var(--window-gray);
   color: #111;
 }
 .taskbar-start,
@@ -2065,7 +2075,7 @@ main {
   font-weight: 700;
 }
 .taskbar-start { min-width: 92px; display: flex; align-items: center; justify-content: center; gap: 6px; }
-.taskbar-logo { color: #000080; font-size: 20px; }
+.taskbar-logo { color: var(--title-blue); font-size: 20px; }
 .taskbar-active-window { min-width: 165px; padding: 4px 10px; text-align: left; }
 .taskbar-credits { flex: 0 0 auto; min-width: 92px; padding: 4px 8px; }
 .taskbar-notice {
@@ -2095,7 +2105,7 @@ main {
   overflow: auto;
   transform: translateX(-50%);
   border: 3px outset #eee;
-  background: #c0c0c0;
+  background: var(--window-gray);
   box-shadow: 5px 5px 0 #333;
   resize: both;
   container-type: inline-size;
@@ -2125,11 +2135,10 @@ main {
 #roomsScreen .room-row { min-height: 68px; padding: 11px; border: 2px outset #eee; background: #f0f0f0; }
 #roomsScreen .room-row-info b { color: #111; font-size: clamp(15px, 1.7cqi, 20px); }
 #roomsScreen .room-row-info span { color: #333; font-size: clamp(12px, 1.2cqi, 15px); }
-.room-row-secret { display: inline-block; padding: 1px 6px; border: 1px solid #777; background: #fff; color: #000080; font-size: 12px; font-style: normal; vertical-align: 1px; }
-#roomsScreen .room-row-tags i { border: 1px solid #777; background: #e4e4e4; color: #000080; font-size: clamp(11px, 1.1cqi, 13px); }
+.room-row-secret { display: inline-block; padding: 1px 6px; border: 1px solid #777; background: #fff; color: var(--title-blue); font-size: 12px; font-style: normal; vertical-align: 1px; }
+#roomsScreen .room-row-tags i { border: 1px solid #777; background: #e4e4e4; color: var(--title-blue); font-size: clamp(11px, 1.1cqi, 13px); }
 #roomsScreen .room-row button,
 #roomsScreen #createRoomButton,
-#roomsScreen #showRankingButton,
 #roomsScreen #refreshRooms { min-height: 38px; font-size: clamp(13px, 1.4cqi, 16px); }
 #roomsScreen .room-list-empty { min-height: 120px; padding: 24px; border: 1px solid #999; background: #f5f5f5; }
 #roomsScreen .room-list-empty b { font-size: clamp(16px, 1.8cqi, 20px); }
@@ -2138,17 +2147,12 @@ main {
 #roomsScreen .online-status-area { min-width: 0; display: flex; align-items: center; justify-content: flex-end; gap: 7px; }
 #roomsScreen #onlineConnectionStatus { max-width: 54vw; overflow-wrap: anywhere; text-align: right; }
 #roomsScreen #retryOnlineConnection { flex: 0 0 auto; min-height: 30px; padding: 4px 9px; }
-.ranking-window-list { display: grid; gap: 4px; }
-.ranking-window-list .rank-row { min-height: 48px; grid-template-columns: 30px 38px minmax(0, 1fr) auto; border-color: #999; }
-.ranking-window-list .rank-avatar { width: 32px; height: 32px; border: 1px solid #666; background: #ffe05b; color: #000080; font-size: 13px; }
-.ranking-window-list .rank-name,
-.ranking-window-list .rank-score { color: #111; font-size: 14px; }
 .screen#lobbyScreen .lobby-grid { grid-template-columns: minmax(0, 1.15fr) minmax(260px, .85fr); gap: 12px; }
 .modal-card {
   min-width: min(340px, calc(100vw - 40px));
   min-height: 220px;
   border: 3px outset #eee;
-  background: #c0c0c0;
+  background: var(--window-gray);
   resize: both;
   overflow: auto;
   container-type: inline-size;
@@ -2175,7 +2179,7 @@ main {
   width: 28px;
   height: 27px;
   border: 2px outset #eee;
-  background: #c0c0c0;
+  background: var(--window-gray);
   color: #111;
   font-size: 20px;
 }
@@ -2235,7 +2239,7 @@ body.game-immersive #gameScreen {
   height: 34px;
   padding: 0 16px;
   border: 2px outset #eee;
-  background: linear-gradient(90deg, var(--title-blue), #226fc0);
+  background: linear-gradient(90deg, var(--title-blue), var(--title-blue-light));
   color: #fff;
   font: 13px var(--mono);
 }
@@ -2257,7 +2261,7 @@ body.game-immersive #gameScreen {
   margin: 0 auto 18px;
   padding: 10px 16px;
   border: 2px outset #eee;
-  background: #c0c0c0;
+  background: var(--window-gray);
   color: #111;
   box-shadow: 3px 3px 0 #333;
 }
@@ -2293,8 +2297,8 @@ body.game-immersive #gameScreen {
   width: 38px;
   height: 34px;
   border: 2px outset #eee;
-  background: #c0c0c0;
-  color: #000080;
+  background: var(--window-gray);
+  color: var(--title-blue);
   box-shadow: 2px 2px 0 #333;
   font-size: 21px;
 }
@@ -2335,7 +2339,7 @@ body.game-immersive #gameScreen {
   padding: 0;
   transform: translate(-50%, -50%);
   border: 3px outset #eee;
-  background: #c0c0c0;
+  background: var(--window-gray);
   color: #111;
   box-shadow: 5px 5px 0 #333;
   resize: both;
@@ -2350,7 +2354,7 @@ body.game-immersive #gameScreen {
   flex: 0 0 42px;
   padding: 4px 7px;
   border: 0;
-  background: linear-gradient(90deg, var(--title-blue), #226fc0);
+  background: linear-gradient(90deg, var(--title-blue), var(--title-blue-light));
   color: #fff;
 }
 .game-immersive .phone-app-header b { color: #fff; font-size: clamp(16px, 2.1cqi, 24px); }
@@ -2361,7 +2365,7 @@ body.game-immersive #gameScreen {
   min-height: 27px;
   margin-left: auto;
   border: 2px outset #eee;
-  background: #c0c0c0;
+  background: var(--window-gray);
   color: #111;
   font-size: 20px;
   font-weight: 700;
@@ -2408,7 +2412,7 @@ body.game-immersive #gameScreen {
 .game-immersive .player-app-avatar { width: 30px; height: 30px; display: grid; place-items: center; border: 1px solid #555; background: #ffdc55; color: #111; }
 .game-immersive .game-player-app-row b { color: #111; font-size: clamp(14px, 1.6cqi, 19px); }
 .game-immersive .game-player-app-row small { display: block; color: #444; font-size: clamp(11px, 1.15cqi, 13px); }
-.game-immersive .game-player-app-row button { min-height: 32px; padding: 5px 9px; border: 2px outset #eee; background: #c0c0c0; color: #111; }
+.game-immersive .game-player-app-row button { min-height: 32px; padding: 5px 9px; border: 2px outset #eee; background: var(--window-gray); color: #111; }
 .game-immersive .phone-bottom {
   position: fixed;
   z-index: 30;
@@ -2421,7 +2425,7 @@ body.game-immersive #gameScreen {
   gap: 6px;
   padding: 3px 5px;
   border-top: 2px outset #eee;
-  background: #c0c0c0;
+  background: var(--window-gray);
 }
 .game-immersive .phone-exit-button {
   order: -1;
@@ -2475,32 +2479,6 @@ body.game-immersive #gameScreen {
 .game-cutin.hidden { display: none !important; }
 .game-cutin.is-visible { display: grid !important; visibility: visible; }
 .game-cutin.message-visible { background: #000; }
-.pixel-curtain {
-  position: absolute;
-  z-index: 1;
-  inset: 0;
-  display: grid;
-  grid-template-columns: repeat(var(--pixel-columns, 18), 1fr);
-  grid-template-rows: repeat(10, 1fr);
-  pointer-events: none;
-}
-.pixel-curtain-cell {
-  display: block;
-  transform: scale(0);
-  background: #000;
-  will-change: transform;
-}
-.pixel-curtain.is-covering .pixel-curtain-cell {
-  animation: encounter-pixel-cover 340ms steps(1, end) both;
-  animation-delay: var(--pixel-delay, 0ms);
-}
-.pixel-curtain.is-revealing .pixel-curtain-cell {
-  transform: scale(1);
-  animation: encounter-pixel-reveal 340ms steps(1, end) both;
-  animation-delay: var(--pixel-delay, 0ms);
-}
-@keyframes encounter-pixel-cover { to { transform: scale(1); } }
-@keyframes encounter-pixel-reveal { to { transform: scale(0); } }
 .cutin-stage {
   position: relative;
   z-index: 2;
@@ -2570,10 +2548,6 @@ body.game-immersive #gameScreen {
   .game-immersive #gameTaskbarNotice { padding: 5px; font-size: 10px; }
   .game-immersive .game-taskbar-clock { min-width: 49px; padding: 6px 3px; font-size: 10px; }
 }
-@media (prefers-reduced-motion: reduce) {
-  .pixel-curtain.is-covering .pixel-curtain-cell,
-  .pixel-curtain.is-revealing .pixel-curtain-cell { animation-duration: 340ms; }
-}
 
 .game-player-name { width: fit-content; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; font-weight: 700; text-align: left; cursor: pointer; text-decoration: underline; text-decoration-color: #98a58f; text-underline-offset: 2px; }
 .mafia-count-controls { display: grid; grid-template-columns: 34px minmax(0, 1fr) 34px; align-items: center; gap: 7px; }
@@ -2627,10 +2601,10 @@ body.game-immersive #gameScreen {
 .chat-pin-form button { flex: 0 0 auto; min-height: 34px; padding: 4px 10px; border: 2px outset #eee; background: #ffda57; color: #111; font: inherit; font-size: 11px; font-weight: 700; cursor: pointer; }
 .chat-pin-form button:disabled { opacity: .6; cursor: not-allowed; }
 .chat-pin-form small { color: #4d5549; font-size: 10px; }
-.live-chat-feed { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; align-items: stretch; gap: 7px; overflow: auto; padding: 9px; background: #c0c0c0; overscroll-behavior: contain; }
+.live-chat-feed { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; align-items: stretch; gap: 7px; overflow: auto; padding: 9px; background: var(--window-gray); overscroll-behavior: contain; }
 .live-chat-message { display: flex; align-items: flex-start; gap: 8px; min-width: 0; padding: 8px; border: 2px inset #eee; background: #fff; color: #111; }
 .live-chat-message.own-message { background: #e5efff; }
-.live-chat-avatar { flex: 0 0 30px; width: 30px; height: 30px; display: grid; place-items: center; overflow: hidden; border: 2px outset #eee; background: #ffda57; color: #000080; font-weight: 700; }
+.live-chat-avatar { flex: 0 0 30px; width: 30px; height: 30px; display: grid; place-items: center; overflow: hidden; border: 2px outset #eee; background: #ffda57; color: var(--title-blue); font-weight: 700; }
 .live-chat-avatar img { width: 100%; height: 100%; object-fit: cover; }
 .live-chat-message-copy { flex: 1 1 0; min-width: 0; }
 .live-chat-message-copy header { display: flex; align-items: baseline; justify-content: space-between; gap: 7px; }
@@ -2660,7 +2634,7 @@ body.game-immersive #gameScreen {
 .player-app-copy { min-width: 0; display: grid; gap: 3px; }
 .player-location-latest { color: #263d67 !important; overflow-wrap: anywhere; }
 .player-location-history { margin-top: 2px; border-top: 1px dashed #999; padding-top: 3px; }
-.player-location-history summary { color: #000080; font-size: 11px; font-weight: 700; cursor: pointer; }
+.player-location-history summary { color: var(--title-blue); font-size: 11px; font-weight: 700; cursor: pointer; }
 .player-location-history ol { display: grid; gap: 3px; margin: 5px 0 2px; padding: 0; list-style: none; }
 .player-location-history li { display: flex; flex-wrap: wrap; gap: 6px; padding: 3px 0; border-bottom: 1px dotted #bbb; font-size: 11px; }
 .player-location-history time { color: #555; font: 10px var(--mono); font-variant-numeric: tabular-nums; }
@@ -2888,8 +2862,8 @@ body.game-immersive #gameScreen {
 .room-preset-actions button { min-height: 34px; padding: 5px 8px; font-size: 10px; }
 .room-job-ban-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .room-job-ban-option { display: inline-flex; align-items: center; gap: 4px; min-height: 28px; padding: 3px 7px; border: 1px solid #999; background: #f5f5f5; color: #222; font-size: 11px; cursor: pointer; }
-.room-job-ban-option input { margin: 0; accent-color: #000080; }
-.room-job-ban-option:has(input:checked) { border-color: #000080; background: #dce7ff; }
+.room-job-ban-option input { margin: 0; accent-color: var(--title-blue); }
+.room-job-ban-option:has(input:checked) { border-color: var(--title-blue); background: #dce7ff; }
 @media (max-width: 620px) {
   .room-preset-actions { grid-template-columns: 1fr 1fr; }
   .room-preset-actions select { grid-column: 1 / -1; }
@@ -3238,7 +3212,7 @@ body.game-immersive .player-location-latest { font-size: 14px !important; line-h
   color: #17223a;
 }
 .game-immersive .player-location-history[hidden] { display: none !important; }
-.game-immersive .player-location-history > b { display: block; margin-bottom: 5px; color: #000080; }
+.game-immersive .player-location-history > b { display: block; margin-bottom: 5px; color: var(--title-blue); }
 .game-immersive .player-location-history ol { display: grid; gap: 3px; margin: 0; padding: 0; list-style: none; }
 .game-immersive .player-location-history li { display: flex; flex-wrap: wrap; gap: 8px; padding: 4px 0; border-bottom: 1px dotted #aaa; }
 .game-immersive .player-location-history time { color: #525252; font: 11px var(--mono); font-variant-numeric: tabular-nums; }
@@ -3297,7 +3271,7 @@ body.game-immersive .player-location-history time { font-size: 13px !important; 
   overflow: visible;
   border: 3px outset #eee;
   border-radius: 10px;
-  background: #c0c0c0;
+  background: var(--window-gray);
   box-shadow: 4px 4px 0 #333;
 }
 .game-immersive .phone-frame {
@@ -3418,12 +3392,12 @@ body.game-immersive .phone-screen {
   overflow: hidden !important;
   border: 0 !important;
   border-radius: 0 !important;
-  background: #008080 !important;
+  background: var(--desktop-teal) !important;
   box-shadow: none !important;
   transform: none !important;
 }
 body.game-immersive .phone-area { z-index: 1; }
-body.game-immersive .phone-device-row { background-color: #008080 !important; }
+body.game-immersive .phone-device-row { background-color: var(--desktop-teal) !important; }
 body.game-immersive .phone-island { display: none !important; }
 body.game-immersive .phone-status {
   position: absolute !important;
@@ -3432,7 +3406,7 @@ body.game-immersive .phone-status {
   height: 34px;
   padding: 0 16px;
   border: 2px outset #eee;
-  background: linear-gradient(90deg, #000080, #236fc0);
+  background: linear-gradient(90deg, var(--title-blue), var(--title-blue-light));
   color: #fff;
   font: 13px var(--mono);
 }
@@ -3442,7 +3416,7 @@ body.game-immersive .phone-home {
   display: block !important;
   padding: 0 !important;
   overflow: hidden !important;
-  background: #008080 !important;
+  background: var(--desktop-teal) !important;
   color: #111;
 }
 body.game-immersive .phone-home-heading {
@@ -3454,7 +3428,7 @@ body.game-immersive .phone-home-heading {
   margin: 0;
   padding: 12px 15px;
   border: 3px outset #eee;
-  background: #c0c0c0;
+  background: var(--window-gray);
   color: #111;
   box-shadow: 4px 4px 0 #333;
 }
@@ -3485,13 +3459,13 @@ body.game-immersive .phone-app-icon {
   gap: 0 7px;
   padding: 5px;
   border: 2px outset #eee;
-  background: #c0c0c0;
+  background: var(--window-gray);
   color: #111;
   text-align: left;
   text-shadow: none;
 }
 body.game-immersive .phone-app-icon:hover,
-body.game-immersive .phone-app-icon:focus-visible { background: #dce9fa; outline: 2px solid #000080; }
+body.game-immersive .phone-app-icon:focus-visible { background: #dce9fa; outline: 2px solid var(--title-blue); }
 body.game-immersive .phone-app-icon img,
 body.game-immersive .phone-app-icon .system-app-icon {
   grid-column: 1;
@@ -3501,7 +3475,7 @@ body.game-immersive .phone-app-icon .system-app-icon {
   border: 2px outset #eee;
   border-radius: 0;
   background: #dfdfdf;
-  color: #000080;
+  color: var(--title-blue);
   box-shadow: 2px 2px 0 #555;
   font-size: 19px;
 }
@@ -3519,13 +3493,13 @@ body.game-immersive .phone-app {
   max-width: none !important;
   max-height: none !important;
   border: 3px outset #eee !important;
-  background: #c0c0c0 !important;
+  background: var(--window-gray) !important;
   box-shadow: 5px 5px 0 #333 !important;
 }
 body.game-immersive .phone-app-header {
   min-height: 40px;
   border-bottom: 2px solid #888;
-  background: linear-gradient(90deg, #000080, #236fc0);
+  background: linear-gradient(90deg, var(--title-blue), var(--title-blue-light));
   color: #fff;
 }
 body.game-immersive .phone-app-header small,
@@ -3541,7 +3515,7 @@ body.game-immersive .phone-bottom {
   gap: 6px;
   padding: 3px 6px;
   border-top: 2px outset #eee;
-  background: #c0c0c0;
+  background: var(--window-gray);
 }
 body.game-immersive .phone-exit-button { min-width: 112px; min-height: 34px; border: 2px outset #eee; background: #dedede; color: #111; font-size: 13px; font-weight: 700; }
 body.game-immersive #phoneAppName { min-width: 105px; padding: 7px 9px; border: 2px outset #eee; background: #dedede; color: #111; font-size: 12px; }
@@ -3558,7 +3532,7 @@ body.game-immersive .game-action-panel {
   overflow: auto;
   padding: 0;
   border: 3px outset #eee;
-  background: #c0c0c0;
+  background: var(--window-gray);
   box-shadow: 4px 4px 0 #333;
 }
 body.game-immersive .action-panel-titlebar { min-height: 36px; }
@@ -3628,8 +3602,8 @@ body.game-immersive .phone-app-icon .system-app-icon {
   height: 42px !important;
   border: 3px outset #eee !important;
   border-radius: 0 !important;
-  background: #c0c0c0 !important;
-  color: #000080 !important;
+  background: var(--window-gray) !important;
+  color: var(--title-blue) !important;
   box-shadow: 2px 2px 0 #333 !important;
   filter: none;
   font-size: 23px !important;
@@ -3672,7 +3646,7 @@ body.game-immersive .phone-app-header {
   padding: 3px 5px 3px 9px !important;
   border: 0 !important;
   border-bottom: 2px solid #777 !important;
-  background: linear-gradient(90deg, #000080, #236fc0) !important;
+  background: linear-gradient(90deg, var(--title-blue), var(--title-blue-light)) !important;
   cursor: move;
   touch-action: none;
   user-select: none;
@@ -3693,7 +3667,7 @@ body.game-immersive .phone-app-header .phone-back {
   place-items: center;
   padding: 0 !important;
   border: 2px outset #fff !important;
-  background: #c0c0c0 !important;
+  background: var(--window-gray) !important;
   color: #111 !important;
   font: 700 21px/1 var(--sans) !important;
   cursor: pointer;
@@ -3756,7 +3730,7 @@ body.game-immersive .phone-app-icon .system-app-icon {
   width: clamp(24px, 5.1vh, 40px) !important;
   height: clamp(24px, 5.1vh, 40px) !important;
   border: 3px outset #f5f5f5 !important;
-  background-color: #c0c0c0 !important;
+  background-color: var(--window-gray) !important;
   box-shadow: 2px 2px 0 #333 !important;
   image-rendering: pixelated;
 }
@@ -3808,7 +3782,7 @@ body.game-immersive .phone-app-header > div::before {
   transform: translateY(-50%);
   border: 2px outset #eee;
   background: #ffd34d;
-  color: #000080;
+  color: var(--title-blue);
   content: "▣";
   font: 700 14px/1 var(--mono);
   image-rendering: pixelated;
@@ -3830,7 +3804,7 @@ body.game-immersive .phone-app-header .phone-back {
   min-height: 30px !important;
   margin: 0 !important;
   border: 2px outset #fff !important;
-  background: #c0c0c0 !important;
+  background: var(--window-gray) !important;
   color: #111 !important;
   font: 700 21px/1 var(--sans) !important;
   cursor: pointer !important;
@@ -4079,7 +4053,7 @@ body.game-immersive #mapApp .gangnam-map {
 /* Keep cooldowns, route pins, and the added in-game apps clear in the Win97 shell. */
 body.game-immersive .game-action-clocks { display: grid !important; gap: 6px; margin-bottom: 8px; }
 body.game-immersive .game-action-clock { min-height: 38px; padding: 6px 8px; border: 2px inset #eee; background: #fff; color: #222; }
-body.game-immersive .game-action-clock b { color: #000080; font-size: 13px; white-space: nowrap; }
+body.game-immersive .game-action-clock b { color: var(--title-blue); font-size: 13px; white-space: nowrap; }
 body.game-immersive .game-quick-action-buttons { margin-top: 6px; }
 body.game-immersive .game-quick-action small { overflow-wrap: anywhere; }
 
@@ -4270,7 +4244,7 @@ body.game-immersive .action-panel-close {
   min-height: 27px;
   padding: 0;
   border: 2px outset #eee;
-  background: #c0c0c0;
+  background: var(--window-gray);
   color: #111;
   font: 700 20px/1 var(--sans);
   cursor: pointer;
@@ -4398,7 +4372,7 @@ body.game-immersive #mapApp .gangnam-map {
   box-sizing: border-box;
   border: 4px inset #f4f4f4;
   box-shadow: inset 0 0 0 1px #777;
-  background: #c0c0c0;
+  background: var(--window-gray);
   aspect-ratio: auto;
 }
 body.game-immersive #mapApp .gangnam-map-svg { width: 100%; height: 100%; }
@@ -4458,13 +4432,13 @@ body.game-immersive #mapApp .gangnam-map-svg { width: 100%; height: 100%; }
   flex-direction: column;
   overflow: hidden;
   border: 3px outset #f5f5f5;
-  background: #c0c0c0;
+  background: var(--window-gray);
   color: #171717;
   box-shadow: 5px 5px 0 rgba(0,0,0,.55);
 }
 .game-action-picker.hidden { display: none !important; }
 body:not(.game-immersive) #gameActionPicker { display: none !important; }
-.game-action-picker .window-titlebar { flex: 0 0 auto; min-height: 36px; padding: 4px 7px; background: linear-gradient(90deg,#000080,#2677c7); color: #fff; }
+.game-action-picker .window-titlebar { flex: 0 0 auto; min-height: 36px; padding: 4px 7px; background: linear-gradient(90deg, var(--title-blue), var(--title-blue-light)); color: #fff; }
 .game-action-picker .window-titlebar > span { display: flex; align-items: center; gap: 8px; }
 .game-action-picker .window-titlebar b { color: #fff; font-size: 13px; }
 .game-action-picker .window-titlebar button { min-width: 28px; min-height: 27px; border: 2px outset #eee; background: #d7d7d7; color: #111; font-weight: 800; }
@@ -5124,17 +5098,6 @@ button:disabled { filter: saturate(.55); opacity: .62; }
 .start-match-button:hover { background: linear-gradient(135deg, #79df91, #28a866) !important; }
 
 /* High-contrast room actions, using the same raised Windows palette. */
-#roomsScreen #showRankingButton {
-  border: 2px outset #eff8ff !important;
-  background: linear-gradient(180deg, #d8edff, #9fcfff) !important;
-  color: #123d68 !important;
-  box-shadow: 2px 2px 0 #759db9 !important;
-}
-#roomsScreen #showRankingButton::first-letter { color: #bd7416; }
-#roomsScreen #showRankingButton:hover {
-  border-color: #fff !important;
-  background: linear-gradient(180deg, #e8f5ff, #b8dcff) !important;
-}
 #roomsScreen #createRoomButton {
   border: 2px outset #fff1c2 !important;
   background: linear-gradient(180deg, #ffdc7c, #efa92f) !important;
@@ -5145,7 +5108,6 @@ button:disabled { filter: saturate(.55); opacity: .62; }
   border-color: #fff8de !important;
   background: linear-gradient(180deg, #ffeaa4, #f8bd4a) !important;
 }
-#roomsScreen #showRankingButton:focus-visible,
 #roomsScreen #createRoomButton:focus-visible,
 #lobbyScreen .back-link#leaveLobbyTop:focus-visible,
 body:not(.game-immersive) .modal-card:has(#newRoomSecret) #modalConfirm:focus-visible {
@@ -5188,7 +5150,6 @@ body:not(.game-immersive) .modal-card:has(#newRoomSecret) .modal-actions #modalC
   background: linear-gradient(180deg, #62d58a, #209a59) !important;
 }
 body:not(.game-immersive) .modal-card:has(#newRoomSecret) .modal-actions #modalConfirm:active,
-#roomsScreen #showRankingButton:active,
 #roomsScreen #createRoomButton:active,
 #lobbyScreen .back-link#leaveLobbyTop:active {
   transform: translate(1px, 1px);
@@ -5614,7 +5575,7 @@ body.game-immersive .phone-bottom #gameTaskbarNotice.is-manual {
 /* Restore the original Win97 palette on the main menu, keeping its current sizing. */
 .start-menu-frame {
   border-color: #eee !important;
-  background: #c0c0c0 !important;
+  background: var(--window-gray) !important;
 }
 .start-menu-button {
   border: 2px outset #eee !important;
@@ -5630,7 +5591,7 @@ body.game-immersive .phone-bottom #gameTaskbarNotice.is-manual {
   background: linear-gradient(#f4f4f4, #c4c4c4) !important;
 }
 .start-menu-button:hover {
-  border-color: #000080 !important;
+  border-color: var(--title-blue) !important;
   background: #d6e9ff !important;
   filter: none !important;
 }
@@ -5696,7 +5657,7 @@ body.game-immersive .phone-bottom #gameTaskbarNotice.is-manual {
 /* Return the room controls and desktop taskbar to the neutral Win97 palette. */
 .desktop-taskbar {
   border-color: #eee !important;
-  background: #c0c0c0 !important;
+  background: var(--window-gray) !important;
   color: #111 !important;
 }
 .desktop-taskbar .taskbar-start,
@@ -5715,20 +5676,18 @@ body.game-immersive .phone-bottom #gameTaskbarNotice.is-manual {
   background: linear-gradient(#dff4df, #88ce94) !important;
   color: #111 !important;
 }
-.desktop-taskbar .taskbar-logo { color: #000080 !important; }
+.desktop-taskbar .taskbar-logo { color: var(--title-blue) !important; }
 .desktop-taskbar .taskbar-notice {
   border: 2px inset #eee !important;
   background: #f0f0f0 !important;
   color: #222 !important;
 }
-#roomsScreen #showRankingButton,
 #roomsScreen #refreshRooms,
 #roomsScreen #createRoomButton {
   border: 2px outset #eee !important;
   background: linear-gradient(#f4f4f4, #c4c4c4) !important;
   color: #111 !important;
 }
-#roomsScreen #showRankingButton:hover,
 #roomsScreen #refreshRooms:hover,
 #roomsScreen #createRoomButton:hover {
   border-color: #777 !important;
@@ -5743,7 +5702,7 @@ body.game-immersive .phone-bottom #gameTaskbarNotice.is-manual {
 #roomsScreen .back-link:hover { border-color: #777 !important; background: #e5e5e5 !important; }
 body:not(.game-immersive) .modal-card {
   border-color: #eee !important;
-  background: #c0c0c0 !important;
+  background: var(--window-gray) !important;
   color: #111 !important;
   box-shadow: 4px 4px 0 rgba(0, 0, 0, .35) !important;
 }
@@ -5756,7 +5715,7 @@ body:not(.game-immersive) .modal-card .modal-select {
   color: #111 !important;
 }
 body:not(.game-immersive) .modal-card .modal-input:focus,
-body:not(.game-immersive) .modal-card .modal-select:focus { outline: 2px solid #000080 !important; }
+body:not(.game-immersive) .modal-card .modal-select:focus { outline: 2px solid var(--title-blue) !important; }
 body:not(.game-immersive) .modal-card .modal-actions .secondary-button,
 body:not(.game-immersive) .modal-card .modal-actions .primary-button {
   border: 2px outset #eee !important;
@@ -5822,7 +5781,7 @@ body.game-immersive #phoneHome .phone-home-heading {
 #lobbyScreen .room-preset-actions { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 7px; }
 #lobbyScreen .room-preset-actions select { min-width: 0; min-height: 38px; font-size: 14px; }
 #lobbyScreen .room-preset-actions button { min-height: 38px; font-size: 13px; }
-#lobbyScreen .lobby-start-dock { position: sticky; z-index: 20; bottom: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(190px, 34%); align-items: center; gap: 12px; margin: 10px -17px -14px; padding: 12px 17px; border-top: 2px solid #888; background: #c0c0c0; box-shadow: 0 -4px 0 rgba(0,0,0,.08); }
+#lobbyScreen .lobby-start-dock { position: sticky; z-index: 20; bottom: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(190px, 34%); align-items: center; gap: 12px; margin: 10px -17px -14px; padding: 12px 17px; border-top: 2px solid #888; background: var(--window-gray); box-shadow: 0 -4px 0 rgba(0,0,0,.08); }
 #lobbyScreen .start-match-requirement { color: #172f43; font: 600 14px/1.35 var(--sans); }
 #lobbyScreen .start-match-button { min-height: 52px; margin: 0; font-size: 18px; }
 #lobbyScreen .start-match-button:disabled { border-color: #aaa !important; background: #d1d1d1 !important; color: #434343 !important; opacity: 1; cursor: not-allowed; }
@@ -5850,7 +5809,7 @@ body.game-immersive .game-task-card.hidden { display: none !important; }
 body.game-immersive .game-task-card .game-quest-card-heading { grid-column: 1; grid-row: 1; display: flex; align-items: center; gap: 10px; margin: 0; color: #173954; }
 body.game-immersive .game-task-card .game-quest-card-heading span { font: 700 14px var(--sans); }
 body.game-immersive .game-task-card .game-quest-card-heading b { font: 700 13px var(--sans); }
-body.game-immersive .game-task-card #gameQuestTime { margin-left: auto; color: #000080; font: 700 17px var(--mono); }
+body.game-immersive .game-task-card #gameQuestTime { margin-left: auto; color: var(--title-blue); font: 700 17px var(--mono); }
 body.game-immersive .game-task-card > strong { grid-column: 1; grid-row: 2; color: #102b42; font: 700 19px/1.3 var(--sans); }
 body.game-immersive .game-task-card > p { grid-column: 1; grid-row: 3; margin: 0; color: #253e50; font: 500 16px/1.4 var(--sans); }
 body.game-immersive .game-task-card > button { grid-column: 2; grid-row: 1 / 4; align-self: center; min-width: 112px; min-height: 48px; border: 3px outset #eee; background: linear-gradient(#fff, #d5e8f7); color: #092f55; font: 700 17px var(--sans); cursor: pointer; }
@@ -5882,7 +5841,7 @@ body.game-immersive #phoneHome .facility-app-icons {
     width: min(112px, calc(100vw - 220px)) !important;
   }
 }
-body.game-immersive .phone-exit-button { border: 2px outset #eee !important; background: #c0c0c0 !important; color: #111 !important; }
+body.game-immersive .phone-exit-button { border: 2px outset #eee !important; background: var(--window-gray) !important; color: #111 !important; }
 body.game-immersive .game-player-app-row { border-left: 7px solid var(--player-color, #286fb4) !important; }
 body.game-immersive .game-player-app-row .player-app-avatar { border: 3px solid var(--player-color, #286fb4) !important; background: color-mix(in srgb, var(--player-color, #286fb4) 18%, white) !important; color: var(--player-color, #286fb4) !important; }
 body.game-immersive .vote-candidate-button:not(.vote-skip-button) { border-left: 7px solid var(--player-color, #286fb4) !important; }
@@ -5982,12 +5941,6 @@ body.game-immersive #gameQuestCard { display: none !important; }
   background: linear-gradient(#55ca83, #16804c) !important;
   color: #fff !important;
   text-shadow: 1px 1px #0b4d2d;
-  font-size: 17px !important;
-}
-#roomsScreen #showRankingButton {
-  border: 3px outset #fff3c9 !important;
-  background: linear-gradient(#ffe58e, #e6a928) !important;
-  color: #3a2807 !important;
   font-size: 17px !important;
 }
 
@@ -6200,13 +6153,13 @@ body.game-immersive #churchApp .church-prayer-progress {
 }
 
 /* ---- 튜토리얼 ---- 윈도우 97 대화 상자처럼 보이는 안내창 하나로 묻고, 결과를 알려 준다. */
-.tutorial-picker { position: fixed; z-index: 70; inset: 0 0 42px; display: grid; place-items: center; overflow: auto; margin: 0; padding: 14px; background: #008080; }
-.tutorial-picker-window { display: grid; gap: 8px; width: min(520px, 100%); padding: 0 12px 14px; border: 3px outset #eee; background: #c0c0c0; color: #111; box-shadow: 6px 6px 0 rgba(0, 0, 0, .5); }
+.tutorial-picker { position: fixed; z-index: 70; inset: 0 0 42px; display: grid; place-items: center; overflow: auto; margin: 0; padding: 14px; background: var(--desktop-teal); }
+.tutorial-picker-window { display: grid; gap: 8px; width: min(520px, 100%); padding: 0 12px 14px; border: 3px outset #eee; background: var(--window-gray); color: #111; box-shadow: 6px 6px 0 rgba(0, 0, 0, .5); }
 .tutorial-picker-window .window-titlebar { margin: 0 -12px 4px; }
 /* 속성 창의 탭처럼 고른 탭이 아래 쪽과 이어진다. 두 쪽을 같은 자리에 겹쳐 두어 탭을 바꿔도 창 크기가 그대로다. */
 .tutorial-tabs { display: flex; gap: 2px; margin: 4px 0 -8px; padding-left: 6px; }
 .tutorial-tabs button { position: relative; min-width: 92px; min-height: 38px; margin-top: 4px; padding: 5px 16px; border: 2px solid; border-color: #fff #555 transparent #fff; border-bottom: 0; background: #b4b4b4; color: #111; font-size: 16px; cursor: pointer; }
-.tutorial-tabs button[aria-selected="true"] { z-index: 1; min-height: 44px; margin: 0 -2px -2px; background: #c0c0c0; font-weight: 700; }
+.tutorial-tabs button[aria-selected="true"] { z-index: 1; min-height: 44px; margin: 0 -2px -2px; background: var(--window-gray); font-weight: 700; }
 .tutorial-tabs button:hover:not([aria-selected="true"]) { background: #cde5ff; }
 .tutorial-tabs button:focus-visible { outline: 1px dotted #111; outline-offset: -6px; }
 .tutorial-pages { display: grid; border: 2px solid; border-color: #fff #555 #555 #fff; }
@@ -6242,18 +6195,18 @@ body.game-immersive #churchApp .church-prayer-progress {
   .tutorial-extra .tutorial-course { margin-top: 4px; padding: 6px 10px; }
 }
 
-.tutorial-guide { position: fixed; z-index: 10010; top: 14px; right: 16px; display: flex; flex-direction: column; width: 372px; max-height: calc(100dvh - 74px); border: 3px outset #eee; background: #c0c0c0; color: #111; box-shadow: 5px 5px 0 rgba(0, 0, 0, .55); }
+.tutorial-guide { position: fixed; z-index: 10010; top: 14px; right: 16px; display: flex; flex-direction: column; width: 372px; max-height: calc(100dvh - 74px); border: 3px outset #eee; background: var(--window-gray); color: #111; box-shadow: 5px 5px 0 rgba(0, 0, 0, .55); }
 .tutorial-guide.hidden { display: none !important; }
 .tutorial-guide:focus { outline: 0; }
 .tutorial-guide > * { flex: 0 0 auto; }
 .tutorial-guide .window-titlebar { margin: 0; }
 .tutorial-progress { display: flex; gap: 3px; margin: 10px 12px 0; padding: 3px; border: 2px inset #eee; background: #fff; }
 .tutorial-progress i { flex: 1 1 0; height: 10px; background: #dedede; }
-.tutorial-progress i.on { background: #000080; }
+.tutorial-progress i.on { background: var(--title-blue); }
 .tutorial-guide-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 12px; }
 .tutorial-guide-body p { margin: 0; font-size: 16px; line-height: 1.55; }
-.tutorial-guide-body :is(.tutorial-say, .tutorial-ask, .tutorial-result p) b { padding: 0 3px; background: #ffe98a; color: #000080; }
-.tutorial-guide-body .tutorial-ask { margin: 10px 0 0; color: #000080; font-size: 19px !important; line-height: 1.4; word-break: keep-all; }
+.tutorial-guide-body :is(.tutorial-say, .tutorial-ask, .tutorial-result p) b { padding: 0 3px; background: #ffe98a; color: var(--title-blue); }
+.tutorial-guide-body .tutorial-ask { margin: 10px 0 0; color: var(--title-blue); font-size: 19px !important; line-height: 1.4; word-break: keep-all; }
 .tutorial-guide-body .tutorial-ask:first-child { margin-top: 0; }
 .tutorial-choices { display: grid; gap: 7px; margin-top: 12px; }
 .tutorial-choice { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 46px; padding: 8px 12px; border: 3px outset #f4f4f4; background: #dcdcdc; color: #111; font-size: 16px; line-height: 1.35; text-align: left; cursor: pointer; }
@@ -6342,13 +6295,13 @@ g.tutorial-spot .map-destination-hit { fill: rgba(255, 214, 0, .4) !important; s
 .howto-sides h3 { margin: 0 0 3px; color: #0f5a28; }
 .howto-sides .howto-mafia h3 { color: #96201a; }
 .howto-sides p, .howto-flow p { margin: 0; color: #111; font-size: 15px; line-height: 1.5; }
-.howto-heading { margin: 15px 0 7px; color: #000080; }
+.howto-heading { margin: 15px 0 7px; color: var(--title-blue); }
 .howto-flow { display: grid; gap: 0; margin: 0; padding: 0; border: 2px inset #eee; background: #fff; list-style: none; counter-reset: howto; }
 .howto-flow li { display: grid; grid-template-columns: 28px 46px minmax(0, 1fr); align-items: start; gap: 8px; padding: 9px 11px; counter-increment: howto; }
 .howto-flow li + li { border-top: 1px solid #c9c9c9; }
-.howto-flow li::before { content: counter(howto); display: grid; width: 24px; height: 24px; place-items: center; background: #000080; color: #fff; font-size: 14px; font-weight: 700; }
-.howto-flow b { color: #000080 !important; font-size: 16px !important; line-height: 1.5; }
-.howto-questions li b { color: #000080 !important; font-size: inherit !important; }
+.howto-flow li::before { content: counter(howto); display: grid; width: 24px; height: 24px; place-items: center; background: var(--title-blue); color: #fff; font-size: 14px; font-weight: 700; }
+.howto-flow b { color: var(--title-blue) !important; font-size: 16px !important; line-height: 1.5; }
+.howto-questions li b { color: var(--title-blue) !important; font-size: inherit !important; }
 #rulesApp .howto-flow b { font-size: 16px !important; }
 #rulesApp .howto-questions li b { font-size: inherit !important; }
 .howto-questions { display: grid; gap: 5px; }
@@ -6425,7 +6378,7 @@ body.game-immersive .map-bus-paused { fill: #b00000 !important; text-anchor: mid
   min-height: 28px !important;
   padding: 0 !important;
   border: 2px outset #eee !important;
-  background: #c0c0c0 !important;
+  background: var(--window-gray) !important;
   cursor: pointer;
 }
 .volume-toggle::before {
@@ -6446,20 +6399,20 @@ body.game-immersive .map-bus-paused { fill: #b00000 !important; text-anchor: mid
   width: min(270px, calc(100vw - 12px));
   padding: 3px 3px 10px;
   border: 3px outset #eee;
-  background: #c0c0c0;
+  background: var(--window-gray);
   color: #111;
   box-shadow: 3px 3px 0 rgba(0, 0, 0, .35);
 }
 .volume-panel.hidden { display: none; }
 .volume-panel label { display: flex; justify-content: space-between; gap: 10px; margin: 11px 10px 3px; font: 700 14px var(--sans); }
 .volume-panel output { min-width: 28px; text-align: right; font: 700 14px var(--sans); }
-.volume-panel input[type="range"] { display: block; width: calc(100% - 20px); height: 26px; margin: 0 10px; accent-color: #000080; cursor: pointer; }
+.volume-panel input[type="range"] { display: block; width: calc(100% - 20px); height: 26px; margin: 0 10px; accent-color: var(--title-blue); cursor: pointer; }
 .volume-panel p { margin: 9px 10px 0; color: #333; font: 13px/1.45 var(--sans); }
 
 /* 시설 창: 지금까지 강화한 결과 */
 .facility-upgrade { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin: 0; padding: 7px 10px; border: 2px inset #eee; background: #fff; color: #111; font: 14px/1.4 var(--sans); }
 .facility-upgrade.hidden { display: none; }
-.facility-upgrade b { color: #000080; }
+.facility-upgrade b { color: var(--title-blue); }
 .facility-upgrade small { color: #555; font-size: 12px; }
 
 /* 폰에서는 작업 표시줄을 두 줄로 나눈다: 윗줄은 할 일·소리·남은 시간, 아랫줄은 단추. */
@@ -6499,32 +6452,10 @@ body.game-immersive #toast { bottom: 46px; max-width: min(520px, calc(100vw - 24
 }
 
 /* ---- 직업 선택 창 ---- 대기실 위에 뜨는 대화 상자. 게임이 시작되면 저절로 닫힌다. */
-.job-picker { position: fixed; z-index: 85; inset: 0; display: flex; align-items: center; justify-content: center; padding: 14px; background: rgba(0, 0, 0, .38); }
-.job-picker.hidden { display: none; }
-.job-picker-window { display: flex; flex-direction: column; width: min(760px, 100%); max-height: 100%; border: 3px outset #eee; background: #c0c0c0; color: #111; box-shadow: 6px 6px 0 rgba(0, 0, 0, .5); }
-.job-picker-window .window-titlebar { flex: 0 0 auto; margin: 0; }
-.job-picker-window > p { flex: 0 0 auto; margin: 10px 12px 8px; font: 14px/1.45 var(--sans); }
-.job-picker-list { display: grid; flex: 1 1 auto; min-height: 0; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); align-content: start; grid-auto-rows: max-content; gap: 7px; overflow-y: auto; margin: 0 10px 10px; padding: 8px; border: 2px inset #eee; background: #fff; }
-.job-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: start; gap: 3px 8px; min-height: 66px; padding: 8px 10px; border: 2px outset #f4f4f4; background: #dcdcdc; color: #111; font-family: var(--sans); text-align: left; cursor: pointer; }
-.job-card:hover:not(:disabled), .job-card:focus-visible { background: #cde5ff; }
-.job-card:focus-visible { outline: 1px dotted #111; outline-offset: -5px; }
-.job-card:active:not(:disabled) { border-style: inset; }
-.job-card b { font-size: 16px; line-height: 1.25; word-break: keep-all; }
-.job-card i { align-self: center; white-space: nowrap; color: #0b5a1e; font-size: 13px; font-style: normal; font-weight: 700; }
-.job-card span { grid-column: 1 / -1; font-size: 13px; line-height: 1.4; word-break: keep-all; }
-.job-card.is-chosen { border-style: inset; background: #000080; color: #fff; }
-.job-card.is-chosen i { color: #ffe27a; }
-.job-card:disabled { background: #efefef; cursor: not-allowed; }
-.job-card:disabled i { color: #a02828; }
 #lobbyScreen .room-job-ban-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 5px; }
 #lobbyScreen .room-job-ban-option { min-height: 32px; font-size: 13px; line-height: 1.2; }
 #lobbyScreen .room-job-randomize-option { grid-column: 1 / -1; }
 @media (max-width: 520px) {
-  .job-picker { padding: 6px; }
-  .job-picker-window > p { margin: 7px 9px 6px; font-size: 13px; }
-  .job-picker-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; margin: 0 6px 6px; padding: 5px; }
-  .job-card { min-height: 60px; padding: 6px 8px; }
-  .job-card b { font-size: 15px; }
   #lobbyScreen .room-job-ban-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
@@ -6700,12 +6631,26 @@ body.game-immersive #gamePlayersAppList > .game-player-app-row:has(.has-frame) {
 .frame-shop-list button[aria-pressed="true"] { border-style: inset; background: #fff; }
 .frame-shop-list .has-frame { margin: 14px 10px 16px !important; }
 .frame-shop-list .is-locked .frame-sample { opacity: .45; }
-.frame-shop i { color: #000080; font-style: normal; font-size: 13px; }
+.frame-shop i { color: var(--title-blue); font-style: normal; font-size: 13px; }
 .frame-shop-stages { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; padding: 8px 4px; border: 2px inset #eee; background: #f5f5f5; }
 .frame-shop-stages span:not(.frame-sample) { display: grid; justify-items: center; gap: 2px; padding: 4px 0; font-size: 13px; }
 .frame-shop-stages .has-frame { margin: 14px 10px 16px !important; }
 @media (max-width: 480px) { .frame-shop-stages .has-frame { flex-basis: 22px !important; width: 22px !important; height: 22px !important; font-size: 10px !important; } }
-.frame-shop-stages .is-now { outline: 2px solid #000080; background: #d6e9ff; }
+.frame-shop-stages .is-now { outline: 2px solid var(--title-blue); background: #d6e9ff; }
 .frame-use-button, .frame-draw-button { min-height: 44px; border: 2px outset #eee; border-radius: 0; background: #dfdfdf; color: #111; font: 700 16px var(--sans); cursor: pointer; }
 .frame-draw-button { min-height: 52px; background: #ffda57; font-size: 18px; }
 .frame-draw-button:disabled { background: #cfcfcf; color: #555; cursor: not-allowed; }
+
+/* 첫 화면 위쪽의 언어 고르기 */
+.language-select { height: 32px; margin-left: auto; padding: 0 6px; border: 2px inset #f2f2f2; border-radius: 0; background: #fff; color: #111; font: 14px var(--sans); cursor: pointer; }
+.language-select + .header-profile-wrap { margin-left: 0; }
+/* 영어와 일본어는 낱말이 길고, 점 글꼴을 억지로 굵게 하면 뭉개진다. */
+html:not([lang="ko"]) { font-synthesis: none; }
+html[lang="ja"] * { word-break: normal !important; line-break: strict; }
+html:not([lang="ko"]) .lobby-job-picker { flex-basis: 150px; }
+html:not([lang="ko"]) .lobby-job-picker button b { overflow-wrap: normal; }
+@media (max-width: 760px) {
+  html[lang="en"] .phone-bottom button { letter-spacing: -.08em; }
+  html:not([lang="ko"]) .rank-ladder { grid-template-columns: repeat(6, auto); }
+  html:not([lang="ko"]) :is(.taskbar-start, .taskbar-active-window, .taskbar-credits) { flex: 0 1 auto; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+}

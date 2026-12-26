@@ -61,6 +61,35 @@ grant select, insert, update on public.game_accounts, public.game_point_entries 
 grant execute on function public.add_game_points(text, text, text, integer) to service_role;
 ```
 
+### 랭킹전, 미션, AI 테이블
+
+티어와 MMR, 미션, 얻은 직업과 스킨, 그리고 AI가 배운 것을 저장하려면 아래도 한 번 실행합니다. 실행하기 전에도 게임은 되지만, 서버가 다시 켜질 때 이 기록이 사라집니다.
+
+```sql
+create table if not exists public.game_progress (
+  account_id text primary key check (account_id ~ '^google_[a-f0-9]{32}$'),
+  version integer not null default 1,
+  nickname text not null default '게스트',
+  mmr integer not null default 1000,
+  ranked_games integer not null default 0,
+  data jsonb not null,
+  updated_at timestamptz not null default now()
+);
+create index if not exists game_progress_mmr on public.game_progress (mmr desc, account_id) where ranked_games > 0;
+
+create table if not exists public.game_ai (
+  id text primary key,
+  version integer not null default 1,
+  model jsonb not null,
+  updated_at timestamptz not null default now()
+);
+
+alter table public.game_progress enable row level security;
+alter table public.game_ai enable row level security;
+revoke all on public.game_progress, public.game_ai from anon, authenticated;
+grant select, insert, update on public.game_progress, public.game_ai to service_role;
+```
+
 ## 2. Render 환경 변수 넣기
 
 Supabase **Project URL**과 서버용 **Secret key**를 Render 서비스의 Environment Variables에 추가합니다.

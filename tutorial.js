@@ -153,7 +153,7 @@ function mafiaTutorialAsked(game) {
   mafiaTutorialKilled(game);
   tutorialMoveMe(game, game.world.restrooms[0]);
   game.myBloodRisk = 0;
-  game.ownedPersonas[0].pendingLengths = [5];
+  game.ownedPersonas[0].pendingLengths = [LANG.t("도곡동이요").length];
   tutorialSay(game, "윤서", "민준님이 당했을 때 다들 어디 있었어요?");
 }
 function mafiaTutorialBetrayed(game, id, other) {
@@ -1248,6 +1248,7 @@ function chooseTutorial(index) {
     tutorial.pick = index;
     tutorial.tried.add(index);
     if (pick.ok && tutorial.place) tutorial.visited.add(tutorial.place);
+    playSfx(pick.ok ? "turn" : "error");
   }
   renderTutorial();
 }
@@ -1269,8 +1270,8 @@ function moveTutorial(action) {
 /* ---------- 그리기 ---------- */
 
 function tutorialText(text) {
-  const time = new Date(tutorial.incidentAt).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" });
-  return esc(text.replaceAll("{time}", time)).replace(/\[([^\]]+)\]/g, "<b>$1</b>");
+  const time = new Date(tutorial.incidentAt).toLocaleTimeString(LANG.locale, { hour: "2-digit", minute: "2-digit" });
+  return esc(LANG.t(text).replaceAll("{time}", time)).replace(/\[([^\]]+)\]/g, "<b>$1</b>");
 }
 function renderTutorial() {
   const course = TUTORIAL_COURSES[tutorial.course];

@@ -5,6 +5,11 @@
 //  2) 말하기: 성격마다 말투·타자 속도·말수가 다르고, 같은 말을 되풀이하지 않는다.
 // 게임 상태를 바꾸는 일은 online-multiplayer.js가 한다. 여기는 판단과 문장만 만든다.
 
+const { createTranslator } = require("./lang.js");
+const LANG_WORDS = require("./lang-words.js");
+const BotWords = require("./bot-words.js");
+
+const FOREIGN = Object.freeze({ en: createTranslator(LANG_WORDS, "en"), ja: createTranslator(LANG_WORDS, "ja") });
 const VOICES = Object.freeze({
   observer: { polite: true, talk: 0.5, msPerChar: 135, laugh: 0.05, typo: 0.02, sharp: 0.85, nerve: 0.75 },
   curious: { polite: true, talk: 0.8, msPerChar: 105, laugh: 0.15, typo: 0.05, sharp: 0.6, nerve: 0.7 },
@@ -162,7 +167,9 @@ const OWN_PIN_WEIGHT = 0.2;
 function voiceOf(bot) {
   const base = VOICES[bot?.botPersonality || bot?.personality] || VOICES.observer;
   const seed = hash(String(bot?.id || "")) % 100 / 100;
-  return { ...base, msPerChar: base.msPerChar * (0.85 + seed * 0.35), laugh: base.laugh * (0.6 + seed * 0.8) };
+  // 랭킹전 봇은 티어에 맞춘 실력(skill)만큼 기록을 꼼꼼히 본다.
+  const sharp = bot?.skill === undefined ? base.sharp : Math.min(1, 0.15 + base.sharp * 0.35 + bot.skill * 0.6);
+  return { ...base, sharp, msPerChar: base.msPerChar * (0.85 + seed * 0.35), laugh: base.laugh * (0.6 + seed * 0.8) };
 }
 
 function hash(text) {
@@ -191,18 +198,58 @@ function fill(template, slots = {}) {
 }
 function normalize(text) { return String(text).replace(/[\s~.!?…ㅋㅎㅠ;]+/g, ""); }
 
-// 말투에 맞는 문장 하나. recent에 있는 말은 피한다.
-function line(bot, intent, slots = {}, recent = [], random = Math.random) {
+// 말투에 맞는 문장 하나를 세 언어로 만든다. recent에 있는 말은 피한다.
+function lineIn(bot, intent, slots = {}, recent = [], random = Math.random) {
   const bank = LINES[intent];
-  if (!bank) return "";
-  const voice = voiceOf(bot);
-  const options = (voice.polite ? bank.p : bank.c)
-    .filter((template) => [...template.matchAll(/\{(\w+)/g)].every((match) => slots[match[1]]))
-    .map((template) => fill(template, slots));
-  if (!options.length) return "";
+  if (!bank) return { ko: "" };
+  const voice = voiceOf(bot), tone = voice.polite ? "p" : "c";
+  const options = bank[tone].map((template, index) => ({ template, index }))
+    .filter(({ template }) => [...template.matchAll(/\{(\w+)/g)].every((match) => slots[match[1]]))
+    .map(({ template, index }) => ({ text: fill(template, slots), index }));
+  if (!options.length) return { ko: "" };
   const said = new Set(recent.map(normalize));
-  const fresh = options.filter((option) => !said.has(normalize(option)));
-  return decorate(pick(fresh.length ? fresh : options, random), voice, random);
+  const fresh = options.filter((option) => !said.has(normalize(option.text)));
+  const { text, index } = pick(fresh.length ? fresh : options, random);
+  const ko = decorate(text, voice, random);
+  const laughs = /[ㅋㅎ]$/.test(ko) && !/[ㅋㅎ]$/.test(text);
+  const words = { ko };
+  for (const lang of Object.keys(FOREIGN)) words[lang] = fill(BotWords.LINES[lang][intent][tone][index], foreignSlots(slots, lang)) + (laughs ? pick(BotWords.LAUGHS[lang], random) : "");
+  return words;
+}
+function line(...args) { return lineIn(...args).ko; }
+// 이름·장소·시설·직업을 보는 사람의 언어로 바꾼다. 영어로 시설을 말할 때는 the를 붙인다.
+const FACILITY_NAMES = new Set(["정비소", "식당", "교회", "전력 관리소", "상수도 관리소"]);
+function foreignSlots(slots, lang) {
+  return Object.fromEntries(Object.entries(slots).map(([key, value]) => {
+    const word = FOREIGN[lang](value);
+    return [key, lang === "en" && FACILITY_NAMES.has(value) ? `the ${word.toLowerCase()}` : word];
+  }));
+}
+// 봇이 투표를 제안할 때 적는 이유
+function reasonIn({ kind, slots }) {
+  const name = slots.n;
+  const ko = kind === "suspectKnown" ? "틱택토 시간을 넘겨 암살된 마피아였어요"
+    : kind === "suspectJump" ? `버스로는 ${slots.a}에서 ${slots.b}까지 그렇게 빨리 못 가요`
+      : kind === "suspectSeen" ? `${slots.p}에서 ${josa(name, "을/를")} 직접 봤어요`
+        : kind === "suspectAgain" ? `사건이 날 때마다 ${josa(name, "이/가")} 가까이 있었어요`
+          : kind === "suspectPin" ? `${slots.p}에 마피아 핀이 떴을 때 ${josa(name, "이/가")} ${slots.q}에 있었어요`
+            : `사건 때 ${josa(name, "이/가")} ${slots.q}에 있었어요`;
+  const words = { ko };
+  for (const lang of Object.keys(FOREIGN)) words[lang] = fill(BotWords.REASONS[lang][kind] || BotWords.REASONS[lang].other, foreignSlots(slots, lang));
+  return words;
+}
+// 길이가 정해진 말의 번역
+function exactIn(text, lang) {
+  for (const [length, lines] of Object.entries(EXACT_LINES)) {
+    const index = lines.indexOf(text);
+    if (index >= 0) return BotWords.EXACT_LINES[lang][length][index];
+  }
+  return null;
+}
+// 봇이 한 말(text)을 lang으로. made에는 말을 만들 때 함께 만든 번역이 들어 있다.
+function spokenIn(text, lang, made) {
+  if (!FOREIGN[lang]) return text;
+  return made?.get(text)?.[lang] || exactIn(text, lang) || FOREIGN[lang](text);
 }
 function decorate(text, voice, random = Math.random) {
   let result = text;
@@ -380,6 +427,11 @@ function suspicions(game, bot, now = Date.now()) {
     entry.score += feeling * 0.3 * (1.25 - voice.sharp);
     // 처음부터 괜히 미덥지 않은 사람도 있다.
     if (incidents.length && !publicView) entry.score += (luck(`${game.startedAt}:${entry.player.id}`) - 0.5) * 0.7;
+    // 실력이 낮을수록 엉뚱한 사람을 의심하고, 옆 사람 말에 함께 휩쓸린다.
+    if (bot.skill !== undefined) {
+      const mistake = (key) => hash(`${key}:${entry.player.id}:${Math.floor(now / 200_000)}:착각`) % 1000 / 1000 - 0.5;
+      entry.score += (mistake(bot.id) * 1.6 + mistake(game.startedAt) * 3.4) * (1 - bot.skill);
+    }
     entry.why = entry.reasons.sort((a, b) => b.value - a.value)[0] || null;
   }
   return [...board.values()].sort((a, b) => b.score - a.score);
@@ -387,6 +439,21 @@ function suspicions(game, bot, now = Date.now()) {
 
 /* ---------- 말 알아듣기 ---------- */
 
+// 다른 언어로 보는 사람은 봇을 번역된 이름으로 부른다. 줄여 부르는 앞말은 흔한 말이면 이름으로 보지 않는다.
+const COMMON_FOREIGN = new Set(["power", "quiet", "last", "past", "south", "window", "night", "電力", "地図", "終バス", "バス", "深夜", "近所", "時計", "非常", "コンビニ"]);
+function foreignCalls(name) {
+  const en = FOREIGN.en(name), ja = FOREIGN.ja(name);
+  if (en === name && ja === name) return null;
+  return { full: [en.toLowerCase(), ja], short: [/^[A-Z][a-z]{3,}(?=[A-Z])/.exec(en)?.[0].toLowerCase(), /^[ァ-ヶー一-龯]{2,}/.exec(ja)?.[0]].filter((word) => word && !COMMON_FOREIGN.has(word)) };
+}
+function calledInForeign(value, player, players) {
+  const calls = foreignCalls(String(player.nickname || ""));
+  if (!calls) return false;
+  const text = value.toLowerCase();
+  if (calls.full.some((name) => text.includes(name) || text.replaceAll(" ", "").includes(name))) return true;
+  return calls.short.some((word) => (/^[a-z]/.test(word) ? new RegExp(`\\b${word}\\b`).test(text) : text.includes(word))
+    && !players.some((other) => other !== player && foreignCalls(String(other.nickname || ""))?.short.includes(word)));
+}
 const COMMON_PREFIX = new Set(["지도", "전력", "정류", "동네", "조용", "작은", "택시", "새벽", "비상", "보도", "한표", "종이", "나는", "마피", "시민"]);
 function mentionedPlayers(text, players) {
   const value = String(text || "");
@@ -394,6 +461,7 @@ function mentionedPlayers(text, players) {
     const name = String(player.nickname || "");
     if (name.length < 2) return false;
     if (value.includes(name)) return true;
+    if (!/[가-힣]/.test(value) && calledInForeign(value, player, players)) return true;
     const characters = Array.from(name);
     if (characters.length < 4) return false;
     const short = characters.slice(0, 2).join("");
@@ -404,8 +472,9 @@ function mentionedPlayers(text, players) {
 }
 function understand(text) {
   const value = String(text || "").trim();
+  if (!/[ㄱ-ㅎ가-힣]/.test(value)) return BotWords.understandForeign(value) || "other";
   if (/^[ㅋㅎ]+$/.test(value)) return "laugh";
-  if (/^(ㅎㅇ|하이|안녕|반가|방가|hi\b|hello)/i.test(value)) return "greet";
+  if (/^(ㅎㅇ|하이|안녕|반가|방가)/.test(value)) return "greet";
   if (/고마|감사|ㄱㅅ|땡큐/.test(value)) return "thanks";
   if (/바보|멍청|꺼져|트롤|ㅅㅂ|ㅂㅅ|시발|닥쳐/.test(value)) return "insult";
   if (/어떻게 (해|하|찾|이기|플레이)|뭐 ?(해야|하면)|하는 ?(법|방법)|처음(이|인|해)|방법|규칙/.test(value)) return "howto";
@@ -424,6 +493,6 @@ function understand(text) {
 module.exports = {
   rememberMafiaPin, guessMafiaPin, readPosts,
   VOICES, LINES, EXACT_LINES, LIVE_RANGE,
-  voiceOf, josa, fill, line, exactLine, typingMs, readingMs, hash, distance,
+  voiceOf, josa, fill, line, lineIn, reasonIn, spokenIn, exactLine, typingMs, readingMs, hash, distance,
   incidentsOf, recordNear, remember, nudge, learnMafia, suspicions, mentionedPlayers, understand,
 };
