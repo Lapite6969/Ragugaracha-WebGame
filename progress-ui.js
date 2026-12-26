@@ -247,17 +247,34 @@ function renderPromo(step = 0) {
 
 /* ---------- 직업 고르기와 직업 도감 ---------- */
 
-// 능력 설명은 게임 규칙에 적힌 글을 그대로 쓴다.
-const jobStories = new Map();
-function jobStory(id) {
-  if (id === "random") return "게임이 시작될 때 정해집니다. 아직 얻지 못한 직업도 나올 수 있습니다.";
-  if (!jobStories.size) for (const [, answers] of RULE_QUESTIONS) for (const answer of answers) {
-    const [name, ...rest] = answer.split(": ");
-    const job = JOB_OPTIONS.find(([, label]) => label === name);
-    if (job) jobStories.set(job[0], rest.join(": "));
-  }
-  return jobStories.get(id) || "";
-}
+const JOB_STORIES = Object.freeze({
+  random: "게임이 시작될 때 정해집니다. 아직 얻지 못한 직업도 나올 수 있습니다.",
+  civilian: "특별한 능력이 없습니다.",
+  impersonator: "살아 있는 다른 사람의 이름과 사진으로 채팅합니다.",
+  power_worker: "정전을 멀리서 바로 고칩니다. 마피아라면 게임 중반부터 멀리서 정전을 일으킵니다.",
+  agitator: "지도에서 고른 곳의 행인이 더 멀리 보게 합니다. 마피아라면 가까운 곳만 보게 합니다.",
+  social_admin: "목격 글을 찾아 지우고, 채팅 맨 위에 글을 고정합니다. 시민이라면 행인의 제보가 조금 더 빨리 올라옵니다.",
+  politician: "투표할 때 2표를 씁니다.",
+  bus_union: "모든 버스를 잠시 멈춥니다.",
+  racer: "버스가 2배 빠릅니다.",
+  influencer: "고른 곳에 행인을 늘립니다. 행인이 많으면 사건을 볼 가능성이 커집니다.",
+  bomber: "고른 칸에 18초 뒤 터지는 폭탄을 놓습니다. 폭탄은 모두에게 보이고, 터질 때 그 칸에 있으면 죽을 수 있습니다.",
+  doctor: "탈락한 사람을 한 번 되살립니다.",
+  ninja: "25초 동안 지도에서 사라집니다. 한 번 쓸 수 있습니다.",
+  warden: "고른 사람을 2분 동안 멈춥니다. 그 사람의 위치가 모두에게 보입니다.",
+  herbalist: "나에게만 보이는 약초를 캐면, 나를 암살한 마피아에게 피가 더 묻습니다.",
+  game_master: "마피아와 틱택토를 한 번 둡니다. 지면 암살되고, 이기면 아무 일도 없습니다. 마피아가 쓰면 시민과 두고, 지는 사람이 암살됩니다. 35초 안에 두지 않은 사람은 누구든 암살됩니다.",
+  architect: "지도의 모든 시설을 원하는 곳으로 한꺼번에 옮깁니다. 두 번 쓸 수 있습니다.",
+  dimension_walker: "지도에서 고른 곳으로 순간이동합니다.",
+  dimension_exiler: "고른 사람을 원하는 곳으로 보냅니다.",
+  dimension_swapper: "고른 사람과 자리를 바꿉니다.",
+  earth_transcender: "고른 칸에 있는 사람을 1분 30초 동안 멈춥니다. 나는 움직일 수 있습니다.",
+  sky_transcender: "시설과 화장실을 1분 30초 동안 모두 멈춥니다.",
+  clown: "고른 4칸을 1분 동안 뒤섞습니다. 그곳의 사람도 함께 옮겨집니다.",
+  martial_artist: "250m 안에 있는 한 사람을 한 번 암살합니다. 누가 될지는 고를 수 없습니다.",
+  sniper: "세로 2칸 안에 있는 사람을 한 번에 모두 암살합니다. 마피아가 쓰면 칸을 고를 수 없고 무작위로 맞습니다.",
+  watcher: "고른 칸에 있는 사람이 게임이 끝날 때까지 모두에게 보입니다. 마피아가 쓰면 반대로 그 칸에 있는 사람의 위치가 시민에게 안 보입니다.",
+});
 // 대기실에서만 열리고, 게임이 시작되거나 방에서 나오면 닫힌다. 열려 있는 동안 뒤의 화면은 누를 수 없다.
 function canChooseJob(member, room = state.room) {
   return Boolean(member && isOnlineRoom() && !room.gameActive && !room.randomJobs
@@ -317,7 +334,7 @@ function renderJobPicker() {
 
   const locked = isLocked(jobId), mission = locked ? jobs[jobId] : null, mark = markOf(jobId);
   const label = jobId === "random" ? "랜덤" : jobLabel(jobId);
-  setMarkup($("jobStageInfo"), `<p>${esc(jobStory(jobId))}</p>${mission ? `<div class="job-mission"><b>얻는 방법</b><span>${mission.text}</span>${progressBar(mission.count, mission.need)}<span class="mission-count">${mission.count} / ${mission.need}</span></div>` : ""}`);
+  setMarkup($("jobStageInfo"), `<p>${esc(JOB_STORIES[jobId])}</p>${mission ? `<div class="job-mission"><b>얻는 방법</b><span>${mission.text}</span>${progressBar(mission.count, mission.need)}<span class="mission-count">${mission.count} / ${mission.need}</span></div>` : ""}`);
   const confirm = $("jobPickerConfirm");
   const [text, action] = locked ? (tickets ? [`직업 선택권으로 열기 (${tickets}장)`, "open"] : ["아직 얻지 못했습니다", ""])
     : codex ? ["", ""]
@@ -387,7 +404,8 @@ function handleJobPickerClick(event) {
 /* ---------- 연결 ---------- */
 
 function setupProgress() {
-  $("rankButton").addEventListener("click", openRankScreen);
+  // 온라인 대전과 같이, 처음이면 참여 기록 안내에 먼저 동의를 받는다.
+  $("rankButton").addEventListener("click", () => rankNeedsGoogle() ? openRankScreen() : enterMatchmaking(openRankScreen));
   $("missionButton").addEventListener("click", () => openMissionScreen());
   $("codexButton").addEventListener("click", () => openCodex());
   $("promoCard").addEventListener("click", () => promo.slides[promo.index]?.go());
@@ -397,7 +415,7 @@ function setupProgress() {
   $("rankScreen").addEventListener("click", (event) => {
     const tab = event.target.closest("[data-rank-tab]");
     if (tab) { progressUi.rankTab = tab.dataset.rankTab; renderRankScreen(); }
-    else if (event.target.closest("[data-rank-start]")) enterMatchmaking(() => { if (onlineSend("match.join")) audit("session.join", null); });
+    else if (event.target.closest("[data-rank-start]")) { if (onlineSend("match.join")) audit("session.join", null); }
     else if (event.target.closest("[data-rank-leave]")) leaveQueue();
   });
   $("missionScreen").addEventListener("click", (event) => {

@@ -91,7 +91,7 @@ function renderPrepBan(room, prep) {
   const cards = JOB_OPTIONS.filter(([id]) => id !== "civilian").map(([id, label]) =>
     `<button type="button" class="prep-job${banned.has(id) ? " is-banned" : ""}${rankPrep.choice === id ? " is-chosen" : ""}" data-ban-job="${id}" ${banned.has(id) || !mine ? "disabled" : ""}><img src="${JOB_ART.portrait(id)}" alt="" /><b>${label}</b></button>`).join("");
   patchMarkup($("prepBody"), "ban", `<div class="prep-table">${sides}
-    <div class="prep-center"><div class="prep-jobs">${cards}</div>
+    <div class="prep-center"><div class="prep-jobs">${cards}</div>${rankPrep.choice ? `<p class="prep-story" aria-live="polite">${esc(JOB_STORIES[rankPrep.choice])}</p>` : ""}
       <div class="prep-actions"><button type="button" class="secondary-button" data-ban-skip ${mine ? "" : "disabled"}>금지 안 함</button><button type="button" class="primary-button prep-go is-ban" data-ban-confirm ${mine && rankPrep.choice ? "" : "disabled"}>${rankPrep.choice ? `${jobNameOf(rankPrep.choice)} 금지` : "금지할 직업 고르기"}</button></div></div></div>`);
   // 새로 금지된 직업에서 붉은 빛이 터진다.
   const bans = prep.seats.map((seat) => seat.ban || "").join(",");

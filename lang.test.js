@@ -5,7 +5,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { createTranslator } = require("./lang.js");
+const { createTranslator, guess } = require("./lang.js");
 const WORDS = require("./lang-words.js");
 const BotBrain = require("./bot-brain.js");
 const BotWords = require("./bot-words.js");
@@ -48,6 +48,26 @@ test("규칙과 튜토리얼의 문장에는 옮기지 못한 한글이 남지 �
   lines.push(...[...tutorial.matchAll(/\b(?:say|result|about|name): "((?:[^"\\]|\\.)*)"/g)].map((found) => found[1]).filter((text) => KOREAN.test(text) && !text.includes("{time}")));
   assert.ok(lines.length > 300);
   for (const text of lines) for (const translate of [en, ja]) assert.doesNotMatch(translate(text).replace(/라꾸까라차/g, ""), KOREAN, text);
+});
+
+test("접속한 나라가 잘못 잡혀도 기기에 맞는 언어로 연다", () => {
+  const cases = [
+    ["KR", "Asia/Seoul", "ko-KR", "ko"], ["JP", "Asia/Seoul", "ko-KR", "ko"], ["JP", "Asia/Seoul", "en-US", "ko"], ["HK", "Asia/Seoul", "ko-KR", "ko"], ["JP", "Asia/Tokyo", "ko-KR", "ko"],
+    ["KR", "Asia/Seoul", "en-US", "ko"], ["KR", "Asia/Tokyo", "en-US", "ko"], ["", "Asia/Seoul", "en-US", "ko"],
+    ["JP", "Asia/Tokyo", "ja-JP", "ja"], ["JP", "Asia/Tokyo", "en-US", "ja"], ["US", "Asia/Tokyo", "ja", "ja"], ["", "Asia/Tokyo", "ja-JP", "ja"],
+    ["US", "America/New_York", "en-US", "en"], ["JP", "America/New_York", "en-US", "en"], ["DE", "Europe/Berlin", "de-DE", "en"], [undefined, "", undefined, "en"],
+  ];
+  for (const [region, zone, language, expected] of cases) assert.equal(guess(region, zone, language), expected, `${region} ${zone} ${language}`);
+});
+
+test("모든 직업에 설명이 있고, 설명은 다른 언어로도 옮겨진다", () => {
+  const table = (file, start, end) => { const source = fs.readFileSync(path.join(__dirname, file), "utf8"), from = source.indexOf(start) + start.length; return Function(`return ${source.slice(from, source.indexOf(end, from) + end.length)}`)(); };
+  const jobs = table("game.js", "const JOB_OPTIONS = Object.freeze(", "\n]"), stories = table("progress-ui.js", "const JOB_STORIES = Object.freeze(", "\n}");
+  assert.deepEqual(Object.keys(stories).sort(), ["random", ...jobs.map(([id]) => id)].sort());
+  for (const [id, text] of Object.entries(stories)) {
+    assert.match(text, KOREAN, id);
+    for (const translate of [en, ja]) assert.doesNotMatch(translate(text), KOREAN, id);
+  }
 });
 
 test("봇의 말은 세 언어의 개수와 빈칸이 같다", () => {

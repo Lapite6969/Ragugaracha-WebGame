@@ -93,22 +93,27 @@
     return (text) => part(String(text ?? ""), 0);
   }
 
-  if (typeof module === "object") { module.exports = { CODES, LOCALES, createTranslator }; return; }
+  // 접속한 나라는 인터넷 주소로 짐작한 것이라 VPN이나 통신사에 따라 틀릴 때가 있다. 기기의 시간대, 브라우저 언어와 견주어 정한다.
+  function guess(region, zone, language) {
+    const spoken = CODES.find((code) => code !== "en" && String(language || "").toLowerCase().startsWith(code)) || "en";
+    if (spoken === "ko") return "ko";
+    const votes = [region && ({ KR: "ko", JP: "ja" }[region] || "en"), zone && ({ "Asia/Seoul": "ko", "Asia/Tokyo": "ja" }[zone] || "en"), spoken].filter(Boolean);
+    return CODES.find((code) => votes.filter((vote) => vote === code).length > 1) || (votes.includes("ko") ? "ko" : votes[0]);
+  }
 
-  // 주소의 ?lang= → 전에 고른 언어 → 접속한 나라 → 컴퓨터 시간대 → 브라우저 언어 순서로 정한다.
+  if (typeof module === "object") { module.exports = { CODES, LOCALES, createTranslator, guess }; return; }
+
+  // 주소의 ?lang= → 전에 고른 언어 → 나라, 시간대, 브라우저 언어 순서로 정한다.
   function detect() {
     const asked = new URLSearchParams(location.search).get("lang");
     if (CODES.includes(asked)) return asked;
     try { const saved = localStorage.getItem("blockout_lang"); if (CODES.includes(saved)) return saved; } catch { /* 저장소를 막은 브라우저 */ }
     // 검색 로봇은 대부분 미국에서 온다. 기본 주소는 한국어로 두고, 다른 언어는 ?lang= 주소로 알린다.
     if (/bot|crawl|spider|lighthouse|slurp|yeti|daum/i.test(navigator.userAgent)) return "ko";
-    const region = document.documentElement.dataset.region || "";
-    if (region) return region === "KR" ? "ko" : region === "JP" ? "ja" : "en";
     let zone = "";
     try { zone = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { /* 시간대를 모르는 브라우저 */ }
-    if (zone === "Asia/Seoul") return "ko";
-    if (zone === "Asia/Tokyo") return "ja";
-    return CODES.find((code) => code !== "en" && navigator.language?.toLowerCase().startsWith(code)) || "en";
+    // 시간대를 숨기는 브라우저는 UTC라고 답한다.
+    return guess(document.documentElement.dataset.region, /^(UTC|Etc\/)/.test(zone) ? "" : zone, navigator.language);
   }
 
   const ATTRIBUTES = ["title", "aria-label", "placeholder", "alt", "label"];
