@@ -27,8 +27,8 @@ const JOB_ACTIONS = Object.freeze({
   doctor: { how: "person", icon: "heal", title: "되살리기", button: "되살리기", detail: "탈락한 사람을 되살립니다" },
   ninja: { how: "now", icon: "hide", title: "모습 숨기기", detail: "25초 동안 아무도 나를 볼 수 없습니다" },
   warden: { how: "person", icon: "lock", title: "가두기", button: "가두기", detail: "2분 동안 움직이지 못하게 합니다" },
-  game_master: { how: "now", icon: "board", citizenOnly: true, title: "틱택토 신청", detail: "이기면 마피아를 알고, 지면 암살됩니다" },
-  architect: { how: "point", icon: "wrench", title: "시설 옮기기", detail: "500m 안의 시설을 모두 옮깁니다" },
+  game_master: { how: "now", icon: "board", title: "틱택토 신청", detail: "마피아와 둡니다. 지면 암살됩니다", mafia: { detail: "시민과 둡니다. 지면 암살됩니다" } },
+  architect: { how: "point", icon: "wrench", title: "시설 옮기기", detail: "지도의 모든 시설을 옮깁니다" },
   dimension_walker: { how: "point", icon: "teleport", title: "순간이동", detail: "지도에서 고른 곳으로 바로 갑니다" },
   dimension_exiler: { how: "point", needsTarget: true, icon: "teleport", title: "다른 곳으로 보내기", button: "보내기", detail: "고른 사람을 원하는 곳으로 보냅니다" },
   dimension_swapper: { how: "person", icon: "teleport", title: "자리 바꾸기", button: "자리 바꾸기", detail: "고른 사람과 내 위치를 바꿉니다" },
@@ -36,7 +36,8 @@ const JOB_ACTIONS = Object.freeze({
   sky_transcender: { how: "now", icon: "power", title: "모든 건물 멈추기", detail: "1분 30초 동안 시설과 화장실을 못 씁니다" },
   clown: { how: "cells", cells: [4, 4], icon: "shuffle", title: "칸 뒤섞기", detail: "고른 4칸이 사람과 함께 뒤섞입니다" },
   martial_artist: { how: "now", icon: "fist", title: "가까운 사람 암살", detail: "250m 안의 한 사람을 암살합니다" },
-  sniper: { how: "cells", cells: [2, 2], column: true, icon: "aim", title: "저격", detail: "세로 2칸에 있는 사람을 모두 암살합니다" },
+  sniper: { how: "cells", cells: [2, 2], column: true, icon: "aim", title: "저격", detail: "세로 2칸에 있는 사람을 모두 암살합니다",
+    mafia: { how: "now", title: "무작위 저격", detail: "지도 어딘가 2칸을 무작위로 쏩니다" } },
   watcher: { how: "cells", cells: [1, 1], icon: "eye", title: "감시할 칸 고르기", detail: "고른 칸에 있는 사람이 모두에게 계속 보입니다",
     mafia: { title: "위치 가릴 칸 고르기", detail: "고른 칸에 있는 사람이 시민에게 안 보입니다" } },
 });
@@ -1633,6 +1634,8 @@ function setupFacilityPuzzleInteractions() {
     submitFacilityPuzzle("restaurant.soup");
   });
 }
+// 사용자가 직접 옮기거나 크기를 바꾼 창의 자리
+const appWindowBoxes = new Map();
 function placePhoneAppWindow(app, view) {
   if (!app) return;
   const layoutVersion = "win97-shortcuts-window-drag-20261222-d";
@@ -1641,28 +1644,32 @@ function placePhoneAppWindow(app, view) {
     for (const property of ["left", "top", "right", "bottom", "width", "height", "inset", "transform"]) app.style.removeProperty(property);
     app.dataset.windowLayoutVersion = layoutVersion;
   }
-  if (app.dataset.windowPlaced) return;
   const parent = app.closest(".phone-screen");
   const width = parent?.clientWidth || window.innerWidth;
   const height = parent?.clientHeight || window.innerHeight;
   const taskbar = app.closest(".phone-frame")?.querySelector(".phone-bottom");
   const parentBounds = parent?.getBoundingClientRect();
-  const workspaceHeight = taskbar && parentBounds
-    ? Math.max(0, taskbar.getBoundingClientRect().top - parentBounds.top)
+  const workspaceHeight = taskbar?.offsetHeight && parentBounds
+    ? Math.max(0, Math.round(taskbar.getBoundingClientRect().top - parentBounds.top))
     : height;
+  // 화면 크기가 그대로면 창도 그대로 둔다. 달라졌으면 다시 맞춰, 작을 때 연 창이 계속 작게 남지 않게 한다.
+  const screenSize = `${width}x${workspaceHeight}`;
+  if (app.dataset.windowPlaced === screenSize) return;
+  const own = appWindowBoxes.get(view) || {};
   const smallScreen = width <= 760;
   const visibleCount = Object.values(GAME_APP_WINDOWS).filter((spec) => !$(spec.id).classList.contains("hidden")).length;
   const phoneScreen = width <= 520;
   const desiredWidth = phoneScreen ? width - 54 : Math.min(smallScreen ? 520 : 820, width * (smallScreen ? .54 : width <= 1200 ? .55 : .58));
   const maxWindowHeight = Math.max(160, workspaceHeight - 8);
   const desiredHeight = phoneScreen ? Math.min(620, workspaceHeight - 66) : Math.min(smallScreen ? 470 : 560, maxWindowHeight, height * (smallScreen ? .72 : .68));
-  const windowWidth = Math.max(Math.min(300, width - 16), Math.min(width - (smallScreen ? 16 : 500), desiredWidth));
-  const windowHeight = Math.max(Math.min(220, maxWindowHeight), Math.min(maxWindowHeight, desiredHeight));
-  const cascade = (Math.max(0, visibleCount - 1) % 5) * (smallScreen ? 17 : 38);
-  const left = smallScreen
+  const windowWidth = own.width ? Math.min(width - 16, own.width) : Math.max(Math.min(300, width - 16), Math.min(width - (smallScreen ? 16 : 500), desiredWidth));
+  const windowHeight = Math.max(Math.min(220, maxWindowHeight), Math.min(maxWindowHeight, own.height || desiredHeight));
+  app.dataset.windowOrder ||= String(Math.max(0, visibleCount - 1) % 5);
+  const cascade = Number(app.dataset.windowOrder) * (smallScreen ? 17 : 38);
+  const left = own.left !== undefined ? Math.max(0, Math.min(width - windowWidth, own.left)) : smallScreen
     ? Math.max(8, Math.min(width - windowWidth - 8, phoneScreen ? width : (width - windowWidth) / 2 + cascade))
     : Math.max(205, Math.min((width - windowWidth - 360) / 2 + cascade, width - windowWidth - 300));
-  const top = smallScreen
+  const top = own.top !== undefined ? Math.max(0, Math.min(workspaceHeight - windowHeight, own.top)) : smallScreen
     ? Math.max(0, Math.min(58 + cascade, workspaceHeight - windowHeight - 8))
     : Math.max(0, Math.min(156 + cascade, workspaceHeight - windowHeight - 8));
   app.style.inset = "auto";
@@ -1673,9 +1680,13 @@ function placePhoneAppWindow(app, view) {
   app.style.bottom = "auto";
   app.style.width = `${windowWidth}px`;
   app.style.height = `${windowHeight}px`;
-  app.dataset.windowPlaced = "true";
+  app.dataset.windowPlaced = screenSize;
   app.dataset.appView = view;
   updatePhoneAppWindowScale(app);
+}
+// 열려 있는 창을 지금 화면에 맞춘다. 닫혀 있는 창은 다시 열 때 맞춘다.
+function refitPhoneAppWindows() {
+  for (const [view, { id }] of Object.entries(GAME_APP_WINDOWS)) if (!$(id).classList.contains("hidden")) placePhoneAppWindow($(id), view);
 }
 function raisePhoneAppWindow(view) {
   const spec = GAME_APP_WINDOWS[view];
@@ -2220,6 +2231,7 @@ function setupGameAppWindowInteractions() {
       const top = Math.max(0, Math.min(taskbarTop - appHeight, gesture.top + event.clientY - gesture.startY));
       gesture.app.style.left = `${left}px`;
       gesture.app.style.top = `${top}px`;
+      appWindowBoxes.set(gesture.app.dataset.appView, { ...appWindowBoxes.get(gesture.app.dataset.appView), left, top });
     } else {
       const taskbar = gesture.app.closest(".phone-frame")?.querySelector(".phone-bottom");
       const taskbarTop = taskbar ? Math.max(0, taskbar.getBoundingClientRect().top - parent.top) : parent.height;
@@ -2233,6 +2245,7 @@ function setupGameAppWindowInteractions() {
       gesture.app.style.left = `${nextLeft}px`;
       gesture.app.style.width = `${nextWidth}px`;
       gesture.app.style.height = `${nextHeight}px`;
+      appWindowBoxes.set(gesture.app.dataset.appView, { left: nextLeft, top: gesture.top, width: nextWidth, height: nextHeight });
       updatePhoneAppWindowScale(gesture.app);
     }
   }, true);
@@ -2246,31 +2259,11 @@ function setupGameAppWindowInteractions() {
   document.addEventListener("pointercancel", finishGesture, true);
   document.addEventListener("lostpointercapture", finishGesture, true);
   window.addEventListener("blur", () => { state.appWindowGesture = null; });
-  if (typeof ResizeObserver === "function") {
-    const observer = new ResizeObserver((entries) => entries.forEach((entry) => updatePhoneAppWindowScale(entry.target)));
-    apps.forEach((app) => observer.observe(app));
-  }
-  window.addEventListener("resize", () => {
-    for (const { id } of Object.values(GAME_APP_WINDOWS)) {
-      const app = $(id);
-      if (app.classList.contains("hidden") || !app.dataset.windowPlaced) continue;
-      const parent = app.parentElement;
-      const width = parent.clientWidth;
-      const height = parent.clientHeight;
-      const taskbar = app.closest(".phone-frame")?.querySelector(".phone-bottom");
-      const taskbarTop = taskbar ? Math.max(0, taskbar.offsetTop) : height;
-      const minimumWidth = Math.min(300, Math.max(120, width - 16));
-      const left = Math.max(8, Math.min(width - minimumWidth - 8, app.offsetLeft));
-      const availableWidth = Math.max(160, width - left - 8);
-      const top = Math.max(0, Math.min(Math.max(0, taskbarTop - 108), app.offsetTop));
-      const appHeight = Math.min(app.offsetHeight, Math.max(0, taskbarTop - top - 8));
-      app.style.left = `${left}px`;
-      app.style.top = `${top}px`;
-      app.style.width = `${Math.min(app.offsetWidth, availableWidth)}px`;
-      app.style.height = `${appHeight}px`;
-      updatePhoneAppWindowScale(app);
-    }
-  });
+  const observer = new ResizeObserver((entries) => entries.forEach((entry) => updatePhoneAppWindowScale(entry.target)));
+  apps.forEach((app) => observer.observe(app));
+  // 브라우저의 resize 알림은 게임 화면 크기가 바뀌기 전에 올 수 있어, 게임 화면과 작업 표시줄의 크기를 직접 지켜본다.
+  const screenObserver = new ResizeObserver(refitPhoneAppWindows);
+  for (const element of [document.querySelector("#gameScreen .phone-screen"), document.querySelector("#gameScreen .phone-bottom")]) screenObserver.observe(element);
 }
 
 function renderPlayersApp() {
@@ -3109,10 +3102,7 @@ function renderGameActionPicker() {
   if (state.gameActionNavigation?.event) rows.unshift({ label: actionNavigationLabel(), selector: state.gameActionNavigation.selector || "#openPlayers", urgent: true });
   list.innerHTML = rows.length ? rows.map((row, index) => {
     const classes = "game-action-choice" + (row.urgent ? " urgent" : "") + (row.recommended ? " recommended" : "") + (row.none ? " no-quest-choice" : "");
-    const hint = row.urgent ? "\uC774\uBCA4\uD2B8 \uD6C4 \uC6B0\uC120 \uC218\uD589"
-      : row.recommended ? "\uD604\uC7AC \uCD94\uCC9C \u00B7 \uB2E4\uB978 \uD589\uB3D9\uB3C4 \uC120\uD0DD \uAC00\uB2A5"
-        : "\uD604\uC7AC \uC0C1\uD669\uC5D0 \uAC00\uB2A5\uD55C \uD589\uB3D9";
-    return "<button type=\"button\" class=\"" + classes + "\" data-game-action-index=\"" + index + "\" data-game-action-selector=\"" + esc(row.selector) + "\"" + (row.none ? " data-game-quest-none=\"true\"" : "") + "><b>" + esc(row.label) + "</b><small>" + (row.none ? "\uC0C1\uD669 \uC54C\uB9BC\uACFC \uAE34\uAE09 \uC548\uB0B4\uB294 \uC720\uC9C0\uB429\uB2C8\uB2E4." : hint) + "</small></button>";
+    return "<button type=\"button\" class=\"" + classes + "\" data-game-action-index=\"" + index + "\" data-game-action-selector=\"" + esc(row.selector) + "\"" + (row.none ? " data-game-quest-none=\"true\"" : "") + "><b>" + esc(row.label) + "</b></button>";
   }).join("") : "<p class=\"game-action-empty\">\uD604\uC7AC \uC120\uD0DD\uD560 \uC218 \uC788\uB294 \uD589\uB3D9\uC774 \uC5C6\uC2B5\uB2C8\uB2E4.</p>";
 }
 
@@ -4048,13 +4038,8 @@ function renderFacilityUpgrades(game = state.game) {
 function secondsUntil(deadline) { return Math.max(0, Math.ceil((Number(deadline || 0) - Date.now()) / 1000)); }
 function ownJobAction(me = currentPlayer()) {
   const spec = JOB_ACTIONS[me?.jobId];
-  if (!spec || (spec.citizenOnly && me.role !== "citizen")) return null;
+  if (!spec) return null;
   return me.role === "mafia" && spec.mafia ? { ...spec, ...spec.mafia } : spec;
-}
-function facilitiesNearMe(game, meters = 500) {
-  const position = game.world?.position;
-  return !position ? [] : ["power", "water", "garage", "restaurant", "church"].map((id) => game.world.facilities?.[id])
-    .filter((facility) => facility && Math.hypot(facility.x - position.x, facility.y - position.y) <= meters);
 }
 // 내 화면에 지금 보이는 사람 가운데 가까이 있는 사람 수
 function peopleNearMe(game, meters) {
@@ -4070,7 +4055,6 @@ function jobBlockReason(game, me = currentPlayer()) {
   if (game.jobUsesLeft === 0) return "이번 게임에서 모두 썼습니다";
   if (wait) return `쿨타임 ${formatTimer(wait)}`;
   if (me.jobId === "doctor" && game.players.every((player) => player.alive)) return "아직 탈락한 사람이 없습니다";
-  if (me.jobId === "architect" && !facilitiesNearMe(game).length) return "500m 안에 시설이 없습니다";
   if (me.jobId === "martial_artist" && !peopleNearMe(game, 250)) return "250m 안에 아무도 없습니다";
   if (["dimension_walker", "dimension_swapper"].includes(me.jobId) && secondsUntil(game.world?.frozenClientUntil)) return "지금은 움직일 수 없습니다";
   return "";
@@ -4150,14 +4134,7 @@ function renderSkillButton(game = state.game, me = currentPlayer()) {
   const skill = ownSkill(game, me);
   if (!skill) cancelSkillPick();
   button.classList.toggle("hidden", !skill);
-  if (document.body.classList.contains("has-skill") !== Boolean(skill)) {
-    document.body.classList.toggle("has-skill", Boolean(skill));
-    // 휴대폰에서는 스킬 버튼만큼 작업 표시줄이 두꺼워지므로 창 자리를 다시 잡는다.
-    if (window.innerWidth <= 760) for (const [view, { id }] of Object.entries(GAME_APP_WINDOWS)) {
-      delete $(id).dataset.windowPlaced;
-      if (!$(id).classList.contains("hidden")) placePhoneAppWindow($(id), view);
-    }
-  }
+  document.body.classList.toggle("has-skill", Boolean(skill));
   if (!skill) return;
   const picking = skillPicking();
   const detail = picking ? "고르는 중 · 다시 누르면 취소" : skill.detail;
@@ -4263,12 +4240,12 @@ function renderTicTacToe(game = state.game) {
   const late = Boolean(match.timedOut);
   const loser = game.players.find((player) => player.id === (game.unmaskedMafiaIds || []).at(-1))?.nickname || "상대";
   const results = {
-    win: late ? `상대가 35초를 넘겨 암살됐습니다.${master ? ` ${loser}님이 마피아였습니다.` : ""}`
-      : master ? `이겼습니다! ${loser}님이 마피아입니다.` : "이겼습니다! 게임 마스터가 암살됐습니다.",
-    lose: late ? "35초를 넘겨 암살됐습니다." : master ? "졌습니다. 나는 암살됐습니다." : "졌습니다. 게임 마스터가 내 정체를 알게 됐습니다.",
+    win: late ? `상대가 35초를 넘겨 암살됐습니다.${master && !match.loserDies ? ` ${loser}님이 마피아였습니다.` : ""}`
+      : !master ? "이겼습니다! 게임 마스터가 암살됐습니다." : match.loserDies ? "이겼습니다! 상대가 암살됐습니다." : "이겼습니다! 아무 일도 일어나지 않습니다.",
+    lose: late ? "35초를 넘겨 암살됐습니다." : master || match.loserDies ? "졌습니다. 나는 암살됐습니다." : "졌습니다. 아무 일도 일어나지 않습니다.",
     draw: "비겼습니다. 아무 일도 일어나지 않습니다.", void: "상대가 없어 끝났습니다.",
   };
-  $("ticTacToeStakes").textContent = `${master ? "이기면 마피아를 알아내고, 지면 암살됩니다." : "이기면 게임 마스터를 암살하고, 지면 정체를 들킵니다."} 35초 안에 두지 않아도 암살됩니다.`;
+  $("ticTacToeStakes").textContent = `${match.loserDies ? "지는 사람이 암살됩니다." : master ? "지면 암살됩니다." : "이기면 게임 마스터를 암살하고, 져도 아무 일도 없습니다."} 35초 안에 두지 않으면 암살됩니다.`;
   $("ticTacToeStatus").textContent = match.result ? results[match.result]
     : `${match.myTurn ? `내 차례(${signs.me})` : "상대 차례"} · ${secondsUntil(match.clientTurnEndsAt)}초`;
   $("ticTacToeStatus").classList.toggle("is-mine", match.myTurn);
@@ -4743,7 +4720,7 @@ const RULE_QUESTIONS = [
   ["마피아는 왜 들키나요?", ["가까이 있던 사람이 암살을 보면 SNS에 글이 올라갑니다. 행인은 글이 올라오기 전에 막을 수 있고, 행인을 암살한 일은 목격되지 않습니다.", "암살하면 옷에 피가 묻습니다. 화장실에서 씻어야 합니다.", "암살한 뒤 첫 채팅은 정해진 글자 수로만 보낼 수 있습니다."]],
   ["시설에서는 무엇을 하나요?", ["전력 관리소: 마피아가 정전을 일으킵니다. 정전 동안 시민은 멀리 있는 사람을 볼 수 없습니다. 시민은 여기서 고칠 수 있습니다.", "상수도 관리소: 시민이 물을 끊습니다. 그동안 마피아는 피를 씻지 못합니다.", "정비소: 시민이 타이어를 갈 때마다 버스가 조금씩 빨라집니다.", "식당: 시민이 순두부를 먹으면, 자신을 암살한 마피아에게 피가 더 많이 묻습니다.", "교회: 시민이 기도하면 자신의 위치가 더 자주 기록됩니다."]],
   ["직업은 무엇이 있나요?", ["능력은 화면 맨 아래의 노란 스킬 버튼을 눌러 씁니다. 버튼이 없는 직업은 저절로 적용됩니다.", "일반인: 특별한 능력이 없습니다.", "정치인: 투표할 때 2표를 씁니다.", "레이서: 버스가 2배 빠릅니다.", "버스노조: 모든 버스를 잠시 멈춥니다.", "SNS관리자: 목격 글을 찾아 지우고, 채팅 맨 위에 글을 고정합니다. 시민이라면 행인의 제보가 조금 더 빨리 올라옵니다.", "선동가: 지도에서 고른 곳의 행인이 더 멀리 보게 합니다. 마피아라면 가까운 곳만 보게 합니다.", "전력관리자: 정전을 멀리서 바로 고칩니다. 마피아라면 게임 중반부터 멀리서 정전을 일으킵니다.", "사칭: 살아 있는 다른 사람의 이름과 사진으로 채팅합니다."]],
-  ["새 직업 17개는 무엇인가요?", ["인플루언서: 고른 곳에 행인을 늘립니다. 행인이 많으면 사건을 볼 가능성이 커집니다.", "봄버: 고른 칸에 18초 뒤 터지는 폭탄을 놓습니다. 폭탄은 모두에게 보이고, 터질 때 그 칸에 있으면 죽을 수 있습니다.", "의사: 탈락한 사람을 한 번 되살립니다.", "닌자: 25초 동안 지도에서 사라집니다. 한 번 쓸 수 있습니다.", "교도소장: 고른 사람을 2분 동안 멈춥니다. 그 사람의 위치가 모두에게 보입니다.", "약초 수집가: 나에게만 보이는 약초를 캐면, 나를 암살한 마피아에게 피가 더 묻습니다.", "게임 마스터: 마피아와 틱택토를 한 번 둡니다. 이기면 마피아를 알아내고, 지면 암살됩니다. 35초 안에 두지 않은 사람은 누구든 암살됩니다.", "건축가: 가까이 있는 시설을 원하는 곳으로 두 번 옮깁니다.", "차원 이동자: 지도에서 고른 곳으로 순간이동합니다.", "차원 유폐자: 고른 사람을 원하는 곳으로 보냅니다.", "차원 교환자: 고른 사람과 자리를 바꿉니다.", "대지의 초월자: 고른 칸에 있는 사람을 1분 30초 동안 멈춥니다. 나는 움직일 수 있습니다.", "천공의 초월자: 시설과 화장실을 1분 30초 동안 모두 멈춥니다.", "광대: 고른 4칸을 1분 동안 뒤섞습니다. 그곳의 사람도 함께 옮겨집니다.", "무술가: 250m 안에 있는 한 사람을 한 번 암살합니다. 누가 될지는 고를 수 없습니다.", "저격수: 세로 2칸 안에 있는 사람을 한 번에 모두 암살합니다.", "감시자: 고른 칸에 있는 사람이 게임이 끝날 때까지 모두에게 보입니다. 마피아가 쓰면 반대로 그 칸에 있는 사람의 위치가 시민에게 안 보입니다."]],
+  ["새 직업 17개는 무엇인가요?", ["인플루언서: 고른 곳에 행인을 늘립니다. 행인이 많으면 사건을 볼 가능성이 커집니다.", "봄버: 고른 칸에 18초 뒤 터지는 폭탄을 놓습니다. 폭탄은 모두에게 보이고, 터질 때 그 칸에 있으면 죽을 수 있습니다.", "의사: 탈락한 사람을 한 번 되살립니다.", "닌자: 25초 동안 지도에서 사라집니다. 한 번 쓸 수 있습니다.", "교도소장: 고른 사람을 2분 동안 멈춥니다. 그 사람의 위치가 모두에게 보입니다.", "약초 수집가: 나에게만 보이는 약초를 캐면, 나를 암살한 마피아에게 피가 더 묻습니다.", "게임 마스터: 마피아와 틱택토를 한 번 둡니다. 지면 암살되고, 이기면 아무 일도 없습니다. 마피아가 쓰면 시민과 두고, 지는 사람이 암살됩니다. 35초 안에 두지 않은 사람은 누구든 암살됩니다.", "건축가: 지도의 모든 시설을 원하는 곳으로 한꺼번에 옮깁니다. 두 번 쓸 수 있습니다.", "차원 이동자: 지도에서 고른 곳으로 순간이동합니다.", "차원 유폐자: 고른 사람을 원하는 곳으로 보냅니다.", "차원 교환자: 고른 사람과 자리를 바꿉니다.", "대지의 초월자: 고른 칸에 있는 사람을 1분 30초 동안 멈춥니다. 나는 움직일 수 있습니다.", "천공의 초월자: 시설과 화장실을 1분 30초 동안 모두 멈춥니다.", "광대: 고른 4칸을 1분 동안 뒤섞습니다. 그곳의 사람도 함께 옮겨집니다.", "무술가: 250m 안에 있는 한 사람을 한 번 암살합니다. 누가 될지는 고를 수 없습니다.", "저격수: 세로 2칸 안에 있는 사람을 한 번에 모두 암살합니다. 마피아가 쓰면 칸을 고를 수 없고 무작위로 맞습니다.", "감시자: 고른 칸에 있는 사람이 게임이 끝날 때까지 모두에게 보입니다. 마피아가 쓰면 반대로 그 칸에 있는 사람의 위치가 시민에게 안 보입니다."]],
   ["AUTO 모드는 무엇인가요?", ["켜져 있으면 채팅을 뺀 나머지 조작을 AI가 대신합니다. 게임을 시작할 때는 켜져 있습니다.", "식당, 정비소, 교회에서 직접 조작하는 동안에는 AI가 멈춥니다.", "게임 화면 맨 아래의 [AUTO 모드]를 누르면 끄고 직접 할 수 있습니다."]],
   ["이기는 조건을 정확히 알고 싶어요", ["시민: 마피아를 투표로 맞히거나, 시간이 끝날 때까지 버티면 이깁니다.", "마피아: 시민 수가 마피아 수와 같아지거나 더 적어지면 이깁니다."]],
 ];

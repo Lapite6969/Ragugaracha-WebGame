@@ -34,6 +34,7 @@ const AGITATOR_ZONE_MS = 300_000;
 const AGITATOR_COOLDOWN_MS = 300_000;
 const NEARBY_RANGE = 500;
 const KILL_RANGE = 20;
+const MOVED_FACILITY_GAP = 260;
 // 버스는 1초에 50m 넘게 움직인다. 화면을 보고 누르는 사이에 지나가 버리지 않게, 방금 지나온 길까지 닿은 것으로 본다.
 const KILL_TRAIL_MS = 3_000;
 const KILL_CLICK_GRACE_MS = 1_500;
@@ -1503,6 +1504,12 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     if (game.groundSeal?.until > now && unique.some((cell) => pointInCells(cellCenter(cell), game.groundSeal.cells))) actionError("봉쇄된 칸은 고를 수 없습니다.");
     return unique;
   }
+  // 봉쇄되지 않은 세로 2칸 전부
+  function openColumns(game, now) {
+    const sealed = game.groundSeal?.until > now ? game.groundSeal.cells : [];
+    return Array.from({ length: 132 }, (_, index) => [0, 1].map((step) => ({ x: index % 12, y: Math.floor(index / 12) + step })))
+      .filter((cells) => !cells.some((cell) => pointInCells(cellCenter(cell), sealed)));
+  }
   function readPoint(data) {
     const x = Math.trunc(Number(data.x));
     const y = Math.trunc(Number(data.y));
@@ -1591,23 +1598,28 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       tellPlayer(target, "교도소장이 나를 가뒀습니다. 2분 동안 움직일 수 없고 내 위치가 모두에게 보입니다.", now);
       queueSkillNotice(game, "교도소장이 참가자 한 명을 가뒀습니다.", target.position, now);
     },
+    // 시민이면 마피아 한 명과, 마피아면 시민 한 명과 둔다. 상대는 무작위로 정해진다.
     game_master(room, actor, data, now) {
       const { game } = room;
-      if (actor.role !== "citizen") actionError("시민일 때만 쓸 수 있습니다.");
-      const mafia = randomOf(livingPlayers(game).filter((player) => player.role === "mafia"));
-      if (!mafia) actionError("신청할 마피아가 없습니다.");
-      game.ticTacToe = { id: makeId("ttt"), masterId: actor.id, mafiaId: mafia.id, board: Array(9).fill(""), turn: "master", turnEndsAt: now + TIC_TAC_TOE_TURN_MS, botMoveAt: now + randomInt(3_000, 9_000), result: null };
-      tellPlayer(mafia, "게임 마스터가 틱택토를 신청했습니다. 35초 안에 두지 않으면 암살됩니다.", now, true);
-      game.messages.push({ id: makeId("msg"), system: true, kind: "notice", text: "게임 마스터가 마피아에게 틱택토를 신청했습니다.", at: now });
+      const loserDies = actor.role === "mafia";
+      const rival = randomOf(livingPlayers(game).filter((player) => loserDies ? player.role === "citizen" && !player.disconnected : player.role === "mafia"));
+      if (!rival) actionError("신청할 상대가 없습니다.");
+      if (game.ticTacToe) actionError("다른 틱택토가 끝난 뒤에 신청해 주세요.");
+      game.ticTacToe = { id: makeId("ttt"), masterId: actor.id, rivalId: rival.id, loserDies, board: Array(9).fill(""), turn: "master", turnEndsAt: now + TIC_TAC_TOE_TURN_MS, botMoveAt: now + randomInt(3_000, 9_000), result: null };
+      tellPlayer(rival, `게임 마스터가 틱택토를 신청했습니다. ${loserDies ? "지거나 " : ""}35초 안에 두지 않으면 암살됩니다.`, now, true);
+      // 상대가 시민인지 마피아인지 밝히면 게임 마스터의 역할이 드러나므로 적지 않는다.
+      game.messages.push({ id: makeId("msg"), system: true, kind: "notice", text: "게임 마스터가 틱택토를 신청했습니다.", at: now });
     },
     architect(room, actor, data, now) {
       const { game } = room;
       const point = readPoint(data);
-      const facilities = Object.values(game.facilities).filter((facility) => distanceBetween(actor.position, facility) <= NEARBY_RANGE);
-      if (!facilities.length) actionError("내 주변 500m 안에 시설이 없습니다.");
-      const spots = [[0, 0], [70, 0], [0, 70], [-70, 0], [0, -70]];
-      facilities.forEach((facility, index) => Object.assign(facility, clampToWorld({ x: point.x + spots[index][0], y: point.y + spots[index][1] })));
-      queueSkillNotice(game, "건축가가 시설을 옮겼습니다.", point, now);
+      // 전력 관리소가 고른 자리에, 나머지는 그 위아래로 놓인다. 이름이 오른쪽에 붙으므로 세로로 세워야 지도에서 겹치지 않는다.
+      // 지도 밖으로 나가는 자리는 건너뛰고 옆줄에 놓는다.
+      const spots = [[0, 0], [0, -1], [0, 2], [0, 1], [0, -2], [-1, -1], [-1, 1], [1, -1], [1, 1], [-1, -2], [-1, 2], [1, -2], [1, 2]]
+        .map(([x, y]) => ({ x: point.x + x * MOVED_FACILITY_GAP, y: point.y + y * MOVED_FACILITY_GAP }))
+        .filter((spot) => spot.x >= 0 && spot.x <= WORLD_SIZE && spot.y >= 0 && spot.y <= WORLD_SIZE);
+      Object.values(game.facilities).forEach((facility, index) => Object.assign(facility, spots[index]));
+      queueSkillNotice(game, "건축가가 모든 시설을 옮겼습니다.", point, now);
     },
     dimension_walker(room, actor, data, now) {
       const { game } = room;
@@ -1677,9 +1689,10 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       jobKill(room, target, now, actor);
       tellPlayer(actor, `${target.nickname}님을 암살했습니다.`, now);
     },
+    // 마피아가 쏘면 칸을 고를 수 없다. 봉쇄된 칸을 뺀 지도 어딘가의 세로 2칸에 무작위로 맞는다.
     sniper(room, actor, data, now) {
       const { game } = room;
-      const cells = readCells(game, data, 2, 2, now).sort((first, second) => first.y - second.y);
+      const cells = actor.role === "mafia" ? randomOf(openColumns(game, now)) : readCells(game, data, 2, 2, now).sort((first, second) => first.y - second.y);
       if (cells.some((cell, index) => cell.x !== cells[0].x || cell.y !== cells[0].y + index)) actionError("세로로 이어진 2칸을 골라 주세요.");
       queueSkillNotice(game, "저격수가 총을 쐈습니다.", cellCenter(cells[0]), now);
       const targets = livingPlayers(game).filter((player) => player.id !== actor.id && pointInCells(player.position, cells));
@@ -1723,7 +1736,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
 
   /* ---------- 틱택토(게임 마스터) ---------- */
 
-  function ticTacToeSide(match, playerId) { return match?.masterId === playerId ? "master" : match?.mafiaId === playerId ? "mafia" : null; }
+  function ticTacToeSide(match, playerId) { return match?.masterId === playerId ? "master" : match?.rivalId === playerId ? "rival" : null; }
   function ticTacToeFor(game, viewerId) {
     const match = game.ticTacToe;
     const side = ticTacToeSide(match, viewerId);
@@ -1731,8 +1744,8 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     return {
       id: match.id, side, board: match.board.map((mark) => mark ? mark === side ? "me" : "other" : ""),
       myTurn: !match.result && match.turn === side, turnEndsAt: match.turnEndsAt,
-      result: !match.result ? null : match.result === side ? "win" : ["master", "mafia"].includes(match.result) ? "lose" : match.result,
-      timedOut: Boolean(match.timedOut),
+      result: !match.result ? null : match.result === side ? "win" : ["master", "rival"].includes(match.result) ? "lose" : match.result,
+      timedOut: Boolean(match.timedOut), loserDies: match.loserDies,
     };
   }
   function playTicTacToe(room, player, cell, now = Date.now()) {
@@ -1744,35 +1757,29 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     match.board[cell] = side;
     const winner = BotEngine.ticTacToeWinner(match.board);
     if (winner) { finishTicTacToe(room, winner, now); return; }
-    match.turn = side === "master" ? "mafia" : "master";
+    match.turn = side === "master" ? "rival" : "master";
     match.turnEndsAt = now + TIC_TAC_TOE_TURN_MS;
     match.botMoveAt = now + randomInt(3_000, 11_000);
   }
-  // 게임 마스터가 이기면 상대 마피아가 누구인지 알게 되고, 마피아가 이기면 게임 마스터가 암살된다. 시간을 넘긴 사람은 누구든 암살된다.
+  // 시민인 게임 마스터와 둘 때는 게임 마스터만 져서 암살된다. 마피아인 게임 마스터와 둘 때는 지는 사람이 암살된다. 시간을 넘긴 사람은 언제나 암살된다.
   function finishTicTacToe(room, result, now, timedOut = false) {
     const game = room.game;
     const match = game.ticTacToe;
-    const master = gamePlayer(game, match.masterId);
-    const mafia = gamePlayer(game, match.mafiaId);
     Object.assign(match, { result, timedOut, clearsAt: now + TIC_TAC_TOE_RESULT_MS });
-    if (result === "master") {
-      master.unmaskedMafiaIds.push(mafia.id);
-      BotBrain.learnMafia(master, mafia.id);
-      if (timedOut) {
-        tellPlayer(master, `마피아 ${mafia.nickname}님이 틱택토 시간을 넘겨 암살됐습니다.`, now);
-        tellPlayer(mafia, "틱택토 시간을 넘겨 암살됐습니다.", now);
-        jobKill(room, mafia, now);
-        checkTeamVictory(room);
-        return;
-      }
-      tellPlayer(master, `틱택토에서 이겼습니다. ${mafia.nickname}님이 마피아입니다.`, now);
-      tellPlayer(mafia, "틱택토에서 졌습니다. 게임 마스터가 내 정체를 알게 됐습니다.", now);
-    } else if (result === "mafia") {
-      tellPlayer(mafia, timedOut ? "게임 마스터가 틱택토 시간을 넘겨 암살됐습니다." : "틱택토에서 이겼습니다. 게임 마스터가 암살됐습니다.", now);
-      if (timedOut) tellPlayer(master, "틱택토 시간을 넘겨 암살됐습니다.", now);
-      jobKill(room, master, now);
-      checkTeamVictory(room);
+    if (!["master", "rival"].includes(result)) return;
+    const master = gamePlayer(game, match.masterId);
+    const rival = gamePlayer(game, match.rivalId);
+    const [winner, loser] = result === "master" ? [master, rival] : [rival, master];
+    if (loser === rival && !match.loserDies && !timedOut) return;
+    if (loser === rival && rival.role === "mafia") {
+      master.unmaskedMafiaIds.push(rival.id);
+      BotBrain.learnMafia(master, rival.id);
     }
+    const who = loser === master ? "게임 마스터가" : `${loser.role === "mafia" ? "마피아 " : ""}${loser.nickname}님이`;
+    tellPlayer(winner, timedOut ? `${who} 틱택토 시간을 넘겨 암살됐습니다.` : `틱택토에서 이겼습니다. ${who} 암살됐습니다.`, now);
+    if (timedOut) tellPlayer(loser, "틱택토 시간을 넘겨 암살됐습니다.", now);
+    jobKill(room, loser, now);
+    checkTeamVictory(room);
   }
   function ticTacToeTick(room, now) {
     const game = room.game;
@@ -1783,9 +1790,9 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       game.ticTacToe = null;
       return true;
     }
-    const player = gamePlayer(game, match.turn === "master" ? match.masterId : match.mafiaId);
-    if (![match.masterId, match.mafiaId].every((id) => gamePlayer(game, id)?.alive)) finishTicTacToe(room, "void", now);
-    else if (now >= match.turnEndsAt) finishTicTacToe(room, match.turn === "master" ? "mafia" : "master", now, true);
+    const player = gamePlayer(game, match.turn === "master" ? match.masterId : match.rivalId);
+    if (![match.masterId, match.rivalId].every((id) => gamePlayer(game, id)?.alive)) finishTicTacToe(room, "void", now);
+    else if (now >= match.turnEndsAt) finishTicTacToe(room, match.turn === "master" ? "rival" : "master", now, true);
     else if (player.isBot && now >= match.botMoveAt) playTicTacToe(room, player, BotEngine.ticTacToeMove(match.board, match.turn), now);
     else return false;
     return true;
@@ -1905,12 +1912,13 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
         return target ? plan(`${target.nickname}님을 가두고 있어요`, { targetId: target.id }) : null;
       }
       case "game_master":
-        return !mafia && !game.ticTacToe && elapsed >= 240_000 && Math.random() < 0.1 ? plan("마피아에게 틱택토를 신청하고 있어요") : null;
+        return !game.ticTacToe && elapsed >= 240_000 && Math.random() < 0.1 ? plan(`${mafia ? "시민" : "마피아"}에게 틱택토를 신청하고 있어요`) : null;
       case "architect": {
         const facility = game.facilities[mafia ? "power" : actor.isBot ? actor.botUpgradeTargetId : actor.assistantGoalId];
         const due = !mafia || (game.powerActiveUntil <= now && game.powerReadyAt <= now && now >= Number((actor.isBot ? actor.botNextSabotageAt : actor.assistantNextSabotageAt) || 0));
         const gap = facility ? distanceBetween(actor.position, facility) : 0;
-        return due && gap > 80 && gap <= NEARBY_RANGE ? plan("시설을 가까이 옮기고 있어요", { x: Math.round(actor.position.x), y: Math.round(actor.position.y) }) : null;
+        // 두 번뿐이라 멀리 가야 할 때만 쓴다.
+        return due && steady && gap > 1_000 ? plan("시설을 가까이 옮기고 있어요", { x: Math.round(actor.position.x), y: Math.round(actor.position.y) }) : null;
       }
       case "dimension_walker": {
         if (frozenUntil(game, actor, now)) return null;
@@ -1953,14 +1961,9 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
         return safe ? plan("가까이 있는 사람을 암살하고 있어요") : null;
       }
       case "sniper": {
-        const columns = allCells.filter((cell) => cell.y <= 10).map((cell) => [0, 1].map((step) => ({ x: cell.x, y: cell.y + step }))).filter((cells) => cells.every(open));
-        if (mafia) {
-          const score = (cells) => seenIn(cells).reduce((sum, player) => sum + (player.role === "mafia" ? -10 : 1), 0);
-          const best = shuffle(columns).sort((first, second) => score(second) - score(first))[0];
-          return best && steady && elapsed >= 180_000 && score(best) >= (elapsed >= 420_000 ? 1 : 2) ? plan("저격하고 있어요", { regions: best }) : null;
-        }
+        if (mafia) return steady && elapsed >= 180_000 ? plan("무작위로 저격하고 있어요") : null;
         if (!alarmed || !steady) return null;
-        const aimed = shuffle(columns.filter((cells) => pointInCells(hunter, cells))).sort((first, second) => seenIn(first).length - seenIn(second).length)[0];
+        const aimed = shuffle(openColumns(game, now).filter((cells) => pointInCells(hunter, cells))).sort((first, second) => seenIn(first).length - seenIn(second).length)[0];
         return aimed && seenIn(aimed).length <= 1 ? plan("마피아가 있는 곳을 저격하고 있어요", { regions: aimed }) : null;
       }
       case "watcher": {
@@ -3198,7 +3201,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
   }
   function botReason({ kind, slots }) {
     const name = slots.n;
-    if (kind === "suspectKnown") return "틱택토에서 이겨서 마피아인 걸 알아냈어요";
+    if (kind === "suspectKnown") return "틱택토 시간을 넘겨 암살된 마피아였어요";
     if (kind === "suspectJump") return `버스로는 ${slots.a}에서 ${slots.b}까지 그렇게 빨리 못 가요`;
     if (kind === "suspectSeen") return `${slots.p}에서 ${BotBrain.josa(name, "을/를")} 직접 봤어요`;
     if (kind === "suspectAgain") return `사건이 날 때마다 ${BotBrain.josa(name, "이/가")} 가까이 있었어요`;

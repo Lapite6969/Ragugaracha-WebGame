@@ -240,10 +240,22 @@ function gameMasterTutorialBoard(game, board, myTurn = true) {
   game.ticTacToe = { id: "tutorial-ttt", side: "master", board, myTurn, clientTurnEndsAt: Date.now() + 35_000, result: null };
   game.jobUsesLeft = 0;
 }
-function architectTutorialScene(game) {
-  citizenTutorialScene(game);
-  game.world.facilities.garage = { id: "garage", name: "정비소", x: 1600, y: 3950 };
+function architectTutorialScene(game, scene) {
+  scene(game);
+  game.world.facilities = {
+    power: { id: "power", name: "전력 관리소", x: 4850, y: 850, active: false },
+    water: { id: "water", name: "상수도 관리소", x: 4650, y: 4350, active: false },
+    garage: { id: "garage", name: "정비소", x: 650, y: 850 },
+    restaurant: { id: "restaurant", name: "식당", x: 2900, y: 5300 },
+    church: { id: "church", name: "교회", x: 3000, y: 650 },
+  };
   tutorialPickPoint();
+}
+// 서버와 같은 자리에 놓는다. 고른 곳에는 전력 관리소가, 나머지는 그 위아래로 온다.
+function architectTutorialMove(game, { x, y }) {
+  const { power, water, garage, restaurant, church } = game.world.facilities;
+  [[power, 0], [water, -260], [garage, 520], [restaurant, 260], [church, -520]].forEach(([facility, down]) => Object.assign(facility, { x, y: y + down }));
+  tutorialUseJob(game, 0, "건축가가 모든 시설을 옮겼습니다.", { x, y });
 }
 function exilerTutorialScene(game) {
   tutorialPerson(game, "이진우").role = "mafia";
@@ -864,10 +876,10 @@ const TUTORIAL_JOBS = {
     steps: [
       {
         app: "actions", scene: citizenTutorialAsked,
-        say: "게임 마스터는 마피아에게 [틱택토]를 신청합니다. 이기면 마피아가 누구인지 알게 되고, 지면 암살됩니다. 한 번만 쓸 수 있습니다.",
+        say: "게임 마스터는 마피아에게 [틱택토]를 신청합니다. 지면 암살되고, 이기면 아무 일도 없습니다. 한 번만 쓸 수 있습니다.",
         ask: "신청해 볼까요?",
         picks: [
-          { on: "skill", name: "틱택토 신청", ok: true, app: "home", after: (game) => { gameMasterTutorialBoard(game, ["", "", "", "", "", "", "", "", ""]); }, result: "틱택토 창이 열렸습니다. 35초 안에 두지 않는 사람은 암살됩니다. 상대가 누구인지는 아직 모릅니다." },
+          { on: "skill", name: "틱택토 신청", ok: true, app: "home", after: (game) => { gameMasterTutorialBoard(game, ["", "", "", "", "", "", "", "", ""]); }, result: "틱택토 창이 열렸습니다. 35초 안에 두지 않는 사람은 암살됩니다. 상대가 누구인지는 알 수 없습니다." },
         ],
       },
       {
@@ -875,36 +887,36 @@ const TUTORIAL_JOBS = {
         say: "번갈아 한 칸씩 둡니다. 가로, 세로, 대각선 중 한 줄을 먼저 채우면 이깁니다. 내 표시는 [○]입니다.",
         ask: "어디에 둘까요?",
         picks: [
-          { on: '#ticTacToeBoard [data-ttt-cell="2"]', name: "맨 윗줄 끝", ok: true, after: (game) => { gameMasterTutorialBoard(game, ["me", "me", "me", "other", "other", "", "", "", ""]); Object.assign(game.ticTacToe, { result: "win", myTurn: false }); game.unmaskedMafiaIds = ["이진우"]; }, result: "한 줄을 채워 이겼습니다. 이진우가 마피아였습니다! 이제 모두에게 알리고 투표하세요." },
+          { on: '#ticTacToeBoard [data-ttt-cell="2"]', name: "맨 윗줄 끝", ok: true, after: (game) => { gameMasterTutorialBoard(game, ["me", "me", "me", "other", "other", "", "", "", ""]); Object.assign(game.ticTacToe, { result: "win", myTurn: false }); }, result: "한 줄을 채워 이겼습니다. 암살되지 않고 무사히 끝났습니다." },
           { on: '#ticTacToeBoard [data-ttt-cell="5"]', name: "가운뎃줄 끝", after: (game) => gameMasterTutorialBoard(game, ["me", "me", "", "other", "other", "me", "", "", ""], false), result: "상대를 막았지만, 바로 이길 수 있는 자리가 있었습니다." },
         ],
       },
     ],
-    done: { points: ["이기면 마피아를 알아내고, 지면 암살됩니다.", "자기 차례에 35초 안에 두지 않으면 누구든 암살됩니다."], note: "비기면 아무 일도 일어나지 않습니다. 시민일 때만 쓸 수 있습니다." },
+    done: { points: ["시민: 마피아와 둡니다. 지면 암살되고, 이기면 아무 일도 없습니다.", "마피아: 시민과 둡니다. 지는 사람이 암살됩니다."], note: "35초 안에 두지 않은 사람은 누구든 암살됩니다. 비기면 아무 일도 없습니다." },
   },
   architect: {
-    name: "건축가", about: "가까운 시설을 원하는 곳으로 옮깁니다",
+    name: "건축가", about: "모든 시설을 원하는 곳으로 옮깁니다",
     steps: [
       {
-        app: "map", scene: architectTutorialScene,
-        say: "건축가는 [500m 안]에 있는 시설을 원하는 곳으로 옮깁니다. 근처에 정비소가 있습니다.",
-        ask: "정비소를 어디로 옮길까요?",
+        app: "map", scene: (game) => architectTutorialScene(game, citizenTutorialScene),
+        say: "건축가는 지도의 [모든 시설]을 원하는 곳으로 한꺼번에 옮깁니다. 지금은 시설이 여기저기 흩어져 있습니다.",
+        ask: "시설을 어디로 옮길까요?",
         picks: [
-          { on: ".map-own-pin", name: "내가 있는 곳", ok: true, after: (game) => { Object.assign(game.world.facilities.garage, game.world.position); tutorialUseJob(game, 0, "건축가가 시설을 옮겼습니다."); }, result: "정비소가 바로 앞으로 왔습니다. 가지 않고도 쓸 수 있습니다. 이제 한 번 더 옮길 수 있습니다." },
-          { on: '.map-player-pin[data-player-id="이진우"]', name: "이진우가 있는 곳", after: (game) => { Object.assign(game.world.facilities.garage, TUTORIAL_PLACE.역삼동); tutorialUseJob(game, 0); }, result: "의심스러운 사람 곁으로 가야 쓸 수 있게 됐습니다. 내가 쓰기 편한 곳으로 옮기세요." },
+          { on: ".map-own-pin", name: "내가 있는 곳", ok: true, after: (game) => architectTutorialMove(game, game.world.position), result: "모든 시설이 내 주변에 모였습니다. 멀리 가지 않고도 쓸 수 있습니다. 이제 한 번 더 옮길 수 있습니다." },
+          { on: '.map-player-pin[data-player-id="이진우"]', name: "이진우가 있는 곳", after: (game) => architectTutorialMove(game, TUTORIAL_PLACE.역삼동), result: "의심스러운 사람 곁으로 가야 쓸 수 있게 됐습니다. 내가 쓰기 편한 곳으로 옮기세요." },
         ],
       },
       {
-        ...TUTORIAL_MAFIA_STEP, app: "map", scene: (game) => { mafiaTutorialScene(game); game.world.facilities.power = { id: "power", name: "전력 관리소", x: 1600, y: 3950, active: false }; tutorialPickPoint(); },
-        say: "이번에는 [마피아]입니다. 정전을 일으키려면 전력 관리소에 가야 하는데, 마침 근처에 있습니다.",
-        ask: "전력 관리소를 어디로 옮길까요?",
+        ...TUTORIAL_MAFIA_STEP, app: "map", scene: (game) => architectTutorialScene(game, mafiaTutorialScene),
+        say: "이번에는 [마피아]입니다. 정전을 일으키려면 전력 관리소에 가야 하는데, 멀리 있습니다.",
+        ask: "시설을 어디로 옮길까요?",
         picks: [
-          { on: ".map-own-pin", name: "내가 있는 곳", ok: true, after: (game) => { Object.assign(game.world.facilities.power, game.world.position); tutorialUseJob(game, 0, "건축가가 시설을 옮겼습니다."); }, result: "바로 정전을 일으킬 수 있습니다. 시민은 고치러 여기까지 와야 합니다." },
-          { on: '.map-player-pin[data-player-id="민준"]', name: "민준이 있는 곳", after: (game) => { Object.assign(game.world.facilities.power, TUTORIAL_PLACE.삼성동); tutorialUseJob(game, 0); }, result: "민준이 바로 앞에서 정전을 고칠 수 있게 됐습니다. 시민에게서 먼 곳이 좋습니다." },
+          { on: ".map-own-pin", name: "내가 있는 곳", ok: true, after: (game) => architectTutorialMove(game, game.world.position), result: "고른 자리에는 전력 관리소가 놓입니다. 바로 정전을 일으킬 수 있습니다. 시민은 고치러 여기까지 와야 합니다." },
+          { on: '.map-player-pin[data-player-id="민준"]', name: "민준이 있는 곳", after: (game) => architectTutorialMove(game, TUTORIAL_PLACE.삼성동), result: "민준이 바로 앞에서 정전을 고칠 수 있게 됐습니다. 시민에게서 먼 곳이 좋습니다." },
         ],
       },
     ],
-    done: { points: ["500m 안의 시설을 고른 곳으로 한꺼번에 옮깁니다.", "게임에서 두 번 쓸 수 있습니다."], note: "옮긴 시설은 모두에게 그 자리에 보입니다. 쓰면 SNS에 옮긴 장소가 올라옵니다." },
+    done: { points: ["지도의 모든 시설을 고른 곳으로 한꺼번에 옮깁니다.", "게임에서 두 번 쓸 수 있습니다."], note: "옮긴 시설은 모두에게 그 자리에 보입니다. 쓰면 SNS에 옮긴 장소가 올라옵니다." },
   },
   dimension_walker: {
     name: "차원 이동자", about: "지도에서 고른 곳으로 순간이동합니다",
@@ -1095,7 +1107,7 @@ const TUTORIAL_JOBS = {
         ],
       },
     ],
-    done: { points: ["누른 칸과 그 아래 칸, 세로 2칸을 쏩니다.", "한 번만 쏠 수 있습니다. 나는 맞지 않습니다."], note: "마피아라면 여러 명이 모인 곳을 노리세요. 쏘면 SNS에 쏜 장소가 올라옵니다." },
+    done: { points: ["시민: 누른 칸과 그 아래 칸, 세로 2칸을 쏩니다.", "마피아: 칸을 고를 수 없고, 지도 어딘가에 무작위로 맞습니다."], note: "한 번만 쏠 수 있고, 나는 맞지 않습니다. 쏘면 SNS에 쏜 장소가 올라옵니다." },
   },
   watcher: {
     name: "감시자", about: "고른 칸을 모두에게 계속 보여 줍니다",
@@ -1153,7 +1165,7 @@ function renderTutorialPicker() {
     tab.setAttribute("aria-selected", String(selected));
     $(tab.getAttribute("aria-controls")).classList.toggle("is-hidden", !selected);
   }
-  $("tutorialJobList").innerHTML = Object.entries(TUTORIAL_JOBS).map(([job, course]) => `<button type="button" class="tutorial-course" data-tutorial-job="${job}"><b>${esc(course.name)}</b><span>${esc(course.about)}</span><small class="tutorial-course-mark">${done.has(`job-${job}`) ? '<span aria-label="해 봤어요">✓</span>' : ""}</small></button>`).join("");
+  $("tutorialJobList").innerHTML = Object.entries(TUTORIAL_JOBS).map(([job, course]) => `<button type="button" class="tutorial-course" data-tutorial-job="${job}"><b>${esc(course.name)}</b><small class="tutorial-course-mark">${done.has(`job-${job}`) ? '<span aria-label="해 봤어요">✓</span>' : ""}</small></button>`).join("");
   for (const button of $("tutorialPicker").querySelectorAll("[data-tutorial-course]")) {
     const course = button.dataset.tutorialCourse;
     button.querySelector(".tutorial-course-mark").textContent = done.has(course) ? "✓ 해 봤어요" : course === "citizen" ? "처음이면 여기부터" : "";

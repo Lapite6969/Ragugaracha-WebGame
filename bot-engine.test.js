@@ -599,7 +599,7 @@ test("약초는 수집가에게만 보이고, 가까이에서 캐면 출혈량�
   assert.equal(actor.herbs.length, 0);
 });
 
-test("게임 마스터가 이기면 마피아를 알게 되고, 마피아가 이기면 게임 마스터가, 시간을 넘기면 넘긴 사람이 암살된다", () => {
+test("틱택토는 게임 마스터가 이기면 아무 일도 없고, 마피아가 이기면 게임 마스터가, 시간을 넘기면 넘긴 사람이 암살된다", () => {
   const play = (cells) => {
     const context = makeJobGame("game_master");
     context.use();
@@ -608,9 +608,12 @@ test("게임 마스터가 이기면 마피아를 알게 되고, 마피아가 이
     return context;
   };
   const won = play([0, 3, 1, 4, 2]);
-  assert.deepEqual(won.view(won.actor).unmaskedMafiaIds, [won.mafia.id]);
+  assert.deepEqual(won.view(won.actor).unmaskedMafiaIds, []);
   assert.equal(won.view(won.actor).ticTacToe.result, "win");
-  assert.deepEqual(won.view(won.others[0]).unmaskedMafiaIds, []);
+  assert.equal(won.view(won.mafia).ticTacToe.result, "lose");
+  assert.ok(won.mafia.alive && won.actor.alive);
+  assert.equal(won.actor.brain?.known?.size || 0, 0);
+  for (const player of [won.actor, won.mafia]) assert.ok(!player.privateNotices.some((notice) => /이겼|졌/.test(notice.text)));
   assert.equal(won.view(won.others[0]).ticTacToe, null);
   assert.throws(() => won.act("gamemaster.play", { cell: 8 }), /진행 중인/);
 
@@ -633,20 +636,61 @@ test("게임 마스터가 이기면 마피아를 알게 되고, 마피아가 이
   const lateMafia = play([0]);
   lateMafia.internals.jobEffectsTick(lateMafia.room, Date.now() + 36_000);
   assert.equal(lateMafia.mafia.alive, false);
+  assert.deepEqual(lateMafia.view(lateMafia.actor).unmaskedMafiaIds, [lateMafia.mafia.id]);
   assert.ok(lateMafia.actor.alive);
 });
 
-test("건축가는 500m 안의 시설을 원하는 곳으로 두 번 옮긴다", () => {
-  const { game, actor, use } = makeJobGame("architect");
-  Object.assign(game.facilities.garage, { x: actor.position.x + 300, y: actor.position.y });
-  Object.assign(game.facilities.church, { x: 5_900, y: 100 });
-  use({ x: 4_000, y: 1_000 });
-  assert.deepEqual([game.facilities.garage.x, game.facilities.garage.y], [4_000, 1_000]);
-  assert.equal(game.facilities.church.x, 5_900);
-  assert.throws(() => use({ x: 100, y: 100 }), /시설이 없습니다/);
-  actor.position = { x: 4_000, y: 1_000 };
-  use({ x: 100, y: 100 });
-  assert.throws(() => use({ x: 200, y: 200 }), /모두 썼습니다/);
+test("마피아 게임 마스터는 시민과 틱택토를 두고, 지는 사람이 암살된다", () => {
+  const play = (cells) => {
+    const context = makeJobGame("game_master", "mafia");
+    context.game.players[6].role = "mafia";
+    context.game.mafiaIds.push(context.game.players[6].id);
+    context.use();
+    const { game, act, actor } = context;
+    const rival = game.players.find((player) => player.id === game.ticTacToe.rivalId);
+    assert.equal(rival.role, "citizen");
+    assert.equal(context.view(rival).ticTacToe.loserDies, true);
+    assert.ok(game.messages.every((message) => !/시민|마피아/.test(message.text)), "모두가 보는 안내에 역할이 드러나지 않는다");
+    for (const cell of cells) act("gamemaster.play", { cell }, game.ticTacToe.turn === "master" ? actor : rival);
+    return { ...context, rival };
+  };
+  const won = play([0, 3, 1, 4, 2]);
+  assert.deepEqual([won.actor.alive, won.rival.alive], [true, false]);
+  assert.deepEqual(won.view(won.actor).unmaskedMafiaIds, []);
+
+  const lost = play([0, 3, 1, 4, 8, 5]);
+  assert.deepEqual([lost.actor.alive, lost.rival.alive], [false, true]);
+
+  const drawn = play([0, 4, 8, 2, 6, 3, 5, 7, 1]);
+  assert.deepEqual([drawn.actor.alive, drawn.rival.alive], [true, true]);
+
+  const late = play([0]);
+  late.internals.jobEffectsTick(late.room, Date.now() + 36_000);
+  assert.deepEqual([late.actor.alive, late.rival.alive], [true, false]);
+
+  const busy = play([0]);
+  const other = busy.others[0] === busy.rival ? busy.others[1] : busy.others[0];
+  Object.assign(other, { jobId: "game_master", jobUsesLeft: 1 });
+  assert.throws(() => busy.act("job.use", {}, other), /다른 틱택토/);
+  assert.equal(other.jobUsesLeft, 1);
+});
+
+test("건축가는 거리와 관계없이 지도의 모든 시설을 원하는 곳으로 두 번 옮긴다", () => {
+  for (const [first, second] of [[{ x: 4_000, y: 1_000 }, { x: 0, y: 0 }], [{ x: 6_000, y: 6_000 }, { x: 0, y: 3_000 }], [{ x: 5_990, y: 10 }, { x: 3_000, y: 5_950 }]]) {
+    const { game, use } = makeJobGame("architect");
+    const facilities = Object.values(game.facilities);
+    assert.equal(facilities.length, 5);
+    for (const point of [first, second]) {
+      use(point);
+      assert.deepEqual([game.facilities.power.x, game.facilities.power.y], [point.x, point.y]);
+      for (const facility of facilities) {
+        assert.ok(facility.x >= 0 && facility.x <= 6_000 && facility.y >= 0 && facility.y <= 6_000, "지도 안에 놓인다");
+        assert.ok(Math.hypot(facility.x - point.x, facility.y - point.y) <= 590, "고른 곳 가까이에 모인다");
+        for (const other of facilities) if (other !== facility) assert.ok(Math.hypot(facility.x - other.x, facility.y - other.y) >= 250, "지도에서 서로 겹치지 않는다");
+      }
+    }
+    assert.throws(() => use({ x: 200, y: 200 }), /모두 썼습니다/);
+  }
 });
 
 test("차원 직업은 나를, 남을 옮기고, 남과 자리를 바꾼다", () => {
@@ -747,6 +791,33 @@ test("무술가는 250m 안의 한 명을, 저격수는 세로 2칸의 모두를
   assert.ok(sniper.actor.alive);
 });
 
+test("마피아 저격수는 칸을 고를 수 없고 지도 어딘가의 세로 2칸을 무작위로 쏜다", () => {
+  const spots = new Set();
+  let hits = 0;
+  for (let attempt = 0; attempt < 600; attempt += 1) {
+    const { game, use, actor, others } = makeJobGame("sniper", "mafia");
+    game.groundSeal = { cells: [{ x: 5, y: 5 }], until: Date.now() + 60_000 };
+    for (const player of game.players) player.position = { x: 1_200, y: 1_200 };
+    // 화면을 고쳐 칸을 보내도 따르지 않는다.
+    use({ regions: [{ x: 2, y: 2 }, { x: 2, y: 3 }] });
+    const { post: shot } = game.socialPending.find(({ post }) => /저격수/.test(post.text));
+    const [x, y] = [Math.floor(shot.x / 500), Math.floor(shot.y / 500)];
+    spots.add(`${x}:${y}`);
+    assert.ok(y <= 10 && !(x === 5 && (y === 5 || y === 4)), "봉쇄된 칸에는 맞지 않는다");
+    const hit = x === 2 && (y === 1 || y === 2);
+    assert.ok(others.every((player) => player.alive === !hit));
+    assert.ok(actor.alive);
+    if (hit) hits += 1;
+  }
+  assert.ok(spots.size > 100 && hits < 60, `${spots.size}곳, ${hits}번 명중`);
+
+  const { game, actor, internals } = makeJobGame("sniper", "mafia");
+  game.liveStartedAt = Date.now() - 600_000;
+  let planned = null;
+  for (let attempt = 0; attempt < 300 && !planned; attempt += 1) planned = internals.planJobAbility(game, actor, Date.now());
+  assert.deepEqual(planned?.data, {}, "봇과 AUTO도 칸을 고르지 않는다");
+});
+
 test("시민 감시자가 고른 칸의 사람은 모두에게 실시간으로 보인다", () => {
   const { actor, others, use, view, game } = makeJobGame("watcher");
   const seen = (viewer) => view(viewer).nearbyCoordinates.find((item) => item.id === others[4].id);
@@ -834,7 +905,7 @@ test("봇과 AUTO는 새 직업 능력을 규칙에 맞게 쓴다", () => {
     dimension_exiler: ({ actor, others }) => { actor.brain = { sightings: new Map(), influence: new Map(), known: new Set([others[2].id]) }; },
     earth_transcender: ({ game }) => game.socialFeed.push({ id: "w", kind: "witness", at: Now - 5_000, x: 2_600, y: 2_600, text: "" }),
     sky_transcender: ({ game }) => game.socialFeed.push({ id: "b", kind: "blood", at: Now - 5_000, x: 2_600, y: 2_600, text: "" }),
-    architect: ({ actor, game }) => { actor.assistantGoalId = "garage"; Object.assign(game.facilities.garage, { x: actor.position.x + 300, y: actor.position.y }); },
+    architect: ({ actor, game }) => { actor.assistantGoalId = "garage"; Object.assign(game.facilities.garage, { x: actor.position.x, y: actor.position.y - 3_000 }); },
     game_master: () => {},
   };
   for (const [jobId, setUp] of Object.entries(scenes)) {
