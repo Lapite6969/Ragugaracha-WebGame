@@ -162,7 +162,8 @@ progress::-moz-progress-bar { background: repeating-linear-gradient(90deg, var(-
   .rank-me, .rank-board, .rank-board .desk-tab-page { flex: 0 0 auto; overflow: visible; }
   .rank-me { padding: 10px; }
   .tier-badge.is-big { width: 72px; height: 72px; }
-  .rank-ladder li { font-size: 11px; }
+  .rank-ladder { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .rank-ladder li { font-size: 13px; }
   .desk-window > .desk-tabs { margin: 8px 8px 0; }
   .desk-window > .desk-tab-page { margin: 0 8px; padding: 8px; }
   .desk-tabs button { flex: 1 1 0; padding: 5px 4px; font-size: 15px; }
@@ -183,6 +184,7 @@ progress::-moz-progress-bar { background: repeating-linear-gradient(90deg, var(-
   .job-card { padding: 4px 2px; }
   .job-card img { width: 48px; height: 48px; }
   .job-card b { font-size: 12px; }
+  html[lang="en"] .job-picker-list { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); }
 }
 @media (max-height: 640px) and (min-width: 761px) {
   .job-stage-view canvas { height: 34dvh; aspect-ratio: auto; object-fit: cover; object-position: 50% 80%; }

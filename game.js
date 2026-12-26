@@ -3653,26 +3653,38 @@ function renderLiveChatApp() {
   applyUiColors(feed);
   restoreFeedViewport(feed, viewport, "bottom", "bottom");
 }
-function normalizeMapCamera(camera = state.mapCamera) {
+// 창이 정사각형이 아니면 긴 쪽은 그만큼 더 넓게 보인다. 확대했을 때 지도 밖의 빈 곳이 보이지 않게 맞춘다.
+function normalizeMapCamera(camera = state.mapCamera, { width = 1, height = 1 } = {}) {
   const scale = Math.max(1, Math.min(5, Number(camera?.scale) || 1));
   const visibleSize = 600 / scale;
-  return {
-    scale,
-    x: Math.max(0, Math.min(600 - visibleSize, Number(camera?.x) || 0)),
-    y: Math.max(0, Math.min(600 - visibleSize, Number(camera?.y) || 0)),
+  const clampAxis = (value, ratio) => {
+    const extra = Math.max(0, visibleSize * (ratio - 1) / 2);
+    const max = 600 - visibleSize - extra;
+    return extra > max ? (600 - visibleSize) / 2 : Math.max(extra, Math.min(max, Number(value) || 0));
   };
+  return { scale, x: clampAxis(camera?.x, width / height), y: clampAxis(camera?.y, height / width) };
 }
 function applyMapCamera() {
   const svg = $("gangnamMap")?.querySelector(".gangnam-map-svg");
   if (!svg) return;
-  state.mapCamera = normalizeMapCamera();
+  const { width, height } = svg.getBoundingClientRect();
+  state.mapCamera = normalizeMapCamera(state.mapCamera, width && height ? { width, height } : undefined);
   const { x, y, scale } = state.mapCamera;
   const visibleSize = 600 / scale;
   svg.setAttribute("viewBox", `${x} ${y} ${visibleSize} ${visibleSize}`);
 }
 function setMapCamera(camera) {
-  state.mapCamera = normalizeMapCamera(camera);
+  state.mapCamera = camera;
   applyMapCamera();
+}
+// 지도의 한 점(anchor)이 화면의 그 자리에 그대로 있게 키우거나 줄인다.
+function zoomMapAt(scale, clientX, clientY, anchor) {
+  const svg = $("gangnamMap")?.querySelector(".gangnam-map-svg");
+  if (!svg) return;
+  const point = anchor || mapPointFromClient(svg, clientX, clientY);
+  setMapCamera({ ...state.mapCamera, scale });
+  const moved = mapPointFromClient(svg, clientX, clientY);
+  setMapCamera({ ...state.mapCamera, x: state.mapCamera.x + point.x - moved.x, y: state.mapCamera.y + point.y - moved.y });
 }
 function mapPointFromClient(svg, clientX, clientY) {
   const screenMatrix = svg?.getScreenCTM();
@@ -5660,8 +5672,41 @@ function setupEvents() {
     if (state.room?.hostId === state.userId && !state.room.gameActive) onlineSend("room.bot.add");
   });
   const gangnamMap = $("gangnamMap");
+  // 휴대폰에서는 두 손가락으로 지도를 키우고 줄인다.
+  const mapFingers = new Map();
+  let mapPinch = null;
+  const fingerShape = () => {
+    const [first, second] = [...mapFingers.values()];
+    return { x: (first.x + second.x) / 2, y: (first.y + second.y) / 2, distance: Math.max(24, Math.hypot(first.x - second.x, first.y - second.y)) };
+  };
   gangnamMap.addEventListener("pointerdown", (event) => {
-    if (event.button !== 0 || state.mapGesture) return;
+    if (event.pointerType !== "touch") return;
+    if (event.isPrimary) mapFingers.clear();
+    mapFingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    const svg = gangnamMap.querySelector(".gangnam-map-svg");
+    if (mapFingers.size !== 2 || !svg) return;
+    const shape = fingerShape();
+    mapPinch = { scale: state.mapCamera.scale, distance: shape.distance, anchor: mapPointFromClient(svg, shape.x, shape.y) };
+    state.mapGesture = null;
+    gangnamMap.classList.remove("is-panning");
+    for (const id of mapFingers.keys()) try { gangnamMap.setPointerCapture(id); } catch { /* the finger may already be up */ }
+  }, true);
+  gangnamMap.addEventListener("pointermove", (event) => {
+    if (!mapFingers.has(event.pointerId)) return;
+    mapFingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (!mapPinch || mapFingers.size !== 2) return;
+    const shape = fingerShape();
+    zoomMapAt(mapPinch.scale * shape.distance / mapPinch.distance, shape.x, shape.y, mapPinch.anchor);
+  });
+  const liftMapFinger = (event) => {
+    if (!mapFingers.delete(event.pointerId) || !mapPinch) return;
+    // 손가락을 뗄 때 핀이 눌리지 않게 한다.
+    state.mapSuppressClickUntil = Date.now() + 300;
+    if (!mapFingers.size) mapPinch = null;
+  };
+  for (const type of ["pointerup", "pointercancel"]) window.addEventListener(type, liftMapFinger, true);
+  gangnamMap.addEventListener("pointerdown", (event) => {
+    if (event.button !== 0 || state.mapGesture || mapPinch) return;
     const interactivePin = event.target.closest?.('[data-transit-destination="true"]');
     if (interactivePin && gangnamMap.contains(interactivePin)) return;
     state.mapGesture = {
@@ -5685,8 +5730,9 @@ function setupEvents() {
     const bounds = svg?.getBoundingClientRect();
     if (!svg || !bounds?.width || !bounds?.height) return;
     const visibleSize = 600 / state.mapCamera.scale;
-    const deltaX = (event.clientX - gesture.lastX) * visibleSize / bounds.width;
-    const deltaY = (event.clientY - gesture.lastY) * visibleSize / bounds.height;
+    const unit = visibleSize / Math.min(bounds.width, bounds.height);
+    const deltaX = (event.clientX - gesture.lastX) * unit;
+    const deltaY = (event.clientY - gesture.lastY) * unit;
     gesture.lastX = event.clientX;
     gesture.lastY = event.clientY;
     setMapCamera({ ...state.mapCamera, x: state.mapCamera.x - deltaX, y: state.mapCamera.y - deltaY });
@@ -5717,19 +5763,7 @@ function setupEvents() {
   gangnamMap.addEventListener("lostpointercapture", finishMapGesture);
   gangnamMap.addEventListener("wheel", (event) => {
     event.preventDefault();
-    const svg = gangnamMap.querySelector(".gangnam-map-svg");
-    if (!svg) return;
-    const anchor = mapPointFromClient(svg, event.clientX, event.clientY);
-    const bounds = svg.getBoundingClientRect();
-    const horizontalRatio = (event.clientX - bounds.left) / bounds.width;
-    const verticalRatio = (event.clientY - bounds.top) / bounds.height;
-    const nextScale = Math.max(1, Math.min(5, state.mapCamera.scale * (event.deltaY < 0 ? 1.16 : 1 / 1.16)));
-    const nextVisibleSize = 600 / nextScale;
-    setMapCamera({
-      scale: nextScale,
-      x: anchor.x - horizontalRatio * nextVisibleSize,
-      y: anchor.y - verticalRatio * nextVisibleSize,
-    });
+    zoomMapAt(state.mapCamera.scale * (event.deltaY < 0 ? 1.16 : 1 / 1.16), event.clientX, event.clientY);
   }, { passive: false });
   $("mapApp").addEventListener("click", (event) => {
     if (event.target.closest("#gangnamMap") && state.mapSuppressClickUntil > Date.now()) {

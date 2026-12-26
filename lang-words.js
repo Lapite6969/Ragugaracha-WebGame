@@ -94,6 +94,7 @@ const LANG_WORDS = [
   ["식당","Diner","食堂"],
   ["혈흔 강화","More blood","血痕強化"],
   ["교회","Church","教会"],
+  ["유지 구역","Hold here","ここでキープ"],
   ["위치 기록","Location log","位置記録"],
   ["창 닫기","Close window","ウィンドウを閉じる"],
   ["픽셀 자동차와 타이어 교체 위치","Pixel car and where to put the tires","ドット絵の車とタイヤの取り付け位置"],
