@@ -829,19 +829,19 @@ test("마피아의 피는 암살할 때마다 새 난수만큼 쌓이고 100에�
     added.push(killer.bloodRisk - before);
     before = killer.bloodRisk;
   }
-  assert.ok(added.every((amount) => amount >= 5 && amount <= 50), added.join(", "));
+  assert.ok(added.every((amount) => amount >= 5 && amount <= 25), added.join(", "));
   assert.equal(view(killer).myBloodRisk, killer.bloodRisk);
   assert.equal(view(others[2]).myBloodRisk, 0);
 
   killer.bloodRisk = 30;
   const [bystander] = internals.nearbyBystanders(game, killer.position, 200, 1);
   assert.ok(internals.applyBystanderAssassination(room, killer, { ...bystander, position: { ...killer.position }, isBystander: true }, killer.id));
-  assert.ok(killer.bloodRisk >= 35 && killer.bloodRisk <= 80, String(killer.bloodRisk));
+  assert.ok(killer.bloodRisk >= 35 && killer.bloodRisk <= 55, String(killer.bloodRisk));
 
   killer.bloodRisk = 10;
   Object.assign(others[2], { position: { ...killer.position }, positionHistory: [], soupBloodBonus: 20 });
   internals.applyAssassination(room, killer, others[2], killer.id);
-  assert.ok(killer.bloodRisk >= 35 && killer.bloodRisk <= 80, "순두부를 먹은 만큼 더 묻는다");
+  assert.ok(killer.bloodRisk >= 35 && killer.bloodRisk <= 55, "순두부를 먹은 만큼 더 묻는다");
   killer.bloodRisk = 98;
   Object.assign(others[3], { position: { ...killer.position }, positionHistory: [] });
   game.ended = false;
@@ -852,7 +852,7 @@ test("마피아의 피는 암살할 때마다 새 난수만큼 쌓이고 100에�
 test("저격수, 무술가, 폭탄, 틱택토로 암살해도 마피아에게만 피가 묻는다", () => {
   const between = (value, low, high, label) => assert.ok(value >= low && value <= high, `${label}: ${value}`);
   for (const role of ["mafia", "citizen"]) {
-    const [low, high] = role === "mafia" ? [5, 50] : [0, 0];
+    const [low, high] = role === "mafia" ? [5, 25] : [0, 0];
 
     const martial = makeJobGame("martial_artist", role);
     martial.others[0].position = { ...martial.actor.position };
@@ -883,7 +883,7 @@ test("저격수, 무술가, 폭탄, 틱택토로 암살해도 마피아에게만
   rival.use();
   rival.internals.jobEffectsTick(rival.room, Date.now() + 36_000);
   assert.equal(rival.actor.alive, false);
-  between(rival.mafia.bloodRisk, 5, 50, "틱택토 상대");
+  between(rival.mafia.bloodRisk, 5, 25, "틱택토 상대");
 
   // 폭탄을 놓고 죽은 마피아에게는 묻지 않는다.
   const dead = makeJobGame("bomber", "mafia");
@@ -903,7 +903,7 @@ test("저격수, 무술가, 폭탄, 틱택토로 암살해도 마피아에게만
     sniper.use();
     const killed = sniper.others.filter((player) => !player.alive).length;
     if (killed) hits += 1;
-    between(sniper.actor.bloodRisk, killed ? Math.min(100, killed * 5) : 0, Math.min(100, killed * 50), "저격수");
+    between(sniper.actor.bloodRisk, killed ? Math.min(100, killed * 5) : 0, Math.min(100, killed * 25), "저격수");
   }
   assert.ok(hits, "한 번은 맞아야 한다");
   const shooter = makeJobGame("sniper");

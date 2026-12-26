@@ -1349,7 +1349,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
   }
   // 씻기 전까지는 암살할 때마다 피가 쌓인다. 순두부와 약초를 먹은 사람을 암살하면 더 묻는다.
   function addBlood(mafia, target = null) {
-    mafia.bloodRisk = Math.min(100, Number(mafia.bloodRisk || 0) + randomInt(5, 50) + Math.max(0, Number(target?.soupBloodBonus || 0)));
+    mafia.bloodRisk = Math.min(100, Number(mafia.bloodRisk || 0) + randomInt(5, 25) + Math.max(0, Number(target?.soupBloodBonus || 0)));
   }
   function bloodCleaningDurationMs(bloodRisk) {
     const percent = Math.max(0, Math.min(100, Number(bloodRisk) || 0));
