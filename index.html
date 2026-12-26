@@ -23,7 +23,7 @@
     <meta name="twitter:description" content="강남의 지도 위에서 펼쳐지는 실시간 추격전. 마피아의 흔적을 좇고 시민과 함께 범인을 찾아보세요." />
     <link rel="icon" href="./assets/site-icon.svg?v=roach-20261222" type="image/svg+xml" />
     <link rel="preload" href="./assets/fonts/neodgm.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="./styles.css?v=play-20261226a" />
+    <link rel="stylesheet" href="./styles.css?v=play-20261226b" />
     <script src="https://accounts.google.com/gsi/client" async defer></script>
   </head>
   <body class="home-active">
@@ -207,6 +207,7 @@
 
                     <section id="playersApp" class="phone-app hidden">
                       <div class="phone-app-header"><button class="phone-back" data-phone-home aria-label="바탕 화면">×</button><div><b>참가자</b></div></div>
+                      <div id="playersPickBar" class="job-map-panel hidden"><div aria-live="polite"><b id="playersPickTitle"></b><small id="playersPickDetail"></small></div><button id="cancelPlayerPick" type="button">취소</button></div>
                       <div class="desktop-app-content"><section id="mafiaTargetPanel" class="mafia-target-panel hidden"><h3 id="mafiaTargetPanelHeading">근처 목격 행인 0명</h3><div id="mafiaBystanderList"></div></section><h3 class="player-list-heading hidden" id="playersListHeading">참가자</h3><div id="gamePlayersAppList" class="game-players-app-list"></div><button class="secondary-button wide-button" id="openBlockedFromPlayers">채팅 차단 관리</button></div>
                     </section>
 
@@ -216,13 +217,13 @@
                       <div class="map-app-content">
                         <div class="gangnam-map-wrap"><div id="gangnamMap" class="gangnam-map" role="img" aria-label="Gangnam district map"></div></div>
                       </div>
-                      <div id="jobMapPanel" class="job-map-panel hidden"><div aria-live="polite"><b id="jobMapPanelTitle">직업 능력</b><small id="jobMapPanelStatus"></small></div><button id="startJobPick" type="button">칸 고르기</button><button id="applyJobPick" class="hidden" type="button">적용</button><button id="cancelJobPick" class="hidden" type="button">취소</button></div>
+                      <div id="jobMapPanel" class="job-map-panel hidden"><div aria-live="polite"><b id="jobMapPanelTitle">직업 능력</b><small id="jobMapPanelStatus"></small></div><button id="applyJobPick" type="button">적용</button><button id="cancelJobPick" type="button">취소</button></div>
                       <section id="mapTransitActionCard" class="map-transit-action-card hidden" aria-live="polite"><div><span>선택한 목적지</span><b id="mapTransitDestinationName">목적지</b></div><strong id="mapTransitTravelTime">버스로 이동 · 00:00</strong><button type="button" id="confirmMapTransit">이동</button><button type="button" id="cancelMapTransit">취소</button></section>
                     </section>
 
                     <section id="transportApp" class="phone-app hidden">
                       <div class="phone-app-header"><button class="phone-back" data-phone-home aria-label="바탕 화면">×</button><div><b>버스</b></div><span class="transit-step-clock" id="transitStepClock"></span></div>
-                      <div class="transport-app-content"><div id="transitArrivalStatus" class="transit-arrival-status" aria-live="polite"><b id="transitArrivalEta">어디로 갈까요?</b><small id="transitNextStepEta">지도에서 핀을 누르면 출발합니다. 멀수록 오래 걸립니다.</small></div><button id="chooseTransitDestination" type="button" class="secondary-button">지도에서 목적지 고르기</button><button id="stopTransit" type="button" class="secondary-button hidden">내리기</button><div id="busUnionControls" class="bus-union-controls hidden"><b>버스노조</b><button id="activateTransitStop" type="button">버스 운행 중단</button><small id="transitStopStatus"></small></div><div id="transitVehicleList" class="transit-vehicle-list"></div></div>
+                      <div class="transport-app-content"><div id="transitArrivalStatus" class="transit-arrival-status" aria-live="polite"><b id="transitArrivalEta">어디로 갈까요?</b><small id="transitNextStepEta">지도에서 핀을 누르면 출발합니다. 멀수록 오래 걸립니다.</small></div><button id="chooseTransitDestination" type="button" class="secondary-button">지도에서 목적지 고르기</button><button id="stopTransit" type="button" class="secondary-button hidden">내리기</button><div id="transitVehicleList" class="transit-vehicle-list"></div></div>
                     </section>
 
                     <section id="socialApp" class="phone-app hidden">
@@ -284,7 +285,7 @@
                       <div class="skin-preview"><span class="skin-swatch skin-default">B</span><div><b>도트 프로필 스킨</b><small>웹 상점 결제 연동 준비 중</small></div><button id="phoneSkinShop">상점</button></div>
                     </section>
                   </div>
-                  <div class="phone-bottom"><button class="phone-exit-button" id="exitGameButton">게임 나가기</button><span id="phoneAppName">바탕 화면</span><button type="button" id="gameControlModeToggle" class="game-control-mode-toggle hidden" aria-pressed="true"><span class="mode-button-label">AUTO 모드</span><span class="mode-button-state is-on">켜짐</span></button><button type="button" id="gameTaskbarNotice" class="game-taskbar-notice" aria-label="할 일 목록 열기" aria-controls="gameActionPicker" aria-expanded="false">할 일 목록</button><button type="button" class="volume-toggle" data-volume-toggle aria-label="소리 크기" aria-expanded="false" title="소리 크기"></button><span class="game-taskbar-clock" id="gameClock">--:--</span></div>
+                  <div class="phone-bottom"><button class="phone-exit-button" id="exitGameButton">게임 나가기</button><span id="phoneAppName">바탕 화면</span><button type="button" id="skillButton" class="skill-button hidden" aria-pressed="false"></button><button type="button" id="gameControlModeToggle" class="game-control-mode-toggle hidden" aria-pressed="true"><span class="mode-button-label">AUTO 모드</span><span class="mode-button-state is-on">켜짐</span></button><button type="button" id="gameTaskbarNotice" class="game-taskbar-notice" aria-label="할 일 목록 열기" aria-controls="gameActionPicker" aria-expanded="false">할 일 목록</button><button type="button" class="volume-toggle" data-volume-toggle aria-label="소리 크기" aria-expanded="false" title="소리 크기"></button><span class="game-taskbar-clock" id="gameClock">--:--</span></div>
                 </div>
               </div>
               <aside id="gameActionPanel" class="game-action-panel" aria-label="행동 실행과 대기 시간">
@@ -379,7 +380,7 @@
     <div id="toast" class="toast" role="status"></div>
     <script src="./online-client.js?v=play-20261225a" defer></script>
     <script src="./voice-chat.js?v=play-20261225a" defer></script>
-    <script src="./tutorial.js?v=play-20261226a" defer></script>
-    <script src="./game.js?v=play-20261226a" defer></script>
+    <script src="./tutorial.js?v=play-20261226b" defer></script>
+    <script src="./game.js?v=play-20261226b" defer></script>
   </body>
 </html>
