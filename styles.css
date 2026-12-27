@@ -5784,7 +5784,9 @@ body.game-immersive .map-transit-action-card #cancelMapTransit { grid-column: 3;
 
 /* Keep Korean words intact and use a normal font for descriptions. */
 body, body :is(p, li, label, .modal-body, .player-location-latest, .lobby-person, .lobby-chat-message, .vote-intro) { word-break: keep-all; }
-body.game-immersive .phone-app :is(p, li, label, .player-location-latest, .vote-intro, .vote-result-note, .mission-objective, .social-post-body, .chat-bubble) { font-family: var(--sans) !important; font-size: 16px !important; line-height: 1.5 !important; }
+body.game-immersive .phone-app :is(p, li, label, .player-location-latest, .vote-intro, .vote-result-note, .mission-objective, .social-post-body, .chat-bubble) { font-family: var(--sans) !important; font-size: max(16px, var(--app-font-size, 16px)) !important; line-height: 1.5 !important; }
+/* 채팅은 말한 내용이 이름과 시각보다 크게 보인다. */
+body.game-immersive .phone-app .live-chat-message-copy p { font-size: max(16px, calc(var(--app-font-size, 14px) * 1.15)) !important; }
 body.game-immersive .phone-app-header small { display: none !important; }
 @media (max-width: 760px) {
   body.game-immersive #phoneHome .phone-app-grid { inset: 50% auto auto 8px !important; transform: translateY(-50%) !important; width: min(46vw, 350px) !important; max-width: none !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; grid-template-rows: none !important; grid-auto-rows: 68px !important; gap: 10px !important; align-content: start !important; }
@@ -6128,6 +6130,17 @@ body.game-immersive #churchApp .church-prayer-progress {
 body.tutorial-active.tutorial-actions #gameActionPanel { top: 150px; right: 404px; bottom: 58px; }
 body.tutorial-active #gameScreen .phone-app { inset: 150px auto auto clamp(12px, calc(100vw - 1068px), 212px) !important; width: auto !important; right: 404px !important; height: auto !important; min-width: 0 !important; max-width: none !important; min-height: 0 !important; max-height: none !important; bottom: 52px !important; transform: none !important; }
 body.tutorial-active .app-window-resize-handle { display: none !important; }
+/* 큰 화면에서는 안내창도 게임 창만큼 키우고, 게임 창이 바탕 화면 아이콘을 가리지 않게 한다. */
+@media (min-width: 1900px) {
+  .tutorial-guide { zoom: 1.2; max-height: calc((100dvh - 74px) / 1.2); }
+  body.tutorial-active #gameScreen .phone-app { left: 444px !important; right: 482px !important; }
+  body.tutorial-active.tutorial-actions #gameActionPanel { right: 482px; }
+}
+@media (min-width: 2400px) {
+  .tutorial-guide { zoom: 1.45; max-height: calc((100dvh - 74px) / 1.45); }
+  body.tutorial-active #gameScreen .phone-app { right: 580px !important; }
+  body.tutorial-active.tutorial-actions #gameActionPanel { right: 580px; }
+}
 body.game-immersive #socialApp .social-post-card header small { color: #263d67 !important; font-size: 14px !important; }
 .tutorial-target { cursor: pointer !important; }
 .tutorial-target:not(g) { position: relative; outline: 4px solid #00c83c !important; outline-offset: -4px !important; box-shadow: 0 0 0 2px #0b3d18 !important; }
