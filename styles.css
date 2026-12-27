@@ -4584,32 +4584,8 @@ body.game-immersive #gamePlayersAppList .player-location-visibility-button[aria-
   body.game-immersive .phone-app-icon small { font-size: 8px !important; }
 }
 
-.lobby-control-mode-toggle {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: 0 0 166px !important;
-  width: 166px !important;
-  min-width: 166px !important;
-  max-width: 166px !important;
-  min-height: 34px;
-  padding: 5px 9px;
-  border: 2px outset #f3f3f3;
-  background: #eee;
-  color: #222;
-  font-size: 10px;
-  font-weight: 800;
-  white-space: nowrap !important;
-  word-break: keep-all;
-  writing-mode: horizontal-tb !important;
-  text-orientation: mixed;
-  cursor: pointer;
-}
-.lobby-control-mode-toggle.is-beginner,
 .game-control-mode-toggle.is-beginner { background: #42d66b; color: #092613; border-color: #effff2; }
-.lobby-control-mode-toggle.is-manual,
 .game-control-mode-toggle.is-manual { background: #c93131; color: #fff; border-color: #fff0f0; }
-.lobby-control-mode-toggle:disabled { opacity: .55; cursor: not-allowed; }
 body.game-immersive .phone-bottom #minimizeGameApps {
   flex: 0 0 92px !important;
   width: 92px !important;
@@ -4649,25 +4625,9 @@ body.game-immersive .phone-bottom #gameControlModeToggle.is-manual {
   color: #fff !important;
   border-color: #fff0f0 !important;
 }
-.lobby-control-mode-toggle {
-  flex: 0 0 166px !important;
-  width: 166px !important;
-  min-width: 166px !important;
-  max-width: 166px !important;
-  min-height: 34px;
-  white-space: nowrap !important;
-  writing-mode: horizontal-tb !important;
-  text-orientation: mixed !important;
-}
-.lobby-control-mode-toggle.is-beginner,
-.lobby-control-mode-toggle.is-beginner:hover { background: #38c95c !important; color: #082d14 !important; }
-.lobby-control-mode-toggle.is-manual,
-.lobby-control-mode-toggle.is-manual:hover { background: #b82323 !important; color: #fff !important; }
-body.game-immersive .phone-bottom #gameControlModeToggle:focus-visible,
-.lobby-control-mode-toggle:focus-visible { outline: 3px solid #101010; outline-offset: 2px; }
+body.game-immersive .phone-bottom #gameControlModeToggle:focus-visible { outline: 3px solid #101010; outline-offset: 2px; }
 @media (max-width: 760px) {
   .lobby-player-row { flex-wrap: wrap; }
-  .lobby-control-mode-toggle { flex-basis: 158px !important; width: 158px !important; min-width: 158px !important; max-width: 158px !important; margin-left: auto; }
   body.game-immersive .phone-bottom #minimizeGameApps {
     flex-basis: 72px !important;
     width: 72px !important;
@@ -4695,23 +4655,7 @@ body.game-immersive .phone-bottom #gameControlModeToggle:focus-visible,
   }
 }
 
-/* The mode state now lives in the wide taskbar button; lobby uses the same label. */
-.lobby-control-mode-toggle {
-  display: inline-flex !important;
-  flex: 0 0 220px !important;
-  width: 220px !important;
-  min-width: 220px !important;
-  max-width: 220px !important;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  padding: 6px 10px !important;
-  white-space: nowrap !important;
-  background: #e4f5e8 !important;
-  border: 2px outset #d6f4de !important;
-}
-.lobby-control-mode-toggle.is-beginner { background: #def5e3 !important; border-color: #9bd9ad !important; }
-.lobby-control-mode-toggle.is-manual { background: #fbe7e8 !important; border-color: #e9a5a8 !important; }
+/* The mode state lives in the wide taskbar button. */
 .mode-button-label { color: #173a50; font-size: 14px; font-weight: 850; }
 .mode-button-state {
   display: inline-block;
@@ -4752,13 +4696,11 @@ body.game-immersive #gameTaskbarNotice.is-manual { border-color: #e5a0a5 !import
 body.game-immersive #gameTaskbarNotice .mode-button-label { color: #15384e; font-size: 15px; font-weight: 850; }
 body.game-immersive #gameTaskbarNotice .mode-button-state { font-size: 15px; }
 @media (max-width: 760px) {
-  .lobby-control-mode-toggle { flex-basis: 198px !important; width: 198px !important; min-width: 198px !important; max-width: 198px !important; }
   body.game-immersive #gameTaskbarNotice { min-width: 166px !important; gap: 7px; font-size: 12px !important; }
   body.game-immersive #gameTaskbarNotice .mode-button-label,
   body.game-immersive #gameTaskbarNotice .mode-button-state { font-size: 13px; }
 }
 @media (max-width: 430px) {
-  .lobby-control-mode-toggle { flex-basis: 188px !important; width: 188px !important; min-width: 188px !important; max-width: 188px !important; }
   body.game-immersive #gameTaskbarNotice { min-width: 154px !important; gap: 5px; }
   body.game-immersive #gameTaskbarNotice .mode-button-label,
   body.game-immersive #gameTaskbarNotice .mode-button-state { font-size: 12px; }
@@ -4995,8 +4937,8 @@ button:disabled { filter: saturate(.55); opacity: .62; }
 .start-menu-index { color: #184f7c !important; font-weight: 900; }
 .start-menu-arrow { color: #123e68 !important; }
 .home-tagline { color: #174563 !important; font-size: 16px !important; font-weight: 750; }
-.lobby-control-mode-toggle.is-beginner, .game-control-mode-toggle.is-beginner { background: #36be65 !important; color: #062d14 !important; }
-.lobby-control-mode-toggle.is-manual, .game-control-mode-toggle.is-manual { background: #c9343e !important; color: #fff !important; }
+.game-control-mode-toggle.is-beginner { background: #36be65 !important; color: #062d14 !important; }
+.game-control-mode-toggle.is-manual { background: #c9343e !important; color: #fff !important; }
 .start-match-button { background: linear-gradient(135deg, #5ccc7a, #169753) !important; color: #072c19 !important; border-color: #dbffe6 !important; }
 .start-match-button:hover { background: linear-gradient(135deg, #79df91, #28a866) !important; }
 
@@ -5143,20 +5085,6 @@ body.game-immersive .phone-bottom #gameControlModeToggle {
 }
 
 /* Final mode-state contrast: state color and opacity stay on the text only. */
-.lobby-control-mode-toggle.is-beginner {
-  border-color: #8ed4a1 !important;
-  background: #e2f5e6 !important;
-  color: #143d28 !important;
-}
-.lobby-control-mode-toggle.is-manual {
-  border-color: #e49ba1 !important;
-  background: #fae8e9 !important;
-  color: #4c2026 !important;
-}
-.lobby-control-mode-toggle .mode-button-label { color: #173a50 !important; font-size: 14px !important; }
-.lobby-control-mode-toggle .mode-button-state { padding: 3px 9px; font-size: 14px !important; }
-.lobby-control-mode-toggle .mode-button-state.is-on { color: #08652e !important; }
-.lobby-control-mode-toggle .mode-button-state.is-off { color: #a51f2b !important; }
 body.game-immersive #gameTaskbarNotice.is-beginner {
   border-color: #8ed4a1 !important;
   background: #e2f5e6 !important;
@@ -5257,8 +5185,6 @@ body.game-immersive .quick-action-taskbar-button {
   min-height: 42px;
   font-size: 15px !important;
 }
-.lobby-control-mode-toggle .mode-button-label,
-.lobby-control-mode-toggle .mode-button-state,
 body.game-immersive #gameTaskbarNotice .mode-button-label,
 body.game-immersive #gameTaskbarNotice .mode-button-state {
   font-size: 16px !important;
@@ -5636,34 +5562,7 @@ body:not(.game-immersive) .modal-card .modal-actions .primary-button:hover { bac
   color: #222 !important;
 }
 
-/* Make the beginner-mode state unmistakable and restore the in-game status card to gray. */
-#lobbyScreen .lobby-control-mode-toggle.is-beginner {
-  border-color: #eaffed !important;
-  background: #35c95b !important;
-  color: #062b12 !important;
-  opacity: 1 !important;
-}
-#lobbyScreen .lobby-control-mode-toggle.is-manual {
-  border-color: #ffe7e7 !important;
-  background: #c52d38 !important;
-  color: #fff !important;
-  opacity: 1 !important;
-}
-#lobbyScreen .lobby-control-mode-toggle[data-auto-mode="manual"] {
-  border-color: #ffe7e7 !important;
-  background: #c52d38 !important;
-  color: #fff !important;
-  opacity: 1 !important;
-}
-#lobbyScreen .lobby-control-mode-toggle .mode-button-label { color: inherit !important; }
-#lobbyScreen .lobby-control-mode-toggle .mode-button-state {
-  padding: 3px 8px !important;
-  border: 1px solid currentColor !important;
-  background: rgba(255, 255, 255, .8) !important;
-  text-shadow: none !important;
-}
-#lobbyScreen .lobby-control-mode-toggle .mode-button-state.is-on { color: #075b27 !important; }
-#lobbyScreen .lobby-control-mode-toggle .mode-button-state.is-off { color: #9b1420 !important; }
+/* Restore the in-game status card to gray. */
 body.game-immersive #phoneHome .phone-home-heading {
   border-color: #eee !important;
   background: #dfdfdf !important;
@@ -5884,17 +5783,6 @@ body.game-immersive #gameQuestCard { display: none !important; }
 #lobbyScreen .lobby-person b { font-size: 14px !important; }
 #lobbyScreen .lobby-person small { font-size: 11px !important; }
 #lobbyScreen .lobby-job-picker { gap: 4px; }
-#lobbyScreen .lobby-control-mode-toggle {
-  flex: 0 0 148px !important;
-  width: 148px !important;
-  min-width: 148px !important;
-  max-width: 148px !important;
-  min-height: 32px !important;
-  padding: 4px 6px !important;
-  font-size: 12px !important;
-}
-#lobbyScreen .lobby-control-mode-toggle .mode-button-label,
-#lobbyScreen .lobby-control-mode-toggle .mode-button-state { font-size: 12px !important; }
 #lobbyScreen .host-tools { gap: 6px; margin-top: 7px; padding: 7px; }
 #lobbyScreen .host-tools label { font-size: 11px; }
 #lobbyScreen .host-tools select { height: 32px; font-size: 12px; }
@@ -5919,7 +5807,6 @@ body.game-immersive #gameQuestCard { display: none !important; }
   .screen#lobbyScreen .window-titlebar { margin-right: -8px; margin-left: -8px; }
   #lobbyScreen .lobby-grid { grid-template-columns: 1fr; }
   #lobbyScreen .lobby-player-row { flex-wrap: wrap; }
-  #lobbyScreen .lobby-control-mode-toggle { flex-basis: 138px !important; width: 138px !important; min-width: 138px !important; max-width: 138px !important; }
   #lobbyScreen .lobby-start-dock { grid-template-columns: minmax(0, 1fr) minmax(130px, 40%); }
 }
 
@@ -5944,16 +5831,6 @@ body.game-immersive #gameQuestCard { display: none !important; }
 #lobbyScreen .lobby-person b { font-size: clamp(12px, 1.25cqi, 14px) !important; }
 #lobbyScreen .lobby-person small { margin-top: clamp(2px, .3cqi, 3px); font-size: clamp(9px, .95cqi, 11px) !important; }
 #lobbyScreen .lobby-job-picker { gap: clamp(3px, .4cqi, 4px); }
-#lobbyScreen .lobby-control-mode-toggle {
-  flex-basis: clamp(118px, 13cqi, 140px) !important;
-  width: clamp(118px, 13cqi, 140px) !important;
-  min-width: clamp(118px, 13cqi, 140px) !important;
-  max-width: clamp(118px, 13cqi, 140px) !important;
-  min-height: clamp(27px, 3cqi, 32px) !important;
-  padding: 3px clamp(4px, .55cqi, 6px) !important;
-}
-#lobbyScreen .lobby-control-mode-toggle .mode-button-label,
-#lobbyScreen .lobby-control-mode-toggle .mode-button-state { font-size: clamp(10px, 1.05cqi, 12px) !important; }
 #lobbyScreen .host-tools { gap: clamp(4px, .5cqi, 6px); margin-top: clamp(5px, .6cqi, 7px); padding: clamp(5px, .6cqi, 7px); }
 #lobbyScreen .host-tools label { font-size: clamp(9px, .95cqi, 11px); }
 #lobbyScreen .host-tools select,
@@ -6544,9 +6421,6 @@ body.game-immersive #gamePlayersAppList > .game-player-app-row:has(.has-frame) {
 .frame-draw-button { min-height: 52px; background: #ffda57; font-size: 18px; }
 .frame-draw-button:disabled { background: #cfcfcf; color: #555; cursor: not-allowed; }
 
-/* 첫 화면 위쪽의 언어 고르기 */
-.language-select { height: 32px; margin-left: auto; padding: 0 6px; border: 2px inset #f2f2f2; border-radius: 0; background: #fff; color: #111; font: 14px var(--sans); cursor: pointer; }
-.language-select + .header-profile-wrap { margin-left: 0; }
 /* 영어와 일본어는 낱말이 길고, 점 글꼴을 억지로 굵게 하면 뭉개진다. */
 html:not([lang="ko"]) { font-synthesis: none; }
 html[lang="ja"] * { word-break: normal !important; line-break: strict; }
@@ -6571,7 +6445,7 @@ button, summary, label, [role="button"] { touch-action: manipulation; }
   .action-panel-titlebar > span { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .action-panel-titlebar > button { flex: 0 0 auto; }
   .desktop-taskbar .taskbar-tray { font-size: 12px; }
-  #lobbyScreen :is(.lobby-person small, .start-match-requirement), #lobbyScreen .lobby-control-mode-toggle :is(.mode-button-label, .mode-button-state) { font-size: 12px !important; }
+  #lobbyScreen :is(.lobby-person small, .start-match-requirement) { font-size: 12px !important; }
   #lobbyScreen .lobby-start-dock { bottom: -8px; }
 }
 /* 좁은 화면에서는 같은 글이 화면 아래 알림으로도 나온다. */

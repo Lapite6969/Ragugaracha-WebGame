@@ -915,13 +915,8 @@ function renderLobby() {
     const kickButton = isHost && member.id !== state.userId && !room.gameActive
       ? `<button type="button" class="lobby-kick-button" data-kick-player="${esc(member.id)}">강퇴</button>`
       : "";
-    const controlMode = member.controlMode === "manual" ? "manual" : "beginner";
-    const controlModeLabel = controlMode === "beginner" ? "켜짐" : "꺼짐";
-    const controlModeButton = member.id === state.userId && !member.isBot
-      ? `<button type="button" class="lobby-control-mode-toggle ${controlMode === "beginner" ? "is-beginner" : "is-manual"}" data-control-mode-toggle data-auto-mode="${controlMode}" aria-pressed="${controlMode === "beginner"}" aria-label="AUTO 모드 ${controlModeLabel}" title="현재 ${controlMode === "beginner" ? "켜짐 · AI가 앱을 열고 필요한 버튼을 순서대로 눌러 행동합니다. 채팅은 직접 입력합니다." : "꺼짐 · 이동과 능력을 직접 조작합니다."}" ${room.gameActive ? "disabled" : ""}><span class="mode-button-label">AUTO 모드</span><span class="mode-button-state ${controlMode === "beginner" ? "is-on" : "is-off"}">${controlModeLabel}</span></button>`
-      : "";
     const playerColor = playerUiColor(member.id, room.members);
-    return `<div class="lobby-player-row" data-ui-color="--player-color:${playerColor}">${avatarMarkup(member.nickname, member.avatarUrl, "avatar-block", member.frame)}<span class="lobby-person"><b>${esc(member.nickname)}${member.id === state.userId ? " · 나" : ""}</b><small>${esc(status)}</small></span>${jobControl}${controlModeButton}${member.id === room.hostId ? "<i class=\"host-chip\">방장</i>" : ""}${kickButton}</div>`;
+    return `<div class="lobby-player-row" data-ui-color="--player-color:${playerColor}">${avatarMarkup(member.nickname, member.avatarUrl, "avatar-block", member.frame)}<span class="lobby-person"><b>${esc(member.nickname)}${member.id === state.userId ? " · 나" : ""}</b><small>${esc(status)}</small></span>${jobControl}${member.id === room.hostId ? "<i class=\"host-chip\">방장</i>" : ""}${kickButton}</div>`;
   }).join("");
   applyUiColors($("lobbyPlayerList"));
   renderJobPicker();
@@ -4586,7 +4581,7 @@ const RULE_QUESTIONS = [
   ["시설에서는 무엇을 하나요?", ["전력 관리소: 마피아가 정전을 일으킵니다. 정전 동안 시민은 멀리 있는 사람을 볼 수 없습니다. 시민은 여기서 고칠 수 있습니다.", "상수도 관리소: 시민이 물을 끊습니다. 그동안 마피아는 피를 씻지 못합니다.", "정비소: 시민이 타이어를 갈 때마다 버스가 조금씩 빨라집니다.", "식당: 시민이 순두부를 먹으면, 자신을 암살한 마피아에게 피가 더 많이 묻습니다.", "교회: 시민이 기도하면 자신의 위치가 더 자주 기록됩니다."]],
   ["직업은 어떻게 얻나요?", ["8개는 처음부터 고를 수 있습니다. 나머지는 [직업 도감]에 적힌 미션을 끝내면 얻습니다.", "직업을 [랜덤]으로 두면 아직 얻지 못한 직업도 나올 수 있습니다.", "[직업 도감]에서 모든 직업의 모습과 능력을 볼 수 있습니다."]],
   ["랭킹전은 무엇인가요?", ["[빠른 매치]를 누르면 12명이 모여 30분 동안 합니다. 마피아는 2명이고, 자리가 남으면 티어에 맞는 봇이 들어옵니다.", "시작하기 전에 돌아가며 직업을 하나씩 금지하고, 각자 직업과 시작 위치를 고릅니다. 고른 것은 나만 볼 수 있고, 같은 직업이 여럿일 수 있습니다.", "이기면 점수가 오르고 지면 내려갑니다. 나보다 잘하는 상대를 이기면 더 많이 오릅니다.", "티어는 브론즈, 실버, 골드, 플래티넘, 다이아, 마스터 순서입니다.", "살아 있을 때 나가면 진 것보다 점수가 더 깎입니다."]],
-  ["AUTO 모드는 무엇인가요?", ["켜져 있으면 채팅을 뺀 나머지 조작을 AI가 대신합니다. 게임을 시작할 때는 켜져 있습니다.", "식당, 정비소, 교회에서 직접 조작하는 동안에는 AI가 멈춥니다.", "게임 화면 맨 아래의 [AUTO 모드]를 누르면 끄고 직접 할 수 있습니다.", "랭킹전에서는 브론즈 티어만 쓸 수 있습니다."]],
+  ["AUTO 모드는 무엇인가요?", ["켜져 있으면 채팅을 뺀 나머지 조작을 AI가 대신합니다. 처음에는 켜져 있고, [설정]에서 끌 수 있습니다.", "식당, 정비소, 교회에서 직접 조작하는 동안에는 AI가 멈춥니다.", "게임 중에는 화면 맨 아래의 [AUTO 모드]를 눌러 켜고 끕니다. 그 판에만 적용됩니다.", "랭킹전에서는 브론즈 티어만 쓸 수 있습니다."]],
   ["이기는 조건을 정확히 알고 싶어요", ["시민: 마피아를 투표로 맞히거나, 시간이 끝날 때까지 버티면 이깁니다.", "마피아: 시민 수가 마피아 수와 같아지거나 더 적어지면 이깁니다."]],
 ];
 function buildRulesMarkup() {
@@ -4898,6 +4893,14 @@ function showOnlineGameEnd(game) {
   queueGameCutin("end", title, showResult, won ? "win" : "lose");
 }
 
+// 게임은 설정에서 고른 AUTO 모드로 시작한다. 게임 중에 바꾼 것은 그 판에만 쓴다.
+function autoModeOn() { return storeRead("blockout_auto_mode", "1") !== "0"; }
+function syncAutoMode(room) {
+  const own = room.gameActive ? null : room.members.find((member) => member.id === state.userId);
+  const mode = autoModeOn() ? "beginner" : "manual";
+  // 랭킹전에서는 티어에 따라 켤 수 없으므로 끄기만 보낸다.
+  if (own && own.controlMode !== mode && !(room.ranked && mode === "beginner")) onlineSend("room.control.mode", { mode });
+}
 function applyOnlineSnapshot(snapshot) {
   if (!snapshot?.room || !snapshot.currentUser?.id) return;
   // 나가기를 누른 방의 소식은 받지 않는다. 계속 오면 나가기가 전해지지 않은 것이므로 다시 보낸다.
@@ -4917,6 +4920,7 @@ function applyOnlineSnapshot(snapshot) {
   }
   const nextRoom = { ...snapshot.room, online: true };
   if (nextRoom.prep) nextRoom.prep.clientEndsAt = Date.now() + Math.max(0, Number(nextRoom.prep.endsAt) - (Number(snapshot.serverNow) || Date.now()));
+  syncAutoMode(nextRoom);
   const isNewGame = Boolean(nextGame && nextGame.startedAt !== state.onlineLastStartedAt);
   const gameStarting = Boolean(nextGame && !nextGame.ended && (isNewGame || state.onlineStartCutinPending));
   const wasEnded = Boolean(previousGame?.ended);
@@ -5633,17 +5637,7 @@ function setupEvents() {
   $("lobbyPlayerList").addEventListener("click", (event) => {
     const jobButton = event.target.closest("[data-open-job-picker]");
     if (jobButton) { openJobPicker(jobButton.dataset.openJobPicker); return; }
-    const modeButton = event.target.closest("[data-control-mode-toggle]");
     const room = state.room;
-    if (modeButton && room && isOnlineRoom() && !room.gameActive) {
-      const own = room.members.find((candidate) => candidate.id === state.userId);
-      const nextMode = own?.controlMode === "manual" ? "beginner" : "manual";
-      onlineSend("room.control.mode", { mode: nextMode });
-      toast(nextMode === "beginner"
-        ? "AUTO 모드 켜짐 · AI가 앱을 열고 필요한 버튼을 순서대로 눌러 행동합니다. 채팅은 직접 입력하세요."
-        : "AUTO 모드 꺼짐 · 이동·시설·직업 능력·투표를 직접 조작합니다.");
-      return;
-    }
     const button = event.target.closest("[data-kick-player]");
     if (!button || !room || room.hostId !== state.userId || room.gameActive) return;
     const member = room.members.find((candidate) => candidate.id === button.dataset.kickPlayer);

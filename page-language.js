@@ -21,11 +21,10 @@ function localizePage(html, { country = "", lang = "" } = {}) {
   const words = Object.hasOwn(PAGES, lang || "") ? PAGES[lang] : null;
   const page = html.replace('<html lang="ko"', `<html lang="${words ? lang : "ko"}"${region ? ` data-region="${region}"` : ""}`);
   if (!words) return page;
-  const title = /<title>([^<]*)<\/title>/.exec(page)?.[1], description = /<meta name="description" content="([^"]*)"/.exec(page)?.[1];
   const end = page.indexOf("</head>");
-  let head = page.slice(0, end);
-  if (title) head = head.replaceAll(title, words.title);
-  if (description) head = head.replaceAll(description, words.description);
+  let head = page.slice(0, end).replace(/<title>[^<]*<\/title>/, `<title>${words.title}</title>`);
+  // 검색 결과의 글과 공유할 때 보이는 글(og:, twitter:)을 함께 바꾼다.
+  head = head.replace(/(<meta (?:name|property)="(?:og:|twitter:)?(title|description)" content=")[^"]*"/g, (_, start, kind) => `${start}${words[kind]}"`);
   head = head.replace(`rel="canonical" href="${SITE}"`, `rel="canonical" href="${SITE}?lang=${lang}"`).replace(`property="og:url" content="${SITE}"`, `property="og:url" content="${SITE}?lang=${lang}"`);
   return head + page.slice(end);
 }

@@ -21,7 +21,7 @@ function applySkin(skin) {
   if (desk) document.querySelector('meta[name="theme-color"]')?.setAttribute("content", desk);
 }
 
-/* ---------- 바탕화면 사진 ---------- */
+/* ---------- 배경화면 사진 ---------- */
 
 // 올린 사진은 이 기기에만 둔다. 서버로 보내지 않는다.
 const wallpaper = { photo: "", on: false, url: "" };
@@ -65,27 +65,53 @@ async function loadWallpaper(file) {
     }
     applyWallpaper();
     showWallpaper(true);
-    toast("바탕화면을 바꿨습니다.");
+    toast("배경화면을 바꿨습니다.");
   } catch { toast("사진을 열지 못했습니다. 다른 사진을 골라 주세요."); }
   finally { URL.revokeObjectURL(source); }
 }
 
 /* ---------- 설정 ---------- */
 
+// 설정은 목록만 먼저 보이고, 고른 것 하나만 연다.
+const SETTINGS_PAGES = Object.freeze({
+  language: ["언어 설정", languageSettings], wallpaper: ["배경화면 설정", wallpaperSettings], auto: ["AUTO 모드 설정", autoSettings],
+});
+// 언어 이름은 어느 화면에서나 그 언어로 적는다.
+const LANGUAGE_NAMES = Object.freeze({ ko: "한국어", en: "English", ja: "日本語" });
 function openSettingsScreen() {
   showScreen("settingsScreen");
   if (window.OnlineGame?.connected) window.OnlineGame.send("progress.get");
+  openSettingsPage("");
+}
+function openSettingsPage(page) {
+  progressUi.settingsPage = page;
   renderSettingsScreen();
   $("settingsBody").scrollTop = 0;
 }
 function renderSettingsScreen() {
+  const [title, markup] = SETTINGS_PAGES[progressUi.settingsPage] || [];
+  setMarkup($("settingsBody"), title
+    ? `<div class="settings-head"><button type="button" class="secondary-button" data-settings-page="">← 설정</button><h2>${title}</h2></div>${markup()}`
+    : `<div class="settings-menu">${Object.entries(SETTINGS_PAGES).map(([id, [name]]) => `<button type="button" class="settings-entry is-${id}" data-settings-page="${id}"><i aria-hidden="true"></i><b>${name}</b>${id === "language" && LANG.code !== "en" ? "<span data-raw>Language</span>" : ""}</button>`).join("")}</div>`);
+}
+function settingsChoices(name, choices) {
+  return `<div class="settings-choices">${choices.map(([value, label, chosen, detail = ""]) => `<button type="button" data-${name}="${value}" aria-pressed="${chosen}">${label}${detail && `<small>${detail}</small>`}</button>`).join("")}</div>`;
+}
+function languageSettings() {
+  return settingsChoices("language", Object.entries(LANGUAGE_NAMES).map(([code, name]) => [code, `<b data-raw>${name}</b>`, code === LANG.code]));
+}
+function autoSettings() {
+  const on = autoModeOn();
+  return settingsChoices("auto-mode", [["1", "<b>켜짐</b>", on, "채팅을 뺀 조작을 AI가 대신합니다."], ["0", "<b>꺼짐</b>", !on, "모두 직접 조작합니다."]]);
+}
+function wallpaperSettings() {
   const data = progressUi.data, shown = Boolean(wallpaper.on && wallpaper.photo);
   const photo = `<li class="${shown ? "is-now" : ""}"><span class="skin-sample is-photo${wallpaper.photo ? "" : " is-empty"}" aria-hidden="true"></span><b>내 사진</b>${shown ? "<i>쓰는 중</i>" : wallpaper.photo ? '<button type="button" class="secondary-button" data-photo-use>쓰기</button>' : ""}<button type="button" class="secondary-button" data-photo-pick>${wallpaper.photo ? "사진 바꾸기" : "사진 올리기"}</button></li>`;
   const skins = (data?.skins || []).map((skin) => {
     const level = data.levels.find((item) => item.reward === skin.id)?.level, now = !shown && skin.id === data.skin;
     return `<li class="${now ? "is-now" : skin.open ? "" : "is-locked"}">${skinSample(skin.id)}<b>${skin.name}</b>${now ? "<i>쓰는 중</i>" : skin.open ? `<button type="button" class="secondary-button" data-skin-use="${skin.id}">쓰기</button>` : `<i>패스 ${level}단계</i>`}</li>`;
   });
-  setMarkup($("settingsBody"), `<h2>바탕화면</h2><ul class="skin-list">${photo}${skins.join("")}</ul>`);
+  return `<ul class="skin-list">${photo}${skins.join("")}</ul>`;
 }
 
 /* ---------- 티어 그림 ---------- */
@@ -484,8 +510,11 @@ function setupProgress() {
   $("settingsScreen").addEventListener("click", (event) => {
     const button = event.target.closest("button");
     if (!button) return;
-    const { skinUse, photoUse, photoPick } = button.dataset;
-    if (photoPick !== undefined) $("wallpaperFile").click();
+    const { settingsPage, language, autoMode, skinUse, photoUse, photoPick } = button.dataset;
+    if (settingsPage !== undefined) openSettingsPage(settingsPage);
+    else if (language) LANG.choose(language);
+    else if (autoMode) { storeWrite("blockout_auto_mode", autoMode); renderSettingsScreen(); }
+    else if (photoPick !== undefined) $("wallpaperFile").click();
     else if (photoUse !== undefined) showWallpaper(true);
     else if (skinUse && (skinUse === progressUi.data?.skin || onlineSend("skin.use", { skin: skinUse }))) showWallpaper(false);
   });

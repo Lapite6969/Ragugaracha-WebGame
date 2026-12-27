@@ -120,14 +120,38 @@ test("첫 화면에 접속한 나라를 적고, 주소로 고른 언어의 제�
   const page = localizePage(html, { country: "US", lang: "en" });
   assert.match(page, /<title>라꾸까라차 — Online Mafia Game<\/title>/);
   assert.match(page, /rel="canonical" href="https:\/\/ragugaracha\.app\/\?lang=en"/);
+  assert.doesNotMatch([...page.matchAll(/<meta (?:name|property)="(?:og:|twitter:)?(?:title|description)" content="([^"]*)"/g)].map((found) => found[1]).join(" ").replace(/라꾸까라차/g, ""), KOREAN);
 });
 
-test("언어 고르기는 닫혀 있을 때 Language로 보이고, 언어 이름은 그 언어로 적는다", () => {
-  const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-  const options = [...(/<select[^>]*id="languageSelect"[\s\S]*?<\/select>/.exec(html)?.[0] || "").matchAll(/<option value="(\w*)"[^>]*>([^<]+)</g)].map((found) => found.slice(1));
-  assert.deepEqual(options, [["", "Language"], ["ko", "한국어"], ["en", "English"], ["ja", "日本語"]]);
+test("검색엔진에 다른 표기를 알려 주고, 소개 페이지는 게임에 있는 직업 설명과 같다", () => {
+  const read = (file) => fs.readFileSync(path.join(__dirname, file), "utf8");
+  const home = read("index.html"), about = read("about.html");
+  const data = JSON.parse(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(home)[1]);
+  for (const item of data["@graph"]) { assert.equal(item.name, "라꾸까라차"); assert.ok(item.alternateName.includes("라쿠카라챠")); }
+  for (const page of [home, about]) for (const part of [/<title>([^<]*)</, /<meta name="description" content="([^"]*)"/]) assert.match(part.exec(page)[1], /라꾸까라차\(라쿠카라챠\)/);
+  const table = (file, start, end) => { const source = read(file), from = source.indexOf(start) + start.length; return Function("return " + source.slice(from, source.indexOf(end, from) + end.length))(); };
+  const stories = table("progress-ui.js", "const JOB_STORIES = Object.freeze(", "\n}");
+  const shown = [...about.matchAll(/<tr><th scope="row">([^<]+)<\/th><td>([^<]+)<\/td><\/tr>/g)].map((found) => found.slice(1));
+  assert.deepEqual(shown, table("game.js", "const JOB_OPTIONS = Object.freeze(", "\n]").map(([id, name]) => [name, stories[id]]));
+});
+
+test("공개하는 파일 목록은 두 서버가 같고, 사이트 지도의 주소는 모두 열린다", () => {
+  const read = (file) => fs.readFileSync(path.join(__dirname, file), "utf8");
+  const node = [.../PUBLIC_FILES = new Set\(\[([^\]]*)\]/.exec(read("server.js"))[1].matchAll(/"([^"]+)"/g)].map((found) => found[1]).sort();
+  const cloudflare = [...read(".assetsignore").matchAll(/^!(\/[^*\s]*[^*/\s])\r?$/gm)].map((found) => found[1]).sort();
+  assert.deepEqual(cloudflare, node);
+  for (const file of node) assert.ok(fs.existsSync(path.join(__dirname, file)), file);
+  for (const address of [...read("sitemap.xml").matchAll(/<loc>([^<]+)<\/loc>/g)].map((found) => new URL(found[1]))) {
+    assert.equal(address.origin, "https://ragugaracha.app");
+    assert.ok(node.includes(address.pathname === "/" ? "/index.html" : address.pathname), address.href);
+  }
+});
+
+test("설정의 언어 이름은 그 언어로 적고, Google 번역은 꺼 둔다", () => {
+  const names = /const LANGUAGE_NAMES = Object\.freeze\((\{[^}]*\})\)/.exec(fs.readFileSync(path.join(__dirname, "progress-ui.js"), "utf8"))[1];
+  assert.deepEqual(Function(`return ${names}`)(), { ko: "한국어", en: "English", ja: "日本語" });
   // 게임이 글을 직접 바꾸므로 Google 번역은 꺼 둔다.
-  assert.match(html, /<meta name="google" content="notranslate" \/>/);
+  assert.match(fs.readFileSync(path.join(__dirname, "index.html"), "utf8"), /<meta name="google" content="notranslate" \/>/);
 });
 
 test("여러 조각으로 만든 안내도 한 문장으로 옮겨진다", () => {

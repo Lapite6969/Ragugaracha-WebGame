@@ -13,8 +13,8 @@
     <!-- 게임이 화면 글을 직접 바꾸므로 Google 번역이 끼어들면 글이 깨진다. -->
     <meta name="google" content="notranslate" />
     <meta name="theme-color" content="#008080" />
-    <meta name="description" content="강남의 지도 위에서 펼쳐지는 실시간 추격전. 마피아의 흔적을 좇고 시민과 함께 범인을 찾아보세요." />
-    <title>라꾸까라차 — 온라인 마피아 게임</title>
+    <meta name="description" content="라꾸까라차(라쿠카라챠)는 강남 지도 위에서 벌어지는 실시간 온라인 마피아 게임입니다. 설치 없이 브라우저에서 친구나 봇과 함께 마피아의 흔적을 좇아 범인을 찾아보세요." />
+    <title>라꾸까라차(라쿠카라챠) — 온라인 마피아 게임</title>
     <meta property="og:type" content="website" />
     <link rel="canonical" href="https://ragugaracha.app/" />
     <link rel="alternate" hreflang="ko" href="https://ragugaracha.app/" />
@@ -27,12 +27,42 @@
     <meta name="twitter:card" content="summary" />
     <meta name="twitter:title" content="라꾸까라차 — 온라인 마피아 게임" />
     <meta name="twitter:description" content="강남의 지도 위에서 펼쳐지는 실시간 추격전. 마피아의 흔적을 좇고 시민과 함께 범인을 찾아보세요." />
+    <!-- 검색엔진에 알려 주는 게임 이름. 다르게 적어 검색해도 이 게임인 줄 알게 한다. -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "https://ragugaracha.app/#website",
+            "url": "https://ragugaracha.app/",
+            "name": "라꾸까라차",
+            "alternateName": ["라쿠카라챠", "라쿠카라차", "라꾸까라챠", "라꾸카라차", "Ragugaracha"],
+            "inLanguage": ["ko", "en", "ja"]
+          },
+          {
+            "@type": "VideoGame",
+            "@id": "https://ragugaracha.app/#game",
+            "url": "https://ragugaracha.app/",
+            "name": "라꾸까라차",
+            "alternateName": ["라쿠카라챠", "라쿠카라차", "라꾸까라챠", "라꾸카라차", "Ragugaracha"],
+            "description": "강남 지도 위에서 벌어지는 실시간 온라인 마피아 게임. 설치 없이 브라우저에서 친구나 봇과 함께 합니다.",
+            "genre": ["마피아 게임", "추리 게임"],
+            "gamePlatform": "웹 브라우저",
+            "applicationCategory": "GameApplication",
+            "operatingSystem": "Any",
+            "playMode": "https://schema.org/MultiPlayer",
+            "inLanguage": ["ko", "en", "ja"]
+          }
+        ]
+      }
+    </script>
     <link rel="icon" href="./assets/site-icon.svg?v=roach-20261222" type="image/svg+xml" />
     <link rel="preload" href="./assets/fonts/neodgm.woff2" as="font" type="font/woff2" crossorigin />
-    <script src="./lang.js?v=play-20261227j"></script>
-    <link rel="stylesheet" href="./styles.css?v=play-20261227j" />
-    <link rel="stylesheet" href="./progress.css?v=play-20261227j" />
-    <link rel="stylesheet" href="./fx.css?v=play-20261227j" />
+    <script src="./lang.js?v=play-20261227k"></script>
+    <link rel="stylesheet" href="./styles.css?v=play-20261227k" />
+    <link rel="stylesheet" href="./progress.css?v=play-20261227k" />
+    <link rel="stylesheet" href="./fx.css?v=play-20261227k" />
     <script src="https://accounts.google.com/gsi/client" async defer></script>
   </head>
   <body class="home-active">
@@ -42,12 +72,6 @@
           <span class="brand-glyph" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
           <span>라꾸까라차</span>
         </a>
-        <select class="language-select" id="languageSelect" aria-label="Language" autocomplete="off">
-          <option value="" selected disabled hidden>Language</option>
-          <option value="ko" data-raw>한국어</option>
-          <option value="en">English</option>
-          <option value="ja">日本語</option>
-        </select>
         <div class="header-profile-wrap">
           <button class="profile-button" id="profileButton" aria-expanded="false">
             <span class="profile-avatar" id="headerAvatar"><span id="headerAvatarInitial">나</span><img id="headerAvatarImage" alt="" hidden /></span><span id="headerNickname">게스트</span><b>⌄</b>
@@ -83,9 +107,9 @@
               </button>
               <div class="promo-dots" id="promoDots"></div>
             </section>
+            <p class="home-tagline">마피아와 시민들의 끈질긴 추격전</p>
           </div>
-          <p class="home-tagline">마피아와 시민들의 끈질긴 추격전</p>
-          <div class="privacy-note"><b>접속 기록 안내</b><span>참여 시각·닉네임·방·IP는 분쟁 확인을 위해 비공개 기록으로 30일 보관됩니다. 채팅 내용은 기록하지 않습니다.</span></div>
+          <div class="privacy-note"><b>접속 기록 안내</b><span>참여 시각·닉네임·방·IP는 분쟁 확인을 위해 비공개 기록으로 30일 보관됩니다. 채팅 내용은 기록하지 않습니다.</span><a class="home-about" href="./about.html" target="_blank" rel="noopener" data-raw>라꾸까라차(라쿠카라챠) 게임 소개</a></div>
         </section>
 
         <section id="roomsScreen" class="screen hidden">
@@ -403,16 +427,16 @@
       <fieldset id="fxLevels"><legend>화면 효과</legend><button type="button" data-fx-level="full">화려하게</button><button type="button" data-fx-level="calm">은은하게</button><button type="button" data-fx-level="off">끄기</button></fieldset>
     </section>
     <div id="toast" class="toast" role="status"></div>
-    <script src="./online-client.js?v=play-20261227j" defer></script>
+    <script src="./online-client.js?v=play-20261227k" defer></script>
     <script src="./voice-chat.js?v=play-20261225a" defer></script>
     <script src="./profile-frames.js?v=play-20261227a" defer></script>
-    <script src="./tutorial.js?v=play-20261227j" defer></script>
-    <script src="./fx.js?v=play-20261227j" defer></script>
-    <script src="./sound.js?v=play-20261227j" defer></script>
-    <script src="./game-fx.js?v=play-20261227j" defer></script>
-    <script src="./job-art.js?v=play-20261227j" defer></script>
-    <script src="./progress-ui.js?v=play-20261227j" defer></script>
-    <script src="./ranked-prep.js?v=play-20261227j" defer></script>
-    <script src="./game.js?v=play-20261227j" defer></script>
+    <script src="./tutorial.js?v=play-20261227k" defer></script>
+    <script src="./fx.js?v=play-20261227k" defer></script>
+    <script src="./sound.js?v=play-20261227k" defer></script>
+    <script src="./game-fx.js?v=play-20261227k" defer></script>
+    <script src="./job-art.js?v=play-20261227k" defer></script>
+    <script src="./progress-ui.js?v=play-20261227k" defer></script>
+    <script src="./ranked-prep.js?v=play-20261227k" defer></script>
+    <script src="./game.js?v=play-20261227k" defer></script>
   </body>
 </html>
