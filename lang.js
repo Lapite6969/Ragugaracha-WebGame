@@ -164,12 +164,12 @@
     else location.replace(url.href);
   }
 
-  // 첫 화면 위쪽의 언어 고르기
+  // 첫 화면 위쪽의 언어 고르기. 닫혀 있을 때는 늘 Language라고 보인다.
   document.addEventListener("DOMContentLoaded", () => {
     const select = document.getElementById("languageSelect");
     if (!select) return;
-    select.value = code;
-    select.addEventListener("change", () => choose(select.value));
+    select.value = "";
+    select.addEventListener("change", () => { choose(select.value); select.value = ""; });
   });
 
   root.LANG = Object.freeze({ code, locale: LOCALES[code], t: (text) => translate(text), apply, start, choose });

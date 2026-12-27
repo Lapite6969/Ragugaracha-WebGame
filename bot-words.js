@@ -116,7 +116,7 @@ const LINES = Object.freeze({
     },
     facilityGo: { c: ["stopping by {f}", "off to {f}", "going to {f} brb"], p: ["I'll stop by {f}", "I'm going to {f}"] },
     facilityDone: { c: ["done with {f}", "back from {f}", "ok finished at {f}"], p: ["I'm back from {f}", "I'm done with {f}"] },
-    facilityAsk: { c: ["{n} can you go to {f}?", "{n} hit {f} if you have time"], p: ["{n}, could you go to {f}?", "{n}, would {f} be possible for you?"] },
+    facilityAsk: { c: ["{n} can you go to {f}?", "{n} hit {f} if you have time"], p: ["{n}, could you go to {f}?", "{n}, would you mind going to {f}?"] },
     facilityYes: { c: ["ok {n}, going to {f}", "yep {n}, off to {f}"], p: ["Okay {n}, I'll go to {f}", "{n}, I'll go to {f}"] },
     facilityNo: { c: ["can't do {f} right now {n}", "{f}? later {n}"], p: ["{n}, I can't do {f} right now"] },
     waterGo: { c: ["blood post is up, going to cut the water", "cutting the water so they can't wash"], p: ["I'll cut the water so they can't wash", "I'll cut the water to keep the blood on them"] },

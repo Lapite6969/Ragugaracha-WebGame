@@ -127,7 +127,7 @@ function tutorialOpenVote(game, nominee, ballots = {}) {
 }
 function tutorialWrongVictim(game, id) {
   tutorialPerson(game, id).alive = false;
-  Object.assign(game.voteState, { status: "idle", attemptsUsed: 1, draft: null, lastResult: `${id}님이 과반 지목으로 관전 상태가 되었습니다.` });
+  Object.assign(game.voteState, { status: "idle", attemptsUsed: 1, draft: null, lastResult: `${id}님이 과반 표를 받아 탈락했습니다.` });
 }
 
 // 마피아 편: 민준은 혼자, 윤서와 재민은 함께 있다.
@@ -446,7 +446,7 @@ const TUTORIAL_COURSES = {
         ask: "어디에 투표할까요?",
         picks: [
           { on: '[data-vote-ballot="재민"]', name: "재민", ok: true, app: "home", after: (game) => { tutorialPerson(game, "재민").alive = false; game.ended = true; }, result: "재민이 탈락해 시민 1명, 마피아 1명이 됐습니다. 수가 같아졌으니 마피아가 이겼습니다!" },
-          { on: ".vote-skip-button", name: "투표 건너뛰기", after: (game) => Object.assign(game.voteState, { status: "idle", draft: null, lastResult: "과반 지목이 없어 투표가 무효 처리되었습니다. 재투표할 수 있습니다." }), result: "재민이 살아남아 시민은 그대로 2명입니다. 시민끼리 서로 의심할 때가 마피아에게는 기회입니다." },
+          { on: ".vote-skip-button", name: "투표 건너뛰기", after: (game) => Object.assign(game.voteState, { status: "idle", draft: null, lastResult: "과반 표를 받은 사람이 없어 투표가 무효가 되었습니다. 재투표할 수 있습니다." }), result: "재민이 살아남아 시민은 그대로 2명입니다. 시민끼리 서로 의심할 때가 마피아에게는 기회입니다." },
         ],
       },
     ],
@@ -562,7 +562,7 @@ const TUTORIAL_JOBS = {
         say: "이진우와 건너뛰기가 2표씩 같습니다. 살아 있는 사람은 4명이라 3표가 모여야 합니다.",
         ask: "남은 한 표를 어떻게 할까요?",
         picks: [
-          { on: "[data-vote-finish]", name: "선택 완료", after: (game) => Object.assign(game.voteState, { status: "idle", draft: null, lastResult: "동률로 투표가 스킵되었습니다. 재투표할 수 있습니다." }), result: "표가 같아서 이진우가 살아남았습니다. [선택 완료]는 남은 표를 쓰지 않을 때 누릅니다." },
+          { on: "[data-vote-finish]", name: "선택 완료", after: (game) => Object.assign(game.voteState, { status: "idle", draft: null, lastResult: "표가 같아서 아무도 탈락하지 않았습니다. 재투표할 수 있습니다." }), result: "표가 같아서 이진우가 살아남았습니다. [선택 완료]는 남은 표를 쓰지 않을 때 누릅니다." },
           { on: '[data-vote-ballot="이진우"]', name: "이진우", ok: true, app: "home", after: (game) => { tutorialPerson(game, "이진우").alive = false; game.ended = true; }, result: "두 표를 몰아 주어 3표가 됐습니다. 이진우는 마피아였습니다. 시민이 이겼습니다!" },
         ],
       },
@@ -1040,7 +1040,7 @@ const TUTORIAL_JOBS = {
     done: { points: ["모든 시설과 화장실이 1분 30초 동안 멈춥니다.", "사건이 난 직후에 쓰면 마피아가 피를 씻지 못합니다."], note: "마피아라면 정전 중에 쓰세요. 시민이 전력을 고치지 못합니다. 쓰면 SNS에 내가 있던 장소가 올라옵니다. 15분마다 쓸 수 있습니다." },
   },
   clown: {
-    name: "광대", about: "지도 4칸을 사람째 뒤섞습니다",
+    name: "광대", about: "지도 4칸을 사람과 함께 뒤섞습니다",
     steps: [
       {
         app: "map", scene: (game) => { citizenTutorialApproach(game); tutorialPickCells([7, 3], [9, 9], [5, 5]); },

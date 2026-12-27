@@ -9,7 +9,7 @@ const net = require("node:net");
 const crypto = require("node:crypto");
 const { OAuth2Client } = require("google-auth-library");
 const { createOnlineMultiplayer } = require("./online-multiplayer.js");
-const { STAGE_POINTS, accountId, createAccounts, fileStore, supabaseStore } = require("./accounts.js");
+const { STAGE_POINTS, accountId, createAccounts, fileStore, openLogin, sealLogin, supabaseStore } = require("./accounts.js");
 const { createProgress, fileProgressStore, supabaseProgressStore } = require("./progress.js");
 const { createAi, fileAiStore, supabaseAiStore } = require("./ai-commander.js");
 const { localizePage } = require("./page-language.js");
@@ -34,11 +34,12 @@ const SUPABASE_URL = String(process.env.SUPABASE_URL || "").trim().replace(/\/+$
 const SUPABASE_SECRET_KEY = String(process.env.SUPABASE_SECRET_KEY || "").trim();
 const SUPABASE_CONSENT_ENABLED = Boolean(SUPABASE_URL && SUPABASE_SECRET_KEY);
 const SUPABASE_CONSENT_TABLE = "participation_consents";
-const GOOGLE_SESSION_TTL_SECONDS = 12 * 60 * 60;
+// 마지막으로 접속한 때부터 이만큼 지나기 전에는 자동으로 로그인된다.
+const GOOGLE_SESSION_TTL_SECONDS = 180 * 24 * 60 * 60;
+const GOOGLE_SESSION_RENEW_MS = 24 * 60 * 60 * 1000;
 const GOOGLE_COOKIE_SECURE = process.env.COOKIE_SECURE === "true";
 const auditRate = new Map();
 const googleAuthRate = new Map();
-const googleSessions = new Map();
 const googleVerifier = new OAuth2Client();
 let auditWriteQueue = Promise.resolve();
 let consentWriteQueue = Promise.resolve();
@@ -229,13 +230,6 @@ function googleAuthLimited(ip) {
   return true;
 }
 
-function pruneGoogleSessions() {
-  const now = Date.now();
-  for (const [id, session] of googleSessions) {
-    if (session.expiresAt <= now) googleSessions.delete(id);
-  }
-}
-
 function readCookie(req, cookieName) {
   const header = String(req.headers.cookie || "");
   for (const part of header.split(";")) {
@@ -247,14 +241,11 @@ function readCookie(req, cookieName) {
 }
 
 function currentGoogleSession(req) {
-  const sessionId = readCookie(req, "lac_session");
-  if (!/^[a-f0-9]{64}$/.test(sessionId)) return null;
-  const session = googleSessions.get(sessionId);
-  if (!session || session.expiresAt <= Date.now()) {
-    googleSessions.delete(sessionId);
-    return null;
-  }
-  return session;
+  return openLogin(consentSecret, readCookie(req, "lac_session"), GOOGLE_SESSION_TTL_SECONDS * 1000);
+}
+
+function startGoogleSession(req, res, { subject, user }) {
+  setGoogleSessionCookie(req, res, sealLogin(consentSecret, { subject, user, at: Date.now() }), GOOGLE_SESSION_TTL_SECONDS);
 }
 
 function setGoogleSessionCookie(req, res, value, maxAge) {
@@ -279,8 +270,6 @@ async function signInWithGoogle(req, res) {
   if (!validOrigin(req)) { sendJson(res, 403, { error: "요청 출처가 올바르지 않습니다." }); return; }
   const ip = remoteIp(req);
   if (!googleAuthLimited(ip)) { sendJson(res, 429, { error: "로그인 요청이 너무 많습니다." }); return; }
-  pruneGoogleSessions();
-  if (googleSessions.size >= 5_000) { sendJson(res, 503, { error: "로그인 세션을 잠시 만들 수 없습니다." }); return; }
   if (!String(req.headers["content-type"] || "").toLowerCase().startsWith("application/json")) { sendJson(res, 415, { error: "JSON 요청이 필요합니다." }); return; }
   try {
     const input = await readJson(req);
@@ -291,10 +280,8 @@ async function signInWithGoogle(req, res) {
     if (!claims?.sub || !["accounts.google.com", "https://accounts.google.com"].includes(claims.iss)) {
       sendJson(res, 401, { error: "Google 인증 정보를 확인할 수 없습니다." }); return;
     }
-    const sessionId = crypto.randomBytes(32).toString("hex");
     const user = publicGoogleProfile(claims);
-    googleSessions.set(sessionId, { user, subject: claims.sub, expiresAt: Date.now() + GOOGLE_SESSION_TTL_SECONDS * 1000 });
-    setGoogleSessionCookie(req, res, sessionId, GOOGLE_SESSION_TTL_SECONDS);
+    startGoogleSession(req, res, { subject: claims.sub, user });
     sendJson(res, 200, { user });
   } catch (error) {
     const status = error?.status || error?.code;
@@ -306,8 +293,6 @@ async function signInWithGoogle(req, res) {
 
 function signOutGoogle(req, res) {
   if (!validOrigin(req)) { sendJson(res, 403, { error: "요청 출처가 올바르지 않습니다." }); return; }
-  const sessionId = readCookie(req, "lac_session");
-  if (/^[a-f0-9]{64}$/.test(sessionId)) googleSessions.delete(sessionId);
   setGoogleSessionCookie(req, res, "", 0);
   sendJson(res, 200, { ok: true });
 }
@@ -482,6 +467,8 @@ const server = http.createServer(async (req, res) => {
   }
   if (req.method === "GET" && url.pathname === "/api/auth/me") {
     const session = currentGoogleSession(req);
+    // 자주 오는 사람은 기한이 계속 뒤로 밀린다.
+    if (session && Date.now() - session.at > GOOGLE_SESSION_RENEW_MS) startGoogleSession(req, res, session);
     sendJson(res, 200, { user: session?.user || null });
     return;
   }

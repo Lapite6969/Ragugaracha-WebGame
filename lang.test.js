@@ -114,10 +114,24 @@ test("같은 방에서도 봇의 말은 보는 사람의 언어로 가고, 사�
 
 test("첫 화면에 접속한 나라를 적고, 주소로 고른 언어의 제목을 보낸다", () => {
   const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-  assert.match(localizePage(html, { country: "JP" }), /<html lang="ko" data-region="JP">/);
-  assert.match(localizePage(html, { country: "XX" }), /<html lang="ko">/);
+  assert.match(localizePage(html, { country: "JP" }), /<html lang="ko" data-region="JP" translate="no">/);
+  assert.match(localizePage(html, { country: "XX" }), /<html lang="ko" translate="no">/);
   assert.doesNotMatch(localizePage(html, { country: '"><script>' }), /data-region/);
   const page = localizePage(html, { country: "US", lang: "en" });
   assert.match(page, /<title>라꾸까라차 — Online Mafia Game<\/title>/);
   assert.match(page, /rel="canonical" href="https:\/\/ragugaracha\.app\/\?lang=en"/);
+});
+
+test("언어 고르기는 닫혀 있을 때 Language로 보이고, 언어 이름은 그 언어로 적는다", () => {
+  const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
+  const options = [...(/<select[^>]*id="languageSelect"[\s\S]*?<\/select>/.exec(html)?.[0] || "").matchAll(/<option value="(\w*)"[^>]*>([^<]+)</g)].map((found) => found.slice(1));
+  assert.deepEqual(options, [["", "Language"], ["ko", "한국어"], ["en", "English"], ["ja", "日本語"]]);
+  // 게임이 글을 직접 바꾸므로 Google 번역은 꺼 둔다.
+  assert.match(html, /<meta name="google" content="notranslate" \/>/);
+});
+
+test("여러 조각으로 만든 안내도 한 문장으로 옮겨진다", () => {
+  for (const text of ["게임 마스터가 틱택토를 신청했습니다. 35초 안에 두지 않으면 암살됩니다.", "게임 마스터가 틱택토를 신청했습니다. 지거나 35초 안에 두지 않으면 암살됩니다.", "식당으로 이동 중", "전력 관리소로 이동 중", "하린님을 방에서 강퇴할까요?", "하린 봇을 방에서 강퇴할까요?", "하린님이 과반 표를 받아 탈락했습니다.", "선동가 금지하기", "선동가 금지"])
+    for (const translate of [en, ja]) assert.doesNotMatch(translate(text), KOREAN, text);
+  assert.equal(en("선동가 금지하기"), "Ban Agitator");
 });

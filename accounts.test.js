@@ -6,7 +6,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs/promises");
 const os = require("node:os");
 const path = require("node:path");
-const { FRAMES, STAGE_POINTS, accountId, createAccounts, fileStore, frameStage, supabaseStore } = require("./accounts.js");
+const { FRAMES, STAGE_POINTS, accountId, createAccounts, fileStore, frameStage, openLogin, sealLogin, supabaseStore } = require("./accounts.js");
 const { createOnlineMultiplayer } = require("./online-multiplayer.js");
 
 const ME = accountId("me"), OTHER = accountId("other");
@@ -137,4 +137,16 @@ test("저장소를 아직 읽지 못해도 내 단계와 포인트를 보여 준
   accounts.addPoints(ME, "나", 100, "k");
   await accounts.flush();
   assert.deepEqual(await accounts.summary(ME), { points: 100, rank: null, stage: 2, frame: null, frames: [] });
+});
+
+test("로그인 쿠키는 서버가 다시 켜져도 열리고, 고치거나 기한이 지나면 열리지 않는다", () => {
+  const day = 24 * 60 * 60_000, now = Date.now(), login = { subject: "me", user: { name: "나 😀", email: "a@example.com", picture: null }, at: now };
+  const secret = Buffer.from("서버 비밀 값"), text = sealLogin(secret, login);
+  assert.match(text, /^[\w-]+$/);
+  assert.ok(!Buffer.from(text, "base64url").toString("utf8").includes("example.com"), "쿠키만 봐서는 이메일을 알 수 없다");
+  assert.deepEqual(openLogin(Buffer.from("서버 비밀 값"), text, 180 * day, now + 179 * day), login);
+  assert.equal(openLogin(secret, text, 180 * day, now + 181 * day), null);
+  assert.equal(openLogin(Buffer.from("다른 값"), text, 180 * day), null);
+  assert.equal(openLogin(secret, `${text.slice(0, -2)}${text.endsWith("AA") ? "BB" : "AA"}`, 180 * day), null);
+  for (const wrong of ["", "a".repeat(64), "가".repeat(60), undefined]) assert.equal(openLogin(secret, wrong, 180 * day), null);
 });

@@ -19,7 +19,7 @@ function localizePage(html, { country = "", lang = "" } = {}) {
   // XX는 알 수 없음, T1은 Tor다.
   const region = /^[A-Z]{2}$/.test(country || "") && country !== "XX" ? country : "";
   const words = Object.hasOwn(PAGES, lang || "") ? PAGES[lang] : null;
-  const page = html.replace('<html lang="ko">', `<html lang="${words ? lang : "ko"}"${region ? ` data-region="${region}"` : ""}>`);
+  const page = html.replace('<html lang="ko"', `<html lang="${words ? lang : "ko"}"${region ? ` data-region="${region}"` : ""}`);
   if (!words) return page;
   const title = /<title>([^<]*)<\/title>/.exec(page)?.[1], description = /<meta name="description" content="([^"]*)"/.exec(page)?.[1];
   const end = page.indexOf("</head>");

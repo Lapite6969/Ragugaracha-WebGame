@@ -17,6 +17,22 @@ const RETRY_MS = 30_000;
 function accountId(subject) {
   return `google_${crypto.createHash("sha256").update(String(subject)).digest("hex").slice(0, 32)}`;
 }
+// 로그인 쿠키. 누구인지를 암호로 잠가 담아 두므로 서버가 다시 켜져도 로그인이 이어진다. 브라우저에서는 읽거나 고칠 수 없다.
+const loginKey = (secret) => crypto.createHmac("sha256", secret).update("google-login").digest();
+function sealLogin(secret, login) {
+  const iv = crypto.randomBytes(12), cipher = crypto.createCipheriv("aes-256-gcm", loginKey(secret), iv);
+  const body = Buffer.concat([cipher.update(JSON.stringify(login), "utf8"), cipher.final()]);
+  return Buffer.concat([iv, cipher.getAuthTag(), body]).toString("base64url");
+}
+function openLogin(secret, text, lifetimeMs, now = Date.now()) {
+  if (!secret || !/^[\w-]{40,3800}$/.test(text || "")) return null;
+  try {
+    const data = Buffer.from(text, "base64url"), decipher = crypto.createDecipheriv("aes-256-gcm", loginKey(secret), data.subarray(0, 12));
+    decipher.setAuthTag(data.subarray(12, 28));
+    const login = JSON.parse(Buffer.concat([decipher.update(data.subarray(28)), decipher.final()]).toString("utf8"));
+    return login?.subject && now - Number(login.at) < lifetimeMs ? login : null;
+  } catch { return null; }
+}
 function frameStage(points, rank = null) {
   const stage = STAGE_POINTS.filter((needed) => points >= needed).length;
   if (stage < STAGE_POINTS.length || !rank) return stage;
@@ -203,4 +219,4 @@ function createAccounts({ store, durable = false }) {
   };
 }
 
-module.exports = { FRAMES, STAGE_POINTS, accountId, createAccounts, fileStore, frameStage, supabaseStore };
+module.exports = { FRAMES, STAGE_POINTS, accountId, createAccounts, fileStore, frameStage, openLogin, sealLogin, supabaseStore };

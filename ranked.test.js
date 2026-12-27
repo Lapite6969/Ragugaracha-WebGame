@@ -33,6 +33,10 @@ async function setup(t, { mmr = {}, ai = null } = {}) {
 }
 const until = (hooks, room, done) => { let at = Date.now(); for (let count = 0; count < 400 && !done(); count += 1) hooks.tickRoom(room, at += 500); assert.ok(done()); return at; };
 
+// 봇이 무엇을 금지할지는 우연이라, 한 판에 금지되는 수(12개)보다 많은 후보에서 고른다.
+const ANY_JOB = ["politician", "doctor", "racer", "agitator", "influencer", "bomber", "ninja", "warden", "herbalist", "architect", "clown", "sniper", "watcher"];
+const freeJob = (room) => ANY_JOB.find((id) => !room.bannedJobs.has(id));
+
 test("랭킹전은 30초가 지나면 봇으로 12명을 채우고 30분, 마피아 두 명으로 한다", async (t) => {
   const { hooks, join, open } = await setup(t);
   join("가"); join("나");
@@ -71,7 +75,7 @@ test("금지는 네 방향이 차례로 하고, 금지한 직업은 아무도 �
   if (side !== room.prep.turn) assert.match(say(me, { type: "room.ban", jobId: "racer" }), /차례/);
   let at = Date.now();
   while (room.prep.turn !== side) hooks.tickRoom(room, at += 500);
-  const jobId = ["politician", "doctor", "racer"].find((id) => !room.bannedJobs.has(id));
+  const jobId = freeJob(room);
   assert.equal(say(me, { type: "room.ban", jobId }), "");
   assert.match(say(me, { type: "room.ban", jobId: "ninja" }), /이미/);
   until(hooks, room, () => room.prep.step === "pick");
@@ -84,7 +88,7 @@ test("직업은 겹쳐도 되고, 고른 직업과 시작 위치는 본인에게
   const first = join("가"), second = join("나");
   const room = open();
   const at = until(hooks, room, () => room.prep.step === "pick");
-  const jobId = ["politician", "racer", "agitator", "influencer"].find((id) => !room.bannedJobs.has(id));
+  const jobId = freeJob(room);
   const errors = [first, second].map((socket) => say(socket, { type: "room.job.select", jobId }));
   assert.equal(errors[0], errors[1], "먼저 고른 사람이 있어도 결과가 같다");
   assert.equal(say(first, { type: "room.start.point", x: 1_200, y: 3_300 }), "");

@@ -27,7 +27,7 @@ const JOB_ACTIONS = Object.freeze({
   doctor: { how: "person", icon: "heal", title: "되살리기", button: "되살리기", detail: "탈락한 사람을 되살립니다" },
   ninja: { how: "now", icon: "hide", title: "모습 숨기기", detail: "25초 동안 아무도 나를 볼 수 없습니다" },
   warden: { how: "person", icon: "lock", title: "가두기", button: "가두기", detail: "2분 동안 움직이지 못하게 합니다" },
-  game_master: { how: "now", icon: "board", title: "틱택토 신청", detail: "마피아와 둡니다. 지면 암살됩니다", mafia: { detail: "시민과 둡니다. 지면 암살됩니다" } },
+  game_master: { how: "now", icon: "board", title: "틱택토 신청", detail: "마피아와 둡니다. 지면 암살됩니다", mafia: { detail: "시민과 둡니다. 지는 사람이 암살됩니다" } },
   architect: { how: "point", icon: "wrench", title: "시설 옮기기", detail: "지도의 모든 시설을 옮깁니다" },
   dimension_walker: { how: "point", icon: "teleport", title: "순간이동", detail: "지도에서 고른 곳으로 바로 갑니다" },
   dimension_exiler: { how: "point", needsTarget: true, icon: "teleport", title: "다른 곳으로 보내기", button: "보내기", detail: "고른 사람을 원하는 곳으로 보냅니다" },
@@ -900,7 +900,7 @@ function renderLobby() {
   const botCount = room.members.filter((member) => member.isBot).length;
   const botButton = $("addBotButton");
   botButton.textContent = `봇 추가 (${botCount}/29)`;
-  botButton.title = `서로 다른 봇 ${room.availableBotCount ?? Math.max(0, 29 - botCount)}종을 더 추가할 수 있습니다.`;
+  botButton.title = `봇을 ${room.availableBotCount ?? Math.max(0, 29 - botCount)}명 더 추가할 수 있습니다.`;
   botButton.disabled = !isHost || !isOnlineRoom() || room.gameActive || room.members.length >= room.maxPlayers || botCount >= 29 || room.availableBotCount === 0;
   botButton.classList.toggle("hidden", !isHost || !isOnlineRoom());
   renderRoomPresetControls(room, isHost);
@@ -981,7 +981,7 @@ function leaveLobby() {
     return;
   }
   if (state.room.hostId === state.userId && state.room.members.length > 1) {
-    toast("방장이라면 먼저 방장을 위임하거나 방을 해산해 주세요.");
+    toast("방장이라면 먼저 방장을 넘기거나 방을 해산해 주세요.");
     return;
   }
   openModal({ title: "대기실 나가기", body: "현재 대기실에서 나와 방 목록으로 돌아갈까요?", confirmText: "나가기", onConfirm: () => { audit("room.leave"); state.room = null; showScreen("roomsScreen"); renderRoomList(); } });
@@ -1354,7 +1354,7 @@ function sendFacilityPuzzle(action, view, status) {
     if (puzzle) puzzle.complete = false;
     if (view === "garage") $("garageTirePiece").disabled = false;
     if (view === "restaurant") $("restaurantSoupClick").disabled = true;
-    if (status) status.textContent = view === "garage" ? "작업 등록 실패 · 잠시 뒤 새 타이어로 준비합니다." : "작업 등록이 실패해 새 국물량으로 재시작합니다.";
+    if (status) status.textContent = view === "garage" ? "등록하지 못했습니다. 잠시 뒤 새 타이어가 나옵니다." : "등록하지 못했습니다. 새 그릇으로 다시 시작합니다.";
     if (view === "garage") scheduleGaragePuzzleRetry();
     if (view === "restaurant") initializeRestaurantPuzzle(true);
   }
@@ -1391,7 +1391,7 @@ function syncFacilityPuzzleProgress(game) {
     if (state.facilityPuzzles[view]) state.facilityPuzzles[view].complete = false;
     const status = $(view === "garage" ? "garageFacilityStatus" : "restaurantFacilityStatus");
     if (view === "restaurant") {
-      initializeRestaurantPuzzle(true, "\uC791\uC5C5 \uC751\uB2F5\uC774 \uC5C6\uC5B4 \uC0C8 \uAD6D\uBB3C\uB7C9\uC73C\uB85C \uB3CC\uC544\uAC11\uB2C8\uB2E4.");
+      initializeRestaurantPuzzle(true, "응답이 없습니다. 새 그릇으로 다시 시작합니다.");
       return;
     }
     if (status) status.textContent = "\uC791\uC5C5\uC774 \uC811\uC218\uB418\uC9C0 \uC54A\uC558\uC2B5\uB2C8\uB2E4. \uB2E4\uC2DC \uC2DC\uB3C4\uD574 \uC8FC\uC138\uC694.";
@@ -1423,7 +1423,7 @@ function setupFacilityPuzzleInteractions() {
       tire.style.left = `${centerX / Math.max(1, sceneBounds.width) * 100}%`;
       tire.style.top = `${centerY / Math.max(1, sceneBounds.height) * 100}%`;
       try { tire.setPointerCapture(event.pointerId); } catch { /* synthetic assistant drags bubble through the same scene handlers */ }
-      $("garageFacilityStatus").textContent = "타이어를 초록 표시가 있는 바퀴 자리로 끌어 놓으세요.";
+      $("garageFacilityStatus").textContent = "타이어를 초록 표시가 있는 바퀴 자리로 끌어다 놓으세요.";
     });
     const moveTireWithPointer = (event, puzzle) => {
       if (puzzle.pointerId != null && event.pointerId !== puzzle.pointerId) return;
@@ -1462,7 +1462,7 @@ function setupFacilityPuzzleInteractions() {
       } else {
         tire.style.left = `${puzzle.initial.x}%`;
         tire.style.top = `${puzzle.initial.y}%`;
-        $("garageFacilityStatus").textContent = "맞는 자리와 다릅니다. 초록 표시된 바퀴에 놓아 주세요.";
+        $("garageFacilityStatus").textContent = "그 자리가 아닙니다. 초록 표시된 바퀴에 놓아 주세요.";
       }
     };
     scene.addEventListener("pointerup", finishDrag);
@@ -1488,7 +1488,7 @@ function setupFacilityPuzzleInteractions() {
         puzzle.remaining = next;
         setSoupHint(false);
         renderRestaurantSoupStage(next);
-        $("restaurantFacilityStatus").textContent = "\uB9AC\uD544 \uC804 \uD074\uB9AD\uC73C\uB85C \uC0C8 \uAD6D\uBB3C " + next + "/15\uC73C\uB85C \uCD08\uAE30\uD654\uD588\uC2B5\uB2C8\uB2E4. \uAC15\uD654 \uB4F1\uB85D \uC751\uB2F5\uC744 \uAE30\uB2E4\uB9BD\uB2C8\uB2E4.";
+        $("restaurantFacilityStatus").textContent = "새 그릇이 나왔습니다. 강화를 등록하는 중입니다.";
       }
       return;
     }
@@ -2412,7 +2412,7 @@ function resolveActiveVote(force = false) {
     vote.status = "idle";
     vote.draft = null;
     vote.eligibleVoterIds = [];
-    vote.lastResult = `${elected.nickname}님이 과반 지목으로 관전 상태가 되었습니다.`;
+    vote.lastResult = `${elected.nickname}님이 과반 표를 받아 탈락했습니다.`;
     game.messages.push({ id: makeId("msg"), authorId: "system", nickname: "SYSTEM", text: vote.lastResult, channel: "general", at: Date.now(), likes: new Set(), voteResult: true });
     renderLiveChatApp();
     renderGame();
@@ -2420,10 +2420,7 @@ function resolveActiveVote(force = false) {
   }
   const doneCount = ballotDoneCount(vote, eligibleVoters);
   if (!force && doneCount < eligibleVoters.length) return;
-  const reason = !selected || !selected[1]
-    ? "과반 지목이 없어 투표가 무효 처리되었습니다."
-    : tied ? "동률로 투표가 스킵되었습니다."
-      : "한 사람에게 과반 표가 모이지 않아 투표가 무효 처리되었습니다.";
+  const reason = tied ? "표가 같아서 아무도 탈락하지 않았습니다." : "과반 표를 받은 사람이 없어 투표가 무효가 되었습니다.";
   vote.status = "idle";
   vote.draft = null;
   vote.eligibleVoterIds = [];
@@ -3244,7 +3241,7 @@ function renderGameTaskbarNotice(game, me) {
     const step = state.gameActionNavigation.steps[state.gameActionNavigation.index];
     taskbarMessage = `추천 행동 ${state.gameActionNavigation.index + 1}/${state.gameActionNavigation.steps.length} · ${step?.title || state.gameTaskbarRecommendation}${window.innerWidth > 760 ? " · 눌러서 변경" : ""}`;
   } else if (systemNotice && now - systemNotice.at < 90_000) taskbarMessage = `\uC54C\uB9BC \u00B7 ${systemNotice.text}`;
-  else if (!state.gameTaskbarQuestEnabled) taskbarMessage = "\uCD94\uCC9C \uD589\uB3D9 \uC5C6\uC74C \u00B7 \uC0C1\uD669 \uC54C\uB9BC\uB294 \uC720\uC9C0\uB429\uB2C8\uB2E4.";
+  else if (!state.gameTaskbarQuestEnabled) taskbarMessage = "\uCD94\uCC9C \uD589\uB3D9 \uC5C6\uC74C \u00B7 상황 알림은 계속 나옵니다.";
   else if (me.role === "mafia" && game.myBloodRisk > 0) taskbarMessage = "\uCD94\uCC9C \uD589\uB3D9 \u00B7 " + state.gameTaskbarRecommendation;
   else taskbarMessage = "\uCD94\uCC9C \uD589\uB3D9 \u00B7 " + (state.gameTaskbarRecommendation || "\uD604\uC7AC \uD560 \uC218 \uC788\uB294 \uD589\uB3D9\uC774 \uC5C6\uC2B5\uB2C8\uB2E4.");
   notice.textContent = taskbarMessage;
@@ -3925,7 +3922,7 @@ function renderFacilityUpgrades(game = state.game) {
   };
   show("garageUpgrade", `${upgrades?.tires || 0}번 교체`, `버스 1km에 ${shortDuration(upgrades?.stepMs || 0)}`, upgrades?.tires ? `처음 ${shortDuration(upgrades.baseStepMs)}` : "");
   show("restaurantUpgrade", currentPlayer()?.jobId === "herbalist" ? "순두부와 약초" : `${upgrades?.soup || 0}그릇`, upgrades?.soup ? `내가 암살당하면 마피아에게 피가 ${upgrades.soup}% 더 묻음` : "먹을수록 나를 암살한 마피아에게 피가 더 묻음", "");
-  show("churchUpgrade", "위치 기록", `${shortDuration(upgrades?.recordMs || 0)}마다 남음`, upgrades && upgrades.recordMs < upgrades.baseRecordMs ? `처음 ${shortDuration(upgrades.baseRecordMs)}` : "");
+  show("churchUpgrade", "위치 기록", `${shortDuration(upgrades?.recordMs || 0)}마다 기록`, upgrades && upgrades.recordMs < upgrades.baseRecordMs ? `처음 ${shortDuration(upgrades.baseRecordMs)}` : "");
 }
 
 /* ---------- 직업 능력 ---------- */
@@ -4147,7 +4144,7 @@ function renderTicTacToe(game = state.game) {
   const results = {
     win: late ? `상대가 35초를 넘겨 암살됐습니다.${master && !match.loserDies ? ` ${loser}님이 마피아였습니다.` : ""}`
       : !master ? "이겼습니다! 게임 마스터가 암살됐습니다." : match.loserDies ? "이겼습니다! 상대가 암살됐습니다." : "이겼습니다! 아무 일도 일어나지 않습니다.",
-    lose: late ? "35초를 넘겨 암살됐습니다." : master || match.loserDies ? "졌습니다. 나는 암살됐습니다." : "졌습니다. 아무 일도 일어나지 않습니다.",
+    lose: late ? "35초를 넘겨 암살됐습니다." : master || match.loserDies ? "져서 암살됐습니다." : "졌습니다. 아무 일도 일어나지 않습니다.",
     draw: "비겼습니다. 아무 일도 일어나지 않습니다.", void: "상대가 없어 끝났습니다.",
   };
   $("ticTacToeStakes").textContent = `${match.loserDies ? "지는 사람이 암살됩니다." : master ? "지면 암살됩니다." : "이기면 게임 마스터를 암살하고, 져도 아무 일도 없습니다."} 35초 안에 두지 않으면 암살됩니다.`;
@@ -4404,7 +4401,7 @@ function renderVoteApp() {
       const scrollKey = String(message.id || `${message.at || 0}-${message.authorId || message.nickname || ""}-${message.text || ""}`);
       return `<article class="vote-chat-message" data-feed-scroll-key="${esc(scrollKey)}">${identity}<div class="vote-chat-message-copy"><b>${esc(message.nickname)}</b><p${message.authorId === "system" ? "" : writtenMark()}>${esc(message.text)}</p></div></article>`;
     }).join("");
-    const redrawn = patchMarkup(body, "active", `<div class="vote-intro vote-active-intro" data-feed-scroll-key="vote-intro"><b>${canChoose ? isPolitician ? "두 표를 나눠 투표할 수 있습니다" : "지목하거나 건너뛰세요" : "투표 진행 중"}</b><p data-vote-status></p><small>과반이 투표하면 바로 끝납니다.</small></div><div class="vote-evidence-card" data-feed-scroll-key="vote-evidence"><b>지목 대상</b><p>${esc(vote.draft.nominees.filter((id) => findPlayer(id)?.alive).map((id) => findPlayer(id)?.nickname || "참가자").join(" · ") || "없음")}</p>${vote.draft.evidenceText ? `<p${writtenMark()}>${esc(vote.draft.evidenceText)}</p>` : ""}</div>${politicianControls}<div class="vote-candidate-list" data-feed-scroll-key="vote-candidates">${candidates}${skipButton}</div><div class="vote-chat-box" data-feed-scroll-key="vote-chat-box"><b>투표 토론</b><div class="vote-chat-feed">${messages || '<small>아직 메시지가 없습니다.</small>'}</div>${me.alive ? `<form id="voteChatForm"><input id="voteChatInput" maxlength="240" placeholder="의견을 입력하세요" autocomplete="off" /><button type="submit">보내기</button></form>` : '<small>탈락해서 투표와 토론에는 참여할 수 없습니다.</small>'}</div>${ownDone ? `<div class="vote-approved-note" data-feed-scroll-key="vote-approved">내 투표 ${ownChoices.length}표가 반영되었습니다.</div>` : ""}`);
+    const redrawn = patchMarkup(body, "active", `<div class="vote-intro vote-active-intro" data-feed-scroll-key="vote-intro"><b>${canChoose ? isPolitician ? "두 표를 나눠 투표할 수 있습니다" : "지목하거나 건너뛰세요" : "투표 진행 중"}</b><p data-vote-status></p><small>한쪽에 과반 표가 모이면 바로 끝납니다.</small></div><div class="vote-evidence-card" data-feed-scroll-key="vote-evidence"><b>지목 대상</b><p>${esc(vote.draft.nominees.filter((id) => findPlayer(id)?.alive).map((id) => findPlayer(id)?.nickname || "참가자").join(" · ") || "없음")}</p>${vote.draft.evidenceText ? `<p${writtenMark()}>${esc(vote.draft.evidenceText)}</p>` : ""}</div>${politicianControls}<div class="vote-candidate-list" data-feed-scroll-key="vote-candidates">${candidates}${skipButton}</div><div class="vote-chat-box" data-feed-scroll-key="vote-chat-box"><b>투표 토론</b><div class="vote-chat-feed">${messages || '<small>아직 메시지가 없습니다.</small>'}</div>${me.alive ? `<form id="voteChatForm"><input id="voteChatInput" maxlength="240" placeholder="의견을 입력하세요" autocomplete="off" /><button type="submit">보내기</button></form>` : '<small>탈락해서 투표와 토론에는 참여할 수 없습니다.</small>'}</div>${ownDone ? `<div class="vote-approved-note" data-feed-scroll-key="vote-approved">내 투표 ${ownChoices.length}표가 반영되었습니다.</div>` : ""}`);
     keepFieldText("voteChatInput", state.voteChatDraft);
     updateVoteStatusLine();
     if (!redrawn) return;
@@ -4532,7 +4529,7 @@ async function saveParticipationConsent() {
     if (!response.ok) throw new Error("consent endpoint unavailable");
     storeWrite("blockout_participation_consent_v1", "true");
     const result = await response.json();
-    if (result.storage !== "supabase") toast("서버 로컬에 저장했습니다. Render Free에서는 재시작 후 초기화될 수 있어요.");
+    if (result.storage !== "supabase") toast("저장했습니다. 서버가 다시 켜지면 지워질 수 있습니다.");
     return result.storage === "supabase";
   } catch {
     storeWrite("blockout_participation_consent_v1", "true");
@@ -4568,7 +4565,7 @@ async function enterMatchmaking(next = continueToMatchmaking) {
       body: `<p>온라인 대전 운영과 사후 분쟁 확인을 위해 참여 시각·방 코드·닉네임·접속 IP를 기록합니다. 참여 기록은 기본 30일 뒤 삭제되며, 채팅과 사진 내용은 이 로그에 포함하지 않습니다.</p><p>동의 여부는 접속 IP와 연결된 Google 계정 기준으로 기억해 같은 IP 또는 같은 Google 계정에서는 다시 묻지 않습니다. 식별 값은 서버에서 해시해 저장합니다.</p><p>Google 계정을 연결하면 닉네임, 게임 포인트, 티어, 미션과 얻은 직업, 프로필 테두리를 계정별로 저장합니다.</p><p>방문 통계를 보려고 Google 태그(쿠키)를 사용합니다.</p><label class="modal-choice"><input id="auditNoticeCheck" type="checkbox" /> 내용을 확인했습니다.</label>`,
       confirmText: "확인하고 계속",
       onConfirm: async () => {
-        if (!$('auditNoticeCheck')?.checked) { toast("참여 기록 안내 확인을 선택해 주세요."); return; }
+        if (!$('auditNoticeCheck')?.checked) { toast("‘내용을 확인했습니다’에 체크해 주세요."); return; }
         await saveParticipationConsent();
         next();
       },
@@ -4605,7 +4602,7 @@ function showRules() {
 }
 
 function showCredits() {
-  openModal({ title: "에셋과 외부 자료 출처", kicker: "CREDITS / ATTRIBUTION", body: `<p><strong>픽셀 표시 글꼴:</strong> Neo둥근모 (NeoDunggeunmo), Dalgona (Eunbin Jeong), SIL Open Font License 1.1. 제목과 짧은 화면 이름에 사용하며, 라이선스 전문은 assets/fonts/LICENSE-NeoDunggeunmo.txt에 있습니다.</p><p><strong>일본어 글꼴:</strong> DotGothic16 (Fontworks), SIL Open Font License 1.1. 게임에 나오는 글자만 담았으며, 라이선스 전문은 assets/fonts/LICENSE-DotGothic16.txt에 있습니다.</p><p><strong>픽셀 SVG:</strong> 이 프로젝트 안에서 직접 만든 임시 벡터 에셋입니다. Gemini 웹에서 생성한 이미지는 아직 포함되지 않았습니다.</p><p><strong>버튼 클릭·키 입력음:</strong> Kenney, <a href="https://kenney.nl/assets/ui-audio" target="_blank" rel="noopener noreferrer">UI Audio</a> (CC0 1.0). 클릭음은 click1.wav, 키 입력음은 click3.wav를 사용합니다.</p><p><strong>게임 시작·종료음:</strong> Kenney, <a href="https://kenney.nl/assets/music-jingles" target="_blank" rel="noopener noreferrer">Music Jingles</a> (CC0 1.0). 시작에는 jingles_NES07, 승리에는 jingles_NES03, 패배에는 jingles_NES00을 사용합니다. 그 밖의 효과음은 게임이 직접 만들어 냅니다.</p><p><strong>한국어 음성 안내:</strong> 고정 안내 음성은 Qwen3-TTS로 생성했고, 투표 종료 컷인은 브라우저 한국어 음성으로 읽습니다. Qwen3-TTS는 <a href="https://huggingface.co/Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice" target="_blank" rel="noopener noreferrer">모델 카드</a>에 Apache 2.0 라이선스로 표시되어 있으며, 사람 음성 녹음의 복제 없이 생성했습니다.</p>`, confirmText: "닫기", hideCancel: true });
+  openModal({ title: "에셋과 외부 자료 출처", kicker: "CREDITS / ATTRIBUTION", body: `<p><strong>픽셀 표시 글꼴:</strong> Neo둥근모 (NeoDunggeunmo), Dalgona (Eunbin Jeong), SIL Open Font License 1.1. 제목과 짧은 화면 이름에 사용하며, 라이선스 전문은 assets/fonts/LICENSE-NeoDunggeunmo.txt에 있습니다.</p><p><strong>일본어 글꼴:</strong> DotGothic16 (Fontworks), SIL Open Font License 1.1. 게임에 나오는 글자만 담았으며, 라이선스 전문은 assets/fonts/LICENSE-DotGothic16.txt에 있습니다.</p><p><strong>픽셀 SVG:</strong> 이 프로젝트 안에서 직접 만든 임시 벡터 에셋입니다. Gemini 웹에서 생성한 이미지는 아직 포함되지 않았습니다.</p><p><strong>버튼 클릭·키 입력음:</strong> Kenney, <a href="https://kenney.nl/assets/ui-audio" target="_blank" rel="noopener noreferrer">UI Audio</a> (CC0 1.0). 클릭음은 click1.wav, 키 입력음은 click3.wav를 사용합니다.</p><p><strong>게임 시작·종료음:</strong> Kenney, <a href="https://kenney.nl/assets/music-jingles" target="_blank" rel="noopener noreferrer">Music Jingles</a> (CC0 1.0). 시작에는 jingles_NES07, 승리에는 jingles_NES03, 패배에는 jingles_NES00을 사용합니다. 그 밖의 효과음은 게임이 직접 만들어 냅니다.</p><p><strong>한국어 음성 안내:</strong> 고정 안내 음성은 Qwen3-TTS로 생성했고, 그 밖의 안내는 브라우저 음성으로 읽습니다. Qwen3-TTS는 <a href="https://huggingface.co/Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice" target="_blank" rel="noopener noreferrer">모델 카드</a>에 Apache 2.0 라이선스로 표시되어 있으며, 사람 음성 녹음의 복제 없이 생성했습니다.</p>`, confirmText: "닫기", hideCancel: true });
 }
 
 async function applyGoogleProfile(user) {
@@ -4722,7 +4719,7 @@ function openGoogleConnectModal() {
   openModal({
     title: "Google 계정 연결",
     kicker: "PROFILE / GOOGLE",
-    body: '<p>Google 이름과 프로필 사진을 게임 프로필에 연결합니다.</p><div class="google-signin-holder" id="googleSignInButton"></div><small class="google-privacy-note">이메일은 표시용으로만 세션에 두고, Google 인증 토큰은 서버 검증 후 폐기합니다.</small>',
+    body: '<p>Google 이름과 프로필 사진을 게임 프로필에 연결합니다.</p><div class="google-signin-holder" id="googleSignInButton"></div><small class="google-privacy-note">다음에 접속하면 자동으로 로그인됩니다. 이메일은 표시에만 쓰고, Google 인증 토큰은 확인한 뒤 버립니다.</small>',
     confirmText: "닫기",
     hideCancel: true,
   });
@@ -5247,7 +5244,7 @@ function initializeOnlinePlay() {
     if (isInServerRoom() && player?.roomId === null) {
       // 화면에는 방이 남아 있는데 서버에는 없다. 멈춘 화면에 붙잡아 두지 않고 방 목록으로 돌려보낸다.
       resetToRoomList();
-      openModal({ title: "방에서 나와졌습니다", body: "<p>연결이 오래 끊겼거나 서버가 다시 시작되어 하던 방이 없어졌습니다. 방을 새로 만들거나 다른 방에 참가해 주세요.</p>", confirmText: "확인", hideCancel: true });
+      openModal({ title: "방에서 나왔습니다", body: "<p>연결이 오래 끊겼거나 서버가 다시 시작되어 방이 없어졌습니다. 방을 새로 만들거나 다른 방에 참가해 주세요.</p>", confirmText: "확인", hideCancel: true });
     }
     window.OnlineGame.updateProfile({ nickname: state.nickname, avatarUrl: state.googleProfile?.picture || null });
     const inviteParams = new URLSearchParams(location.search);
@@ -5652,7 +5649,7 @@ function setupEvents() {
     if (!member || member.id === state.userId) return;
     openModal({
       title: "참가자 강퇴",
-      body: `${esc(member.nickname)}${member.isBot ? " 봇" : ""}을 방에서 강퇴할까요?<p>강퇴된 참가자는 이 방이 유지되는 동안 다시 참가할 수 없습니다.</p>`,
+      body: `${esc(member.nickname)}${member.isBot ? " 봇을" : "님을"} 방에서 강퇴할까요?<p>강퇴된 참가자는 이 방이 유지되는 동안 다시 참가할 수 없습니다.</p>`,
       confirmText: "강퇴",
       onConfirm: () => onlineSend("room.kick", { playerId: member.id }),
     });
