@@ -9,7 +9,7 @@ const TIER_LIST = Object.freeze([
   { id: "diamond", name: "다이아", colors: ["#143a86", "#3f86e8", "#b8e4ff"] },
   { id: "master", name: "마스터", colors: ["#4a0f5e", "#a637c9", "#ffb0f4"] },
 ]);
-const progressUi = { data: null, ranks: [], match: null, missionTab: "basic", rankTab: "tier", newJobs: [] };
+const progressUi = { data: null, ranks: [], match: null, matchSince: 0, rejoinSince: 0, missionTab: "basic", rankTab: "tier", newJobs: [] };
 const jobPicker = { mode: "", memberId: "", jobId: "", isNew: false, openedId: "", stage: null, audio: null };
 
 /* ---------- 스킨 ---------- */
@@ -170,7 +170,7 @@ function renderRankScreen() {
   const rank = progressUi.data?.rank, match = progressUi.match;
   const now = TIER_LIST.findIndex((tier) => tier.id === rank?.tier);
   const button = match?.waiting
-    ? `<div class="rank-waiting" role="status"><b>같이 할 사람을 찾는 중</b><span>${match.count} / ${match.players}명${match.seconds ? ` · ${match.seconds}초 뒤 시작` : ""}</span><button type="button" class="secondary-button" data-rank-leave>취소</button></div>`
+    ? '<button type="button" class="primary-button rank-start" disabled>매칭 중</button>'
     : '<button type="button" class="primary-button rank-start" data-rank-start>빠른 매치</button>';
   setMarkup($("rankMe"), rank
     ? `<div class="rank-now">${tierImage(rank.tier, "tier-badge is-big")}<div><b>${rank.tierName}</b><span>MMR ${rank.mmr}</span></div></div>
@@ -186,18 +186,43 @@ function renderRankScreen() {
     : `<p class="progress-note">${points ? "아직 점수를 얻은 사람이 없습니다." : "아직 랭킹전을 한 사람이 없습니다."}</p>`}
     ${points ? '<p class="progress-note">이기면 받습니다. 마피아 100P, 시민 20P</p>' : ""}`);
 }
+const isMatching = () => Boolean(progressUi.match?.waiting);
+// 매칭 안내. 어느 화면에서나 위쪽 가운데에 보이고, 연습 중에는 게임 화면을 가리지 않게 안내창 맨 위에 붙는다.
+function renderMatchStatus() {
+  const matching = isMatching(), panel = $("matchPanel"), changed = panel.classList.contains("hidden") === matching;
+  document.body.classList.toggle("is-matching", matching);
+  panel.classList.toggle("hidden", !matching);
+  if (matching) {
+    const seconds = Math.floor((Date.now() - progressUi.matchSince) / 1000), two = (value) => String(value).padStart(2, "0");
+    setMarkup($("matchPanelTime"), `${two(Math.floor(seconds / 60))} : ${two(seconds % 60)}`);
+    setMarkup($("matchPanelCount"), `대기 인원 ${progressUi.match.count} / ${progressUi.match.players}`);
+  }
+  const home = state.tutorialMode ? $("tutorialGuide") : document.body, moved = panel.parentElement !== home;
+  if (moved) home.prepend(panel);
+  if (state.tutorialMode && (changed || moved)) layoutTutorial();
+}
 function leaveQueue() {
-  if (!progressUi.match?.waiting) return;
+  if (!isMatching()) return;
   progressUi.match = null;
   window.OnlineGame?.send("match.leave");
   renderRankScreen();
+  renderMatchStatus();
+}
+// 방에 들어가면 매칭이 멈추므로 먼저 묻는다.
+function askLeaveQueue(next) {
+  if (!isMatching()) { next(); return; }
+  openModal({
+    title: "매칭 취소", body: "<p>지금 랭킹전 매칭 중입니다. 매칭을 취소할까요?</p>", confirmText: "매칭 취소", cancelText: "계속 찾기",
+    onConfirm: () => { leaveQueue(); next(); },
+  });
 }
 function applyMatch(message) {
   if (message.result) { showRankResultLater(message.result); return; }
+  if (message.waiting && !isMatching()) progressUi.matchSince = progressUi.rejoinSince || Date.now();
+  progressUi.rejoinSince = 0;
   progressUi.match = message.waiting ? message : null;
-  // 기다리다가 다른 화면으로 갔으면 찾기를 멈춘다.
-  if (message.waiting && state.screen !== "rankScreen") leaveQueue();
   renderRankScreen();
+  renderMatchStatus();
 }
 function rankResultMarkup(result) {
   const tier = TIER_LIST.find((item) => item.id === result.tier);
@@ -403,7 +428,7 @@ function closeJobPicker() {
 }
 function blockBehindJobPicker(open) {
   // 확인 창은 직업 선택 창보다 위에 뜨므로 막지 않는다.
-  for (const element of document.body.children) if (!["jobPicker", "rankPrep", "modalBackdrop", "toast", "fxLayer"].includes(element.id)) element.inert = open;
+  for (const element of document.body.children) if (!["jobPicker", "matchPanel", "rankPrep", "modalBackdrop", "toast", "fxLayer"].includes(element.id)) element.inert = open;
 }
 function renderJobPicker() {
   if (!jobPicker.mode) return;
@@ -532,7 +557,6 @@ function setupProgress() {
     const tab = event.target.closest("[data-rank-tab]");
     if (tab) { progressUi.rankTab = tab.dataset.rankTab; renderRankScreen(); }
     else if (event.target.closest("[data-rank-start]")) { if (onlineSend("match.join")) audit("session.join", null); }
-    else if (event.target.closest("[data-rank-leave]")) leaveQueue();
   });
   $("missionScreen").addEventListener("click", (event) => {
     const button = event.target.closest("button");
@@ -543,8 +567,21 @@ function setupProgress() {
     else if (passClaim) onlineSend("pass.claim", { level: Number(passClaim) });
     else if (codexJob) openCodex(codexJob);
   });
-  window.addEventListener("online:ready", () => window.OnlineGame.send("progress.get"));
-  window.addEventListener("online:status", (event) => { if (!event.detail?.connected && progressUi.match) { progressUi.match = null; renderRankScreen(); } });
+  window.addEventListener("online:ready", (event) => {
+    window.OnlineGame.send("progress.get");
+    if (event.detail?.roomId || event.detail?.closing) progressUi.rejoinSince = 0;
+    if (progressUi.rejoinSince) window.OnlineGame.send("match.join");
+  });
+  // 연결이 잠깐 끊긴 것이면 다시 연결됐을 때 이어서 찾는다. 다른 창에서 접속한 것이면 그 창에 맡긴다.
+  window.addEventListener("online:status", (event) => {
+    if (event.detail?.connected || !progressUi.match) return;
+    progressUi.rejoinSince = isMatching() && event.detail?.code !== 4001 ? progressUi.matchSince : 0;
+    progressUi.match = null;
+    renderRankScreen();
+    renderMatchStatus();
+  });
+  $("matchPanelCancel").addEventListener("click", leaveQueue);
+  window.setInterval(() => { if (isMatching()) renderMatchStatus(); }, 500);
   window.addEventListener("online:progress", (event) => applyProgress(event.detail.progress));
   window.addEventListener("online:ranks", (event) => { progressUi.ranks = event.detail.ranks || []; renderRankScreen(); });
   window.addEventListener("online:match", (event) => applyMatch(event.detail));

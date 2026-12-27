@@ -1218,9 +1218,9 @@ function leaveTutorial() {
   stopTutorialRun();
   if (state.screen === "gameScreen") showScreen("homeScreen");
 }
-// 온라인 방에 들어간 채 연습할 때: 방 소식은 연습이 끝난 뒤 반영하고, 게임이 시작되면 연습을 끝내고 들어간다.
+// 온라인 방에 들어간 채 연습할 때: 방 소식은 연습이 끝난 뒤 반영하고, 게임이 시작되거나 랭킹전이 잡히면 연습을 끝내고 들어간다.
 function holdTutorialSnapshot(snapshot) {
-  if (snapshot.game && !snapshot.game.ended) {
+  if (snapshot.room?.prep || (snapshot.game && !snapshot.game.ended)) {
     tutorial.heldSnapshot = null;
     leaveTutorial();
     return false;

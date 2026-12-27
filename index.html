@@ -59,13 +59,17 @@
     </script>
     <link rel="icon" href="./assets/site-icon.svg?v=roach-20261222" type="image/svg+xml" />
     <link rel="preload" href="./assets/fonts/neodgm.woff2" as="font" type="font/woff2" crossorigin />
-    <script src="./lang.js?v=play-20261227n"></script>
-    <link rel="stylesheet" href="./styles.css?v=play-20261227n" />
-    <link rel="stylesheet" href="./progress.css?v=play-20261227n" />
-    <link rel="stylesheet" href="./fx.css?v=play-20261227n" />
+    <script src="./lang.js?v=play-20261227o"></script>
+    <link rel="stylesheet" href="./styles.css?v=play-20261227o" />
+    <link rel="stylesheet" href="./progress.css?v=play-20261227o" />
+    <link rel="stylesheet" href="./fx.css?v=play-20261227o" />
     <script src="https://accounts.google.com/gsi/client" async defer></script>
   </head>
   <body class="home-active">
+    <section class="match-panel hidden" id="matchPanel" aria-label="매칭 중">
+      <div><span>빠른 매치</span><strong><b>매칭 중</b><time id="matchPanelTime"></time></strong><span id="matchPanelCount"></span></div>
+      <button type="button" id="matchPanelCancel">취소</button>
+    </section>
     <div class="app-shell">
       <header class="site-header">
         <a class="brand" href="#home" id="homeBrand" aria-label="라꾸까라차 홈">
@@ -427,16 +431,16 @@
       <fieldset id="fxLevels"><legend>화면 효과</legend><button type="button" data-fx-level="full">화려하게</button><button type="button" data-fx-level="calm">은은하게</button><button type="button" data-fx-level="off">끄기</button></fieldset>
     </section>
     <div id="toast" class="toast" role="status"></div>
-    <script src="./online-client.js?v=play-20261227n" defer></script>
+    <script src="./online-client.js?v=play-20261227o" defer></script>
     <script src="./voice-chat.js?v=play-20261225a" defer></script>
     <script src="./profile-frames.js?v=play-20261227a" defer></script>
-    <script src="./tutorial.js?v=play-20261227n" defer></script>
-    <script src="./fx.js?v=play-20261227n" defer></script>
-    <script src="./sound.js?v=play-20261227n" defer></script>
-    <script src="./game-fx.js?v=play-20261227n" defer></script>
-    <script src="./job-art.js?v=play-20261227n" defer></script>
-    <script src="./progress-ui.js?v=play-20261227n" defer></script>
-    <script src="./ranked-prep.js?v=play-20261227n" defer></script>
-    <script src="./game.js?v=play-20261227n" defer></script>
+    <script src="./tutorial.js?v=play-20261227o" defer></script>
+    <script src="./fx.js?v=play-20261227o" defer></script>
+    <script src="./sound.js?v=play-20261227o" defer></script>
+    <script src="./game-fx.js?v=play-20261227o" defer></script>
+    <script src="./job-art.js?v=play-20261227o" defer></script>
+    <script src="./progress-ui.js?v=play-20261227o" defer></script>
+    <script src="./ranked-prep.js?v=play-20261227o" defer></script>
+    <script src="./game.js?v=play-20261227o" defer></script>
   </body>
 </html>

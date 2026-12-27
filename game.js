@@ -563,7 +563,6 @@ const DESK_WINDOWS = Object.freeze({ roomsScreen: "온라인 대전", lobbyScree
 function showScreen(id) {
   const keepDesktop = Object.hasOwn(DESK_WINDOWS, id);
   if (id !== "lobbyScreen") closeJobPicker();
-  if (id !== "rankScreen") leaveQueue();
   setTimeout(renderPromo, 0);
   if (id !== "gameScreen") {
     closeGameActionPicker();
@@ -575,6 +574,7 @@ function showScreen(id) {
     screen.classList.toggle("hidden", screen.id !== id && !keepHome);
   });
   state.screen = id;
+  renderMatchStatus();
   if (id === "lobbyScreen") {
     const lobby = $("lobbyScreen");
     if (lobby) {
@@ -816,7 +816,7 @@ function createUserMember() {
 
 function joinRoom(seed, password = null) {
   if (seed?.secret && password === null) { promptSecretRoomPassword(seed.id); return; }
-  if (seed?.online && window.OnlineGame) { onlineSend("room.join", { roomId: seed.id, ...(password === null ? {} : { password }) }); return; }
+  if (seed?.online && window.OnlineGame) { askLeaveQueue(() => onlineSend("room.join", { roomId: seed.id, ...(password === null ? {} : { password }) })); return; }
   toast("온라인 서버에서 만든 방만 참가할 수 있습니다.");
 }
 
@@ -837,7 +837,7 @@ function promptSecretRoomPassword(roomId) {
         promptSecretRoomPassword(normalizedRoomId);
         return;
       }
-      onlineSend("room.join", { roomId: normalizedRoomId, password });
+      askLeaveQueue(() => onlineSend("room.join", { roomId: normalizedRoomId, password }));
     },
     onCancel: () => {
       if (state.pendingSecretRoomId === normalizedRoomId) state.pendingSecretRoomId = null;
@@ -5258,6 +5258,9 @@ function applyOnlineSnapshot(snapshot) {
     if (nextRoom.ranked) {
       // 랭킹전은 대기실 없이 준비 화면에서 고르고 바로 시작한다.
       progressUi.match = null;
+      renderMatchStatus();
+      // 다른 화면에서 기다리고 있었으면 열어 둔 창을 닫고 준비 화면으로 바로 간다.
+      if (previousRoomId !== nextRoom.id && !$("modalBackdrop").classList.contains("hidden")) $("modalClose").click();
       if (state.screen !== "rankScreen") showScreen("rankScreen");
       renderRankScreen();
       renderPrep();
@@ -5299,10 +5302,10 @@ function resetToRoomList() {
   renderRoomList();
 }
 
-// 게임이나 대기실에 있을 때 창을 닫으면 브라우저가 한 번 묻는다. 나가면 게임과 방에서도 나간다.
+// 게임, 대기실, 랭킹전 매칭 중에 창을 닫으면 브라우저가 한 번 묻는다. 나가면 게임과 방에서도 나간다.
 function setupLeavePrompt() {
   window.addEventListener("beforeunload", (event) => {
-    if (!isInServerRoom() || !window.OnlineGame?.connected) return;
+    if (!(isInServerRoom() || isMatching()) || !window.OnlineGame?.connected) return;
     event.preventDefault();
     event.returnValue = "";
   });
@@ -5351,7 +5354,7 @@ function initializeOnlinePlay() {
     window.OnlineGame.updateProfile({ nickname: state.nickname, avatarUrl: state.googleProfile?.picture || null });
     const inviteParams = new URLSearchParams(location.search);
     const invite = inviteParams.get("room");
-    if (invite && !state.room) {
+    if (invite && !state.room && !progressUi.rejoinSince) {
       if (inviteParams.get("secret") === "1") promptSecretRoomPassword(invite);
       else window.OnlineGame.send("room.join", { roomId: invite });
     } else window.OnlineGame.send("rooms.list");
@@ -5540,7 +5543,7 @@ function setupEvents() {
   });
   document.addEventListener("click", captureNavigationClick, true);
   document.addEventListener("keydown", captureGameEscape, true);
-  $("createRoomButton").addEventListener("click", startNewRoomModal);
+  $("createRoomButton").addEventListener("click", () => askLeaveQueue(startNewRoomModal));
   $("refreshRooms").addEventListener("click", () => {
     if (!window.OnlineGame?.connected) {
       setOnlineConnectionStatus("서버에 연결하지 못했습니다. 잠시 뒤 새로고침을 눌러 주세요.", true);
