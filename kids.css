@@ -1,0 +1,224 @@
+/* 어린이 모드. 게임 화면만 따로 그리고, 켜지 않으면 아무것도 바뀌지 않는다. */
+.kids-game { --kids-ink: #23304a; --kids-soft: #5a6884; --kids-paper: #fffaf0; --kids-line: #d9cfb8; --kids-blue: #1f6fd6; --kids-red: #cf2f3f; --kids-green: #1b8a4b; --kids-yellow: #ffd75a;
+  position: fixed; z-index: 60; inset: 0; display: grid; grid-template: "head head" auto "map side" minmax(0, 1fr) / minmax(0, 1fr) clamp(340px, 34vw, 460px); gap: 12px; box-sizing: border-box; padding: 12px; overflow: hidden; background: #bfe0c4; color: var(--kids-ink); font: 600 17px/1.45 var(--kids-font); --kids-font: system-ui, -apple-system, "Segoe UI", "Malgun Gothic", "Noto Sans KR", "Noto Sans JP", sans-serif; }
+.kids-game.hidden { display: none; }
+.kids-game :is(h2, h3, p, ul, ol, li, button, input, b, small, span) { margin: 0; font-family: var(--kids-font); letter-spacing: 0; }
+.kids-game :is(ul, ol) { padding: 0; list-style: none; }
+/* 원래 화면의 단추 모양이 !important 로 정해져 있어, 둥근 정도(--r)와 글자 크기(--f)를 여기서 다시 정한다. */
+.kids-game :is(button, input) { border-radius: var(--r, 18px) !important; box-shadow: none; font-size: var(--f, 17px) !important; text-shadow: none; }
+.kids-game button { color: inherit; cursor: pointer; }
+.kids-game button:focus-visible { outline: 4px solid var(--kids-blue); outline-offset: 2px; }
+body.kids-play { overflow: hidden; }
+body.kids-play :is(#gameScreen, #desktopTaskbar, .site-header, #skillMenu) { visibility: hidden !important; }
+body.kids-play #fxMood { bottom: 0 !important; }
+body.kids-play #toast.toast { top: auto; bottom: 28px; left: 32vw; z-index: 20001; max-width: min(56vw, 480px); transform: translate(-50%, 9px) !important; pointer-events: none; padding: 12px 18px; border: 0 !important; border-radius: 16px !important; background: #23304a !important; color: #fff !important; box-shadow: none !important; font: 700 17px/1.4 system-ui, "Malgun Gothic", sans-serif !important; }
+
+.kids-head { grid-area: head; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 52px; }
+.kids-role { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 4px 14px 4px 4px; border-radius: 16px; background: var(--kids-blue); color: #fff; }
+.kids-role.is-mafia { background: var(--kids-red); }
+.kids-role img { width: 44px; height: 44px; border-radius: 12px; image-rendering: pixelated; }
+.kids-role b { font-size: 21px; font-weight: 800; }
+.kids-role small { overflow: hidden; font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
+.kids-time { display: grid; justify-items: center; line-height: 1.15; }
+.kids-time b { font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.kids-time small { color: #2f4a37; font-size: 14px; }
+.kids-tools { display: flex; gap: 8px; }
+.kids-tools button { min-width: 48px; min-height: 48px; padding: 4px 14px; border: 0; --r: 14px; --f: 16px; background: #fff; font-weight: 700; line-height: 1.2; }
+.kids-tools .kids-leave, .kids-time small { white-space: nowrap; }
+.kids-tools .kids-auto[aria-pressed="true"] { background: var(--kids-green); color: #fff; }
+.kids-tools .kids-sound { display: grid; place-items: center; width: 48px; padding: 0; border: 0 !important; background: #fff !important; }
+
+.kids-map { grid-area: map; min-width: 0; min-height: 0; overflow: hidden; border-radius: 22px; background: #dfe8d2; }
+.kids-game.is-picking .kids-map { box-shadow: 0 0 0 5px var(--kids-yellow); }
+#kidsMap .gangnam-map { width: 100%; height: 100%; aspect-ratio: auto; border: 0; background: transparent; cursor: pointer; touch-action: none; }
+#kidsMap .gangnam-map-svg { width: 100%; height: 100%; }
+#kidsMap .map-dong-label { font: 700 13px var(--kids-font); }
+#kidsMap #mapDynamicLayer text { font: 800 15px var(--kids-font) !important; }
+
+.kids-side { grid-area: side; display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+.kids-task-card { display: grid; gap: 12px; padding: 18px; border-radius: 22px; background: var(--kids-paper); }
+.kids-task-card > div > b { display: block; font-size: 24px; font-weight: 800; line-height: 1.3; word-break: keep-all; overflow-wrap: anywhere; }
+.kids-task-card p { margin-top: 4px; color: var(--kids-soft); font-size: 18px; word-break: keep-all; overflow-wrap: anywhere; }
+.kids-task-card p b, .kids-lead b { padding: 1px 7px; border-radius: 8px; background: var(--kids-yellow); color: var(--kids-ink); font-weight: 800; }
+.kids-task-card.is-danger { background: #ffe1df; }
+.kids-task-card.is-danger > div > b { color: #a51528; }
+.kids-task-card.is-danger p { color: #6b2b32; }
+.kids-task-card.is-good { background: #dcf7e2; }
+.kids-task-card.is-pick { background: #fff1bd; }
+.kids-game .kids-go { width: 100%; min-height: 60px; padding: 10px 16px; border: 0; --f: 22px; background: var(--kids-green); color: #fff; font-weight: 800; line-height: 1.25; }
+.kids-game :is(.is-danger .kids-go, .kids-go.is-danger) { background: var(--kids-red); }
+.kids-game .kids-go.is-soft { --f: 19px; background: #e3ecfb; color: #174f9c; }
+.kids-game .kids-go small { display: block; font-size: 14px; font-weight: 600; }
+.kids-game .kids-go:disabled { background: #d5d6d9; color: #4d525c; cursor: default; }
+.kids-game .kids-plain { min-height: 44px; padding: 6px 14px; border: 0; background: transparent; color: #174f9c; font-weight: 700; text-decoration: underline; }
+.kids-last { overflow: hidden; padding: 10px 16px; border-radius: 16px; background: rgba(255, 255, 255, .72); font-size: 17px; text-overflow: ellipsis; white-space: nowrap; }
+.kids-last.hidden { display: none; }
+.kids-last b { font-weight: 800; }
+
+.kids-dock { display: grid; flex: 0 1 auto; grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(96px, 180px); gap: 12px; min-height: 0; }
+.kids-dock-button { display: grid; align-content: center; justify-items: center; gap: 2px; min-width: 0; min-height: 96px; padding: 8px 6px; border: 0; --r: 22px; background: #fff; }
+.kids-dock-button i { position: relative; display: block; width: 46px; height: 46px; }
+.kids-dock-button svg { display: block; width: 100%; height: 100%; fill: currentColor; }
+.kids-dock-button svg .cut { fill: none; stroke: #fff; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.kids-dock-button svg .line { fill: none; stroke: currentColor; stroke-width: 6; stroke-linecap: round; }
+.kids-dock-button b { font-size: 20px; font-weight: 800; }
+.kids-dock-button small { max-width: 100%; overflow: hidden; color: var(--kids-soft); font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
+.kids-dock-button.is-talk i { color: #1f6fd6; } .kids-dock-button:is(.is-clue, .is-people) i { color: #b3560e; } .kids-dock-button.is-vote i { color: #7a3fb8; } .kids-dock-button.is-skill i { color: #1b8a4b; }
+.kids-dock-button em { position: absolute; top: -4px; right: -8px; width: 16px; height: 16px; border: 3px solid #fff; border-radius: 50%; background: var(--kids-red); }
+.kids-dock-button.is-asked { background: var(--kids-yellow); }
+.kids-dock-button[aria-disabled="true"] { background: #e9ebe6; color: #5a5f66; cursor: default; }
+.kids-dock-button[aria-disabled="true"] i { color: #8a8f95; }
+.kids-skill-icon { display: grid; place-items: center; width: 100%; height: 100%; }
+.kids-game .kids-glow { outline: 5px solid var(--kids-yellow); outline-offset: 3px; animation: kids-breathe 1.6s ease-in-out infinite; }
+@keyframes kids-breathe { 50% { outline-color: #ff9d2e; } }
+
+.kids-sheet { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; overflow: hidden; border-radius: 22px; background: var(--kids-paper); }
+.kids-sheet.hidden { display: none; }
+.kids-sheet > header { display: flex; align-items: center; gap: 8px; padding: 12px 12px 8px 18px; }
+.kids-sheet h2 { flex: 1 1 auto; min-width: 0; font-size: 23px; font-weight: 800; }
+.kids-game .kids-close { min-height: 46px; padding: 6px 18px; border: 0; --r: 14px; background: var(--kids-ink); color: #fff; font-weight: 800; white-space: nowrap; }
+.kids-sheet-body { display: flex; flex: 1 1 auto; flex-direction: column; gap: 12px; min-height: 0; padding: 4px 16px 16px; overflow-y: auto; overscroll-behavior: contain; }
+/* 창을 열면 그것 하나만 보인다. 위험하거나 배우는 중일 때만 할 일이 함께 남는다. */
+.kids-game:not([data-view="home"]) :is(.kids-last, .kids-dock) { display: none; }
+.kids-game:not([data-view="home"]):not(.is-urgent) .kids-task { display: none; }
+.kids-lead { font-size: 19px; font-weight: 700; word-break: keep-all; }
+.kids-note { color: var(--kids-soft); font-size: 15px; }
+.kids-empty { padding: 22px 10px; font-size: 20px; font-weight: 700; text-align: center; word-break: keep-all; }
+.kids-title { padding-top: 4px; font-size: 18px; font-weight: 800; }
+.kids-faces { display: grid; grid-template-columns: repeat(auto-fill, minmax(98px, 1fr)); gap: 10px; }
+.kids-face { display: grid; align-content: start; justify-items: center; gap: 2px; min-width: 0; padding: 10px 4px; border: 3px solid var(--player-color, #888); background: #fff; }
+.kids-face[data-kids="none"] { cursor: default; }
+.kids-game .kids-face > b { max-width: 100%; overflow: hidden; font-size: 17px; font-weight: 800; text-overflow: ellipsis; white-space: nowrap; }
+.kids-game .kids-face > small { color: var(--kids-soft); font-size: 14px; }
+.kids-face.is-out { border-color: #aaa; background: #eceae4; color: #666; }
+.kids-game .kids-avatar { display: grid; flex: none; place-items: center; width: 46px; height: 46px; overflow: hidden; border-radius: 50%; background: color-mix(in srgb, var(--player-color, #888) 78%, #000); color: #fff; font-size: 20px; font-weight: 800; }
+.kids-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.kids-face.is-out .kids-avatar { background: #9b9b9b; }
+.kids-faces.is-big { grid-template-columns: repeat(auto-fit, minmax(140px, 200px)); justify-content: center; }
+.kids-faces.is-big .kids-avatar { width: 76px; height: 76px; font-size: 32px; }
+.kids-faces.is-big .kids-face > b { font-size: 22px; }
+.kids-clue { display: grid; gap: 8px; padding: 14px; border-radius: 18px; background: #fff; }
+.kids-clue .kids-faces { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); }
+.kids-clue h3, .kids-person h3 { font-size: 20px; font-weight: 800; }
+.kids-actions { display: grid; gap: 10px; }
+.kids-person { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 14px; align-items: start; }
+.kids-person .kids-avatar { width: 70px; height: 70px; font-size: 30px; }
+.kids-person ul { display: grid; gap: 6px; margin-top: 6px; }
+.kids-person li { display: flex; justify-content: space-between; gap: 8px; padding: 8px 12px; border-radius: 12px; background: #fff; }
+.kids-person li b { font-weight: 800; }
+.kids-person li span { color: var(--kids-soft); font-size: 15px; white-space: nowrap; }
+.kids-quote { padding: 12px 16px; border-radius: 16px; background: #fff; font-size: 18px; }
+
+.kids-sheet-body:has(.kids-feed) { padding-bottom: 8px; overflow: hidden; }
+.kids-feed { display: grid; flex: 1 1 auto; align-content: start; gap: 10px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.kids-feed li { display: flex; gap: 8px; max-width: 92%; }
+.kids-feed li > div { min-width: 0; }
+.kids-feed li b { color: var(--kids-soft); font-size: 14px; }
+.kids-feed li p { width: fit-content; padding: 8px 14px; border-radius: 4px 16px 16px; background: #fff; font-size: 18px; overflow-wrap: anywhere; }
+.kids-game .kids-feed .kids-avatar { width: 38px; height: 38px; font-size: 16px; }
+.kids-feed li.is-mine { justify-self: end; }
+.kids-feed li.is-mine p { border-radius: 16px 4px 16px 16px; background: #cfe3ff; }
+.kids-feed li.is-news { justify-self: center; }
+.kids-feed li.is-news p { padding: 5px 14px; border-radius: 12px; background: #efe7d3; font-size: 15px; text-align: center; }
+.kids-chips { display: flex; flex: none; flex-wrap: wrap; gap: 8px; }
+.kids-game .kids-chip { min-height: 46px; padding: 6px 15px; border: 0; --r: 23px; background: #dcebff; color: #174f9c; font-weight: 700; text-align: left; }
+.kids-write { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; padding: 4px 16px 14px; }
+.kids-write.hidden { display: none; }
+.kids-write input { box-sizing: border-box; min-width: 0; min-height: 50px; padding: 6px 14px; border: 2px solid var(--kids-line); --r: 14px; background: #fff; color: var(--kids-ink); }
+.kids-game .kids-mic { width: 52px; padding: 11px; background: #e3ecfb; color: #174f9c; }
+.kids-game .kids-mic[aria-pressed="true"] { background: var(--kids-green); color: #fff; }
+.kids-game .kids-mic:disabled { opacity: .5; }
+.kids-mic svg { display: block; width: 100%; height: 100%; fill: currentColor; }
+.kids-game svg .line.thin { fill: none; stroke: currentColor; stroke-width: 4; stroke-linecap: round; }
+.kids-dock-button.is-live { background: #dcf7e2; } .kids-dock-button.is-live i { color: var(--kids-green); }
+.kids-write button { min-height: 50px; padding: 6px 18px; border: 0; --r: 14px; background: var(--kids-blue); color: #fff; font-weight: 800; }
+
+/* 좁은 화면: 할 일은 위, 지도는 가운데, 버튼은 아래 */
+@media (max-width: 760px) and (min-height: 480px) {
+  body.kids-play #toast.toast { bottom: calc(150px + env(safe-area-inset-bottom)); left: 50%; width: max-content; max-width: 88vw; }
+  body.kids-play:has(#kidsSheet:not(.hidden)) #toast.toast { bottom: 44%; }
+  .kids-game { grid-template: "head" auto "task" auto "map" minmax(0, 1fr) "last" auto "dock" auto / minmax(0, 1fr); gap: 8px; padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); }
+  .kids-side { display: contents; }
+  .kids-task { grid-area: task; } .kids-last { grid-area: last; } .kids-dock { grid-area: dock; }
+  .kids-sheet { grid-area: 2 / 1 / -1 / 1; z-index: 2; }
+  .kids-game.is-urgent .kids-sheet { grid-row: 3 / -1; }
+  .kids-task-card { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 12px 14px; border-radius: 18px; }
+  .kids-task-card > div > b { font-size: 21px; }
+  .kids-task-card p { font-size: 16px; }
+  .kids-game .kids-task .kids-go { --f: 20px; min-height: 52px; }
+  .kids-dock { grid-template-columns: none; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; grid-auto-rows: auto; gap: 6px; }
+  .kids-dock-button { --r: 18px; min-height: 84px; padding: 6px 2px; }
+  .kids-dock-button i { width: 36px; height: 36px; }
+  .kids-dock-button b { font-size: 17px; }
+  .kids-dock-button small { font-size: 12px; }
+  .kids-last { padding: 7px 12px; border-radius: 12px; font-size: 15px; }
+  .kids-map { border-radius: 16px; }
+  #kidsMap .map-dong-label { font-size: 19px; }
+  #kidsMap #mapDynamicLayer text { font-size: 22px !important; }
+  .kids-head { min-height: 46px; gap: 6px; }
+  .kids-role { gap: 6px; padding: 3px 10px 3px 3px; border-radius: 13px; }
+  .kids-role img { width: 38px; height: 38px; }
+  .kids-role b { font-size: 18px; }
+  .kids-role small { display: none; }
+  .kids-time b { font-size: 21px; }
+  .kids-time small { font-size: 12px; }
+  .kids-ask button b { font-size: 16px; }
+  .kids-tools { gap: 5px; }
+  .kids-tools button { min-width: 44px; min-height: 44px; padding: 3px 9px; --r: 12px; --f: 14px; }
+  .kids-tools .kids-sound { width: 44px; padding: 0; }
+}
+/* 옆으로 눕힌 휴대폰 */
+@media (max-height: 479px) {
+  .kids-game { gap: 6px; padding: 6px; }
+  .kids-head { min-height: 40px; }
+  .kids-role img { width: 32px; height: 32px; }
+  .kids-tools button { min-height: 40px; }
+  .kids-side { gap: 6px; }
+  #kidsMap .map-dong-label { font-size: 20px; }
+  #kidsMap #mapDynamicLayer text { font-size: 23px !important; }
+  .kids-task-card { gap: 6px; padding: 8px 12px; }
+  .kids-task-card > div > b { font-size: 18px; }
+  .kids-task-card p { font-size: 15px; }
+  .kids-game .kids-go { --f: 18px; min-height: 44px; }
+  .kids-last { display: none; }
+  .kids-chips { flex-wrap: nowrap; overflow-x: auto; }
+  .kids-game .kids-chip { flex: none; min-height: 40px; }
+  .kids-write { padding: 2px 12px 8px; }
+  .kids-dock { grid-template-columns: none; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; grid-auto-rows: auto; gap: 6px; }
+  .kids-dock-button { --r: 14px; min-height: 64px; padding: 4px 2px; }
+  .kids-dock-button i { width: 30px; height: 30px; }
+  .kids-dock-button b { font-size: 15px; }
+  .kids-dock-button small { display: none; }
+}
+/* 휴대폰에서는 동네 이름이 커져서, 붙어 있는 세 이름을 떨어뜨린다. */
+@media (max-width: 760px), (max-height: 479px) {
+  #kidsMap .map-dong-label:nth-of-type(12) { transform: translate(-16px, -12px); }
+  #kidsMap .map-dong-label:nth-of-type(13) { transform: translate(-14px, 36px); }
+  #kidsMap .map-dong-label:nth-of-type(14) { transform: translate(-8px, 2px); }
+}
+
+/* 처음 온 사람에게 묻는 창 */
+.modal-card:has(.kids-ask) .modal-actions { display: none; }
+.kids-ask { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 10px; }
+.kids-ask button { display: grid; align-content: start; justify-items: center; gap: 6px; padding: 12px; border: 3px outset #f4f4f4; background: #f1f1f1; color: #111; font: 14px/1.45 var(--sans); cursor: pointer; }
+.kids-ask button:is(:hover, :focus-visible) { background: #dcecff; }
+.kids-ask button:active { border-style: inset; }
+.kids-ask button b { font-size: 19px; }
+.kids-ask-art { position: relative; display: block; width: 100%; max-width: 190px; aspect-ratio: 16 / 10; border: 2px inset #eee; background: #bfe0c4; }
+.kids-ask-art i { position: absolute; }
+.kids-ask-art.is-kids i { border-radius: 5px; background: #fffaf0; }
+.kids-ask-art.is-kids i:nth-child(1) { inset: 8% 38% 8% 4%; background: #9fc48c; }
+.kids-ask-art.is-kids i:nth-child(2) { inset: 8% 4% 55% 66%; background: #ffd75a; }
+.kids-ask-art.is-kids i:nth-child(3) { inset: 52% 4% 8% 66%; }
+.kids-ask-art.is-basic { background: #008080; }
+.kids-ask-art.is-basic i { border-top: 5px solid #000080; background: #d4d0c8; }
+.kids-ask-art.is-basic i:nth-child(1) { inset: 10% 62% 40% 5%; }
+.kids-ask-art.is-basic i:nth-child(2) { inset: 18% 24% 22% 34%; }
+.kids-ask-art.is-basic i:nth-child(3) { inset: 8% 4% 58% 68%; }
+.kids-ask-art.is-basic i:nth-child(4) { inset: 52% 6% 10% 62%; }
+
+/* 튜토리얼 목록 */
+body:not(.kids-mode) .tutorial-course.is-for-kids, body.kids-mode #tutorialPicker :is(.tutorial-course:not(.is-for-kids), .tutorial-extra, .tutorial-picker-intro) { display: none; }
+.tutorial-course.is-for-kids { padding: 20px; }
+.tutorial-course.is-for-kids b { font-size: 24px; }
+.tutorial-course.is-for-kids span { font-size: 17px; }

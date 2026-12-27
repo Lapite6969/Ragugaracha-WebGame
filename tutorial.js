@@ -122,7 +122,7 @@ function citizenTutorialFlee(game, point) {
 }
 function tutorialOpenVote(game, nominee, ballots = {}) {
   const living = game.players.filter((player) => player.alive).map((player) => player.id);
-  Object.assign(game.voteState, { status: "active", attemptsUsed: 1, seconds: 120, eligibleVoterIds: living, ballots: new Map(Object.entries(ballots)) });
+  Object.assign(game.voteState, { status: "active", seconds: 120, eligibleVoterIds: living, ballots: new Map(Object.entries(ballots)) });
   game.voteState.draft = { ...(game.voteState.draft || {}), nominees: [nominee] };
 }
 function tutorialWrongVictim(game, id) {
@@ -412,7 +412,7 @@ const TUTORIAL_COURSES = {
         ask: "어디에 투표할까요?",
         picks: [
           { on: '[data-vote-ballot="이진우"]', name: "이진우", ok: true, app: "home", after: (game) => { tutorialPerson(game, "이진우").alive = false; game.ended = true; }, result: "4명 중 3명이 이진우를 골랐습니다. 이진우는 마피아였습니다. 시민이 이겼습니다!" },
-          { on: '.vote-skip-button', name: "투표 건너뛰기", after: (game) => Object.assign(game.voteState, { status: "idle", draft: null, lastResult: "생존자 과반이 건너뛰기를 선택했습니다. 재투표할 수 있습니다." }), result: "과반이 건너뛰어 이진우가 살아남았습니다. 투표 기회는 마피아 1명당 2번뿐이니 아껴 쓰세요." },
+          { on: '.vote-skip-button', name: "투표 건너뛰기", after: (game) => Object.assign(game.voteState, { status: "idle", draft: null, lastResult: "생존자 과반이 건너뛰기를 선택했습니다. 재투표할 수 있습니다." }), result: "과반이 건너뛰어 이진우가 살아남았습니다. 탈락한 사람이 없어서 투표 기회는 줄지 않습니다." },
         ],
       },
     ],
@@ -1273,7 +1273,8 @@ function renderTutorialPicker() {
   const done = tutorialDoneCourses();
   for (const button of $("tutorialPicker").querySelectorAll("[data-tutorial-course]")) {
     const course = button.dataset.tutorialCourse;
-    button.querySelector(".tutorial-course-mark").textContent = done.has(course) ? "✓ 해 봤어요" : course === "citizen" ? "처음이면 여기부터" : "";
+    const mark = button.querySelector(".tutorial-course-mark");
+    if (mark) mark.textContent = done.has(course) ? "✓ 해 봤어요" : course === "citizen" ? "처음이면 여기부터" : "";
   }
 }
 function startTutorial(course) {
@@ -1289,6 +1290,7 @@ function startTutorial(course) {
   state.mapCamera = { scale: 1, x: 0, y: 0 };
   state.socialMapPins = new Set();
   state.hiddenPlayerLocationIds = new Set();
+  if (kidsMode()) { startKidsLesson(course); return; }
   document.body.classList.add("tutorial-active");
   $("tutorialGuide").classList.remove("hidden");
   renderTutorial();
@@ -1304,6 +1306,7 @@ function tickTutorial() {
 }
 function stopTutorialRun() {
   state.tutorialMode = false;
+  kids.lesson = null;
   clearInterval(tutorial.clock);
   document.body.classList.remove("tutorial-active", "tutorial-actions");
   $("tutorialGuide").classList.add("hidden");
@@ -1445,7 +1448,7 @@ function renderTutorialGuide(course, step, pick, finished) {
 
 // 안내창이 차지한 높이만큼 게임 창을 비켜 준다(좁은 화면에서는 안내창이 아래에 붙는다).
 function layoutTutorial() {
-  if (!state.tutorialMode) return;
+  if (!state.tutorialMode || kids.lesson) return;
   document.documentElement.style.setProperty("--tutorial-guide-height", `${Math.ceil($("tutorialGuide").getBoundingClientRect().height)}px`);
   document.querySelectorAll("#gameScreen .phone-app:not(.hidden)").forEach(updatePhoneAppWindowScale);
   $("gameChatFeed").scrollTop = $("gameChatFeed").scrollHeight;
@@ -1502,7 +1505,7 @@ function tutorialPickAt(event) {
   return best;
 }
 function captureTutorialPointer(event) {
-  if (!state.tutorialMode || event.target?.closest?.("#tutorialGuide")) return;
+  if (!state.tutorialMode || kids.lesson || event.target?.closest?.("#tutorialGuide")) return;
   // 연습 중에는 실제 게임 동작이 일어나지 않게 막고, 고른 것만 처리한다. 스크롤은 그대로 된다.
   event.stopImmediatePropagation();
   if (event.type === "mousedown" && event.target.closest("input, textarea, select")) event.preventDefault();

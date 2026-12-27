@@ -32,8 +32,11 @@ const SWAP_AFTER_KILL_MS = 60_000;
 // 직접 만든 방의 봇은 실버 티어 봇만큼 한다.
 const ROOM_BOT_LEVEL = 1;
 const BOT_MIN_VOTE_AGE_MS = 180_000;
-const BOT_PROPOSAL_WINDOW_MS = 90_000;
-const BOT_VOTE_PROPOSAL_COOLDOWN_MS = 150_000;
+const BOT_PROPOSAL_WINDOW_MS = 60_000;
+// 한 번 제안한 사람이 다시 제안할 수 있을 때까지. 마피아가 제안만 되풀이해 투표를 막지 못하게 한다.
+const PROPOSAL_REST_MS = 300_000;
+// 찬성을 못 얻은 제안 뒤에 봇이 쉬는 시간. 길면 헛된 제안 하나로 시민 봇의 투표가 막힌다.
+const BOT_FAILED_PROPOSAL_WAIT_MS = 30_000;
 const BOT_VOTE_BALLOT_DELAY_MIN_MS = 10_000;
 const BOT_VOTE_BALLOT_DELAY_MAX_MS = 60_000;
 const SOUP_REFILL_MS = 4_000;
@@ -1070,6 +1073,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       socialFeed: safeSocialFeed,
       pinnedChatMessage: game.pinnedChatMessage ? { ...game.pinnedChatMessage, text: heard(game.pinnedChatMessage.authorId, game.pinnedChatMessage.text) } : null,
       teleportReadyAt: own?.role === "mafia" ? Number(own.teleportReadyAt || 0) : 0,
+      proposeReadyAt: Number(own?.proposeReadyAt || 0),
       assassinationReadyAt: own?.role === "mafia" ? Number(own.assassinationReadyAt || 0) : 0,
       agitatorReadyAt: own?.jobId === "agitator" ? Number(own.agitatorReadyAt || 0) : 0,
       socialDeleteReadyAt: own?.jobId === "social_admin" ? Number(own.socialDeleteReadyAt || 0) : 0,
@@ -1077,6 +1081,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       transitStopReadyAt: own?.jobId === "bus_union" ? Number(own.transitStopReadyAt || 0) : 0,
       jobReadyAt: Number(own?.jobReadyAt || 0), jobUsesLeft: own?.jobUsesLeft ?? null,
       collectReadyAt: Number(own?.collectReadyAt || 0), summonReadyAt: Number(own?.summonReadyAt || 0),
+      nextMoveAt: own?.alive && own.jobId === "stage_fighter" ? Number(own.nextMoveSpotAt || 0) : 0,
       collection: own?.alive ? collectionFor(game, own) : [], moveCounts: own?.jobId === "stage_fighter" ? { ...own.moveCounts } : null,
       privateNotices: (own?.privateNotices || []).map((notice) => ({ ...notice })),
       unmaskedMafiaIds: [...new Set([...game.revealedMafiaIds, ...(own?.unmaskedMafiaIds || [])])],
@@ -1852,7 +1857,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     const needed = Math.max(1, livingPlayers(game).length - mafiaCount * 2);
     const window = Math.max(0, Number(game.endsAt || now) - now - 60_000);
     const pace = window * mafiaCount / needed * 0.62;
-    return Math.round(Math.max(45_000, Math.min(200_000, pace)) * (0.8 + Math.random() * 0.4) * (mafia?.skill === undefined ? 1 : 1.5 - mafia.skill * 0.9));
+    return Math.round(Math.max(45_000, Math.min(200_000, pace)) * (0.8 + Math.random() * 0.4) * (mafia?.skill === undefined ? 1 : 1.8 - mafia.skill * 1.2));
   }
   // 암살하자마자 다른 사람과 자리를 바꾸면 누구 짓인지 알 길이 없으므로, 차원 교환자는 잠깐 기다려야 한다.
   function holdSwap(mafia, now) {
@@ -2832,6 +2837,8 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       if (!actor.alive || game.phase !== "live" || (actor.role === "mafia" && actor.activePersonaId !== actor.id)) actionError("살아 있을 때 본인 이름으로만 투표할 수 있습니다.");
       const vote = game.voteState;
       if (vote.status !== "idle" || vote.attemptsUsed >= vote.maxAttempts) actionError("지금은 투표를 제안할 수 없습니다.");
+      const rest = Math.ceil((Number(actor.proposeReadyAt || 0) - Date.now()) / 1000);
+      if (rest > 0) actionError(`투표는 ${rest}초 뒤에 다시 제안할 수 있습니다.`);
       const nominees = [...new Set(Array.isArray(data.nominees) ? data.nominees.filter((id) => gamePlayer(game, id)?.alive) : [])];
       if (nominees.length !== 1) actionError("투표 제안에서는 지목 대상을 한 명만 선택할 수 있습니다.");
       openVoteProposal(game, actor, gamePlayer(game, nominees[0]), assistantReasonIn(cleanText(data.evidenceText, 300)), false, Date.now());
@@ -2916,12 +2923,14 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       return;
     }
     if (livingCount && skipCount > livingCount / 2) {
-      finishVoteAttempt(room, `생존자 과반이 건너뛰기를 선택했습니다. ${vote.attemptsUsed < vote.maxAttempts ? "재투표할 수 있습니다." : "투표 기회를 모두 사용했습니다."}`, { kind: "skip" });
+      finishVoteAttempt(room, "생존자 과반이 건너뛰기를 선택했습니다. 재투표할 수 있습니다.", { kind: "skip" });
       return;
     }
     if (livingCount && topCount > livingCount / 2 && !hasTie) {
       const target = gamePlayer(game, elected[0]);
       const wasMafia = target.role === "mafia";
+      // 누군가 탈락한 투표만 기회를 쓴다. 마피아가 헛된 투표로 기회를 없애지 못하게 한다.
+      vote.attemptsUsed += 1;
       eliminate(game, target);
       const mafiaLeft = livingPlayers(game).filter((player) => player.role === "mafia").length;
       if (wasMafia) revealMafia(game, target);
@@ -2936,7 +2945,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     const completedVoters = eligibleVoters.filter((id) => voteBallotDone(vote.ballots.get(id))).length;
     if (completedVoters < eligibleVoters.length && Date.now() < vote.endsAt) return;
     const reason = hasTie ? "표가 같아서 아무도 탈락하지 않았습니다." : "과반 표를 받은 사람이 없어 투표가 무효가 되었습니다.";
-    finishVoteAttempt(room, reason + (vote.attemptsUsed < vote.maxAttempts ? " 재투표할 수 있습니다." : " 투표 기회를 모두 사용했습니다."), { kind: "miss" });
+    finishVoteAttempt(room, `${reason} 재투표할 수 있습니다.`, { kind: "miss" });
   }
   function finishVoteAttempt(room, result, outcome = { kind: "miss" }) {
     const game = room.game;
@@ -3349,7 +3358,8 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
           const ask = friend ? randomOf(["askJobOf", "askWhereOf"]) : null;
           if (ask) say(ask, { n: friend.nickname }, { bot, meta: { intent: ask, targetId: friend.id, depth: 0 } });
           else {
-            const mood = game.deaths.length ? (Math.random() < 0.55 ? "recap" : "quiet") : (Math.random() < 0.5 ? "early" : "quiet");
+            // 행인 암살은 아무에게도 알리지 않으므로 봇도 모른다.
+            const mood = game.deaths.some((death) => death.targetKind !== "bystander") ? (Math.random() < 0.55 ? "recap" : "quiet") : (Math.random() < 0.5 ? "early" : "quiet");
             say(mood, {}, { bot, meta: { intent: "chat", depth: 0 } });
           }
         }
@@ -3820,7 +3830,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     const game = room.game;
     const vote = game.voteState;
     if (vote.status !== "idle" || vote.attemptsUsed >= vote.maxAttempts || now - game.liveStartedAt < BOT_MIN_VOTE_AGE_MS
-      || now < Number(bot.botNextProposalAt || 0) || (!bot.botVoteUrged && now < Number(game.botNextVoteProposalAt || 0))) return false;
+      || now < Math.max(Number(bot.botNextProposalAt || 0), Number(bot.proposeReadyAt || 0)) || (!bot.botVoteUrged && now < Number(game.botNextVoteProposalAt || 0))) return false;
     const voice = BotBrain.voiceOf(bot);
     const opinion = botOpinion(game, bot, now);
     // 살아 있는 사람이 있으면 먼저 생각할 시간을 준다. 두 번째 사건 전에는 확실한 것만 투표에 부친다.
@@ -3838,7 +3848,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     }
     bot.botVoteUrged = false;
     bot.botNextProposalAt = now + randomInt(180_000, 300_000);
-    game.botNextVoteProposalAt = now + randomInt(120_000, BOT_VOTE_PROPOSAL_COOLDOWN_MS);
+    game.botNextVoteProposalAt = now + randomInt(70_000, 100_000);
     openVoteProposal(game, bot, opinion.target, botWords(game, BotBrain.reasonIn(opinion)), true, now);
     if (Math.random() < 0.7) botSay(game, bot, botLine(game, bot, "callVote", { n: opinion.target.nickname }), { now, readMs: 700 });
     return true;
@@ -3846,6 +3856,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
   function openVoteProposal(game, proposer, target, evidenceText, botInitiated, now) {
     const vote = game.voteState;
     noteDeed(game, proposer, "propose");
+    proposer.proposeReadyAt = now + PROPOSAL_REST_MS;
     vote.draft = { proposerId: proposer.id, nominees: [target.id], accusedId: target.id, evidenceText, botInitiated };
     vote.status = "proposal";
     vote.proposalEndsAt = now + BOT_PROPOSAL_WINDOW_MS;
@@ -3863,10 +3874,12 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
         if (!bot.isBot || vote.approvals.has(bot.id) || !bot.botNextApprovalAt || now < bot.botNextApprovalAt) continue;
         bot.botNextApprovalAt = 0;
         if (!accused || accused.id === bot.id) continue;
-        const score = botSuspicions(game, bot, now).find((entry) => entry.player.id === accused.id)?.score ?? -1;
+        // 시민 봇은 그 사람을 의심할 근거가 있을 때 더 찬성한다.
+        const own = botSuspicions(game, bot, now).find((entry) => entry.player.id === accused.id);
+        const score = !own ? -1 : own.why ? own.score : Math.min(0, own.score);
         const willing = bot.role === "mafia"
           ? (accused.role === "mafia" ? 0.05 : 0.8)
-          : Math.max(0.12, Math.min(0.95, 0.42 + score * 0.45 + (0.8 - BotBrain.voiceOf(bot).nerve) * 0.5));
+          : Math.max(0.05, Math.min(0.95, 0.35 + score * 0.7 + (0.8 - BotBrain.voiceOf(bot).nerve) * 0.4));
         const yes = Math.random() < willing;
         if (yes) { vote.approvals.add(bot.id); changed = true; }
         if (Math.random() < BotBrain.voiceOf(bot).talk * 0.4) botSay(game, bot, botLine(game, bot, yes ? "voteYes" : "voteNo", { n: accused.nickname }), { now, readMs: 500 });
@@ -3877,15 +3890,15 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
         if (!bot.isBot || !bot.botNextBallotAt || now < bot.botNextBallotAt || vote.ballots.has(bot.id) || !vote.eligibleVoterIds.includes(bot.id)) continue;
         bot.botNextBallotAt = 0;
         const counts = voteTally(vote);
-        const accusedId = vote.draft.accusedId || vote.draft.nominees[0];
         const options = botSuspicions(game, bot, now).filter((entry) => vote.draft.nominees.includes(entry.player.id)).map((entry) => ({
           player: entry.player,
-          // 제안된 사람과 이미 표가 몰린 사람에게 조금 끌린다.
-          score: entry.score + (entry.player.id === accusedId ? 0.3 : 0) + (counts.get(entry.player.id) || 0) * (bot.role === "mafia" ? 0.5 : 0.1),
+          // 이미 표가 몰린 사람에게 조금 끌리지만, 시민 봇은 의심할 근거가 없으면 남을 따라 찍지 않는다.
+          score: bot.role === "mafia" ? entry.score + 0.3 + (counts.get(entry.player.id) || 0) * 0.5
+            : (entry.why ? entry.score : Math.min(-0.5, entry.score)) + 0.35 + (counts.get(entry.player.id) || 0) * 0.12,
         })).sort((a, b) => b.score - a.score);
         const best = options[0];
-        const sure = bot.role === "mafia" ? 0.1 : 0.35 + BotBrain.voiceOf(bot).nerve * 0.2;
-        const choice = best && (best.score >= sure || Math.random() < 0.2) ? best.player.id : SKIP_BALLOT;
+        const sure = bot.role === "mafia" ? 0.1 : 0.2 + BotBrain.voiceOf(bot).nerve * 0.2;
+        const choice = best && (best.score >= sure || Math.random() < (bot.role === "mafia" ? 0.2 : 0.02)) ? best.player.id : SKIP_BALLOT;
         const weight = bot.jobId === "politician" ? 2 : 1;
         vote.ballots.set(bot.id, { choices: Array(weight).fill(choice), done: true });
         if (Math.random() < BotBrain.voiceOf(bot).talk * 0.35) botSay(game, bot, choice === SKIP_BALLOT ? botLine(game, bot, "voteSkip") : botLine(game, bot, "voteFor", { n: best.player.nickname }), { now, readMs: 500, inVote: true });
@@ -3925,6 +3938,8 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       bot.botNextActionAt = now + (bot.role === "mafia" ? randomInt(3_000, 9_000) : randomInt(5_000, 19_000)) * (bot.skill === undefined ? 1 : 1.6 - bot.skill * 1.2);
       if (botUseJobAbility(room, bot, now)) changed = true;
       if (game.ended) return true;
+      // 자기 능력에 휘말려 탈락했을 수 있다.
+      if (!bot.alive) continue;
       if (game.voteState.status === "idle" && botTryPropose(room, bot, now)) changed = true;
       if (bot.role === "mafia") {
         if (botRespondToCrimeRisk(room, bot, now) || botTryMafiaFacility(room, bot, now) || botTryMafiaAttack(room, bot, now)) changed = true;
@@ -4068,7 +4083,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     const vote = game.voteState;
     if (!player.alive || vote.status !== "idle" || vote.attemptsUsed >= vote.maxAttempts
       || now - Number(game.liveStartedAt || now) < BOT_MIN_VOTE_AGE_MS
-      || now < Number(game.assistantNextProposalAt || 0)) return false;
+      || now < Math.max(Number(game.assistantNextProposalAt || 0), Number(player.proposeReadyAt || 0))) return false;
     const target = botNominee(game, player, null);
     if (!target || botEvidenceScore(game, target, now) < .7) return false;
     game.assistantNextProposalAt = now + randomInt(180_000, 300_000);
@@ -4575,7 +4590,6 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     }
     vote.draft.accusedId = vote.draft.nominees[0];
     vote.status = "active";
-    vote.attemptsUsed += 1;
     vote.startedAt = Date.now();
     vote.lastStartedAt = vote.startedAt;
     vote.endsAt = Date.now() + 120_000;
@@ -4652,7 +4666,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       vote.ballots.clear();
       vote.startedAt = 0;
       vote.proposalEndsAt = 0;
-      game.botNextVoteProposalAt = Math.max(Number(game.botNextVoteProposalAt || 0), now + BOT_VOTE_PROPOSAL_COOLDOWN_MS);
+      game.botNextVoteProposalAt = Math.max(Number(game.botNextVoteProposalAt || 0), now + BOT_FAILED_PROPOSAL_WAIT_MS);
       for (const player of game.players) if (player.isBot) player.botNextApprovalAt = 0;
       changed = true;
     }

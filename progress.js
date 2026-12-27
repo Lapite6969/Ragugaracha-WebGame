@@ -16,7 +16,7 @@ const MIN_MMR = 800;
 const MMR_STEP = 40;
 // 이기기 어려운 편이 이기면 더 많이 준다. 값은 봇의 수준(브론즈~마스터)마다 연습 게임에서 시민이 이긴 비율로 정했고,
 // 0보다 크면 마피아가, 작으면 시민이 더 받는다. 졌을 때 잃는 점수는 편과 상관없이 티어로만 정한다.
-const MAFIA_HANDICAP = Object.freeze([20, 80, 65, 30, -60, 125]);
+const MAFIA_HANDICAP = Object.freeze([20, 60, 55, 45, -15, 145]);
 const FINISH_BONUS = 2;
 // 중간에 나가면 진 것보다 이만큼 더 깎인다.
 const LEAVE_MMR = 20;

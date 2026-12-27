@@ -5564,6 +5564,10 @@ body.game-immersive #phoneHome .phone-home-heading {
   background: #dfdfdf !important;
   color: #111 !important;
 }
+/* 상태 창 오른쪽 빈 곳에 내 직업 캐릭터를 보여 준다. */
+body.game-immersive #phoneHome .phone-home-heading { display: grid !important; grid-template-columns: minmax(0, 1fr) auto; align-content: center; column-gap: 12px; text-align: left; }
+body.game-immersive .phone-home-heading > :not(img) { grid-column: 1; justify-self: start; }
+body.game-immersive .phone-job-picture { grid-column: 2; grid-row: 1 / 4; align-self: center; width: 72px; height: 72px; border: 2px inset #eee; background: #fff; image-rendering: pixelated; }
 
 /* Lobby: keep the participant roster and launch controls in reach. */
 #lobbyScreen .lobby-players-panel { display: flex; flex-direction: column; gap: 10px; }

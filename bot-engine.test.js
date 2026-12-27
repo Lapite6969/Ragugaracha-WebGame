@@ -353,6 +353,67 @@ test("투표에 필요한 찬성 수는 지금 살아 있는 사람을 기준으
   assert.equal(game.voteState.status, "active");
 });
 
+test("탈락한 사람이 없는 투표는 기회를 쓰지 않고, 한 번 제안한 사람은 5분 동안 다시 제안하지 못한다", () => {
+  const { room, internals } = makeHarness();
+  const { game } = room, [me, second, target] = game.players, vote = game.voteState;
+  game.players.forEach((player) => { player.role = "citizen"; });
+  makeMafia(game, second);
+  const propose = (player) => internals.handleGameAction(actAs(player), room, { action: "vote.propose", data: { nominees: [target.id], evidenceText: "" } }, { broadcast: false });
+  const finish = (choice) => {
+    vote.approvals = new Set(game.players.filter((player) => player.alive).map((player) => player.id));
+    internals.beginVote(room);
+    assert.equal(vote.status, "active");
+    for (const player of game.players) if (player.alive) vote.ballots.set(player.id, { choices: [choice], done: true });
+    internals.resolveVote(room);
+  };
+  propose(second);
+  finish("__skip__");
+  assert.equal(vote.lastOutcome.kind, "skip");
+  assert.equal(vote.attemptsUsed, 0);
+  assert.throws(() => propose(second), /초 뒤에 다시 제안할 수 있습니다/);
+  assert.ok(internals.snapshotFor(room, second.id).game.proposeReadyAt > Date.now());
+  assert.equal(internals.snapshotFor(room, me.id).game.proposeReadyAt, 0);
+  propose(me);
+  finish(target.id);
+  assert.equal(target.alive, false);
+  assert.equal(vote.attemptsUsed, 1);
+});
+
+test("시민 봇은 의심할 근거가 없는 사람에게 남을 따라 표를 던지지 않는다", () => {
+  const { room, internals } = makeHarness();
+  const { game } = room, [me, target] = game.players, now = Date.now(), random = Math.random;
+  game.players.forEach((player) => { player.role = "citizen"; player.position = { x: 3_000, y: 3_000 }; });
+  makeMafia(game, me);
+  internals.openVoteProposal(game, me, target, "느낌", false, now);
+  game.voteState.approvals = new Set(game.players.map((player) => player.id));
+  internals.beginVote(room);
+  // 단서는 없고, 남들이 그 사람을 의심한다는 말만 들은 상태
+  for (const player of game.players) Object.assign(player, { botNextBallotAt: player.isBot && player !== target ? 1 : 0, brain: { sightings: new Map(), influence: new Map([[target.id, 0.5]]), lastClaim: null } });
+  Math.random = () => 0.5;
+  try { internals.botVoteTick(room, now); } finally { Math.random = random; }
+  const ballots = [...game.voteState.ballots.values()].flatMap((ballot) => ballot.choices);
+  assert.ok(game.voteState.status === "idle" || ballots.length > 0);
+  assert.ok(ballots.every((choice) => choice !== target.id));
+  assert.equal(target.alive, true);
+});
+
+test("행인을 암살해도 누구에게도 알림이 가지 않는다", () => {
+  const { room, internals } = makeHarness();
+  const { game } = room, [mafia, citizen] = game.players;
+  game.players.forEach((player) => { player.role = "citizen"; });
+  makeMafia(game, mafia);
+  const told = () => [game.messages.length, game.socialFeed.length, game.socialPending.length, ...game.players.map((player) => (player.privateNotices || []).length)];
+  const [bystander] = internals.nearbyBystanders(game, mafia.position, 500, 1);
+  mafia.position = { ...bystander.position };
+  internals.snapshotFor(room, citizen.id);
+  const before = told(), view = JSON.stringify(internals.snapshotFor(room, citizen.id).game.messages);
+  assert.ok(internals.applyBystanderAssassination(room, mafia, { ...bystander, isBystander: true }, mafia.id));
+  assert.deepEqual(told(), before);
+  assert.equal(JSON.stringify(internals.snapshotFor(room, citizen.id).game.messages), view);
+  // 암살한 마피아 화면의 이펙트는 이 시각이 바뀌는 것을 보고 나온다.
+  assert.ok(internals.snapshotFor(room, mafia.id).game.assassinationReadyAt > Date.now());
+});
+
 test("마피아가 둘이면 둘 다 찾아야 시민이 이기고, 찾아낸 마피아는 모두에게 드러난다", () => {
   const { room, internals } = makeHarness();
   const { game } = room, [me, first, second, ...rest] = game.players;

@@ -431,7 +431,7 @@ function suspicions(game, bot, now = Date.now()) {
     // 실력이 낮을수록 엉뚱한 사람을 의심하고, 옆 사람 말에 함께 휩쓸린다.
     if (bot.skill !== undefined) {
       const mistake = (key) => hash(`${key}:${entry.player.id}:${Math.floor(now / 200_000)}:착각`) % 1000 / 1000 - 0.5;
-      entry.score += (mistake(bot.id) * 1.6 + mistake(game.startedAt) * 3.4) * (1 - bot.skill);
+      entry.score += (mistake(bot.id) * 1.6 + mistake(game.startedAt) * 1.4) * (1 - bot.skill);
     }
     entry.why = entry.reasons.sort((a, b) => b.value - a.value)[0] || null;
   }

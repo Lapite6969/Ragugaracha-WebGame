@@ -473,7 +473,7 @@ function createCommander(world, model, { study = 0 } = {}) {
   }
   function propose(room, bot, beliefs, now) {
     const game = room.game, vote = game.voteState;
-    if (vote.status !== "idle" || vote.attemptsUsed >= vote.maxAttempts || now - startOf(room) < genes.citizen.voteFrom * 1000 || now < Number(mindOf(bot).proposeAt || 0)
+    if (vote.status !== "idle" || vote.attemptsUsed >= vote.maxAttempts || now - startOf(room) < genes.citizen.voteFrom * 1000 || now < Math.max(Number(mindOf(bot).proposeAt || 0), Number(bot.proposeReadyAt || 0))
       || now - Number(vote.lastStartedAt || 0) < 60_000) return false;
     const last = vote.attemptsUsed === vote.maxAttempts - 1;
     const target = bot.role === "mafia" ? beliefs.find((belief) => belief.player.role === "citizen") : beliefs[0];

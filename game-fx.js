@@ -35,6 +35,7 @@ function ownSpot() {
   const pin = appWindowIsOpen("map") && document.querySelector("#gangnamMap .map-own-pin .map-person-halo, #gangnamMap .fx-wave.is-own");
   return FX.centerOf(pin) || { x: window.innerWidth / 2, y: window.innerHeight * .46 };
 }
+const skillSpot = () => (kids.on && document.querySelector("#kidsDock .is-skill")) || $("skillButton");
 function setMood(mood) { for (const element of document.querySelectorAll("#fxMood, .fx-desk")) if ((element.dataset.mood || "") !== mood) element.dataset.mood = mood; }
 const later = (next, before) => Number(next || 0) > Number(before || 0) + 500;
 const newItems = (next, before, wanted = () => true) => { const known = new Set((before || []).map((item) => item.id)); return (next || []).filter((item) => item.id && !known.has(item.id) && wanted(item)); };
@@ -77,7 +78,7 @@ function gameEffects(previous, next) {
   // 내 능력. 차원 교환자는 암살한 뒤 능력이 잠시 막히는데, 그것은 쓴 것이 아니다.
   const usedSkill = [...(killed && me.jobId === "dimension_swapper" ? [] : ["jobReadyAt"]), "agitatorReadyAt", "socialDeleteReadyAt", "powerWorkerHackReadyAt", "transitStopReadyAt"].some((key) => later(next[key], previous[key]))
     || (Number.isFinite(next.jobUsesLeft) && next.jobUsesLeft < previous.jobUsesLeft) || (next.possessedBodyId && !previous.possessedBodyId);
-  if (usedSkill) { playSfx("skill"); FX.pop($("skillButton"), color, { count: 40, power: 440 }); FX.beam(color, { alpha: .28 }); }
+  if (usedSkill) { playSfx("skill"); FX.pop(skillSpot(), color, { count: 40, power: 440 }); FX.beam(color, { alpha: .28 }); }
 
   // 시설 일
   const grown = next.upgrades && previous.upgrades;
@@ -105,6 +106,6 @@ function gameTicks(game) {
   const position = game.world?.position, bomb = position && (game.world.bombs || []).find((item) => Math.floor(position.x / 500) === item.x && Math.floor(position.y / 500) === item.y);
   if (soon(turn, 5) || (bomb && soon(left(bomb.clientExplodesAt), 10))) playSfx("tick");
   const waiting = left(game.jobClientReadyAt) > 0;
-  if (skillWaiting && !waiting) FX.pop($("skillButton"), "#ffd860", { count: 16, power: 200 });
+  if (skillWaiting && !waiting) FX.pop(skillSpot(), "#ffd860", { count: 16, power: 200 });
   skillWaiting = waiting;
 }

@@ -59,10 +59,11 @@
     </script>
     <link rel="icon" href="./assets/site-icon.svg?v=roach-20261222" type="image/svg+xml" />
     <link rel="preload" href="./assets/fonts/neodgm.woff2" as="font" type="font/woff2" crossorigin />
-    <script src="./lang.js?v=play-20261227r"></script>
-    <link rel="stylesheet" href="./styles.css?v=play-20261227r" />
-    <link rel="stylesheet" href="./progress.css?v=play-20261227r" />
-    <link rel="stylesheet" href="./fx.css?v=play-20261227r" />
+    <script src="./lang.js?v=play-20261227s"></script>
+    <link rel="stylesheet" href="./styles.css?v=play-20261227s" />
+    <link rel="stylesheet" href="./progress.css?v=play-20261227s" />
+    <link rel="stylesheet" href="./fx.css?v=play-20261227s" />
+    <link rel="stylesheet" href="./kids.css?v=play-20261227s" />
     <script src="https://accounts.google.com/gsi/client" async defer></script>
   </head>
   <body class="home-active">
@@ -196,7 +197,7 @@
                   <div class="phone-status"><span id="phoneClock">23:17</span><span class="phone-status-icons">▮ ▮ ▴</span></div>
                   <div class="phone-screen">
                     <section id="phoneHome" class="phone-home">
-                        <div class="phone-wallpaper-grid"></div><div class="phone-home-heading"><b id="phoneModeLabel">실시간 대화</b><small id="phoneParticipantCount">접속 대기</small><strong id="phoneRoleBadge" class="phone-role-badge">역할 확인 중</strong></div>
+                        <div class="phone-wallpaper-grid"></div><div class="phone-home-heading"><b id="phoneModeLabel" class="hidden"></b><small id="phoneParticipantCount">접속 대기</small><strong id="phoneRoleBadge" class="phone-role-badge">역할 확인 중</strong><img id="phoneJobPicture" class="phone-job-picture" alt="" /></div>
                       <div class="phone-app-grid">
                         <button class="phone-app-icon" id="openPlayers" data-game-app="players"><span class="system-app-icon players-app-icon">♟</span><b>참가자</b></button>
                         <button class="phone-app-icon" id="openMap" data-game-app="map"><span class="system-app-icon map-app-icon">▦</span><b>지도</b></button>
@@ -361,6 +362,8 @@
         <p class="tutorial-picker-intro">직접 골라 보면서 배웁니다. 틀려도 괜찮으니 궁금한 것을 눌러 보세요.</p>
         <button type="button" class="tutorial-course" data-tutorial-course="citizen"><b>시민으로 해 보기</b><span>단서를 모아 마피아를 찾아냅니다 · 문제 8개</span><small class="tutorial-course-mark"></small></button>
         <button type="button" class="tutorial-course" data-tutorial-course="mafia"><b>마피아로 해 보기</b><span>들키지 않고 시민을 줄입니다 · 문제 6개</span><small class="tutorial-course-mark"></small></button>
+        <button type="button" class="tutorial-course is-for-kids" data-tutorial-course="citizen"><b>시민 해 보기</b><span>마피아를 찾아내요</span></button>
+        <button type="button" class="tutorial-course is-for-kids" data-tutorial-course="mafia"><b>마피아 해 보기</b><span>들키지 않게 움직여요</span></button>
         <details class="tutorial-extra">
           <summary>안 해도 되는 추가 연습</summary>
           <button type="button" class="tutorial-course" data-tutorial-course="places"><b>시설 둘러보기</b><span>전력·상수도·정비소·식당·교회 중 궁금한 곳만 봅니다</span><small class="tutorial-course-mark"></small></button>
@@ -369,6 +372,7 @@
         </div>
       </div>
     </section>
+    <section class="kids-game hidden" id="kidsGame" aria-label="어린이 모드 게임 화면"></section>
     <section class="rank-prep hidden" id="rankPrep" role="dialog" aria-modal="true" aria-labelledby="prepTitle">
       <div class="prep-lights" aria-hidden="true"><i></i><i></i><i></i></div>
       <header class="prep-head"><span class="prep-name">랭킹전</span><h2 id="prepTitle" aria-live="polite"></h2><b id="prepClock" role="timer"></b><button type="button" class="secondary-button" id="prepLeave">나가기</button></header>
@@ -431,16 +435,17 @@
       <fieldset id="fxLevels"><legend>화면 효과</legend><button type="button" data-fx-level="full">화려하게</button><button type="button" data-fx-level="calm">은은하게</button><button type="button" data-fx-level="off">끄기</button></fieldset>
     </section>
     <div id="toast" class="toast" role="status"></div>
-    <script src="./online-client.js?v=play-20261227r" defer></script>
-    <script src="./voice-chat.js?v=play-20261225a" defer></script>
+    <script src="./online-client.js?v=play-20261227s" defer></script>
+    <script src="./voice-chat.js?v=play-20261227s" defer></script>
     <script src="./profile-frames.js?v=play-20261227a" defer></script>
-    <script src="./tutorial.js?v=play-20261227r" defer></script>
-    <script src="./fx.js?v=play-20261227r" defer></script>
-    <script src="./sound.js?v=play-20261227r" defer></script>
-    <script src="./game-fx.js?v=play-20261227r" defer></script>
-    <script src="./job-art.js?v=play-20261227r" defer></script>
-    <script src="./progress-ui.js?v=play-20261227r" defer></script>
-    <script src="./ranked-prep.js?v=play-20261227r" defer></script>
-    <script src="./game.js?v=play-20261227r" defer></script>
+    <script src="./tutorial.js?v=play-20261227s" defer></script>
+    <script src="./fx.js?v=play-20261227s" defer></script>
+    <script src="./sound.js?v=play-20261227s" defer></script>
+    <script src="./game-fx.js?v=play-20261227s" defer></script>
+    <script src="./job-art.js?v=play-20261227s" defer></script>
+    <script src="./kids.js?v=play-20261227s" defer></script>
+    <script src="./progress-ui.js?v=play-20261227s" defer></script>
+    <script src="./ranked-prep.js?v=play-20261227s" defer></script>
+    <script src="./game.js?v=play-20261227s" defer></script>
   </body>
 </html>

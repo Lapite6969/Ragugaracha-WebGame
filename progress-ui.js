@@ -74,7 +74,7 @@ async function loadWallpaper(file) {
 
 // 설정은 목록만 먼저 보이고, 고른 것 하나만 연다.
 const SETTINGS_PAGES = Object.freeze({
-  language: ["언어 설정", languageSettings], wallpaper: ["배경화면 설정", wallpaperSettings], bag: ["보관함", skinBag], auto: ["AUTO 모드 설정", autoSettings],
+  language: ["언어 설정", languageSettings], wallpaper: ["배경화면 설정", wallpaperSettings], bag: ["보관함", skinBag], auto: ["AUTO 모드 설정", autoSettings], kids: ["어린이 모드", kidsSettings],
 });
 // 언어 이름은 어느 화면에서나 그 언어로 적는다.
 const LANGUAGE_NAMES = Object.freeze({ ko: "한국어", en: "English", ja: "日本語" });
@@ -161,9 +161,11 @@ const waitingNote = '<p class="progress-note">서버에 연결하는 중입니�
 /* ---------- 랭킹전 ---------- */
 
 // 랭킹전은 Google 계정으로만 한다. 연결 상태를 아직 모르면 막지 않는다(서버가 다시 확인한다).
+const KIDS_NO_RANK = "어린이 모드에서는 랭킹전을 할 수 없습니다. 설정에서 어린이 모드를 끄면 할 수 있습니다.";
 const rankNeedsGoogle = () => !state.googleProfile && !progressUi.data?.saved && (state.googleConfigReady || Boolean(progressUi.data));
-function renderRankButton() { $("rankButton").setAttribute("aria-disabled", String(rankNeedsGoogle())); }
+function renderRankButton() { $("rankButton").setAttribute("aria-disabled", String(kidsMode() || rankNeedsGoogle())); }
 function openRankScreen() {
+  if (kidsMode()) { toast(KIDS_NO_RANK); return; }
   if (rankNeedsGoogle()) { toast("랭킹전은 Google 계정을 연결해야 할 수 있습니다."); return; }
   showScreen("rankScreen");
   if (window.OnlineGame?.connected) { window.OnlineGame.send("progress.get"); window.OnlineGame.send("rooms.list"); }
@@ -538,15 +540,19 @@ function handleJobPickerClick(event) {
 
 function setupProgress() {
   // 온라인 대전과 같이, 처음이면 참여 기록 안내에 먼저 동의를 받는다.
-  $("rankButton").addEventListener("click", () => rankNeedsGoogle() ? openRankScreen() : enterMatchmaking(openRankScreen));
+  $("rankButton").addEventListener("click", () => kidsMode() || rankNeedsGoogle() ? openRankScreen() : enterMatchmaking(openRankScreen));
   $("settingsButton").addEventListener("click", openSettingsScreen);
   $("settingsScreen").addEventListener("click", (event) => {
     const button = event.target.closest("button");
     if (!button) return;
-    const { settingsPage, language, autoMode, skinUse, photoUse, photoPick } = button.dataset;
+    const { settingsPage, language, autoMode, kidsMode: kidsChoice, skinUse, photoUse, photoPick } = button.dataset;
     if (settingsPage !== undefined) openSettingsPage(settingsPage);
     else if (language) LANG.choose(language);
     else if (autoMode) { storeWrite("blockout_auto_mode", autoMode); renderSettingsScreen(); }
+    else if (kidsChoice) {
+      if (kidsChoice === "1" && isMatching()) toast("랭킹전 매칭을 취소한 뒤에 켤 수 있습니다.");
+      else { setKidsMode(kidsChoice === "1"); renderSettingsScreen(); }
+    }
     else if (photoPick !== undefined) $("wallpaperFile").click();
     else if (photoUse !== undefined) showWallpaper(true);
     else if (skinUse) useSkin(skinUse);

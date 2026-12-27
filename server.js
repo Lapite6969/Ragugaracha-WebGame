@@ -64,7 +64,7 @@ const MIME = {
   ".txt": "text/plain; charset=utf-8",
   ".xml": "application/xml; charset=utf-8",
 };
-const PUBLIC_FILES = new Set(["/index.html", "/styles.css", "/game.js", "/profile-frames.js", "/job-art.js", "/progress-ui.js", "/progress.css", "/ranked-prep.js", "/fx.js", "/sound.js", "/game-fx.js", "/fx.css", "/tutorial.js", "/online-client.js", "/voice-chat.js", "/lang.js", "/lang-words.js", "/about.html", "/privacy.html", "/about.css", "/robots.txt", "/sitemap.xml", "/google5cda92011db7db62.html"]);
+const PUBLIC_FILES = new Set(["/index.html", "/styles.css", "/game.js", "/profile-frames.js", "/job-art.js", "/progress-ui.js", "/progress.css", "/ranked-prep.js", "/kids.js", "/kids.css", "/fx.js", "/sound.js", "/game-fx.js", "/fx.css", "/tutorial.js", "/online-client.js", "/voice-chat.js", "/lang.js", "/lang-words.js", "/about.html", "/privacy.html", "/about.css", "/robots.txt", "/sitemap.xml", "/google5cda92011db7db62.html"]);
 
 // 예전 주소로 첫 화면을 열면 새 주소로 넘긴다. 이미 열려 있는 화면의 연결과 파일은 그대로 받아 준다.
 const MOVED_HOSTS = new Map([["ragugaracha.kro.kr", "https://ragugaracha.app"], ["ragugaracha-webgame.onrender.com", "https://ragugaracha.app"]]);
@@ -131,26 +131,32 @@ function supabaseHeaders(prefer = "") {
   return headers;
 }
 
-async function consentMatches(req) {
-  const { ipHash, googleHash } = consentIdentityHashes(req);
+// 저장된 값 가운데 어느 것이 있는지 찾는다.
+async function findHashes(hashes) {
   if (SUPABASE_CONSENT_ENABLED) {
-    const hashes = [ipHash, googleHash].filter(Boolean);
-    if (!hashes.length) return { ip: false, google: false };
+    if (!hashes.length) return new Set();
     const url = new URL(`/rest/v1/${SUPABASE_CONSENT_TABLE}`, SUPABASE_URL);
     url.searchParams.set("select", "identity_hash");
     url.searchParams.set("identity_hash", `in.(${hashes.join(",")})`);
     const response = await fetch(url, { headers: supabaseHeaders(), signal: AbortSignal.timeout(5_000) });
     if (!response.ok) throw new Error(`Supabase consent lookup failed (${response.status})`);
     const rows = await response.json();
-    const found = new Set(Array.isArray(rows) ? rows.map((row) => row.identity_hash) : []);
-    return { ip: Boolean(ipHash && found.has(ipHash)), google: Boolean(googleHash && found.has(googleHash)) };
+    return new Set(Array.isArray(rows) ? rows.map((row) => row.identity_hash) : []);
   }
-  return { ip: Boolean(ipHash && acceptedConsentHashes.has(ipHash)), google: Boolean(googleHash && acceptedConsentHashes.has(googleHash)) };
+  return new Set(hashes.filter((hash) => acceptedConsentHashes.has(hash)));
+}
+async function consentMatches(req) {
+  const { ipHash, googleHash } = consentIdentityHashes(req);
+  const found = await findHashes([ipHash, googleHash].filter(Boolean));
+  return { ip: found.has(ipHash), google: found.has(googleHash) };
+}
+// 어린이 모드를 이미 물어본 IP인지 기억하는 값. 동의 기록과 이어지지 않게 다른 종류로 만든다.
+function kidsHashes(req) {
+  const address = remoteIp(req);
+  return [net.isIP(address) && consentHash("kids", address)].filter(Boolean);
 }
 
-async function recordConsent(req) {
-  const { ipHash, googleHash } = consentIdentityHashes(req);
-  const hashes = [ipHash, googleHash].filter(Boolean);
+async function recordHashes(hashes) {
   if (SUPABASE_CONSENT_ENABLED) {
     if (!hashes.length) throw new Error("no consent identity available");
     const url = new URL(`/rest/v1/${SUPABASE_CONSENT_TABLE}`, SUPABASE_URL);
@@ -164,8 +170,7 @@ async function recordConsent(req) {
     if (!response.ok) throw new Error(`Supabase consent write failed (${response.status})`);
     return;
   }
-  if (ipHash) acceptedConsentHashes.add(ipHash);
-  if (googleHash) acceptedConsentHashes.add(googleHash);
+  for (const hash of hashes) acceptedConsentHashes.add(hash);
   consentWriteQueue = consentWriteQueue.catch(() => {}).then(async () => {
     const data = JSON.stringify({ version: 1, hashes: [...acceptedConsentHashes] }) + "\n";
     const temporary = CONSENT_FILE + "." + process.pid + "." + crypto.randomBytes(6).toString("hex") + ".tmp";
@@ -465,9 +470,22 @@ const server = http.createServer(async (req, res) => {
     try {
       const payload = await readJson(req);
       if (payload?.accepted !== true) { sendJson(res, 400, { error: "consent acceptance required" }); return; }
-      await recordConsent(req);
+      await recordHashes(Object.values(consentIdentityHashes(req)).filter(Boolean));
       sendJson(res, 200, { ok: true, storage: SUPABASE_CONSENT_ENABLED ? "supabase" : "local" });
     } catch (error) { sendJson(res, error.status || 503, { error: error.status ? error.message : "consent store unavailable" }); }
+    return;
+  }
+  // 어린이 모드는 IP마다 한 번만 묻는다.
+  if (req.method === "GET" && url.pathname === "/api/kids-mode") {
+    try { sendJson(res, 200, { asked: (await findHashes(kidsHashes(req))).size > 0 }); }
+    catch { sendJson(res, 503, { error: "store unavailable" }); }
+    return;
+  }
+  if (req.method === "POST" && url.pathname === "/api/kids-mode") {
+    if (!validOrigin(req)) { sendJson(res, 403, { error: "origin rejected" }); return; }
+    if (!auditLimited(remoteIp(req))) { sendJson(res, 429, { error: "too many requests" }); return; }
+    try { await recordHashes(kidsHashes(req)); sendJson(res, 200, { ok: true }); }
+    catch { sendJson(res, 503, { error: "store unavailable" }); }
     return;
   }
   const shopAction = { "/api/shop": "status", "/api/shop/frame": "frame" }[url.pathname];

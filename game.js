@@ -585,6 +585,7 @@ function showScreen(id) {
     screen.classList.toggle("hidden", screen.id !== id && !keepHome);
   });
   state.screen = id;
+  syncKidsScreen();
   renderMatchStatus();
   if (id === "lobbyScreen") {
     const lobby = $("lobbyScreen");
@@ -1170,6 +1171,8 @@ const GAME_APP_WINDOWS = Object.freeze({
   garage: { id: "garageApp", label: "정비소" }, restaurant: { id: "restaurantApp", label: "식당" }, church: { id: "churchApp", label: "교회" },
 });
 function appWindowIsOpen(view) {
+  // 어린이 화면에서는 지도가 늘 보이고, 나머지는 하나만 열린다.
+  if (kids.on) return view === "map" || (view === "chat" && kids.view === "talk") || (view === "vote" && kids.view === "vote") || (view === "social" && kids.view === "clue");
   const spec = GAME_APP_WINDOWS[view];
   return Boolean(spec && !$(spec.id)?.classList.contains("hidden"));
 }
@@ -1674,6 +1677,7 @@ function raisePhoneAppWindow(view) {
   renderAppWindowTaskbar();
 }
 function focusPhoneAppWindow(view) {
+  if (kids.on) { showKidsApp(view); return; }
   const spec = GAME_APP_WINDOWS[view];
   if (!spec) return;
   if (view === "chat" || view === "social" || view === "vote" || view === "subscriptions") {
@@ -2054,6 +2058,15 @@ function reflectAssistantGameAction(assistantAction) {
   const actionKey = `${state.game?.startedAt || 0}:${assistantAction?.id || 0}`;
   if (!assistantAction?.id || actionKey === state.assistantUiRunningKey || actionKey === state.lastAssistantUiActionKey) return;
   if (userControlsFacility()) { takeFacilityControl(); return; }
+  if (kids.on) {
+    state.lastAssistantUiActionKey = actionKey;
+    // 기본 화면에서 버튼을 찾아 누르는 만큼 기다린다. 바로 보내면 대기 시간이 덜 끝났을 때가 있다.
+    setTimeout(() => {
+      if (!kids.on || !state.game || state.game.ended || userControlsFacility()) return;
+      if (!runKidsAssistant(assistantAction)) onlineSend("game.assistant.action.failed", { id: assistantAction.id });
+    }, 1_200);
+    return;
+  }
   state.assistantUiRunningKey = actionKey;
   void runAssistantUiAction(assistantAction).then((succeeded) => {
     state.assistantUiRunningKey = "";
@@ -2354,8 +2367,14 @@ function renderPlayersApp() {
 
 function gamePhaseLabel(game, me) {
   if (game.ended) return "게임 종료";
-  const phase = game.voteState?.status === "active" ? "투표 중" : "추리 중";
-  return me?.alive === false ? `${phase} · 관전` : phase;
+  if (me?.alive === false) return "관전 중";
+  return game.voteState?.status === "active" ? "투표 중" : "";
+}
+// 특별한 일이 없을 때는 아무것도 적지 않는다.
+function showGamePhase(game, me) {
+  const label = gamePhaseLabel(game, me);
+  $("phoneModeLabel").textContent = $("gamePhase").textContent = label;
+  $("phoneModeLabel").classList.toggle("hidden", !label);
 }
 function voteThreshold() {
   return state.game?.voteQuorum || Math.ceil((state.game?.players.filter((player) => player.alive).length || 0) * 0.4);
@@ -2382,7 +2401,7 @@ function ballotDoneCount(vote, eligibleVoters) {
 
 function openVoteDraft() {
   const vote = state.game?.voteState;
-  if (!vote || state.game.ended || state.game.phase !== "live" || !currentPlayer()?.alive || vote.status !== "idle" || vote.attemptsUsed >= (vote.maxAttempts || 2)) return;
+  if (!vote || state.game.ended || state.game.phase !== "live" || !currentPlayer()?.alive || vote.status !== "idle" || vote.attemptsUsed >= (vote.maxAttempts || 2) || voteRestSeconds()) return;
   vote.status = "draft";
   state.localVoteDraft = { proposerId: state.userId, nominees: [], evidenceText: "" };
   vote.draft = state.localVoteDraft;
@@ -2412,7 +2431,6 @@ function beginActiveVote() {
   const vote = game?.voteState;
   if (!vote || vote.status !== "proposal" || vote.approvals.size < voteThreshold()) return;
   vote.status = "active";
-  vote.attemptsUsed += 1;
   vote.seconds = 120;
   vote.ballots = new Map();
   vote.eligibleVoterIds = state.game.players.filter((player) => player.alive).map((player) => player.id);
@@ -2493,7 +2511,7 @@ function resolveActiveVote(force = false) {
     vote.status = "idle";
     vote.draft = null;
     vote.eligibleVoterIds = [];
-    vote.lastResult = "생존자 과반이 건너뛰기를 선택했습니다. " + (vote.attemptsUsed < (vote.maxAttempts || 2) ? "재투표할 수 있습니다." : "투표 기회를 모두 사용했습니다.");
+    vote.lastResult = "생존자 과반이 건너뛰기를 선택했습니다. 재투표할 수 있습니다.";
     game.messages.push({ id: makeId("msg"), authorId: "system", nickname: "SYSTEM", text: vote.lastResult, channel: "general", at: Date.now(), likes: new Set(), voteResult: true });
     renderLiveChatApp();
     renderVoteApp();
@@ -2503,6 +2521,7 @@ function resolveActiveVote(force = false) {
     const elected = findPlayer(selected[0]);
     elected.alive = false;
     elected.spectating = true;
+    vote.attemptsUsed += 1;
     vote.status = "idle";
     vote.draft = null;
     vote.eligibleVoterIds = [];
@@ -2518,7 +2537,7 @@ function resolveActiveVote(force = false) {
   vote.status = "idle";
   vote.draft = null;
   vote.eligibleVoterIds = [];
-  vote.lastResult = reason + (vote.attemptsUsed < (vote.maxAttempts || 2) ? " 재투표할 수 있습니다." : " 투표 기회를 모두 사용했습니다.");
+  vote.lastResult = `${reason} 재투표할 수 있습니다.`;
   game.messages.push({ id: makeId("msg"), authorId: "system", nickname: "SYSTEM", text: vote.lastResult, channel: "general", at: Date.now(), likes: new Set(), voteResult: true });
   renderLiveChatApp();
   renderVoteApp();
@@ -3364,15 +3383,14 @@ function renderGame() {
   }
   updateProfileUI();
   const mafia = me.role === "mafia";
-  const activeVote = game.voteState?.status === "active";
-  $("phoneModeLabel").textContent = gamePhaseLabel(game, me);
+  showGamePhase(game, me);
   $("phoneParticipantCount").textContent = "생존 " + game.players.filter((player) => player.alive).length + " / " + game.players.length + "명";
   const jobName = jobLabel(me.jobId);
   $("phoneRoleBadge").textContent = "역할 " + (mafia ? "마피아" : "시민") + " · 직업 " + jobName;
   $("phoneRoleBadge").classList.toggle("role-mafia", mafia);
   $("phoneRoleBadge").classList.toggle("role-citizen", !mafia);
+  $("phoneJobPicture").src = JOB_ART.portrait(me.jobId);
   $("gameRoomCode").textContent = state.room?.id || "B-0000";
-  $("gamePhase").textContent = game.ended ? "종료" : activeVote ? "투표" : "추리";
   $("gameTimer").textContent = formatTimer(game.seconds);
   $("gameQuestTime").textContent = formatTimer(game.seconds);
   $("gameFooterMessage").textContent = game.ended ? "게임 종료" : "남은 시간 " + formatTimer(game.seconds);
@@ -3391,6 +3409,7 @@ function renderGame() {
   renderGameActionPanel();
   refreshActionNavigation();
   restoreTextInputState($("gameScreen"), textInputs);
+  renderKids();
 }
 
 function stopChurchPrayerHold(sendRelease = true, resetPosition = true) {
@@ -3497,6 +3516,8 @@ function renderGameActionPanel() {
   if (frozenSeconds) clocks.push(["움직일 수 없음", formatTimer(frozenSeconds)]);
   if (hiddenSeconds) clocks.push(["숨어 있는 시간", formatTimer(hiddenSeconds)]);
   if (buildingsOffSeconds) clocks.push(["모든 건물 멈춤", formatTimer(buildingsOffSeconds)]);
+  // 비급을 이미 가지고 있어도 다음 비급이 언제 나타나는지 보인다.
+  if (me.jobId === "stage_fighter" && remaining(game.nextMoveClientAt)) clocks.push(["다음 비급까지", formatTimer(remaining(game.nextMoveClientAt))]);
   if (me.role === "mafia") {
     const teleportSeconds = remaining(game.teleportClientReadyAt);
     const assassinationSeconds = remaining(game.assassinationClientReadyAt);
@@ -3834,7 +3855,8 @@ function renderMapApp() {
   // 지도 오른쪽 끝에서는 이름이 잘리므로 핀 왼쪽에 쓴다.
   // 한글과 일본어 글자는 영어 글자보다 두 배쯤 넓다.
   const nameWidth = (name) => Array.from(LANG.t(name)).reduce((sum, letter) => sum + (letter > "\u2e80" ? 1 : .6), 0);
-  const labelX = (x, gap, name) => Number(x) + gap + nameWidth(name) * 12 > 600 ? `text-anchor="end" x="${Number(x) - gap}"` : `x="${Number(x) + gap}"`;
+  const labelSize = !kids.on ? 12 : window.innerWidth <= 760 || window.innerHeight < 480 ? 21 : 14;
+  const labelX = (x, gap, name) => Number(x) + gap + nameWidth(name) * labelSize > 600 ? `text-anchor="end" x="${Number(x) - gap}"` : `x="${Number(x) + gap}"`;
   const selectedSubscriptionCells = Array.isArray(state.selectedSubscriptionCells) ? state.selectedSubscriptionCells : [];
   const mapCellHoverTargets = Array.from({ length: 144 }, (_, index) => {
     const cellX = index % 12;
@@ -3981,7 +4003,7 @@ function renderMapApp() {
     const name = String(facility.name || "시설").replace(/^가상\s*/, "");
     const symbol = ({ power: "ϟ", water: "≈", garage: "⚒", restaurant: "●", church: "✚" })[facility.id] || "◆";
     // 이름은 아이콘 바로 오른쪽에, 지도 끝에서 잘리면 왼쪽에 붙인다.
-    const atEdge = Number(x) + 15 + nameWidth(name) * 14 > 600;
+    const atEdge = Number(x) + 15 + nameWidth(name) * Math.max(14, labelSize) > 600;
     return `<g class="map-facility-marker map-facility-marker-${esc(facility.id)}${jobPick?.facilityId === facility.id ? " is-chosen" : ""}" data-facility-id="${esc(facility.id)}" data-transit-destination="true" data-map-destination-label="${esc(name)}" data-map-point-x="${facility.x}" data-map-point-y="${facility.y}"><circle class="map-destination-hit" cx="${x}" cy="${y}" r="20"/><rect class="map-facility-marker-base" x="${Number(x) - 12}" y="${Number(y) - 12}" width="24" height="24" rx="6"/><text class="map-facility-symbol" x="${x}" y="${Number(y) + 5}">${symbol}</text><text text-anchor="${atEdge ? "end" : "start"}" x="${Number(x) + (atEdge ? -15 : 15)}" y="${Number(y) + 4}">${esc(name)}</text></g>`;
   }).join("");
   const ownColor = playerColor(state.userId);
@@ -4485,6 +4507,8 @@ function voteStatusText(game = state.game) {
     : ballotDoneCount(vote, (vote.eligibleVoterIds || living.map((player) => player.id)).filter((id) => findPlayer(id)?.alive));
   return `투표 완료 ${done} / ${living.length}명`;
 }
+// 한 번 제안한 사람이 다시 제안할 수 있을 때까지 남은 초
+function voteRestSeconds(game = state.game) { return Math.max(0, Math.ceil((Number(game?.proposeClientReadyAt || 0) - Date.now()) / 1000)); }
 function updateVoteStatusLine() {
   document.querySelectorAll("#voteAppBody [data-vote-status]").forEach((line) => {
     const text = voteStatusText();
@@ -4603,8 +4627,8 @@ function renderVoteApp() {
     return;
   }
   const retry = vote.attemptsUsed < (vote.maxAttempts || 2);
-  const remainingAttempts = Math.max(0, (vote.maxAttempts || 2) - vote.attemptsUsed);
-  patchMarkup(body, "idle", `<div class="vote-intro"><b>투표 기회 ${remainingAttempts}번 남음</b><p>${voteThreshold()}명이 찬성하면 투표가 시작됩니다. 무효가 되면 남은 기회로 다시 제안할 수 있습니다.</p></div>${vote.lastResult ? `<div class="vote-result-note">${esc(vote.lastResult)}</div>` : ""}${retry && me.alive ? `<button type="button" class="vote-primary-button" data-vote-open>투표 제안하기 · ${remainingAttempts}번 남음</button>` : '<div class="vote-empty-card"><b>지금은 투표를 열 수 없습니다</b></div>'}`);
+  const remainingAttempts = Math.max(0, (vote.maxAttempts || 2) - vote.attemptsUsed), rest = voteRestSeconds(game);
+  patchMarkup(body, "idle", `<div class="vote-intro"><b>투표 기회 ${remainingAttempts}번 남음</b><p>${voteThreshold()}명이 찬성하면 투표가 시작됩니다. 탈락한 사람이 없으면 기회는 줄지 않습니다.</p></div>${vote.lastResult ? `<div class="vote-result-note">${esc(vote.lastResult)}</div>` : ""}${retry && me.alive ? rest ? `<div class="vote-empty-card"><b>${formatTimer(rest)} 뒤에 다시 제안할 수 있습니다</b></div>` : `<button type="button" class="vote-primary-button" data-vote-open>투표 제안하기 · ${remainingAttempts}번 남음</button>` : '<div class="vote-empty-card"><b>지금은 투표를 열 수 없습니다</b></div>'}`);
 }
 
 function renderVoteResultApp() {
@@ -4770,7 +4794,7 @@ async function enterMatchmaking(next = continueToMatchmaking) {
 // 규칙은 핵심 네 단계만 먼저 보여 주고, 나머지는 궁금한 질문을 눌러 펼쳐 본다.
 const RULE_QUESTIONS = [
   ["사건이 나면 무엇부터 하나요?", ["[SNS]를 엽니다. 행인이 쓴 글에 사건이 난 시각과 장소가 있습니다.", "[참가자]에서 그때 그곳에 있던 사람을 찾습니다. 위치는 저절로 기록됩니다.", "500m 안에 있는 사람은 지도에 지금 위치가 보입니다. 누구인지는 나오지 않습니다."], "alarm"],
-  ["투표는 어떻게 하나요?", ["[투표]에서 한 사람을 지목하고 이유를 적어 제안합니다.", "살아 있는 사람 5명 중 2명꼴로 찬성하면 투표가 열립니다. 몇 명이 필요한지는 투표 창에 나옵니다.", "살아 있는 사람의 절반이 넘는 표를 받으면 탈락합니다. 그 사람이 마피아였다면 모두에게 알려 줍니다.", "투표 기회는 한 판에 마피아 1명당 2번입니다."], "vote"],
+  ["투표는 어떻게 하나요?", ["[투표]에서 한 사람을 지목하고 이유를 적어 제안합니다.", "살아 있는 사람 5명 중 2명꼴로 찬성하면 투표가 열립니다. 몇 명이 필요한지는 투표 창에 나옵니다.", "살아 있는 사람의 절반이 넘는 표를 받으면 탈락합니다. 그 사람이 마피아였다면 모두에게 알려 줍니다.", "투표 기회는 한 판에 마피아 1명당 2번입니다. 탈락한 사람이 없으면 기회는 줄지 않습니다.", "한 번 제안한 사람은 5분 뒤에 다시 제안할 수 있습니다."], "vote"],
   ["다른 곳으로 어떻게 가나요?", ["[지도]에서 가고 싶은 곳을 누르고 [이동]을 누르면 버스가 출발합니다.", "멀수록 오래 걸립니다. 걸리는 시간은 출발하기 전에 보입니다.", "가는 동안에는 지도 아래에 남은 시간이 나옵니다."], "bus"],
   ["마피아는 무엇을 할 수 있나요?", ["모두의 위치를 실시간으로 보고, 버스도 조금 더 빠릅니다. 대신 500m 안의 시민에게는 자신이 빨간 핀으로 보입니다. 이름은 보이지 않습니다.", "20m 안에 있는 시민을 암살합니다. 버스를 타고 지나가는 시민도 암살할 수 있습니다.", "다른 참가자 곁으로 순간이동합니다. 6분마다 한 번 쓸 수 있습니다."], "knife"],
   ["마피아는 왜 들키나요?", ["가까이 있던 사람이 암살을 보면 SNS에 글이 올라갑니다. 행인은 글이 올라오기 전에 막을 수 있고, 행인을 암살한 일은 목격되지 않습니다.", "암살할 때마다 옷에 피가 쌓입니다. 많이 묻을수록 눈에 잘 띄니 화장실에서 씻으세요.", "암살한 뒤 첫 채팅은 정해진 글자 수로만 보낼 수 있습니다."], "eye"],
@@ -5049,7 +5073,7 @@ function startOnlineTicker() {
     } else if (vote.status === "proposal" && Number.isFinite(vote.proposalClientEndsAt)) {
       vote.proposalSeconds = Math.max(0, Math.ceil((vote.proposalClientEndsAt - Date.now()) / 1000));
       updateVoteStatusLine();
-    }
+    } else if (vote.status === "idle" && state.game.proposeClientReadyAt && appWindowIsOpen("vote")) renderVoteApp();
     const currentApp = state.game.currentApp;
     if (currentApp === "players") renderPlayersApp();
     syncOwnTransitPosition(state.game);
@@ -5059,12 +5083,11 @@ function startOnlineTicker() {
     gameTicks(state.game);
     const remaining = state.game.seconds;
     $("gameTimer").textContent = formatTimer(remaining);
-    const activeVote = vote.status === "active";
-    $("gamePhase").textContent = activeVote ? "투표" : "추리";
-    $("phoneModeLabel").textContent = gamePhaseLabel(state.game, currentPlayer());
+    showGamePhase(state.game, currentPlayer());
     $("gameFooterMessage").textContent = "남은 시간 " + formatTimer(remaining);
     renderGameTaskbarNotice(state.game, currentPlayer());
     $("voteAppClock").textContent = vote.status === "active" ? formatTimer(vote.seconds) : "";
+    renderKids();
   }, 1000);
 }
 
@@ -5240,8 +5263,10 @@ function applyOnlineSnapshot(snapshot) {
     nextGame.transitStopClientReadyAt = Date.now() + Math.max(0, Number(nextGame.transitStopReadyAt) - serverNow);
     const localTime = (serverTime) => Number(serverTime) > serverNow ? Date.now() + Number(serverTime) - serverNow : 0;
     nextGame.jobClientReadyAt = localTime(nextGame.jobReadyAt);
+    nextGame.proposeClientReadyAt = localTime(nextGame.proposeReadyAt);
     nextGame.collectClientReadyAt = localTime(nextGame.collectReadyAt);
     nextGame.summonClientReadyAt = localTime(nextGame.summonReadyAt);
+    nextGame.nextMoveClientAt = localTime(nextGame.nextMoveAt);
     if (nextGame.ticTacToe) nextGame.ticTacToe.clientTurnEndsAt = localTime(nextGame.ticTacToe.turnEndsAt);
     if (nextGame.facilityTask?.completesAt) {
       nextGame.facilityTask.clientCompletesAt = Date.now() + Math.max(0, Number(nextGame.facilityTask.completesAt) - serverNow);
@@ -5599,6 +5624,7 @@ function setupEvents() {
   setupGameAppWindowInteractions();
   setupFacilityPuzzleInteractions();
   setupTutorial();
+  setupKids();
   setupGameFx();
   document.addEventListener("pointerdown", unlockGameAudio, true);
   document.addEventListener("keydown", unlockGameAudio, true);
@@ -6231,6 +6257,7 @@ loadGoogleAuthState();
 renderRoomList();
 initializeOnlinePlay();
 setupLeavePrompt();
+void askKidsOnce();
 window.VoiceChat?.setVolume(volume.voice / 100);
 renderVolumePanel();
 updateClock();

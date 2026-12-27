@@ -67,18 +67,16 @@
     audio.className = "voice-remote-audio";
     audio.volume = volume;
     document.body.append(audio);
-    const transceiver = pc.addTransceiver("audio", { direction: "sendrecv" });
     const peer = {
       pc,
       audio,
-      sender: transceiver.sender,
+      sender: null,
       localCandidates: [],
       remoteCandidates: [],
       localDescriptionSent: false,
       makingOffer: false,
     };
     peers.set(id, peer);
-    peer.sender.replaceTrack(microphoneEnabled ? localAudioTrack() : null).catch(() => {});
     pc.onicecandidate = (event) => {
       if (!event.candidate) return;
       const candidate = event.candidate.toJSON();
@@ -99,11 +97,20 @@
     return peer;
   }
 
+  // 보내는 길은 하나만 쓴다. 거는 쪽이 만들고, 받는 쪽은 상대가 만든 길로 자기 목소리도 보낸다.
+  // 받는 쪽이 길을 따로 만들면 그쪽 목소리가 상대에게 가지 않는다.
+  function useTransceiver(peer, transceiver) {
+    transceiver.direction = "sendrecv";
+    peer.sender = transceiver.sender;
+    return peer.sender.replaceTrack(microphoneEnabled ? localAudioTrack() : null).catch(() => {});
+  }
+
   async function createOffer(id) {
     const peer = ensurePeer(id);
     if (!peer || peer.makingOffer || peer.pc.localDescription) return;
     peer.makingOffer = true;
     try {
+      if (!peer.sender) await useTransceiver(peer, peer.pc.addTransceiver("audio", { direction: "sendrecv" }));
       await peer.pc.setLocalDescription(await peer.pc.createOffer());
       if (!sendSignal(id, peer.pc.localDescription.toJSON())) return;
       flushLocalCandidates(id, peer);
@@ -137,8 +144,8 @@
       if (signal.type === "offer") {
         if (peer.pc.signalingState === "have-local-offer") await peer.pc.setLocalDescription({ type: "rollback" });
         await peer.pc.setRemoteDescription(new RTCSessionDescription(signal));
+        await useTransceiver(peer, peer.pc.getTransceivers().find((transceiver) => transceiver.mid !== null));
         await flushRemoteCandidates(peer);
-        await peer.sender.replaceTrack(microphoneEnabled ? localAudioTrack() : null);
         await peer.pc.setLocalDescription(await peer.pc.createAnswer());
         if (!sendSignal(id, peer.pc.localDescription.toJSON())) return;
         flushLocalCandidates(id, peer);
@@ -255,7 +262,7 @@
       }
       localStream = acquiredStream;
       microphoneEnabled = true;
-      for (const peer of peers.values()) await peer.sender.replaceTrack(localAudioTrack());
+      for (const peer of peers.values()) await peer.sender?.replaceTrack(localAudioTrack());
       if (!send("voice.state", { enabled: true })) throw new Error("connection");
       resultMessage = "마이크 켜짐 · 음성 채팅 연결 중";
       resultKind = "";
@@ -292,7 +299,7 @@
     for (const track of localStream?.getTracks() || []) track.stop();
     localStream = null;
     for (const [id, peer] of peers) {
-      peer.sender.replaceTrack(null).catch(() => {});
+      peer.sender?.replaceTrack(null).catch(() => {});
       if (!enabledPeers.has(id)) closePeer(id);
     }
     status("마이크 꺼짐");
