@@ -344,6 +344,45 @@ test("직업은 미션을 해야 열리고, 스킨은 받은 것만 쓴다", asy
   await progress.useSkin("가", "classic");
 });
 
+test("패스에서 받은 스킨은 보관함에 들어가고, 고를 때만 바뀐다", async (t) => {
+  const { folder, progress } = await setup(t);
+  await fs.writeFile(path.join(folder, "progress.json"), JSON.stringify({ google_가: { version: 1, nickname: "가", data: { stars: 5 } } }));
+  await progress.load("google_가");
+  const mine = () => { const { skin, skins } = progress.view("google_가"); return [skin, skins.filter((item) => item.open).map((item) => item.id).join()]; };
+  assert.equal(progress.claimLevel("google_가", 1), "rose");
+  assert.deepEqual(mine(), ["classic", "classic,rose"]);
+  progress.useSkin("google_가", "rose");
+  assert.deepEqual(mine(), ["rose", "classic,rose"]);
+  progress.useSkin("google_가", "classic");
+  assert.deepEqual(mine(), ["classic", "classic,rose"]);
+});
+
+test("서버를 다시 켜도 저장된 기록을 불러오기 전에는 화면에 빈 기록을 보내지 않는다", async (t) => {
+  const { folder, progress } = await setup(t);
+  await progress.load("google_가");
+  progress.count("google_가", "ride", 10);
+  await progress.flush();
+  const file = fileProgressStore(path.join(folder, "progress.json"));
+  let broken = true;
+  const again = createProgress({ store: { ...file, read: async (id) => { if (broken) throw new Error("잠깐 끊김"); return file.read(id); } } });
+  let hooks;
+  createOnlineMultiplayer({ progress: again, testHooks: (value) => { hooks = value; } });
+  const got = [];
+  const socket = { session: { playerId: "가", rankingKey: "google_가", nickname: "가", ip: "test" }, readyState: 1, OPEN: 1, bufferedAmount: 0, send: (text) => got.push(JSON.parse(text)) };
+  hooks.sockets.set("가", socket);
+  const seen = () => got.filter((item) => item.type === "progress").map((item) => item.progress.jobs.dimension_walker.open);
+  const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  hooks.handleMessage(socket, { type: "progress.get" });
+  again.count("google_가", "soup", 1);
+  await wait(400);
+  assert.deepEqual(seen(), [], "불러오지 못했으면 보내지 않는다");
+  broken = false;
+  hooks.handleMessage(socket, { type: "progress.get" });
+  await wait(400);
+  assert.ok(seen().length && seen().every(Boolean), "불러온 뒤에는 얻은 직업이 처음부터 열려 있다");
+  assert.equal(again.isLoaded("게스트"), true, "게스트는 불러올 것이 없다");
+});
+
 // 서버를 따로 켜서 구글 계정 하나의 점수를 올린 바로 뒤에 종료 신호를 보낸다. 자동 저장(3초)보다 먼저 꺼진다.
 async function runServer(env, script) {
   const code = `

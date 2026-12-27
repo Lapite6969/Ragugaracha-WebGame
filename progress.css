@@ -95,7 +95,7 @@ progress::-moz-progress-bar { background: repeating-linear-gradient(90deg, var(-
 @keyframes tier-up { 0% { transform: scale(.4); } 60% { transform: scale(1.25); } 100% { transform: scale(1); } }
 
 /* ---------- 설정 ---------- */
-.settings-menu { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.settings-menu { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .settings-menu button, .settings-choices button { border: 2px outset #eee; background: #fff; color: #111; font: 18px/1.3 var(--font-display); cursor: pointer; }
 .settings-menu button { display: grid; justify-items: center; align-content: center; gap: 8px; min-height: 140px; padding: 16px 8px; word-break: keep-all; }
 .settings-menu span { color: #444; font-size: 15px; }
@@ -105,6 +105,8 @@ progress::-moz-progress-bar { background: repeating-linear-gradient(90deg, var(-
 .settings-menu .is-language i::before { content: "Aa"; }
 .settings-menu .is-wallpaper i { background: linear-gradient(#7cc6f2 55%, #2c8a4b 55%); }
 .settings-menu .is-wallpaper i::before { content: ""; position: absolute; top: 5px; right: 6px; width: 9px; height: 9px; background: #ffd84a; }
+.settings-menu .is-bag i { background: linear-gradient(#8a4b12 45%, #111 45% 52%, #c47a2c 52%); }
+.settings-menu .is-bag i::before { content: ""; position: absolute; top: 14px; left: 16px; width: 8px; height: 10px; background: #ffd84a; }
 .settings-menu .is-auto i { background: #ffd84a; color: #111; }
 .settings-menu .is-auto i::before { content: "▶"; }
 .settings-head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }

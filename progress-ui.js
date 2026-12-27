@@ -74,7 +74,7 @@ async function loadWallpaper(file) {
 
 // 설정은 목록만 먼저 보이고, 고른 것 하나만 연다.
 const SETTINGS_PAGES = Object.freeze({
-  language: ["언어 설정", languageSettings], wallpaper: ["배경화면 설정", wallpaperSettings], auto: ["AUTO 모드 설정", autoSettings],
+  language: ["언어 설정", languageSettings], wallpaper: ["배경화면 설정", wallpaperSettings], bag: ["보관함", skinBag], auto: ["AUTO 모드 설정", autoSettings],
 });
 // 언어 이름은 어느 화면에서나 그 언어로 적는다.
 const LANGUAGE_NAMES = Object.freeze({ ko: "한국어", en: "English", ja: "日本語" });
@@ -107,12 +107,16 @@ function autoSettings() {
 function wallpaperSettings() {
   const data = progressUi.data, shown = Boolean(wallpaper.on && wallpaper.photo);
   const photo = `<li class="${shown ? "is-now" : ""}"><span class="skin-sample is-photo${wallpaper.photo ? "" : " is-empty"}" aria-hidden="true"></span><b>내 사진</b>${shown ? "<i>쓰는 중</i>" : wallpaper.photo ? '<button type="button" class="secondary-button" data-photo-use>쓰기</button>' : ""}<button type="button" class="secondary-button" data-photo-pick>${wallpaper.photo ? "사진 바꾸기" : "사진 올리기"}</button></li>`;
-  const skins = (data?.skins || []).map((skin) => {
-    const level = data.levels.find((item) => item.reward === skin.id)?.level, now = !shown && skin.id === data.skin;
-    return `<li class="${now ? "is-now" : skin.open ? "" : "is-locked"}">${skinSample(skin.id)}<b>${skin.name}</b>${now ? "<i>쓰는 중</i>" : skin.open ? `<button type="button" class="secondary-button" data-skin-use="${skin.id}">쓰기</button>` : `<i>패스 ${level}단계</i>`}</li>`;
-  });
-  return `<ul class="skin-list">${photo}${skins.join("")}</ul>`;
+  const skin = data?.skins.find((item) => item.id === data.skin);
+  return `<ul class="skin-list">${photo}${skin ? skinTile(skin) : ""}</ul>`;
 }
+// 패스에서 받은 스킨은 보관함에서 고른다. 배경화면 설정에는 지금 스킨만 보인다.
+function skinBag() { return `<ul class="skin-list">${(progressUi.data?.skins || []).filter((skin) => skin.open).map(skinTile).join("")}</ul>`; }
+function skinTile(skin) {
+  const now = skin.id === progressUi.data.skin && !(wallpaper.on && wallpaper.photo);
+  return `<li class="${now ? "is-now" : ""}">${skinSample(skin.id)}<b>${skin.name}</b>${now ? "<i>쓰는 중</i>" : `<button type="button" class="secondary-button" data-skin-use="${skin.id}">쓰기</button>`}</li>`;
+}
+function useSkin(id) { if (id === progressUi.data?.skin || onlineSend("skin.use", { skin: id })) showWallpaper(false); }
 
 /* ---------- 티어 그림 ---------- */
 
@@ -287,7 +291,8 @@ function renderMissionScreen() {
 }
 function applyProgress(data) {
   if (!data) return;
-  const before = progressUi.data;
+  // 게스트로 있다가 Google 계정을 연결하면 다른 사람의 기록이 되므로 견주지 않는다.
+  const before = progressUi.data?.owner === data.owner ? progressUi.data : null;
   progressUi.data = data;
   if (data.skin !== document.documentElement.dataset.skin) applySkin(data.skin);
   const opened = before ? Object.keys(data.jobs).filter((id) => data.jobs[id].open && before.jobs[id] && !before.jobs[id].open) : [];
@@ -307,7 +312,7 @@ function applyReward(message) {
   if (message.jobId) { jobPicker.openedId = message.jobId; return; }
   if (message.stars) toast(`별 ${message.stars}개를 받았습니다.`);
   else if (message.item === "ticket") toast("직업 선택권을 받았습니다. 직업 탭에서 쓸 수 있습니다.");
-  else if (message.item) toast("새 스킨을 받아 바로 바꿨습니다.");
+  else if (message.item) toast("새 스킨을 설정의 보관함에 넣었습니다.");
   if (message.stars) { playSfx("coin"); FX.pop($("missionBody"), "#ffd23f", { count: 30, power: 420 }); }
   else if (message.item) { playSfx("fanfare"); FX.win(); }
 }
@@ -541,7 +546,7 @@ function setupProgress() {
     else if (autoMode) { storeWrite("blockout_auto_mode", autoMode); renderSettingsScreen(); }
     else if (photoPick !== undefined) $("wallpaperFile").click();
     else if (photoUse !== undefined) showWallpaper(true);
-    else if (skinUse && (skinUse === progressUi.data?.skin || onlineSend("skin.use", { skin: skinUse }))) showWallpaper(false);
+    else if (skinUse) useSkin(skinUse);
   });
   $("wallpaperFile").addEventListener("change", (event) => {
     const [file] = event.target.files;

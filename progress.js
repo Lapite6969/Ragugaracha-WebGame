@@ -265,7 +265,7 @@ function createProgress({ store, now = () => Date.now() }) {
       if (target.levels.includes(level)) return;
       target.levels.push(level);
       if (reward === "ticket") target.tickets += 1;
-      else { if (!target.skins.includes(reward)) target.skins.push(reward); target.skin = reward; }
+      else if (!target.skins.includes(reward)) target.skins.push(reward);
     });
     return reward;
   }
@@ -364,7 +364,7 @@ function createProgress({ store, now = () => Date.now() }) {
     setInterval(flush, RETRY_MS).unref();
   }
   return {
-    start, load, flush, refreshLeaders, isReady: () => ready, count, claimMission, claimLevel, useSkin, hasJob, openJob, mmr, recordRanked, ranking, moveGuest, view,
+    start, load, flush, refreshLeaders, isReady: () => ready, isLoaded: (id) => !isSaved(id) || Boolean(cache.get(id)?.loadedAt), count, claimMission, claimLevel, useSkin, hasJob, openJob, mmr, recordRanked, ranking, moveGuest, view,
     rename: (id, nickname) => { if (cache.has(id)) cache.get(id).nickname = nickname; },
     onChange: (listener) => { listeners.add(listener); },
   };

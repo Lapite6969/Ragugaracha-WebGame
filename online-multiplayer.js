@@ -265,6 +265,12 @@ function relocate(player, point, now) {
   player.lastMovedAt = now;
   player.transit = null;
 }
+// 스킬로 남의 위치를 알게 되면 알게 된 사람의 지도에만 남긴다. 그 뒤에 새 기록이 나오면 새 기록이 보인다.
+function sight(viewer, target, now) { (viewer.sightings ||= new Map()).set(target.id, { at: now, position: { ...target.position } }); }
+function lastKnown(viewer, player) {
+  const record = player.positionHistory?.[player.positionHistory.length - 1] || null, seen = viewer?.sightings?.get(player.id);
+  return seen && seen.at >= Number(record?.at || 0) ? seen : record;
+}
 function activeAgitatorZones(game, now = Date.now()) {
   const zones = Array.isArray(game?.agitatorZones) ? game.agitatorZones : game?.agitatorZone ? [game.agitatorZone] : [];
   return zones.filter((zone) => Number(zone?.activeUntil || 0) > now);
@@ -500,7 +506,16 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     const ranks = progress.ranking(10).map((row) => ({ ...row, nickname: scoreProfiles.get(row.id)?.nickname || row.nickname, frame: frameOf({ rankingKey: row.id }), isSelf: row.id === progressKey(socket.session) }));
     send(socket, { type: "ranks", ranks });
   }
-  function sendProgress(socket) { if (progress) send(socket, { type: "progress", progress: progress.view(progressKey(socket.session)) }); }
+  // 저장된 기록을 불러오기 전에는 보내지 않는다. 빈 기록을 먼저 보내면 화면이 이미 얻은 직업을 방금 얻은 것으로 안다.
+  function sendProgress(socket) {
+    const owner = progressKey(socket.session);
+    if (progress?.isLoaded(owner)) send(socket, { type: "progress", progress: { ...progress.view(owner), owner } });
+  }
+  function loadProgress(socket) {
+    progress?.load(progressKey(socket.session)).catch(() => {
+      setTimeout(() => { if (sockets.get(socket.session.playerId) === socket) loadProgress(socket); }, 15_000).unref();
+    });
+  }
   // 게임 중에는 자주 바뀌므로 모아서 보낸다. null은 전체 순위가 바뀌었다는 뜻이다.
   const progressChanged = new Set();
   let progressTimer = null;
@@ -781,6 +796,12 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     const isShownLive = (player) => player.alive && !game.ended && (isJailed(player)
       || (!inBlackout && isWatched(game, player) && !isNearViewer(player)));
     const isUnseen = (player) => player.id !== viewerId && !game.ended && (isHidden(player) || (own?.role !== "mafia" && isCloaked(game, player)));
+    // 실시간으로 보이던 사람이 안 보이게 되면 마지막으로 본 자리가 지도에 남는다. 마피아는 본래 모두를 보므로 남기지 않는다.
+    if (own?.role === "citizen") for (const player of game.players) if (player.id !== viewerId && isShownLive(player) && !isUnseen(player)) sight(own, player, Date.now());
+    const historyFor = (player) => {
+      const records = player.positionHistory || [], seen = own?.sightings?.get(player.id);
+      return seen && !game.ended && !isShownLive(player) ? [...records, seen].sort((first, second) => first.at - second.at) : records;
+    };
     const members = roomPlayers(room).map((member) => {
       const gamePlayer = room.game?.players.find((player) => player.id === member.id);
       const maySeeJob = member.id === viewerId || (member.isBot && room.hostId === viewerId);
@@ -830,7 +851,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       id: player.id, nickname: presentNickname(player), avatarUrl: presentAvatar(player), frame: frameOf(player),
       jobId: ended || player.id === viewerId ? player.jobId || "civilian" : null,
       locationHistory: canSeePlayerLocation(player)
-        ? (player.positionHistory || []).map((record) => ({ at: record.at, location: locationLabel(record.position) }))
+        ? historyFor(player).map((record) => ({ at: record.at, location: locationLabel(record.position) }))
         : [],
       locationVisible: canSeePlayerLocation(player),
       isBot: Boolean(player.isBot), botStyle: player.botStyle || null,
@@ -957,8 +978,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     };
     // 탈락한 사람의 좌표는 아무에게도 보내지 않는다.
     const nearbyCoordinates = game.players.filter((player) => player.alive).map((player) => {
-      const history = player.positionHistory || [];
-      const latestSnapshot = history[history.length - 1];
+      const latestSnapshot = lastKnown(own, player);
       const isRealtime = !isUnseen(player) && (seesEveryone || player.id === viewerId || isShownLive(player));
       const position = isRealtime ? player.position : latestSnapshot?.position;
       if (!position || (inBlackout && !isRealtime)) return null;
@@ -1922,6 +1942,11 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     announceDeath(room, target, now, quiet);
     return true;
   }
+  // 내가 옮긴 사람이 지금 어디 있는지는 나만 안다.
+  function noticePosition(actor, target, now) {
+    sight(actor, target, now);
+    if (actor.isBot) BotBrain.remember(actor, [target], now, Infinity);
+  }
   // 칸에 있던 사람과 시설, 화장실을 칸과 함께 옮긴다.
   function shiftTiles(game, moves, now, notice) {
     const shifted = (point) => {
@@ -2029,6 +2054,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       const { game } = room;
       const target = readOther(game, actor, data);
       relocate(target, readPoint(data), now);
+      noticePosition(actor, target, now);
       tellPlayer(target, "차원 유폐자가 나를 다른 곳으로 보냈습니다.", now);
       queueSkillNotice(game, "차원 유폐자가 참가자 한 명을 다른 곳으로 보냈습니다.", actor.position, now);
       (game.forcedMoves ||= []).push(now);
@@ -2040,6 +2066,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       const own = { ...actor.position };
       relocate(actor, target.position, now);
       relocate(target, own, now);
+      noticePosition(actor, target, now);
       tellPlayer(target, "차원 교환자가 나와 자리를 바꿨습니다.", now);
     },
     earth_transcender(room, actor, data, now) {
@@ -2111,6 +2138,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       for (const player of game.players) {
         // 가린 칸에서 남긴 기록도 지운다.
         if (hides) player.positionHistory = (player.positionHistory || []).filter((record) => !pointInRegion(record.position, cell));
+        if (hides) for (const [id, seen] of player.sightings || []) if (pointInRegion(seen.position, cell)) player.sightings.delete(id);
         if (player.alive && player.id !== actor.id && pointInRegion(player.position, cell)) tellPlayer(player, "감시자가 내가 있는 칸을 감시하기 시작했습니다.", now);
       }
       const text = "감시자가 감시할 칸을 늘렸습니다.";
@@ -2268,7 +2296,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     const mafia = actor.role === "mafia";
     const elapsed = now - Number(game.liveStartedAt || now);
     const others = livingPlayers(game).filter((player) => player.id !== actor.id);
-    const seen = (player) => mafia && !isHidden(player, now) ? player.position : player.positionHistory?.[player.positionHistory.length - 1]?.position || null;
+    const seen = (player) => mafia && !isHidden(player, now) ? player.position : lastKnown(actor, player)?.position || null;
     const seenIn = (cells) => others.filter((player) => seen(player) && pointInCells(seen(player), cells));
     const far = (point, least) => others.filter((player) => seen(player) && distanceBetween(seen(player), point) >= least);
     const home = worldRegion(actor.position);
@@ -4769,7 +4797,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       send(socket, { type: "ranking", ranking: rankingFor(socket.session) });
       sendRanks(socket);
       sendProgress(socket);
-      progress?.load(progressKey(socket.session)).catch(() => {});
+      loadProgress(socket);
       socket.isAlive = true;
       socket.on("pong", () => { socket.isAlive = true; });
       socket.on("message", (buffer) => {

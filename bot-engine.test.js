@@ -772,6 +772,48 @@ test("차원 직업은 나를, 남을 옮기고, 남과 자리를 바꾼다", ()
   assert.deepEqual(swapper.others[1].position, mine);
 });
 
+test("스킬로 옮긴 사람의 새 위치는 쓴 사람의 지도에만 바로 보이고, 새 기록이 나오면 기록을 따른다", () => {
+  for (const [jobId, data, where] of [["dimension_exiler", { x: 5_100, y: 1_200 }, () => ({ x: 5_100, y: 1_200 })], ["dimension_swapper", {}, (actor) => ({ ...actor.position })]]) {
+    const { actor, others, use, view, game, internals, room } = makeJobGame(jobId);
+    const [target, viewer] = [others[4], others[0]];
+    const seen = (player) => view(player).nearbyCoordinates.find((item) => item.id === target.id);
+    const old = { ...target.position }, spot = where(actor);
+    target.positionHistory[0].at = Date.now() - 60_000;
+    assert.deepEqual([seen(actor).x, seen(actor).y], [old.x, old.y]);
+    use({ targetId: target.id, ...data });
+    assert.deepEqual([seen(actor).x, seen(actor).y, seen(actor).live], [spot.x, spot.y, false], `${jobId}: 쓴 사람은 안다`);
+    assert.ok(Date.now() - seen(actor).updatedAt < 5_000);
+    assert.equal(view(actor).players.find((player) => player.id === target.id).locationHistory.length, 2);
+    assert.deepEqual([seen(viewer).x, seen(viewer).y], [old.x, old.y], `${jobId}: 다른 사람은 모른다`);
+    assert.equal(view(viewer).players.find((player) => player.id === target.id).locationHistory.length, 1);
+    // 정전 중에는 다른 위치와 똑같이 가려진다.
+    game.powerActiveUntil = Date.now() + 60_000;
+    assert.equal(seen(actor), undefined);
+    game.powerActiveUntil = 0;
+    target.position = { x: 3_000, y: 3_000 };
+    target.positionHistory.push({ at: Date.now() + 1, position: { ...target.position } });
+    assert.deepEqual([seen(actor).x, seen(actor).y], [3_000, 3_000], "새 기록이 나오면 기록을 따른다");
+  }
+});
+
+test("감시하던 칸을 벗어난 사람은 마지막으로 본 자리에 남는다. 마피아 감시자가 가린 칸에서 본 것은 지워진다", () => {
+  const { actor, others, mafia, act, use, view, game } = makeJobGame("watcher");
+  const [target, near] = [others[4], others[1]];
+  const seen = (viewer) => { const pin = view(viewer).nearbyCoordinates.find((item) => item.id === target.id); return [pin.live, pin.x]; };
+  target.positionHistory = [{ at: Date.now() - 60_000, position: { x: 4_100, y: 600 } }];
+  target.position = { x: 5_100, y: 600 };
+  near.position = { x: 5_100, y: 1_050 };
+  use({ regions: [{ x: 10, y: 1 }] });
+  assert.deepEqual([seen(actor), seen(near)], [[true, 5_100], [false, 4_100]]);
+  target.position = { x: 5_600, y: 600 };
+  assert.deepEqual(seen(actor), [false, 5_100], "마지막으로 본 자리");
+  assert.deepEqual(seen(near), [false, 4_100], "이름 없는 핀으로만 본 사람에게는 이름이 남지 않는다");
+  Object.assign(mafia, { jobId: "watcher", jobReadyAt: 0 });
+  game.watchedCells = [];
+  act("job.use", { regions: [{ x: 10, y: 1 }] }, mafia);
+  assert.deepEqual(seen(actor), [false, 4_100], "가린 칸에서 본 자리는 지워진다");
+});
+
 test("대지의 초월자는 고른 칸의 사람을 붙잡고 그 칸의 다른 효과를 지운다. 자신은 움직일 수 있다", () => {
   const { game, actor, others, use, act, internals, room } = makeJobGame("earth_transcender");
   const cells = [0, 1, 2].flatMap((x) => [0, 1, 2].map((y) => ({ x, y })));
