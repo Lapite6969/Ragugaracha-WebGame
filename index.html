@@ -29,10 +29,10 @@
     <meta name="twitter:description" content="강남의 지도 위에서 펼쳐지는 실시간 추격전. 마피아의 흔적을 좇고 시민과 함께 범인을 찾아보세요." />
     <link rel="icon" href="./assets/site-icon.svg?v=roach-20261222" type="image/svg+xml" />
     <link rel="preload" href="./assets/fonts/neodgm.woff2" as="font" type="font/woff2" crossorigin />
-    <script src="./lang.js?v=play-20261227h"></script>
-    <link rel="stylesheet" href="./styles.css?v=play-20261227h" />
-    <link rel="stylesheet" href="./progress.css?v=play-20261227h" />
-    <link rel="stylesheet" href="./fx.css?v=play-20261227h" />
+    <script src="./lang.js?v=play-20261227i"></script>
+    <link rel="stylesheet" href="./styles.css?v=play-20261227i" />
+    <link rel="stylesheet" href="./progress.css?v=play-20261227i" />
+    <link rel="stylesheet" href="./fx.css?v=play-20261227i" />
     <script src="https://accounts.google.com/gsi/client" async defer></script>
   </head>
   <body class="home-active">
@@ -71,10 +71,10 @@
             <section class="start-menu-frame" id="startMenuWindow" aria-label="메인 메뉴">
               <button class="start-menu-button start-menu-primary" id="onlineMatchButton"><b>온라인 대전</b><span class="start-menu-arrow">→</span></button>
               <button class="start-menu-button" id="rankButton"><b>랭킹전</b><span class="start-menu-arrow">→</span></button>
-              <button class="start-menu-button" id="missionButton"><b>미션 <i class="count-badge hidden" id="missionCount"></i></b><span class="start-menu-arrow">→</span></button>
               <button class="start-menu-button" id="codexButton"><b>직업 도감</b><span class="start-menu-arrow">→</span></button>
               <button class="start-menu-button" id="rulesButton"><b>규칙 설명</b><span class="start-menu-arrow">→</span></button>
               <button class="start-menu-button" id="tutorialButton"><b>튜토리얼</b><span class="start-menu-arrow">▶</span></button>
+              <button class="start-menu-button" id="settingsButton"><b>설정</b><span class="start-menu-arrow">→</span></button>
             </section>
             <section class="promo hidden" id="promo" aria-label="미션과 패스 보상">
               <button type="button" class="promo-card" id="promoCard">
@@ -117,9 +117,14 @@
             <button type="button" role="tab" data-mission-tab="basic">일반 <i class="count-badge hidden" id="missionTabCount"></i></button>
             <button type="button" role="tab" data-mission-tab="pass">패스 <i class="count-badge hidden" id="passTabCount"></i></button>
             <button type="button" role="tab" data-mission-tab="jobs">직업</button>
-            <button type="button" role="tab" data-mission-tab="skins">스킨</button>
           </div>
           <div class="desk-tab-page" id="missionBody"></div>
+        </section>
+
+        <section id="settingsScreen" class="screen desk-window hidden">
+          <div class="window-titlebar"><span><i class="window-app-glyph" aria-hidden="true">▤</i> 설정</span><button data-go="home" aria-label="설정 창 닫기">×</button></div>
+          <div class="desk-tab-page" id="settingsBody"></div>
+          <input type="file" id="wallpaperFile" accept="image/*" hidden />
         </section>
 
         <section id="lobbyScreen" class="screen hidden">
@@ -324,12 +329,7 @@
     <section class="screen tutorial-picker hidden" id="tutorialPicker" role="region" aria-labelledby="tutorialPickerTitle">
       <div class="tutorial-picker-window">
         <div class="window-titlebar"><span><i class="window-app-glyph" aria-hidden="true">?</i><span id="tutorialPickerTitle">튜토리얼</span></span><button id="tutorialPickerClose" type="button" aria-label="튜토리얼 닫기">×</button></div>
-        <div class="tutorial-tabs" role="tablist" aria-label="튜토리얼 종류">
-          <button type="button" role="tab" data-tutorial-category="basic" aria-controls="tutorialPageBasic" aria-selected="true">기본</button>
-          <button type="button" role="tab" data-tutorial-category="job" aria-controls="tutorialPageJob" aria-selected="false">직업</button>
-        </div>
-        <div class="tutorial-pages">
-        <div class="tutorial-page" id="tutorialPageBasic" role="tabpanel" aria-label="기본">
+        <div class="tutorial-page">
         <p class="tutorial-picker-intro">직접 골라 보면서 배웁니다. 틀려도 괜찮으니 궁금한 것을 눌러 보세요.</p>
         <button type="button" class="tutorial-course" data-tutorial-course="citizen"><b>시민으로 해 보기</b><span>단서를 모아 마피아를 찾아냅니다 · 문제 8개</span><small class="tutorial-course-mark"></small></button>
         <button type="button" class="tutorial-course" data-tutorial-course="mafia"><b>마피아로 해 보기</b><span>들키지 않고 시민을 줄입니다 · 문제 6개</span><small class="tutorial-course-mark"></small></button>
@@ -338,11 +338,6 @@
           <button type="button" class="tutorial-course" data-tutorial-course="places"><b>시설 둘러보기</b><span>전력·상수도·정비소·식당·교회 중 궁금한 곳만 봅니다</span><small class="tutorial-course-mark"></small></button>
           <button type="button" class="tutorial-course" data-tutorial-course="alerts"><b>알림 설정 써 보기</b><span>수상한 사람이 나타나면 알려 줍니다 · 문제 2개</span><small class="tutorial-course-mark"></small></button>
         </details>
-        </div>
-        <div class="tutorial-page is-hidden" id="tutorialPageJob" role="tabpanel" aria-label="직업">
-        <p class="tutorial-picker-intro">직업마다 능력이 다릅니다. 직업은 방에 들어가서 고르고, 나만 볼 수 있습니다. 여기서는 아직 얻지 못한 직업도 해 볼 수 있습니다.</p>
-        <div class="tutorial-job-list" id="tutorialJobList"></div>
-        </div>
         </div>
       </div>
     </section>
@@ -360,6 +355,7 @@
             <div class="job-stage-view"><canvas id="jobStage" aria-hidden="true"></canvas><i class="job-stage-lock hidden" id="jobStageLock">잠김</i><b class="job-stage-name" id="jobStageName"></b></div>
             <div class="job-stage-info" id="jobStageInfo" aria-live="polite"></div>
             <button type="button" class="primary-button job-confirm" id="jobPickerConfirm"></button>
+            <button type="button" class="secondary-button job-try hidden" id="jobPickerTry">직접 해 보기</button>
           </section>
           <div class="job-picker-list" id="jobPickerList"></div>
         </div>
@@ -407,16 +403,16 @@
       <fieldset id="fxLevels"><legend>화면 효과</legend><button type="button" data-fx-level="full">화려하게</button><button type="button" data-fx-level="calm">은은하게</button><button type="button" data-fx-level="off">끄기</button></fieldset>
     </section>
     <div id="toast" class="toast" role="status"></div>
-    <script src="./online-client.js?v=play-20261227h" defer></script>
+    <script src="./online-client.js?v=play-20261227i" defer></script>
     <script src="./voice-chat.js?v=play-20261225a" defer></script>
     <script src="./profile-frames.js?v=play-20261227a" defer></script>
-    <script src="./tutorial.js?v=play-20261227h" defer></script>
-    <script src="./fx.js?v=play-20261227h" defer></script>
-    <script src="./sound.js?v=play-20261227h" defer></script>
-    <script src="./game-fx.js?v=play-20261227h" defer></script>
-    <script src="./job-art.js?v=play-20261227h" defer></script>
-    <script src="./progress-ui.js?v=play-20261227h" defer></script>
-    <script src="./ranked-prep.js?v=play-20261227h" defer></script>
-    <script src="./game.js?v=play-20261227h" defer></script>
+    <script src="./tutorial.js?v=play-20261227i" defer></script>
+    <script src="./fx.js?v=play-20261227i" defer></script>
+    <script src="./sound.js?v=play-20261227i" defer></script>
+    <script src="./game-fx.js?v=play-20261227i" defer></script>
+    <script src="./job-art.js?v=play-20261227i" defer></script>
+    <script src="./progress-ui.js?v=play-20261227i" defer></script>
+    <script src="./ranked-prep.js?v=play-20261227i" defer></script>
+    <script src="./game.js?v=play-20261227i" defer></script>
   </body>
 </html>

@@ -21,6 +21,73 @@ function applySkin(skin) {
   if (desk) document.querySelector('meta[name="theme-color"]')?.setAttribute("content", desk);
 }
 
+/* ---------- 바탕화면 사진 ---------- */
+
+// 올린 사진은 이 기기에만 둔다. 서버로 보내지 않는다.
+const wallpaper = { photo: "", on: false, url: "" };
+function applyWallpaper() {
+  const root = document.documentElement;
+  if (wallpaper.url) URL.revokeObjectURL(wallpaper.url);
+  wallpaper.url = "";
+  if (wallpaper.photo) try {
+    const bytes = Uint8Array.from(atob(wallpaper.photo.split(",")[1]), (letter) => letter.charCodeAt(0));
+    wallpaper.url = URL.createObjectURL(new Blob([bytes], { type: "image/jpeg" }));
+    root.style.setProperty("--wallpaper", `url("${wallpaper.url}")`);
+  } catch { wallpaper.photo = ""; }
+  root.toggleAttribute("data-wallpaper", Boolean(wallpaper.on && wallpaper.photo));
+}
+function showWallpaper(on) {
+  wallpaper.on = on;
+  storeWrite("blockout_wallpaper_on", on ? "1" : "0");
+  document.documentElement.toggleAttribute("data-wallpaper", Boolean(on && wallpaper.photo));
+  renderSettingsScreen();
+}
+async function loadWallpaper(file) {
+  const source = URL.createObjectURL(file);
+  try {
+    const image = new Image();
+    image.src = source;
+    await image.decode();
+    const canvas = document.createElement("canvas"), context = canvas.getContext("2d");
+    // 브라우저가 기억할 수 있는 크기가 될 때까지 줄인다.
+    for (const [side, quality] of [[2560, .88], [1920, .85], [1920, .7], [1280, .7]]) {
+      const scale = Math.min(1, side / Math.max(image.naturalWidth, image.naturalHeight));
+      canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+      canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+      context.imageSmoothingQuality = "high";
+      context.fillStyle = "#008080";
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+      wallpaper.photo = canvas.toDataURL("image/jpeg", quality);
+      if (wallpaper.photo.length > 3_000_000) continue;
+      storeWrite("blockout_wallpaper", wallpaper.photo);
+      if (storeRead("blockout_wallpaper", "") === wallpaper.photo) break;
+    }
+    applyWallpaper();
+    showWallpaper(true);
+    toast("바탕화면을 바꿨습니다.");
+  } catch { toast("사진을 열지 못했습니다. 다른 사진을 골라 주세요."); }
+  finally { URL.revokeObjectURL(source); }
+}
+
+/* ---------- 설정 ---------- */
+
+function openSettingsScreen() {
+  showScreen("settingsScreen");
+  if (window.OnlineGame?.connected) window.OnlineGame.send("progress.get");
+  renderSettingsScreen();
+  $("settingsBody").scrollTop = 0;
+}
+function renderSettingsScreen() {
+  const data = progressUi.data, shown = Boolean(wallpaper.on && wallpaper.photo);
+  const photo = `<li class="${shown ? "is-now" : ""}"><span class="skin-sample is-photo${wallpaper.photo ? "" : " is-empty"}" aria-hidden="true"></span><b>내 사진</b>${shown ? "<i>쓰는 중</i>" : wallpaper.photo ? '<button type="button" class="secondary-button" data-photo-use>쓰기</button>' : ""}<button type="button" class="secondary-button" data-photo-pick>${wallpaper.photo ? "사진 바꾸기" : "사진 올리기"}</button></li>`;
+  const skins = (data?.skins || []).map((skin) => {
+    const level = data.levels.find((item) => item.reward === skin.id)?.level, now = !shown && skin.id === data.skin;
+    return `<li class="${now ? "is-now" : skin.open ? "" : "is-locked"}">${skinSample(skin.id)}<b>${skin.name}</b>${now ? "<i>쓰는 중</i>" : skin.open ? `<button type="button" class="secondary-button" data-skin-use="${skin.id}">쓰기</button>` : `<i>패스 ${level}단계</i>`}</li>`;
+  });
+  setMarkup($("settingsBody"), `<h2>바탕화면</h2><ul class="skin-list">${photo}${skins.join("")}</ul>`);
+}
+
 /* ---------- 티어 그림 ---------- */
 
 const tierBadges = new Map();
@@ -147,7 +214,7 @@ function renderMissionScreen() {
   const data = progressUi.data;
   const ready = data ? [...data.day, ...data.week].filter((item) => !item.got && item.count >= item.need).length : 0;
   const passReady = data ? data.levels.filter((level) => level.open && !level.got).length : 0;
-  for (const [id, count] of [["missionCount", ready + passReady], ["missionTabCount", ready], ["passTabCount", passReady]]) {
+  for (const [id, count] of [["missionTabCount", ready], ["passTabCount", passReady]]) {
     $(id).textContent = count || "";
     $(id).classList.toggle("hidden", !count);
   }
@@ -164,10 +231,6 @@ function renderMissionScreen() {
     },
     jobs: () => `${data.tickets ? `<p class="progress-note"><b>직업 선택권 ${data.tickets}장</b> · 직업을 눌러 바로 열 수 있습니다.</p>` : ""}<ul class="mission-list">${Object.entries(data.jobs).sort(([, a], [, b]) => Number(a.open) - Number(b.open) || b.count / b.need - a.count / a.need)
       .map(([id, job]) => `<li class="mission-job ${job.open ? "is-got" : "is-locked"}"><button type="button" data-open-codex="${id}"><img src="${JOB_ART.portrait(id)}" alt="" /><b>${jobLabel(id)}</b><span>${job.text}</span>${job.open ? "<i>얻음</i>" : `${progressBar(job.count, job.need)}<span class="mission-count">${job.count} / ${job.need}</span>`}</button></li>`).join("")}</ul>`,
-    skins: () => `<ul class="skin-list">${data.skins.map((skin) => {
-      const level = data.levels.find((item) => item.reward === skin.id)?.level;
-      return `<li class="${skin.id === data.skin ? "is-now" : skin.open ? "" : "is-locked"}">${skinSample(skin.id)}<b>${skin.name}</b>${skin.id === data.skin ? "<i>쓰는 중</i>" : skin.open ? `<button type="button" class="secondary-button" data-skin-use="${skin.id}">쓰기</button>` : `<i>패스 ${level}단계</i>`}</li>`;
-    }).join("")}</ul>`,
   }[progressUi.missionTab]();
   setMarkup($("missionBody"), body);
 }
@@ -184,6 +247,7 @@ function applyProgress(data) {
   renderRankButton();
   renderRankScreen();
   renderMissionScreen();
+  renderSettingsScreen();
   renderJobPicker();
   renderPromo();
   celebrateNewJobs();
@@ -213,12 +277,16 @@ function promoSlides() {
   const data = progressUi.data;
   if (!data) return [];
   const slides = [];
-  const today = data.day.find((item) => !item.got), next = data.levels.find((level) => !level.got && level.reward !== "ticket") || data.levels.find((level) => !level.got);
+  const tasks = [...data.day.map((item) => ({ ...item, tag: "오늘의 미션" })), ...data.week.map((item) => ({ ...item, tag: "이번 주 미션" }))];
+  const isReady = (item) => !item.got && item.count >= item.need;
+  const task = tasks.find(isReady) || tasks.find((item) => !item.got) || tasks[0];
+  const next = data.levels.find((level) => level.open && !level.got) || data.levels.find((level) => !level.got && level.reward !== "ticket") || data.levels.find((level) => !level.got);
   const locked = Object.entries(data.jobs).filter(([, job]) => !job.open).sort(([, a], [, b]) => b.count / b.need - a.count / a.need);
   const dayTurn = Math.floor(Date.now() / 86_400_000);
   for (const [id, job] of [locked[0], locked[1 + dayTurn % Math.max(1, locked.length - 1)]].filter(Boolean)) slides.push({ key: `job-${id}`, job: id, tag: "새 직업", title: jobLabel(id), text: job.text, value: job.count, need: job.need, go: () => openCodex(id) });
   if (next) slides.splice(1, 0, { key: `pass-${next.level}`, skin: next.reward, tag: `패스 ${next.level}단계`, title: next.name, text: next.open ? "지금 받을 수 있습니다" : `별 ${next.level * data.levelStars - data.stars}개를 더 모으면 받습니다`, value: Math.min(data.stars, next.level * data.levelStars), need: next.level * data.levelStars, go: () => openMissionScreen("pass") });
-  if (today) slides.push({ key: `day-${today.id}`, star: today.stars, tag: "오늘의 미션", title: today.text, text: today.count >= today.need ? "다 했습니다. 별을 받으세요" : `하면 별 ${today.stars}개를 받습니다`, value: today.count, need: today.need, go: () => openMissionScreen("basic") });
+  // 받을 별이 있으면 맨 앞에 나온다. 미션 창은 이 배너로만 들어가므로 다 받은 뒤에도 남겨 둔다.
+  if (task) slides.splice(isReady(task) ? 0 : 1, 0, { key: `task-${task.id}`, star: task.stars, tag: task.tag, title: task.text, text: task.got ? "모두 받았습니다" : isReady(task) ? "다 했습니다. 별을 받으세요" : `하면 별 ${task.stars}개를 받습니다`, value: task.count, need: task.need, go: () => openMissionScreen("basic") });
   return slides;
 }
 function renderPromo(step = 0) {
@@ -336,7 +404,7 @@ function renderJobPicker() {
   const label = jobId === "random" ? "랜덤" : jobLabel(jobId);
   setMarkup($("jobStageInfo"), `<p>${esc(JOB_STORIES[jobId])}</p>${mission ? `<div class="job-mission"><b>얻는 방법</b><span>${mission.text}</span>${progressBar(mission.count, mission.need)}<span class="mission-count">${mission.count} / ${mission.need}</span></div>` : ""}`);
   const confirm = $("jobPickerConfirm");
-  const [text, action] = locked ? (tickets ? [`직업 선택권으로 열기 (${tickets}장)`, "open"] : ["아직 얻지 못했습니다", ""])
+  const [text, action] = locked ? (tickets ? [`직업 선택권으로 열기 (${tickets}장)`, "open"] : [codex ? "" : "아직 얻지 못했습니다", ""])
     : codex ? ["", ""]
       : mark && mark !== "선택함" ? [mark === "금지" ? ranked ? "이번 판에 금지된 직업입니다" : "방장이 금지한 직업입니다" : "다른 사람이 골랐습니다", ""]
         : ["이 직업으로 하기", ranked ? "next" : "pick"];
@@ -344,6 +412,7 @@ function renderJobPicker() {
   confirm.dataset.action = action;
   confirm.disabled = !action;
   confirm.classList.toggle("hidden", codex && !action);
+  $("jobPickerTry").classList.toggle("hidden", !codex);
   $("jobStageName").textContent = label;
   $("jobStageLock").classList.toggle("hidden", !locked);
   jobPicker.stage ||= JOB_ART.createStage($("jobStage"));
@@ -395,6 +464,11 @@ function handleJobPickerClick(event) {
     celebrateNewJobs();
     return;
   }
+  if (event.target.closest("#jobPickerTry")) {
+    closeJobPicker();
+    startTutorial(`job-${jobPicker.jobId}`);
+    return;
+  }
   const action = event.target.closest("#jobPickerConfirm")?.dataset.action;
   if (action === "open") onlineSend("job.open", { jobId: jobPicker.jobId });
   else if (action === "next") goToStartMap();
@@ -406,7 +480,20 @@ function handleJobPickerClick(event) {
 function setupProgress() {
   // 온라인 대전과 같이, 처음이면 참여 기록 안내에 먼저 동의를 받는다.
   $("rankButton").addEventListener("click", () => rankNeedsGoogle() ? openRankScreen() : enterMatchmaking(openRankScreen));
-  $("missionButton").addEventListener("click", () => openMissionScreen());
+  $("settingsButton").addEventListener("click", openSettingsScreen);
+  $("settingsScreen").addEventListener("click", (event) => {
+    const button = event.target.closest("button");
+    if (!button) return;
+    const { skinUse, photoUse, photoPick } = button.dataset;
+    if (photoPick !== undefined) $("wallpaperFile").click();
+    else if (photoUse !== undefined) showWallpaper(true);
+    else if (skinUse && (skinUse === progressUi.data?.skin || onlineSend("skin.use", { skin: skinUse }))) showWallpaper(false);
+  });
+  $("wallpaperFile").addEventListener("change", (event) => {
+    const [file] = event.target.files;
+    event.target.value = "";
+    if (file) void loadWallpaper(file);
+  });
   $("codexButton").addEventListener("click", () => openCodex());
   $("promoCard").addEventListener("click", () => promo.slides[promo.index]?.go());
   $("promoDots").addEventListener("click", (event) => { const dot = event.target.closest("[data-promo]"); if (dot) renderPromo(Number(dot.dataset.promo) - promo.index); });
@@ -421,11 +508,10 @@ function setupProgress() {
   $("missionScreen").addEventListener("click", (event) => {
     const button = event.target.closest("button");
     if (!button) return;
-    const { missionTab, missionClaim, slot, passClaim, skinUse, openCodex: codexJob } = button.dataset;
+    const { missionTab, missionClaim, slot, passClaim, openCodex: codexJob } = button.dataset;
     if (missionTab) openMissionScreen(missionTab);
     else if (missionClaim) onlineSend("mission.claim", { slot, id: missionClaim });
     else if (passClaim) onlineSend("pass.claim", { level: Number(passClaim) });
-    else if (skinUse) onlineSend("skin.use", { skin: skinUse });
     else if (codexJob) openCodex(codexJob);
   });
   window.addEventListener("online:ready", () => window.OnlineGame.send("progress.get"));
@@ -441,6 +527,9 @@ function setupProgress() {
     const own = state.room?.members.find((member) => member.id === state.userId);
     if (own) { jobPicker.jobId = own.randomJob ? "random" : own.jobId || "civilian"; renderJobPicker(); }
   });
+  Object.assign(wallpaper, { photo: storeRead("blockout_wallpaper", ""), on: storeRead("blockout_wallpaper_on", "") === "1" });
+  applyWallpaper();
   renderRankScreen();
   renderMissionScreen();
+  renderSettingsScreen();
 }

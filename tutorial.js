@@ -18,7 +18,7 @@ const TUTORIAL_DONG_GRID = [
   [8, 8, 8, 8, 8, 9, 9, 10, 10, 11, 12, 13], [8, 8, 8, 8, 9, 9, 10, 10, 11, 11, 12, 13],
 ];
 
-const tutorial = { course: "", index: 0, pick: -1, tried: new Set(), visited: new Set(), place: "", incidentAt: 0, previous: null, heldSnapshot: null, category: "basic" };
+const tutorial = { course: "", index: 0, pick: -1, tried: new Set(), visited: new Set(), place: "", incidentAt: 0, previous: null, heldSnapshot: null };
 
 /* ---------- 연습용 게임 상태 ---------- */
 
@@ -1142,9 +1142,11 @@ for (const [job, course] of Object.entries(TUTORIAL_JOBS)) {
 /* ---------- 진행 ---------- */
 
 function openTutorialPicker() {
-  tutorial.category = state.tutorialMode && TUTORIAL_COURSES[tutorial.course].job ? "job" : "basic";
+  // 직업 연습은 직업 도감에서 시작하므로 도감의 그 직업으로 돌아간다.
+  const job = state.tutorialMode && TUTORIAL_COURSES[tutorial.course].job;
   if (state.tutorialMode) stopTutorialRun();
   closeGameActionPicker();
+  if (job) { showScreen("homeScreen"); openCodex(job); return; }
   renderTutorialPicker();
   showScreen("tutorialPicker");
   $("tutorialPickerClose").focus();
@@ -1161,12 +1163,6 @@ function markTutorialDone(course) {
 }
 function renderTutorialPicker() {
   const done = tutorialDoneCourses();
-  for (const tab of $("tutorialPicker").querySelectorAll("[data-tutorial-category]")) {
-    const selected = tab.dataset.tutorialCategory === tutorial.category;
-    tab.setAttribute("aria-selected", String(selected));
-    $(tab.getAttribute("aria-controls")).classList.toggle("is-hidden", !selected);
-  }
-  $("tutorialJobList").innerHTML = Object.entries(TUTORIAL_JOBS).map(([job, course]) => `<button type="button" class="tutorial-course" data-tutorial-job="${job}"><b>${esc(course.name)}</b><small class="tutorial-course-mark">${done.has(`job-${job}`) ? '<span aria-label="해 봤어요">✓</span>' : ""}</small></button>`).join("");
   for (const button of $("tutorialPicker").querySelectorAll("[data-tutorial-course]")) {
     const course = button.dataset.tutorialCourse;
     button.querySelector(".tutorial-course-mark").textContent = done.has(course) ? "✓ 해 봤어요" : course === "citizen" ? "처음이면 여기부터" : "";
@@ -1311,7 +1307,7 @@ function renderTutorialGuide(course, step, pick, finished) {
   if (finished) {
     body = `<h2 class="tutorial-ask">${esc(course.done.title)}</h2><p class="tutorial-say">이것만 기억하세요.</p><ol class="tutorial-points">${[...(TUTORIAL_NO_SKILL_BUTTON.includes(course.job || "") ? [] : ["화면 아래의 스킬 버튼을 눌러 씁니다."]), ...course.done.points].map((point) => `<li>${esc(point)}</li>`).join("")}</ol><p class="tutorial-say">${esc(course.done.note)}</p>`;
     const jobs = Object.keys(TUTORIAL_JOBS), nextJob = course.job && jobs[jobs.indexOf(course.job) + 1];
-    action("list", "목록으로", tutorial.course === "alerts" || Boolean(course.job && !nextJob));
+    action("list", course.job ? "직업 도감으로" : "목록으로", tutorial.course === "alerts" || Boolean(course.job && !nextJob));
     if (nextJob) action(`job-${nextJob}`, `다음 직업: ${TUTORIAL_JOBS[nextJob].name}`, true);
     if (tutorial.course === "citizen") action("mafia", "마피아로 해 보기", true);
     else if (tutorial.course === "mafia") action("play", "온라인 대전 하러 가기", true);
@@ -1430,9 +1426,8 @@ function setupTutorial() {
   $("tutorialPickerClose").addEventListener("click", closeTutorialPicker);
   $("tutorialGuideClose").addEventListener("click", openTutorialPicker);
   $("tutorialPicker").addEventListener("click", (event) => {
-    const button = event.target.closest("[data-tutorial-course], [data-tutorial-job]"), tab = event.target.closest("[data-tutorial-category]");
-    if (button) startTutorial(button.dataset.tutorialCourse || `job-${button.dataset.tutorialJob}`);
-    else if (tab) { tutorial.category = tab.dataset.tutorialCategory; renderTutorialPicker(); }
+    const button = event.target.closest("[data-tutorial-course]");
+    if (button) startTutorial(button.dataset.tutorialCourse);
   });
   $("tutorialGuide").addEventListener("click", (event) => {
     const choice = event.target.closest("[data-tutorial-pick]"), move = event.target.closest("[data-tutorial-move]");

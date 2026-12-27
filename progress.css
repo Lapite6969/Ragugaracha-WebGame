@@ -18,19 +18,35 @@
 [data-skin="gold"] { --desktop-teal: #33270f; --title-blue: #614300; --title-blue-mid: #8c6408; --title-blue-light: #d8a326; --window-gray: #ebe0c2; --desk-size: 36px 36px;
   --desk-pattern: linear-gradient(45deg, transparent 46%, #6d5215 46% 54%, transparent 54%), linear-gradient(-45deg, transparent 46%, #6d5215 46% 54%, transparent 54%); }
 .app-shell, .tutorial-picker, body.game-immersive .phone-home { background-image: var(--desk-pattern) !important; background-size: var(--desk-size) !important; }
+/* 플레이어가 올린 사진. 빛이나 무늬를 덧씌우지 않고 그대로 보여 준다. */
+[data-wallpaper] .app-shell { background-image: none !important; }
+[data-wallpaper] :is(.app-shell > .fx-desk, .tutorial-picker) { background: var(--wallpaper) center / cover no-repeat !important; }
+[data-wallpaper] .fx-desk > i, [data-wallpaper] .fx-desk:is(:not([data-mood]), [data-mood=""])::after { display: none; }
 .start-menu-frame, .site-header { box-shadow: 5px 5px 0 rgba(0, 0, 0, .35) !important; }
 [data-skin]:not([data-skin="classic"]) :is(.site-header, .window-titlebar, .phone-app-header) { background: linear-gradient(100deg, var(--title-blue), var(--title-blue-mid) 60%, var(--title-blue-light)) !important; }
-[data-skin]:not([data-skin="classic"]) .home-title-row h1 { color: #fff !important; text-shadow: 3px 3px 0 var(--title-blue), -1px -1px 0 var(--title-blue), 1px -1px 0 var(--title-blue), -1px 1px 0 var(--title-blue) !important; }
+:is([data-skin]:not([data-skin="classic"]), [data-wallpaper]) .home-title-row h1 { color: #fff !important; text-shadow: 3px 3px 0 var(--title-blue), -1px -1px 0 var(--title-blue), 1px -1px 0 var(--title-blue), -1px 1px 0 var(--title-blue) !important; }
 /* 좁은 화면에서 한 글자만 다음 줄로 넘어가지 않게 한다. */
 .home-tagline { text-wrap: balance; }
-[data-skin]:not([data-skin="classic"]) .home-tagline { padding: 3px 10px; background: var(--title-blue); text-shadow: none !important; }
+:is([data-skin]:not([data-skin="classic"]), [data-wallpaper]) .home-tagline { padding: 3px 10px; background: var(--title-blue); text-shadow: none !important; }
 
 /* ---------- 메인 메뉴와 창 ---------- */
+/* 계정 메뉴의 두 단추는 메인 메뉴 단추처럼 튀어나오게, 연결 상태는 색 표시로 보인다. */
+.profile-menu { box-sizing: border-box; width: 340px; max-width: calc(100vw - 32px); }
+.profile-menu .provider-option { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.profile-menu .provider-option > * { flex: 0 0 auto; }
+.profile-menu :is(.provider-option, .profile-menu-link) { min-height: 52px; margin-top: 8px; padding: 8px 12px; border: 3px outset #f4f4f4 !important; background: linear-gradient(#fff, #c4d9f2) !important; color: #06244a !important; font-size: 17px !important; box-shadow: 2px 2px 0 rgba(0, 0, 0, .35); }
+.profile-menu :is(.provider-option, .profile-menu-link):is(:hover, :focus-visible) { background: linear-gradient(#dcecff, #89baf0) !important; }
+.profile-menu .google-logo { border: 2px solid #1a56c4; background: #fff; color: #1a56c4; }
+.profile-menu .profile-menu-link span { color: #1a56c4; font-size: 20px; }
+#googleHeaderConnectState { margin-left: auto; padding: 4px 9px; background: #1a56c4; color: #fff; font-size: 14px; white-space: nowrap; }
+#googleHeaderConnectState.is-on { background: #0b6b2c; }
 .count-badge { display: inline-grid; min-width: 22px; height: 22px; place-items: center; margin-left: 3px; padding: 0 5px; border-radius: 11px; box-sizing: border-box; background: #c3141f; color: #fff; font: 700 13px/1 var(--sans); vertical-align: 1px; }
 .count-badge.hidden { display: none; }
 .screen.desk-window { position: fixed; z-index: 30; top: 78px; left: 50%; display: flex; flex-direction: column; width: min(920px, calc(100vw - 150px)); max-width: none; max-height: calc(100dvh - 132px); margin: 0; padding: 0 0 12px; transform: translateX(-50%); border: 3px outset #eee; background: var(--window-gray); color: #111; box-shadow: 5px 5px 0 #333; }
 .screen.desk-window.hidden { display: none; }
-.screen#missionScreen { width: min(760px, calc(100vw - 150px)); height: calc(100dvh - 132px); }
+.screen:is(#missionScreen, #settingsScreen) { width: min(760px, calc(100vw - 150px)); }
+.screen#missionScreen { height: calc(100dvh - 132px); }
+@media (max-height: 480px) { .screen#missionScreen { height: calc(100dvh - 50px); } }
 .desk-window > .window-titlebar { flex: 0 0 auto; margin: 0; }
 .desk-window > .desk-tabs { margin: 10px 12px 0; }
 .desk-tabs { display: flex; flex: 0 0 auto; gap: 3px; }
@@ -84,9 +100,9 @@ progress::-moz-progress-bar { background: repeating-linear-gradient(90deg, var(-
 @keyframes tier-up { 0% { transform: scale(.4); } 60% { transform: scale(1.25); } 100% { transform: scale(1); } }
 
 /* ---------- 미션 ---------- */
-#missionBody h2 { display: flex; align-items: baseline; justify-content: space-between; margin: 4px 0 8px; font: 700 18px var(--font-display); }
-#missionBody h2:not(:first-child) { margin-top: 18px; }
-#missionBody h2 small { font: 13px var(--sans); }
+:is(#missionBody, #settingsBody) h2 { display: flex; align-items: baseline; justify-content: space-between; margin: 4px 0 8px; font: 700 18px var(--font-display); }
+:is(#missionBody, #settingsBody) h2:not(:first-child) { margin-top: 18px; }
+:is(#missionBody, #settingsBody) h2 small { font: 13px var(--sans); }
 .mission-list, .pass-levels, .skin-list { display: grid; gap: 7px; margin: 0; padding: 0; list-style: none; }
 .mission-list > li:not(.mission-job), .mission-job button { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 5px 12px; padding: 10px 12px; border: 2px outset #eee; background: #fff; font: 15px/1.35 var(--sans); }
 .mission-list b { font-size: 16px; word-break: keep-all; }
@@ -109,15 +125,19 @@ progress::-moz-progress-bar { background: repeating-linear-gradient(90deg, var(-
 .mission-job.is-got button b { grid-column: 2; }
 .pass-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; margin-bottom: 12px; font: 14px var(--sans); }
 .pass-head b { color: #8a5a00; font: 700 24px var(--font-display); }
-.pass-levels, .skin-list { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.pass-levels { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.skin-list { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .pass-levels li, .skin-list li { display: grid; justify-items: center; align-content: start; gap: 6px; padding: 9px 6px; border: 2px outset #eee; background: #fff; font: 14px/1.3 var(--sans); text-align: center; }
 .pass-levels .is-got { background: #e6e6e6; }
 .pass-levels b, .skin-list b { font-size: 15px; word-break: keep-all; }
 .pass-levels button, .skin-list button { width: 100%; min-height: 40px; }
 .pass-levels li > i, .skin-list li > i { display: grid; min-height: 40px; place-items: center; }
 .pass-levels li:not(.is-got) > i, .skin-list .is-locked > i { color: #444; }
+.skin-list li > i:not(:last-child) { min-height: 0; }
 .skin-list .is-now { outline: 3px solid var(--title-blue); outline-offset: -1px; }
 .skin-sample { position: relative; display: block; width: 92px; height: 58px; border: 2px inset #ddd; background: var(--desktop-teal); background-image: var(--desk-pattern); background-size: var(--desk-size); }
+.skin-sample.is-photo { background: var(--desktop-teal) var(--wallpaper, none) center / cover no-repeat; }
+.skin-sample.is-empty::before { content: "+"; position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font: 34px/1 var(--font-display); }
 .skin-sample i { position: absolute; inset: 11px 14px 9px; border: 2px outset #eee; background: linear-gradient(90deg, var(--title-blue), var(--title-blue-light)) top / 100% 9px no-repeat var(--window-gray); }
 .job-ticket { display: grid; width: 92px; height: 58px; place-items: center; border: 2px dashed #8a5a00; background: #ffe58e; color: #5e3b00; font-size: 30px; box-sizing: border-box; }
 
@@ -142,7 +162,9 @@ progress::-moz-progress-bar { background: repeating-linear-gradient(90deg, var(-
 .job-mission b, .job-mission > span:not(.mission-count) { grid-column: 1 / -1; }
 .job-confirm { flex: 0 0 auto; width: 100%; min-height: 50px; border: 3px outset #e5fff2 !important; background: linear-gradient(#55ca83, #16804c) !important; color: #fff !important; font: 700 18px var(--font-display) !important; text-shadow: 1px 1px #0b4d2d; }
 .job-confirm:disabled { border-color: #ddd !important; background: #a9a9a9 !important; color: #222 !important; text-shadow: none; cursor: default; }
-.job-confirm.hidden { display: none; }
+.job-confirm.hidden, .job-try.hidden { display: none; }
+.job-try { flex: 0 0 auto; width: 100%; min-height: 46px; font: 18px var(--font-display) !important; }
+.job-confirm:not(.hidden) + .job-try { margin-top: 6px; }
 .job-picker-list { display: grid; min-height: 0; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); grid-auto-rows: max-content; align-content: start; gap: 6px; overflow-y: auto; padding: 8px; border: 2px inset #eee; background: #fff; }
 .job-card { position: relative; display: grid; justify-items: center; align-content: start; gap: 4px; min-width: 0; padding: 6px 4px; border: 2px outset #f4f4f4; background: #dcdcdc; color: #111; font-family: var(--sans); text-align: center; cursor: pointer; }
 .job-card img { width: 60px; height: 60px; border: 1px solid #444; image-rendering: pixelated; }
@@ -160,7 +182,7 @@ progress::-moz-progress-bar { background: repeating-linear-gradient(90deg, var(-
 .job-card.is-chosen { border-style: inset; background: var(--title-blue); color: #fff; }
 
 @media (max-width: 760px) {
-  .screen.desk-window, .screen#missionScreen { top: 8px; width: calc(100vw - 16px); max-height: calc(100dvh - 62px); }
+  .screen.desk-window, .screen:is(#missionScreen, #settingsScreen) { top: 8px; width: calc(100vw - 16px); max-height: calc(100dvh - 62px); }
   .screen#missionScreen { height: calc(100dvh - 62px); }
   .rank-layout { display: flex; flex-direction: column; overflow-y: auto; padding: 8px 8px 0; }
   .rank-me, .rank-board, .rank-board .desk-tab-page { flex: 0 0 auto; overflow: visible; }
