@@ -59,10 +59,10 @@
     </script>
     <link rel="icon" href="./assets/site-icon.svg?v=roach-20261222" type="image/svg+xml" />
     <link rel="preload" href="./assets/fonts/neodgm.woff2" as="font" type="font/woff2" crossorigin />
-    <script src="./lang.js?v=play-20261227m"></script>
-    <link rel="stylesheet" href="./styles.css?v=play-20261227m" />
-    <link rel="stylesheet" href="./progress.css?v=play-20261227m" />
-    <link rel="stylesheet" href="./fx.css?v=play-20261227m" />
+    <script src="./lang.js?v=play-20261227n"></script>
+    <link rel="stylesheet" href="./styles.css?v=play-20261227n" />
+    <link rel="stylesheet" href="./progress.css?v=play-20261227n" />
+    <link rel="stylesheet" href="./fx.css?v=play-20261227n" />
     <script src="https://accounts.google.com/gsi/client" async defer></script>
   </head>
   <body class="home-active">
@@ -109,7 +109,7 @@
             </section>
             <p class="home-tagline">마피아와 시민들의 끈질긴 추격전</p>
           </div>
-          <div class="privacy-note"><b>접속 기록 안내</b><span>참여 시각·닉네임·방·IP는 분쟁 확인을 위해 비공개 기록으로 30일 보관됩니다. 채팅 내용은 기록하지 않습니다.</span></div>
+          <div class="privacy-note"><a href="./privacy.html" target="_blank" rel="noopener" data-policy>개인정보 처리방침</a><span>참여 시각·닉네임·방·IP는 분쟁 확인을 위해 비공개 기록으로 30일 보관됩니다. 채팅은 신고된 말만 보관합니다.</span></div>
         </section>
 
         <section id="roomsScreen" class="screen hidden">
@@ -169,7 +169,7 @@
                 </details>
                 <div class="room-preset-slot" id="roomPresetSlot"></div>
               </section>
-            <section class="panel lobby-chat-panel"><div class="panel-head"><div><h2>대기실 채팅</h2></div></div><div class="lobby-chat-feed" id="lobbyChatFeed" aria-live="polite"></div><form class="chat-compose" id="lobbyChatForm"><input id="lobbyChatInput" maxlength="160" placeholder="대기실에 메시지 보내기" autocomplete="off" /><button class="send-button" aria-label="보내기">↗</button></form></section>
+            <section class="panel lobby-chat-panel"><div class="panel-head"><div><h2>대기실 채팅</h2></div><button type="button" class="chat-report" data-chat-report>신고</button></div><div class="lobby-chat-feed" id="lobbyChatFeed" aria-live="polite"></div><form class="chat-compose" id="lobbyChatForm"><input id="lobbyChatInput" maxlength="160" placeholder="대기실에 메시지 보내기" autocomplete="off" /><button class="send-button" aria-label="보내기">↗</button></form></section>
           </div>
           <div class="lobby-start-dock"><div id="startMatchRequirement" class="start-match-requirement" aria-live="polite"></div><button id="startMatchButton" class="primary-button start-match-button">게임 시작 <span>→</span></button></div>
           <footer class="page-footer"><span>게임에서는 지도·SNS와 전체 채팅으로 추리합니다.</span></footer>
@@ -291,7 +291,7 @@
                     </section>
 
                     <section id="chatApp" class="phone-app hidden">
-                      <div class="phone-app-header chat-header"><button class="phone-back" data-phone-home aria-label="바탕 화면">×</button><div><b>전체 채팅</b></div><button type="button" class="chat-mic-toggle" id="chatMicToggle" aria-pressed="false">마이크 켜기</button></div>
+                      <div class="phone-app-header chat-header"><button class="phone-back" data-phone-home aria-label="바탕 화면">×</button><div><b>전체 채팅</b></div><button type="button" class="chat-report" data-chat-report>신고</button><button type="button" class="chat-mic-toggle" id="chatMicToggle" aria-pressed="false">마이크 켜기</button></div>
                       <p class="chat-voice-status hidden" id="chatVoiceStatus" aria-live="polite"></p>
                       <div id="gameChatPinnedNotice" class="chat-pinned-notice hidden" aria-live="polite"></div>
                       <form id="chatPinForm" class="chat-pin-form hidden"><label for="chatPinInput">전체 채팅 상단 고정</label><div><input id="chatPinInput" maxlength="160" placeholder="고정할 메시지 입력" autocomplete="off" /><button type="submit">고정하기</button></div><small id="chatPinStatus"></small></form>
@@ -427,16 +427,16 @@
       <fieldset id="fxLevels"><legend>화면 효과</legend><button type="button" data-fx-level="full">화려하게</button><button type="button" data-fx-level="calm">은은하게</button><button type="button" data-fx-level="off">끄기</button></fieldset>
     </section>
     <div id="toast" class="toast" role="status"></div>
-    <script src="./online-client.js?v=play-20261227m" defer></script>
+    <script src="./online-client.js?v=play-20261227n" defer></script>
     <script src="./voice-chat.js?v=play-20261225a" defer></script>
     <script src="./profile-frames.js?v=play-20261227a" defer></script>
-    <script src="./tutorial.js?v=play-20261227m" defer></script>
-    <script src="./fx.js?v=play-20261227m" defer></script>
-    <script src="./sound.js?v=play-20261227m" defer></script>
-    <script src="./game-fx.js?v=play-20261227m" defer></script>
-    <script src="./job-art.js?v=play-20261227m" defer></script>
-    <script src="./progress-ui.js?v=play-20261227m" defer></script>
-    <script src="./ranked-prep.js?v=play-20261227m" defer></script>
-    <script src="./game.js?v=play-20261227m" defer></script>
+    <script src="./tutorial.js?v=play-20261227n" defer></script>
+    <script src="./fx.js?v=play-20261227n" defer></script>
+    <script src="./sound.js?v=play-20261227n" defer></script>
+    <script src="./game-fx.js?v=play-20261227n" defer></script>
+    <script src="./job-art.js?v=play-20261227n" defer></script>
+    <script src="./progress-ui.js?v=play-20261227n" defer></script>
+    <script src="./ranked-prep.js?v=play-20261227n" defer></script>
+    <script src="./game.js?v=play-20261227n" defer></script>
   </body>
 </html>

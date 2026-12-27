@@ -193,6 +193,7 @@
     else if (message.type === "voice.peer") receivePeerState(message);
     else if (message.type === "voice.left") receivePeerLeft(message);
     else if (message.type === "voice.signal") void receiveSignal(message);
+    else if (message.type === "voice.off") disable();
   }
 
   function updateRoom(room, game, selfId) {

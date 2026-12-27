@@ -11,6 +11,7 @@ const PLAYER_CHECK_MS = 3 * 60_000;
 const START_LIMIT_MS = 20_000;
 const START_TRIES = 3;
 const STOP_LIMIT_MS = 10_000;
+const ANSWER_LIMIT_MS = 2_000;
 const SECRETS = ["GOOGLE_CLIENT_ID", "SUPABASE_URL", "SUPABASE_SECRET_KEY", "CONSENT_HASH_SECRET"];
 
 async function sha256(text) {
@@ -54,7 +55,7 @@ export class GameServer extends DurableObject {
     return this.ctx.container.getTcpPort(PORT).fetch("http://container/api/health", { signal: AbortSignal.timeout(2_000) });
   }
 
-  // 새로 배포했거나 비밀키를 바꿨으면 옛 서버를 끄고 새로 켠다.
+  // 새로 배포했거나 비밀키를 바꿨으면 옛 서버를 끄고 새로 켠다. 하던 게임이 있으면 끝날 때까지 옛 서버를 그대로 쓴다.
   async prepare() {
     const { container } = this.ctx;
     const env = { COOKIE_SECURE: "true", TRUST_RENDER_FORWARDED_IP: "true" };
@@ -65,7 +66,9 @@ export class GameServer extends DurableObject {
     if (container.running) {
       const ready = await this.waitUntilReady();
       const info = ready && await container.inspect();
-      if (!info || info.image !== image || info.labels.config !== config) await this.stop();
+      if (!info || info.image !== image || info.labels.config !== config) {
+        if (!info || !await this.announce()) await this.stop();
+      }
     }
     for (let attempt = 1; !container.running; attempt += 1) {
       container.start({ image, instance: SIZE, enableInternet: true, env, labels: { config } });
@@ -77,6 +80,18 @@ export class GameServer extends DurableObject {
     }
     await container.setInactivityTimeout(IDLE_MS);
     this.current = true;
+  }
+
+  // 옛 서버에 곧 바뀐다고 알린다. 알아들은 서버는 사람들에게 알리고, 게임이 모두 끝나면 스스로 꺼진다.
+  async announce() {
+    const { container } = this.ctx;
+    container.signal(12);
+    for (const deadline = Date.now() + ANSWER_LIMIT_MS; Date.now() < deadline && container.running;) {
+      try { if ((await (await this.health()).json()).closing) return true; }
+      catch { /* 막 꺼지는 중 */ }
+      await scheduler.wait(150);
+    }
+    return false;
   }
 
   // 바로 끄지 않고, 서버가 아직 저장하지 못한 점수를 저장할 시간을 준다.

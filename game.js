@@ -534,7 +534,7 @@ function speakSystemText(text) {
   return playback;
 }
 
-function toast(message) {
+function toast(message, duration = 2400) {
   if (state.tutorialMode) return;
   const element = $("toast");
   element.textContent = message;
@@ -542,7 +542,7 @@ function toast(message) {
   const notice = $("taskbarNotice");
   if (notice) notice.textContent = message;
   clearTimeout(state.toastTimer);
-  state.toastTimer = setTimeout(() => element.classList.remove("visible"), 2400);
+  state.toastTimer = setTimeout(() => element.classList.remove("visible"), duration);
 }
 
 function speechToast(message, voiceName, useBrowserSpeech = false) {
@@ -993,6 +993,25 @@ async function copyInvite() {
   } catch {
     openModal({ title: "초대 링크", body: `<p>이 링크를 공유하면 같은 방을 찾을 수 있습니다.</p><input class="modal-input" value="${esc(invite)}" readonly aria-label="초대 링크" />`, confirmText: "닫기", hideCancel: true });
   }
+}
+
+// 채팅 창의 [신고] 단추. 남이 한 말 가운데 하나를 골라 보낸다.
+function openChatReport() {
+  const game = state.game && !state.game.ended ? state.game : null;
+  const messages = game ? [...(game.messages || []), ...(game.voteChat || [])] : state.room?.chat || [];
+  const others = messages.filter((message) => message.id && !message.system && !message.own && !["system", state.userId].includes(message.authorId))
+    .sort((a, b) => b.at - a.at).slice(0, 30);
+  if (!others.length) { toast("신고할 채팅이 없습니다."); return; }
+  openModal({
+    title: "채팅 신고",
+    body: `<div class="report-list">${others.map((message) => `<label><input type="radio" name="reportMessage" value="${esc(message.id)}" /><b data-raw>${esc(message.nickname)}</b><span data-raw>${esc(message.text)}</span></label>`).join("")}</div>`,
+    confirmText: "신고",
+    onConfirm: () => {
+      const messageId = document.querySelector('[name="reportMessage"]:checked')?.value;
+      if (messageId) onlineSend("chat.report", { messageId });
+      else toast("신고할 말을 골라 주세요.");
+    },
+  });
 }
 
 function addLobbyChat(text) {
@@ -3659,6 +3678,7 @@ function renderLiveChatApp() {
   if (!game || !me) return;
   const input = $("gameChatInput");
   const submit = $("gameChatForm").querySelector("button[type=submit]");
+  $("chatApp").querySelector("[data-chat-report]").classList.toggle("hidden", !isOnlineRoom());
   const required = requiredChatLength(game, me);
   const spectatorChat = !me.alive && Boolean(me.spectating);
   input.disabled = game.ended || (!me.alive && !spectatorChat);
@@ -4630,7 +4650,7 @@ async function enterMatchmaking(next = continueToMatchmaking) {
     openModal({
       title: "참여 기록 안내",
       kicker: "ONLINE PLAY / PARTICIPATION LOG",
-      body: `<p>온라인 대전 운영과 사후 분쟁 확인을 위해 참여 시각·방 코드·닉네임·접속 IP를 기록합니다. 참여 기록은 기본 30일 뒤 삭제되며, 채팅과 사진 내용은 이 로그에 포함하지 않습니다.</p><p>동의 여부는 접속 IP와 연결된 Google 계정 기준으로 기억해 같은 IP 또는 같은 Google 계정에서는 다시 묻지 않습니다. 식별 값은 서버에서 해시해 저장합니다.</p><p>Google 계정을 연결하면 닉네임, 게임 포인트, 티어, 미션과 얻은 직업, 프로필 테두리를 계정별로 저장합니다.</p><p>방문 통계를 보려고 Google 태그(쿠키)를 사용합니다.</p><label class="modal-choice"><input id="auditNoticeCheck" type="checkbox" /> 내용을 확인했습니다.</label>`,
+      body: `<p>온라인 대전 운영과 사후 분쟁 확인을 위해 참여 시각·방 코드·닉네임·접속 IP를 기록합니다. 참여 기록은 기본 30일 뒤 삭제됩니다. 채팅은 신고된 말만 90일 보관합니다.</p><p>동의 여부는 접속 IP와 연결된 Google 계정 기준으로 기억해 같은 IP 또는 같은 Google 계정에서는 다시 묻지 않습니다. 식별 값은 서버에서 해시해 저장합니다.</p><p>Google 계정을 연결하면 닉네임, 게임 포인트, 티어, 미션과 얻은 직업, 프로필 테두리를 계정별로 저장합니다.</p><p>방문 통계를 보려고 Google 태그(쿠키)를 사용합니다.</p><p><a href="./privacy.html#${LANG.code}" target="_blank" rel="noopener">개인정보 처리방침</a></p><label class="modal-choice"><input id="auditNoticeCheck" type="checkbox" /> 내용을 확인했습니다.</label>`,
       confirmText: "확인하고 계속",
       onConfirm: async () => {
         if (!$('auditNoticeCheck')?.checked) { toast("‘내용을 확인했습니다’에 체크해 주세요."); return; }
@@ -5307,7 +5327,7 @@ function initializeOnlinePlay() {
     state.roomListConnectionFailed = !state.onlineConnected;
     const elsewhere = event.detail?.code === 4001;
     const lostMessage = elsewhere ? "다른 창에서 접속해 이 창의 연결을 끊었습니다." : "연결이 끊겨 다시 연결하는 중입니다.";
-    setOnlineConnectionStatus(state.onlineConnected ? "온라인 서버 연결됨" : lostMessage, !state.onlineConnected);
+    setOnlineConnectionStatus(state.onlineConnected ? connectedText() : lostMessage, !state.onlineConnected);
     if (isOnlineRoom() && !state.onlineConnected && !state.onlineLostAt) toast(lostMessage);
     if (isOnlineRoom() && state.onlineConnected && state.onlineLostAt) toast("다시 연결되었습니다.");
     state.onlineLostAt = state.onlineConnected ? 0 : state.onlineLostAt || Date.now();
@@ -5317,7 +5337,8 @@ function initializeOnlinePlay() {
   window.addEventListener("online:ready", (event) => {
     state.onlineReady = true;
     state.roomListConnectionFailed = false;
-    setOnlineConnectionStatus("온라인 서버 연결됨");
+    setOnlineConnectionStatus(connectedText());
+    noteServerClosing(event.detail?.closing);
     const player = event.detail;
     if (player?.id) { state.userId = player.id; storeWrite("blockout_user_id", player.id); }
     state.accountId = player?.rankingId || player?.id || state.userId;
@@ -5344,6 +5365,8 @@ function initializeOnlinePlay() {
     renderRankScreen();
   });
   window.addEventListener("online:snapshot", (event) => applyOnlineSnapshot(event.detail));
+  window.addEventListener("online:closing", () => noteServerClosing(true));
+  window.addEventListener("online:reported", () => toast("신고했습니다."));
   window.addEventListener("online:left", (event) => {
     const wasKicked = Boolean(event.detail?.kicked);
     state.leavingRoom = null;
@@ -5391,6 +5414,15 @@ function initializeOnlinePlay() {
   });
 }
 
+// 새 버전으로 바뀌기 전에 한 번 알리고, 바뀔 때까지 작업 표시줄에 남겨 둔다.
+function noteServerClosing(closing) {
+  const first = closing && !state.serverClosing;
+  state.serverClosing = Boolean(closing);
+  if (first) toast("업데이트가 있어 10분 안에 서버가 다시 켜집니다.", 7000);
+  if (state.onlineConnected) setOnlineConnectionStatus(connectedText());
+}
+function connectedText() { return state.serverClosing ? "곧 서버가 다시 켜집니다" : "온라인 서버 연결됨"; }
+
 function setOnlineConnectionStatus(message, failed = false) {
   state.roomListConnectionFailed = Boolean(failed);
   const element = $("onlineConnectionStatus");
@@ -5418,7 +5450,7 @@ async function retryOnlineConnection() {
     storeWrite("blockout_account_id", state.accountId);
     window.OnlineGame.updateProfile({ nickname: state.nickname, avatarUrl: state.googleProfile?.picture || null });
     window.OnlineGame.send("rooms.list");
-    setOnlineConnectionStatus("온라인 서버 연결됨");
+    setOnlineConnectionStatus(connectedText());
   } catch (error) {
     state.onlineReady = false;
     state.onlineConnected = false;
@@ -5706,6 +5738,8 @@ function setupEvents() {
   $("onlineMatchButton").addEventListener("focus", () => $("profileMenu").classList.add("hidden"));
   $("exitGameButton").addEventListener("click", exitGameToLobby);
   bindPointerFirstAction($("openMessenger"), "button", () => "app:chat", () => togglePhoneAppWindow("chat"));
+  for (const button of document.querySelectorAll("[data-chat-report]")) button.addEventListener("click", openChatReport);
+  for (const link of document.querySelectorAll("[data-policy]")) link.href = `./privacy.html#${LANG.code}`;
   $("chatMicToggle").addEventListener("click", () => { void window.VoiceChat?.toggle(); });
   document.querySelectorAll("[data-phone-home]").forEach((button) => bindPointerFirstAction(button, "button",
     () => `app-home:${button.closest(".phone-app")?.id || "window"}`, () => closePhoneAppWindow(button.closest(".phone-app"))));

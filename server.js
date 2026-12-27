@@ -8,6 +8,7 @@ const path = require("node:path");
 const net = require("node:net");
 const crypto = require("node:crypto");
 const { OAuth2Client } = require("google-auth-library");
+const { createReports, fileReportStore, supabaseReportStore } = require("./reports.js");
 const { createOnlineMultiplayer } = require("./online-multiplayer.js");
 const { STAGE_POINTS, accountId, createAccounts, fileStore, openLogin, sealLogin, supabaseStore } = require("./accounts.js");
 const { createProgress, fileProgressStore, supabaseProgressStore } = require("./progress.js");
@@ -63,10 +64,11 @@ const MIME = {
   ".txt": "text/plain; charset=utf-8",
   ".xml": "application/xml; charset=utf-8",
 };
-const PUBLIC_FILES = new Set(["/index.html", "/styles.css", "/game.js", "/profile-frames.js", "/job-art.js", "/progress-ui.js", "/progress.css", "/ranked-prep.js", "/fx.js", "/sound.js", "/game-fx.js", "/fx.css", "/tutorial.js", "/online-client.js", "/voice-chat.js", "/lang.js", "/lang-words.js", "/about.html", "/about.css", "/robots.txt", "/sitemap.xml", "/google5cda92011db7db62.html"]);
+const PUBLIC_FILES = new Set(["/index.html", "/styles.css", "/game.js", "/profile-frames.js", "/job-art.js", "/progress-ui.js", "/progress.css", "/ranked-prep.js", "/fx.js", "/sound.js", "/game-fx.js", "/fx.css", "/tutorial.js", "/online-client.js", "/voice-chat.js", "/lang.js", "/lang-words.js", "/about.html", "/privacy.html", "/about.css", "/robots.txt", "/sitemap.xml", "/google5cda92011db7db62.html"]);
 
 // 예전 주소로 첫 화면을 열면 새 주소로 넘긴다. 이미 열려 있는 화면의 연결과 파일은 그대로 받아 준다.
-const MOVED_HOSTS = new Map([["ragugaracha.kro.kr", "https://ragugaracha.app"]]);
+const MOVED_HOSTS = new Map([["ragugaracha.kro.kr", "https://ragugaracha.app"], ["ragugaracha-webgame.onrender.com", "https://ragugaracha.app"]]);
+const MOVED_PAGES = new Map([["/", "/"], ["/index.html", "/"], ["/about.html", "/about.html"], ["/privacy.html", "/privacy.html"]]);
 
 // index.html 안에 직접 적은 스크립트(Google 태그)만 실행을 허용한다. 내용을 바꾸면 해시도 서버를 켤 때 저절로 바뀐다.
 const SECURITY_HEADERS = (() => {
@@ -368,6 +370,11 @@ async function handleShop(req, res, action) {
   }
 }
 
+const reports = createReports({
+  store: SUPABASE_CONSENT_ENABLED ? supabaseReportStore({ url: SUPABASE_URL, headers: supabaseHeaders }) : fileReportStore(path.join(AUDIT_DIR, "reports.json")),
+  // 게스트는 접속한 곳으로 구분한다. 주소는 알아볼 수 없게 바꿔서 저장한다.
+  guestKey: (ip) => `guest_${consentHash("report", ip).slice(0, 32)}`,
+});
 const onlineMultiplayer = createOnlineMultiplayer({
   secureCookies: GOOGLE_COOKIE_SECURE,
   getClientIp: remoteIp,
@@ -375,6 +382,7 @@ const onlineMultiplayer = createOnlineMultiplayer({
   accounts,
   progress,
   ai,
+  reports,
   recordAudit: recordOnlineAudit,
 });
 
@@ -427,8 +435,8 @@ const server = http.createServer(async (req, res) => {
   catch { res.writeHead(400); res.end("Bad request"); return; }
 
   const movedTo = MOVED_HOSTS.get(url.hostname);
-  if (movedTo && ["GET", "HEAD"].includes(req.method) && ["/", "/index.html"].includes(url.pathname)) {
-    res.writeHead(301, { Location: `${movedTo}/${url.search}`, "Cache-Control": "no-store" });
+  if (movedTo && ["GET", "HEAD"].includes(req.method) && MOVED_PAGES.has(url.pathname)) {
+    res.writeHead(301, { Location: `${movedTo}${MOVED_PAGES.get(url.pathname)}${url.search}`, "Cache-Control": "no-store" });
     res.end();
     return;
   }
@@ -437,7 +445,7 @@ const server = http.createServer(async (req, res) => {
 
   if (req.method === "GET" && url.pathname === "/api/health") {
     // saved가 false면 점수가 서버 메모리에만 있어서 서버를 다시 켤 때 사라진다.
-    sendJson(res, 200, { ok: true, online: onlineMultiplayer.onlineCount(), saved: SUPABASE_CONSENT_ENABLED && accounts.isReady() && progress.isReady() });
+    sendJson(res, 200, { ok: true, online: onlineMultiplayer.onlineCount(), saved: SUPABASE_CONSENT_ENABLED && accounts.isReady() && progress.isReady(), reports: SUPABASE_CONSENT_ENABLED && reports.isReady(), closing: Boolean(updateAt) });
     return;
   }
 
@@ -507,6 +515,7 @@ async function startServer() {
   accounts.start();
   progress.start();
   ai.start();
+  reports.start();
   server.listen(PORT, HOST, () => {
     process.stdout.write(`라꾸까라차 server: http://${HOST}:${PORT}\n`);
     process.stdout.write(`Private participation log: ${path.relative(ROOT, AUDIT_FILE)} (retention: ${AUDIT_RETENTION_DAYS} days)\n`);
@@ -524,10 +533,27 @@ function closeServer() {
   if (closing) return;
   closing = true;
   setTimeout(() => process.exit(0), CLOSE_LIMIT_MS);
-  Promise.allSettled([accounts.flush(), progress.flush(), ai.flush(), auditWriteQueue]).then(() => process.exit(0));
+  Promise.allSettled([accounts.flush(), progress.flush(), ai.flush(), reports.flush(), auditWriteQueue]).then(() => process.exit(0));
 }
 process.on("SIGTERM", closeServer);
 process.on("SIGINT", closeServer);
+
+// Cloudflare에 새 버전이 올라오면 바로 끄지 않고 먼저 이 신호를 받는다. 모두에게 알리고, 하던 게임이 끝나면 스스로 꺼진다.
+const UPDATE_LIMIT_MS = 10 * 60_000;
+const UPDATE_NOTICE_MS = 30_000; // 안내를 읽고, 끝난 게임의 결과를 볼 시간
+let updateAt = 0;
+process.on("SIGUSR2", () => {
+  if (updateAt) return;
+  if (onlineMultiplayer.isEmpty()) { closeServer(); return; }
+  updateAt = Date.now() + UPDATE_LIMIT_MS;
+  let quietSince = Date.now();
+  onlineMultiplayer.announceClosing();
+  setInterval(() => {
+    const now = Date.now();
+    if (onlineMultiplayer.isPlaying()) quietSince = now;
+    if (now >= updateAt || now - quietSince >= UPDATE_NOTICE_MS || onlineMultiplayer.isEmpty()) closeServer();
+  }, 1_000);
+});
 
 onlineMultiplayer.attach(server);
 

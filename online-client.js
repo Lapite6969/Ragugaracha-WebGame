@@ -118,11 +118,11 @@
         if (message.type === "ready") {
           player = message.player;
           reconnectAttempts = 0;
-          dispatch("ready", { ...message.player, roomId: message.roomId });
+          dispatch("ready", { ...message.player, roomId: message.roomId, closing: message.closing });
           finish(null, player);
         } else if (message.type === "rooms") dispatch("rooms", message.rooms || []);
         else if (message.type === "ranking") dispatch("ranking", message.ranking || []);
-        else if (["ranks", "progress", "match", "reward"].includes(message.type)) dispatch(message.type, message);
+        else if (["ranks", "progress", "match", "reward", "closing", "reported"].includes(message.type)) dispatch(message.type, message);
         else if (message.type === "snapshot") dispatch("snapshot", message);
         else if (message.type === "left") dispatch("left", message);
         else if (message.type === "error") dispatch("error", message);

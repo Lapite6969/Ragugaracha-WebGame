@@ -331,7 +331,7 @@ async function readBody(req, limit = 8 * 1024) {
   catch { throw Object.assign(new Error("JSON 형식이 올바르지 않습니다."), { status: 400 }); }
 }
 
-function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "unknown", getGoogleSubject = () => null, accounts = null, progress = null, ai = null, recordAudit = () => {}, testHooks = null } = {}) {
+function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "unknown", getGoogleSubject = () => null, accounts = null, progress = null, ai = null, reports = null, recordAudit = () => {}, testHooks = null } = {}) {
   const sessions = new Map();
   const rooms = new Map();
   const sockets = new Map();
@@ -341,6 +341,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
   const sessionRateWindows = new Map();
   const matchQueue = new Map();
   let lastRoomsKey = "";
+  let closing = false; // 새 버전으로 바꾸려고 곧 꺼진다
   const wss = new WebSocketServer({ noServer: true, maxPayload: MAX_FRAME_BYTES, perMessageDeflate: {
     threshold: 2048, concurrencyLimit: 4, serverNoContextTakeover: true, clientNoContextTakeover: true, zlibDeflateOptions: { level: 3, memLevel: 7 },
   } });
@@ -544,8 +545,14 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
 
   /* ---------- 랭킹전 ---------- */
 
+  // 새로 시작하는 것만 막는다. 이미 하던 게임은 그대로 이어진다.
+  function requireOpen(session) {
+    if (closing) actionError("곧 서버가 다시 켜집니다. 잠시 뒤에 시작해 주세요.");
+    reports?.check(session, "play");
+  }
   function joinQueue(socket) {
     const session = socket.session;
+    requireOpen(session);
     if (!progress) actionError("랭킹전을 준비하는 중입니다.");
     if (!progressKey(session).startsWith("google_")) actionError("랭킹전은 Google 계정을 연결해야 할 수 있습니다.");
     if (currentRoom(session.playerId)) actionError("먼저 참가 중인 방에서 나가 주세요.");
@@ -2440,6 +2447,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       const personaId = spectatorOnly ? actor.id : actor.role === "mafia" ? actor.activePersonaId : actor.id;
       if (!personaId || (!spectatorOnly && actor.role === "mafia" && !actor.ownedPersonaIds.includes(personaId))) actionError("사용할 프로필을 확인할 수 없습니다.");
       const constraints = spectatorOnly ? [] : game.profileChatConstraints.get(personaId) || [];
+      reports?.check(socket.session);
       if (constraints.length) {
         const length = textLength(text);
         if (length !== constraints[0]) actionError("이번 메시지는 공백 포함 " + constraints[0] + "자여야 합니다. 현재 " + length + "자입니다.");
@@ -2454,12 +2462,15 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
         game.humanChatCount = Number(game.humanChatCount || 0) + 1;
         tally(game, actor, "chat");
       }
-      game.messages.push({ id: makeId("msg"), controllerId: actor.id, personaId, displayPersonaId: shownAs?.id || null, displayNickname: shownAs?.nickname || null, displayAvatarUrl: shownAs?.avatarUrl || null, text, at: now, spectatorOnly });
+      const message = { id: makeId("msg"), controllerId: actor.id, personaId, displayPersonaId: shownAs?.id || null, displayNickname: shownAs?.nickname || null, displayAvatarUrl: shownAs?.avatarUrl || null, text, at: now, spectatorOnly };
+      game.messages.push(message);
+      reports?.sign(message, socket.session);
       if (game.messages.length > 500) game.messages.splice(0, game.messages.length - 500);
     } else if (action === "game.chat.pin") {
       if (!actor.alive || actor.jobId !== "social_admin") actionError("생존한 SNS관리자만 전체 채팅 메시지를 고정할 수 있습니다.");
       const text = cleanText(data.text, 160);
       if (!text) actionError("고정할 메시지를 입력해 주세요.");
+      reports?.check(socket.session);
       game.pinnedChatMessage = { text, nickname: actor.nickname, authorId: actor.id, at: Date.now() };
     } else if (action === "social.post") {
       actionError("플레이어는 SNS에 글을 작성할 수 없습니다.");
@@ -2654,8 +2665,11 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       if (!actor.alive || (actor.role === "mafia" && actor.activePersonaId !== actor.id) || game.voteState.status !== "active") actionError("본인 프로필로 투표 채팅을 사용할 수 있습니다.");
       const text = cleanText(data.text, 240);
       if (!text) actionError("메시지 내용을 입력해 주세요.");
+      reports?.check(socket.session);
       const shown = impersonatedBy(game, actor) || actor;
-      game.voteChat.push({ id: makeId("vchat"), controllerId: actor.id, authorId: shown.id, nickname: shown.nickname, avatarUrl: shown.avatarUrl || null, text, at: Date.now() });
+      const message = { id: makeId("vchat"), controllerId: actor.id, authorId: shown.id, nickname: shown.nickname, avatarUrl: shown.avatarUrl || null, text, at: Date.now() };
+      game.voteChat.push(message);
+      reports?.sign(message, socket.session);
       if (game.voteChat.length > 80) game.voteChat.splice(0, game.voteChat.length - 80);
       if (!actor.isBot) botAnswerHuman(room, { text, inVote: true, displayPersonaId: shown === actor ? null : shown.id }, actor, Date.now());
     } else actionError("지원하지 않는 게임 동작입니다.");
@@ -4273,6 +4287,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
 
   function createRoom(socket, payload) {
     const session = socket.session;
+    requireOpen(session);
     if (currentRoom(session.playerId)) actionError("먼저 참가 중인 방에서 나가 주세요.");
     if (rooms.size >= 500) actionError("현재 열 수 있는 방이 가득 찼습니다.");
     matchQueue.delete(session.playerId);
@@ -4297,6 +4312,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
   }
   function joinRoom(socket, payload) {
     const session = socket.session;
+    reports?.check(session, "play");
     if (currentRoom(session.playerId)) actionError("이미 다른 방에 참가 중입니다.");
     const id = String(payload.roomId || "").toUpperCase();
     const room = rooms.get(id);
@@ -4450,7 +4466,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
   }, SOCKET_PING_MS);
   pingTimer.unref();
   if (process.env.NODE_ENV === "test" && typeof testHooks === "function") {
-    testHooks({ matchQueue, queueTick, leaveActiveGame, handleMessage, sockets, addBot, useJobAbility, planJobAbility, playTicTacToe, collectHerb, frozenUntil, isHidden, nearbyBystanders, jobEffectsTick, spreadStartPoints, applyBystanderAssassination, killGap, voteQuorum, publicRooms, rooms, botWatchMafiaPin, newGame, tickRoom, applyAssassination, snapshotFor, handleGameAction, botVoteTick, botTick, assistantTick, advanceWorld, botInteractionTick, botUseJobAbility, transitInterval, botFacilityPlanTick, botAskForFacilityHelp, botProcessFacilityRequests, endGame, openPrep });
+    testHooks({ announceClosing, isPlaying, isEmpty, rooms, matchQueue, queueTick, leaveActiveGame, handleMessage, sockets, addBot, useJobAbility, planJobAbility, playTicTacToe, collectHerb, frozenUntil, isHidden, nearbyBystanders, jobEffectsTick, spreadStartPoints, applyBystanderAssassination, killGap, voteQuorum, publicRooms, rooms, botWatchMafiaPin, newGame, tickRoom, applyAssassination, snapshotFor, handleGameAction, botVoteTick, botTick, assistantTick, advanceWorld, botInteractionTick, botUseJobAbility, transitInterval, botFacilityPlanTick, botAskForFacilityHelp, botProcessFacilityRequests, endGame, openPrep });
   }
 
   function handleMessage(socket, input) {
@@ -4529,6 +4545,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
         if (!member || member.isBot) actionError("참가자만 음성 채팅을 사용할 수 있습니다.");
         const enabled = Boolean(input.enabled);
         if (enabled && (!room.game || room.game.ended)) actionError("게임 중에만 마이크를 켤 수 있습니다.");
+        if (enabled) reports?.check(session);
         room.voiceEnabled ||= new Set();
         const changed = enabled ? !room.voiceEnabled.has(session.playerId) : room.voiceEnabled.has(session.playerId);
         if (enabled) room.voiceEnabled.add(session.playerId);
@@ -4551,9 +4568,17 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
         if (room.game && !room.game.ended) actionError("대기실 채팅은 게임 시작 후 사용할 수 없습니다.");
         const text = cleanText(input.text, 160);
         if (!text) return;
-        room.chat.push({ nickname: room.members.get(session.playerId).nickname, text, at: Date.now() });
+        reports?.check(session);
+        const message = { id: makeId("chat"), authorId: session.playerId, nickname: room.members.get(session.playerId).nickname, text, at: Date.now() };
+        room.chat.push(message);
+        reports?.sign(message, session);
         if (room.chat.length > 80) room.chat.splice(0, room.chat.length - 80);
         broadcastRoom(room);
+      } else if (input.type === "chat.report") {
+        const message = [...room.chat, ...(room.game?.messages || []), ...(room.game?.voteChat || [])].find((item) => item.id && item.id === input.messageId);
+        if (!message) actionError("이미 지나간 말이라 신고할 수 없습니다.");
+        reports?.report(session, message, room.id);
+        send(socket, { type: "reported" });
       } else if (input.type === "room.jobs.randomize") {
         requireHost(socket, room);
         if (room.game && !room.game.ended) actionError("게임이 시작된 뒤에는 직업을 바꿀 수 없습니다.");
@@ -4663,6 +4688,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
         disbandRoom(room, session);
       } else if (input.type === "game.start") {
         requireHost(socket, room);
+        requireOpen(session);
         if (room.game && !room.game.ended) actionError("게임이 이미 진행 중입니다.");
         if (room.members.size < 3) actionError("게임을 시작하려면 참가자가 3명 이상 필요합니다. 봇도 추가할 수 있습니다.");
         newGame(room);
@@ -4738,7 +4764,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
         broadcastRoom(room);
       }
       // roomId가 비어 있으면 화면에 남은 방이 이미 사라진 것이다(서버 재시작 등).
-      send(socket, { type: "ready", roomId: room?.id || null, player: { id: playerId, rankingId: socket.session.rankingKey || playerId, nickname: socket.session.nickname, avatarUrl: socket.session.avatarUrl } });
+      send(socket, { type: "ready", roomId: room?.id || null, closing, player: { id: playerId, rankingId: socket.session.rankingKey || playerId, nickname: socket.session.nickname, avatarUrl: socket.session.avatarUrl } });
       send(socket, { type: "rooms", rooms: publicRooms() });
       send(socket, { type: "ranking", ranking: rankingFor(socket.session) });
       sendRanks(socket);
@@ -4772,7 +4798,44 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     });
   }
 
-  return { handleHttp, attach, onlineCount: () => wss.clients.size };
+  // 신고가 쌓여 제한되면 켜 둔 마이크도 끈다.
+  reports?.onLimit((key, text) => {
+    for (const socket of sockets.values()) {
+      if (reports.keyOf(socket.session) !== key) continue;
+      const room = currentRoom(socket.session.playerId);
+      if (room) clearVoiceMember(room, socket.session.playerId);
+      send(socket, { type: "voice.off" });
+      sendError(socket, text);
+    }
+  });
+
+  // 곧 서버를 다시 켠다고 모두에게 알린다. 하던 게임은 두고, 새 게임과 아직 시작하지 않은 랭킹전은 막는다.
+  function announceClosing() {
+    if (closing) return;
+    closing = true;
+    for (const socket of sockets.values()) {
+      if (matchQueue.has(socket.session.playerId)) send(socket, { type: "match", waiting: false });
+      send(socket, { type: "closing" });
+    }
+    matchQueue.clear();
+    const text = "업데이트가 있어 10분 안에 서버가 다시 켜집니다.";
+    for (const room of [...rooms.values()]) {
+      if (room.prep && !room.game) {
+        rooms.delete(room.id);
+        for (const member of roomPlayers(room)) if (sockets.has(member.id)) send(sockets.get(member.id), { type: "left", roomId: room.id });
+        continue;
+      }
+      if (room.game && !room.game.ended) room.game.messages.push({ id: makeId("msg"), system: true, text, at: Date.now() });
+      else addSystemChat(room, text);
+      broadcastRoom(room);
+    }
+    broadcastRooms();
+  }
+  // 새 버전이 올라가는 순간에는 모두의 연결이 잠깐 끊기므로, 접속 여부가 아니라 방에 사람이 남아 있는지로 본다.
+  function isPlaying() { return [...rooms.values()].some((room) => room.game && !room.game.ended && roomPlayers(room).some((member) => !member.isBot)); }
+  function isEmpty() { return !rooms.size && !wss.clients.size; }
+
+  return { handleHttp, attach, announceClosing, isPlaying, isEmpty, onlineCount: () => wss.clients.size };
 }
 
 module.exports = { createOnlineMultiplayer };

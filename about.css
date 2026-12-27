@@ -79,3 +79,19 @@ dd { margin: 2px 0 0; }
   .sides { grid-template-columns: 1fr; }
   tbody th { width: 7em; }
 }
+
+/* 개인정보 처리방침(privacy.html). 세 언어를 한 페이지에 두고, 고른 언어 하나만 보인다. 고르지 않았으면 한국어다. */
+.policy nav { display: flex; flex-wrap: wrap; gap: 8px; }
+.policy nav a { padding: 6px 16px; border: 2px outset #eee; background: #c0c0c0; color: #111; text-decoration: none; }
+.policy article { display: none; margin-top: 28px; scroll-margin-top: 100vh; }
+.policy article:target, .policy:not(:has(article:target)) #ko { display: block; }
+.policy h1 { font-size: 32px; }
+.policy ul { margin: 0; padding-left: 22px; }
+.policy td:last-child { width: 9em; }
+@media (max-width: 640px) {
+  .policy thead { display: none; }
+  .policy :is(table, tbody, tr, th, td) { display: block; width: auto; }
+  .policy tr { margin-bottom: 12px; border: 1px solid #aaa; }
+  .policy :is(tbody th, td, td:last-child) { width: auto; border: 0; }
+  .policy td:last-child { padding-top: 0; color: #000080; }
+}

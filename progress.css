@@ -452,3 +452,17 @@ body.game-immersive .phone-app :is(.live-chat-message-copy header b, .live-chat-
   body.game-immersive .phone-app .live-chat-message-copy p { font-size: max(20px, calc(var(--app-font-size, 14px) * 1.15)) !important; }
   body.game-immersive .phone-app :is(.live-chat-message-copy header b, .live-chat-message-copy time, .live-chat-system b, .live-chat-system time) { font-size: max(17px, var(--app-font-size, 14px)) !important; }
 }
+
+/* ---------- 채팅 신고, 개인정보 처리방침 ---------- */
+.home-screen .privacy-note a { flex: 0 0 auto; color: #000080; font-size: 13px; line-height: 1.5; }
+.chat-report { flex: 0 0 auto; min-width: 58px; min-height: 34px; padding: 4px 10px; border: 2px outset #eee; background: #e6e6e6; color: #26384a; font: 700 14px/1.3 var(--sans); white-space: nowrap; cursor: pointer; }
+.chat-report:active { border-style: inset; }
+.chat-header .chat-report { order: 2 !important; margin-left: auto; }
+.lobby-chat-panel .panel-head { display: flex; align-items: center; justify-content: space-between; }
+.report-list { display: grid; gap: 4px; max-height: min(46vh, 380px); overflow-y: auto; padding: 4px; border: 2px inset #eee; background: #fff; }
+.report-list label { display: grid; grid-template-columns: auto 1fr; gap: 0 8px; align-items: center; padding: 7px 8px; color: #111; font-size: 15px; line-height: 1.45; cursor: pointer; }
+.report-list label:has(:checked) { background: #000080; color: #fff; }
+.report-list input { grid-row: span 2; width: 18px; height: 18px; margin: 0; }
+.report-list :is(b, span) { min-width: 0; color: inherit; overflow-wrap: anywhere; }
+/* 첫 화면과 대기실의 안내 글이 작업 표시줄 뒤로 들어가지 않게 한다. */
+body:not(.game-immersive) .toast { bottom: 54px; }

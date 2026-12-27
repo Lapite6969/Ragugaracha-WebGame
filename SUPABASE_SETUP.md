@@ -90,6 +90,42 @@ revoke all on public.game_progress, public.game_ai from anon, authenticated;
 grant select, insert, update on public.game_progress, public.game_ai to service_role;
 ```
 
+### 채팅 신고와 이용 제한 테이블
+
+신고된 채팅과 이용 제한을 저장하려면 아래도 한 번 실행합니다. 실행하기 전에도 신고는 되지만, 서버가 다시 켜질 때 사라집니다. 실행한 뒤 5분쯤 지나 게임 주소 끝에 `/api/health`를 붙여 열었을 때 `"reports":true`가 보이면 저장되고 있는 것입니다.
+
+```sql
+create table if not exists public.game_reports (
+  id uuid primary key,
+  target text not null,
+  target_name text not null,
+  reporter text not null,
+  message text not null,
+  room text,
+  created_at timestamptz not null default now()
+);
+create index if not exists game_reports_created_at on public.game_reports (created_at desc);
+
+create table if not exists public.game_limits (
+  target text primary key,
+  kind text not null default 'chat' check (kind in ('chat', 'play')),
+  until timestamptz not null,
+  note text not null default ''
+);
+
+alter table public.game_reports enable row level security;
+alter table public.game_limits enable row level security;
+revoke all on public.game_reports, public.game_limits from anon, authenticated;
+grant select, insert, delete on public.game_reports to service_role;
+grant select, insert, update, delete on public.game_limits to service_role;
+```
+
+하루 안에 서로 다른 세 사람이 신고하면 하루 동안 채팅과 마이크가 저절로 막힙니다. 직접 정하려면 **Table Editor**에서 이렇게 합니다. 5분 안에 적용됩니다.
+
+- 신고 보기: `game_reports`의 `target_name`(닉네임)과 `message`(신고된 말)를 봅니다.
+- 막기: `game_reports`에서 그 줄의 `target` 값을 복사해 `game_limits`에 새 줄로 넣고, `until`에 풀리는 날을 적습니다. `kind`는 채팅만 막으면 `chat`, 게임까지 막으면 `play`입니다.
+- 풀기: `game_limits`에서 그 줄을 지웁니다.
+
 ## 2. Render 환경 변수 넣기
 
 Supabase **Project URL**과 서버용 **Secret key**를 Render 서비스의 Environment Variables에 추가합니다.
