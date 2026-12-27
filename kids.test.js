@@ -49,6 +49,25 @@ test("어린이 화면은 자기를 쓰는 파일보다 먼저 불러온다", ()
   assert.ok(order.indexOf("kids.js") < order.indexOf("game.js"));
 });
 
+test("설정에서 어린이 모드를 바꿀 수 있다", () => {
+  assert.match(read("progress-ui.js"), /kids: \["어린이 모드", kidsSettings\]/);
+  assert.match(read("kids.js"), /settingsChoices\("kids-mode"/);
+});
+
+test("배포하는 동안 다른 버전의 파일은 저장하지 않는다", () => {
+  const source = /^function isOtherVersion\([\s\S]*?^}$/m.exec(read("cloudflare/worker.js"))[0];
+  const other = Function(`${source} return isOtherVersion;`)(), page = read("index.html");
+  for (const [, version] of [...page, ...read("about.html"), ...read("privacy.html")].join("").matchAll(/\?v=([\w-]+)"/g)) assert.equal(other(page, version), false, version);
+  assert.equal(other(page, null), false);
+  assert.equal(other(page, "play-20200101a"), true);
+});
+
+test("내 직업 그림은 비지 않는다", () => {
+  assert.match(read("styles.css"), /\.phone-job-picture \{[^}]*assets\/job-civilian\.svg/);
+  assert.match(read("assets/job-civilian.svg"), /^<svg /);
+  assert.match(read("game.js"), /JOB_ART\.paint\?\.\(\$\("phoneJobPicture"\), me\.jobId\)/);
+});
+
 test("랭킹전에서는 어린이 화면을 켜지 않는다", () => {
   const source = /^function kidsPlaying\(\).*$/m.exec(read("kids.js"))[0];
   const playing = (mode, state) => Function("kidsMode", "state", `${source} return kidsPlaying();`)(() => mode, state);

@@ -3389,7 +3389,7 @@ function renderGame() {
   $("phoneRoleBadge").textContent = "역할 " + (mafia ? "마피아" : "시민") + " · 직업 " + jobName;
   $("phoneRoleBadge").classList.toggle("role-mafia", mafia);
   $("phoneRoleBadge").classList.toggle("role-citizen", !mafia);
-  $("phoneJobPicture").src = JOB_ART.portrait(me.jobId);
+  JOB_ART.paint?.($("phoneJobPicture"), me.jobId);
   $("gameRoomCode").textContent = state.room?.id || "B-0000";
   $("gameTimer").textContent = formatTimer(game.seconds);
   $("gameQuestTime").textContent = formatTimer(game.seconds);

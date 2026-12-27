@@ -361,21 +361,28 @@ const JOB_ART = (() => {
     };
   }
 
+  // 얼굴 그림. 모르는 직업은 일반인으로 그린다.
+  function paint(target, id) {
+    const context = target.getContext?.("2d"), job = LOOKS[id] ? id : "civilian";
+    if (!context || target.dataset.job === job) return;
+    target.dataset.job = job;
+    context.fillStyle = light(LOOKS[job].color, .35);
+    context.fillRect(0, 0, 36, 36);
+    context.fillStyle = light(LOOKS[job].color, .6);
+    for (let index = 0; index < 36; index += 6) context.fillRect(index, 0, 3, 36);
+    context.drawImage(heroSheet(job), -6, -4);
+  }
+
   // 목록에 쓰는 얼굴 그림
   const portraits = new Map();
   function portrait(id) {
     if (!portraits.has(id)) {
-      const sheet = canvas(36, 36), context = sheet.getContext("2d");
-      const color = (LOOKS[id] || LOOKS.civilian).color;
-      context.fillStyle = light(color, .35);
-      context.fillRect(0, 0, 36, 36);
-      context.fillStyle = light(color, .6);
-      for (let index = 0; index < 36; index += 6) context.fillRect(index, 0, 3, 36);
-      context.drawImage(heroSheet(id), -6, -4);
+      const sheet = canvas(36, 36);
+      paint(sheet, id);
       portraits.set(id, sheet.toDataURL());
     }
     return portraits.get(id);
   }
 
-  return Object.freeze({ createStage, portrait, color: (id) => (LOOKS[id] || LOOKS.civilian).color, ids: Object.keys(LOOKS) });
+  return Object.freeze({ createStage, paint, portrait, color: (id) => (LOOKS[id] || LOOKS.civilian).color, ids: Object.keys(LOOKS) });
 })();

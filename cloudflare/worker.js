@@ -132,26 +132,32 @@ async function toGameServer(request, env, url) {
   }
 }
 
-let scriptHashes = null;
-function loadScriptHashes(env, url) {
-  scriptHashes ??= (async () => {
+let firstPage = null;
+function loadFirstPage(env, url) {
+  firstPage ??= (async () => {
     const response = await env.ASSETS.fetch(new URL("/index.html", url));
     if (!response.ok) throw new Error(`index.html ${response.status}`);
-    return Promise.all(inlineScripts(await response.text()).map(async (body) => btoa(String.fromCharCode(...await sha256(body)))));
-  })().catch((error) => { scriptHashes = null; throw error; });
-  return scriptHashes;
+    const html = await response.text();
+    return { html, hashes: await Promise.all(inlineScripts(html).map(async (body) => btoa(String.fromCharCode(...await sha256(body))))) };
+  })().catch((error) => { firstPage = null; throw error; });
+  return firstPage;
+}
+
+// 배포하는 동안에는 새 화면이 옛 파일을 받을 수 있다. 화면이 찾는 버전과 이 배포의 버전이 다르면 저장하지 못하게 한다.
+function isOtherVersion(html, version) {
+  return version !== null && !html.includes(`?v=${version}"`);
 }
 
 async function toFile(request, env, url) {
   if (request.method !== "GET" && request.method !== "HEAD") return json(405, { error: "method not allowed" });
   if (url.pathname === "/") url.pathname = "/index.html";
-  const [file, hashes] = await Promise.all([env.ASSETS.fetch(new Request(url, request)), loadScriptHashes(env, url)]);
+  const [file, { html, hashes }] = await Promise.all([env.ASSETS.fetch(new Request(url, request)), loadFirstPage(env, url)]);
   // 첫 화면에는 접속한 나라를 적어 보낸다. 화면이 그것을 보고 언어를 정한다.
   const page = url.pathname === "/index.html" && file.ok && request.method === "GET";
   const response = new Response(page ? localizePage(await file.text(), { country: request.cf?.country, lang: url.searchParams.get("lang") }) : file.body, file);
   if (page) for (const name of ["Content-Length", "ETag"]) response.headers.delete(name);
   for (const [name, value] of Object.entries(securityHeaders(hashes))) response.headers.set(name, value);
-  response.headers.set("Cache-Control", file.ok && !url.pathname.endsWith(".html") ? "public, max-age=300" : "no-store");
+  response.headers.set("Cache-Control", file.ok && !url.pathname.endsWith(".html") && !isOtherVersion(html, url.searchParams.get("v")) ? "public, max-age=300" : "no-store");
   return response;
 }
 
