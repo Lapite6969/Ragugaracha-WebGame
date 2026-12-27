@@ -201,7 +201,7 @@ function applyMatch(message) {
 }
 function rankResultMarkup(result) {
   const tier = TIER_LIST.find((item) => item.id === result.tier);
-  return `<div class="rank-result${result.tierUp ? " is-up" : ""}">${tierImage(result.tier, "tier-badge is-big")}<div><b>${result.tierUp ? `${tier.name} 승급!` : tier.name}</b><span>MMR ${result.after} <em class="${result.delta < 0 ? "is-down" : ""}">${result.delta < 0 ? "−" : "+"}${Math.abs(result.delta)}</em></span></div></div>`;
+  return `<div class="rank-result${result.tierUp ? " is-up" : ""}">${tierImage(result.tier, "tier-badge is-big")}<div><b>${result.tierUp ? `${tier.name} 승급!` : tier.name}</b><span>MMR ${result.after} <em class="${result.delta < 0 ? "is-down" : ""}">${result.delta < 0 ? "−" : result.delta ? "+" : ""}${Math.abs(result.delta) || ""}</em></span></div></div>`;
 }
 // 탈락한 뒤 먼저 나온 판이 끝났을 때
 function showRankResultLater(result) {
@@ -358,7 +358,7 @@ const JOB_STORIES = Object.freeze({
   warden: "고른 사람을 2분 동안 멈춥니다. 그 사람의 위치가 모두에게 보입니다.",
   herbalist: "나에게만 보이는 약초를 캐면, 나를 암살한 마피아에게 피가 더 묻습니다.",
   game_master: "마피아와 틱택토를 한 번 둡니다. 지면 암살되고, 이기면 아무 일도 없습니다. 마피아가 쓰면 시민과 두고, 지는 사람이 암살됩니다. 35초 안에 두지 않은 사람은 누구든 암살됩니다.",
-  architect: "지도의 모든 시설을 원하는 곳으로 한꺼번에 옮깁니다. 두 번 쓸 수 있습니다.",
+  architect: "지도에 있는 시설 한 곳을 골라 원하는 곳으로 옮깁니다. 두 번 쓸 수 있습니다.",
   dimension_walker: "지도에서 고른 곳으로 순간이동합니다.",
   dimension_exiler: "고른 사람을 원하는 곳으로 보냅니다.",
   dimension_swapper: "고른 사람과 자리를 바꿉니다.",

@@ -307,8 +307,14 @@
   }
 
   window.addEventListener("online:voice", onVoiceMessage);
+  // 끊겼다는 글은 다시 연결되면 지운다.
+  let lost = false;
   window.addEventListener("online:status", (event) => {
-    if (event.detail?.connected === false) {
+    if (event.detail?.connected) {
+      if (lost) status("마이크 꺼짐");
+      lost = false;
+    } else {
+      lost = true;
       joinedKey = "";
       if (microphoneEnabled) disable();
       closeAllPeers();

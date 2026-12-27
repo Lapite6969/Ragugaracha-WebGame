@@ -5382,11 +5382,16 @@ body.game-immersive .phone-bottom #gameTaskbarNotice {
 }
 
 /* Restore the previous neutral Win97 taskbar colors without changing layout. */
-body.game-immersive .phone-bottom #gameControlModeToggle.is-beginner,
 body.game-immersive .phone-bottom #gameControlModeToggle.is-manual {
   border-color: #eee !important;
   background: #dedede !important;
   color: #111 !important;
+}
+/* 켜져 있을 때만 색을 칠한다. */
+body.game-immersive .phone-bottom #gameControlModeToggle.is-beginner {
+  border-color: #eaffed !important;
+  background: #35c95b !important;
+  color: #062b12 !important;
 }
 body.game-immersive .phone-bottom #gameControlModeToggle .mode-button-state.is-on,
 body.game-immersive .phone-bottom #gameControlModeToggle .mode-button-state.is-off {
@@ -6336,6 +6341,8 @@ body.game-immersive .game-action-panel { z-index: 11; }
 .map-herb-pin text { fill: #14552a; font: 700 13px var(--sans); paint-order: stroke; stroke: #fff; stroke-width: 4px; stroke-linejoin: round; }
 .map-job-point circle, .map-job-point path { fill: none; stroke: #d40000; stroke-width: 3; }
 .map-job-point .map-job-point-center { fill: #d40000; stroke: none; }
+/* 건축가가 고를 수 있는 시설과 고른 시설 */
+body.game-immersive :is(.is-facility-picking .map-facility-marker, .map-facility-marker.is-chosen) .map-facility-marker-base { stroke: #d40000 !important; stroke-width: 4px !important; }
 .player-app-actions .player-job-button { border-color: #d9ccff !important; background: #e3d9ff !important; color: #3a2470 !important; font-weight: 700; }
 .quick-action-icon-heal { background: #ffe0e0; color: #b01818; }
 .quick-action-icon-bomb { background: #e2e2e2; color: #1c1c1c; }

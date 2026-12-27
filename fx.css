@@ -96,14 +96,21 @@ html:not([data-fx="off"]) .map-nearby-pin.is-mafia { filter: drop-shadow(0 0 7px
 @keyframes fx-route { to { stroke-dashoffset: -12; } }
 
 /* ---------- 게임 시작, 투표, 끝 ---------- */
-/* 번쩍이지 않고, 작은 윈도우97 안내 창이 조용히 떴다가 사라진다. */
-.game-cutin { position: fixed; z-index: 120; inset: 0; display: grid; place-items: center; padding: 16px; background: rgba(0, 24, 32, .32); opacity: 0; transition: opacity .18s ease; }
+/* 전체 화면을 어두운 픽셀로 덮고 큰 픽셀 글자를 보여 준다. 빛줄기, 번짐, 번쩍임은 넣지 않는다. */
+.game-cutin { --cutin-line: #5d8fe0; --cutin-text: #d5e2f7; position: fixed; z-index: 120; inset: 0; display: grid; place-items: center; overflow: hidden; padding: 16px; }
+.game-cutin[data-look="vote"] { --cutin-line: #d9a441; --cutin-text: #f3e8d0; }
+.game-cutin[data-look="voteEnd"] { --cutin-line: #7f8fb5; --cutin-text: #dde4f2; }
+.game-cutin[data-look="win"] { --cutin-line: #3fa27a; --cutin-text: #d3efe2; }
+.game-cutin[data-look="lose"] { --cutin-line: #b34a5e; --cutin-text: #f3d8dd; }
 .game-cutin.hidden { display: none; }
-.game-cutin.is-visible { opacity: 1; }
-.cutin-window { width: min(440px, 100%); border: 3px outset #eee; background: var(--window-gray); color: #111; box-shadow: 5px 5px 0 rgba(0, 0, 0, .42); }
-.cutin-window .window-titlebar { margin: 0; }
-.cutin-window .window-titlebar::after { content: none; }
-.cutin-window p { margin: 0; padding: 34px 22px 36px; font: 700 24px/1.45 var(--font-display); text-align: center; word-break: keep-all; }
+.game-cutin.is-still { opacity: 0; transition: opacity .2s ease; }
+.game-cutin.is-still.is-visible { opacity: 1; }
+.cutin-curtain { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+.cutin-stage { position: relative; max-width: 100%; color: #fff; text-align: center; word-break: keep-all; opacity: 0; transition: opacity .2s steps(4, end); }
+.game-cutin.message-visible .cutin-stage { opacity: 1; }
+.game-cutin .cutin-stage h2 { margin: 0; color: #f4f6fa; font: 700 clamp(40px, 7vw, 84px)/1.15 var(--font-display) !important; text-shadow: 4px 4px 0 rgba(0, 0, 0, .55); }
+.cutin-stage h2::after { content: ""; display: block; width: min(480px, 72vw); height: 4px; margin: 18px auto 0; background: repeating-linear-gradient(90deg, var(--cutin-line) 0 12px, transparent 12px 16px); }
+.game-cutin .cutin-stage p { margin: 16px 0 0; color: var(--cutin-text); font: 400 clamp(18px, 2vw, 24px)/1.5 var(--font-display) !important; }
 .game-immersive:not(.game-starting) .phone-device-row { animation: none; }
 
 /* ---------- 화면 효과 고르기 ---------- */

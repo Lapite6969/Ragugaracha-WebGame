@@ -734,22 +734,23 @@ test("마피아 게임 마스터는 시민과 틱택토를 두고, 지는 사람
   assert.equal(other.jobUsesLeft, 1);
 });
 
-test("건축가는 거리와 관계없이 지도의 모든 시설을 원하는 곳으로 두 번 옮긴다", () => {
-  for (const [first, second] of [[{ x: 4_000, y: 1_000 }, { x: 0, y: 0 }], [{ x: 6_000, y: 6_000 }, { x: 0, y: 3_000 }], [{ x: 5_990, y: 10 }, { x: 3_000, y: 5_950 }]]) {
-    const { game, use } = makeJobGame("architect");
-    const facilities = Object.values(game.facilities);
-    assert.equal(facilities.length, 5);
-    for (const point of [first, second]) {
-      use(point);
-      assert.deepEqual([game.facilities.power.x, game.facilities.power.y], [point.x, point.y]);
-      for (const facility of facilities) {
-        assert.ok(facility.x >= 0 && facility.x <= 6_000 && facility.y >= 0 && facility.y <= 6_000, "지도 안에 놓인다");
-        assert.ok(Math.hypot(facility.x - point.x, facility.y - point.y) <= 590, "고른 곳 가까이에 모인다");
-        for (const other of facilities) if (other !== facility) assert.ok(Math.hypot(facility.x - other.x, facility.y - other.y) >= 250, "지도에서 서로 겹치지 않는다");
-      }
-    }
-    assert.throws(() => use({ x: 200, y: 200 }), /모두 썼습니다/);
-  }
+test("건축가는 거리와 관계없이 고른 시설 한 곳만 두 번 옮긴다", () => {
+  const { game, use } = makeJobGame("architect");
+  const places = () => Object.fromEntries(Object.entries(game.facilities).map(([id, { x, y }]) => [id, [x, y]]));
+  const before = places();
+  for (const bad of [{}, { facilityId: "" }, { facilityId: "constructor" }, { facilityId: "restroom" }]) assert.throws(() => use({ ...bad, x: 100, y: 100 }), /시설을 골라/);
+  assert.throws(() => use({ facilityId: "garage", x: -1, y: 0 }), /위치를 골라/);
+  assert.deepEqual(places(), before);
+
+  use({ facilityId: "garage", x: 5_990, y: 10 });
+  assert.deepEqual(places(), { ...before, garage: [5_990, 10] });
+  // 다른 시설과 겹치는 곳을 고르면 그 옆에 놓는다. 다른 시설은 움직이지 않는다.
+  use({ facilityId: "power", x: 5_990, y: 10 });
+  const after = places();
+  assert.deepEqual({ ...after, power: before.power }, { ...before, garage: [5_990, 10] });
+  const gap = Math.hypot(after.power[0] - 5_990, after.power[1] - 10);
+  assert.ok(gap >= 250 && gap <= 600 && after.power.every((value) => value >= 0 && value <= 6_000));
+  assert.throws(() => use({ facilityId: "church", x: 200, y: 200 }), /모두 썼습니다/);
 });
 
 test("차원 직업은 나를, 남을 옮기고, 남과 자리를 바꾼다", () => {
@@ -1061,7 +1062,7 @@ test("스킬 알림은 당한 사람과 알림 설정에 그 칸을 넣은 사�
   assert.deepEqual(texts(seal, seal.others[0]).map((text) => /움직일 수 없습니다/.test(text)), [true]);
   assert.deepEqual(texts(seal, seal.others[1]), ["대지의 초월자가 땅을 봉쇄했습니다."]);
   assert.equal(texts(seal, seal.actor).length, 0);
-  for (const [job, data] of [["sky_transcender", {}], ["architect", { x: 3_000, y: 3_000 }], ["clown", { regions: [0, 1, 2, 3].map((x) => ({ x, y: 0 })) }]]) {
+  for (const [job, data] of [["sky_transcender", {}], ["architect", { facilityId: "church", x: 3_000, y: 3_000 }], ["clown", { regions: [0, 1, 2, 3].map((x) => ({ x, y: 0 })) }]]) {
     const scene = makeJobGame(job);
     scene.use(data);
     assert.equal(texts(scene, scene.others[1]).length, 1, job);

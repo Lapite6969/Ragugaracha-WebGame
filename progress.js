@@ -6,16 +6,17 @@ const crypto = require("crypto");
 const fs = require("fs/promises");
 const path = require("path");
 
+// loss: 그 티어에서 진 편이 잃는 점수. 브론즈와 실버는 져도 깎이지 않는다.
 const TIERS = Object.freeze([
-  { id: "bronze", name: "브론즈", from: 0 }, { id: "silver", name: "실버", from: 1080 }, { id: "gold", name: "골드", from: 1160 },
-  { id: "platinum", name: "플래티넘", from: 1240 }, { id: "diamond", name: "다이아", from: 1340 }, { id: "master", name: "마스터", from: 1460 },
+  { id: "bronze", name: "브론즈", from: 0, loss: 0 }, { id: "silver", name: "실버", from: 1080, loss: 0 }, { id: "gold", name: "골드", from: 1160, loss: 10 },
+  { id: "platinum", name: "플래티넘", from: 1240, loss: 20 }, { id: "diamond", name: "다이아", from: 1340, loss: 30 }, { id: "master", name: "마스터", from: 1460, loss: 40 },
 ]);
 const START_MMR = 1000;
 const MIN_MMR = 800;
 const MMR_STEP = 40;
 // 마피아는 2명뿐이라 이기기 어렵다. 봇의 수준(브론즈~마스터)마다 연습 게임에서 시민이 이긴 비율로 정한 차이만큼
-// 마피아가 이기면 많이, 져도 적게 준다. 시민은 그 반대다.
-const MAFIA_HANDICAP = Object.freeze([250, 230, 230, 190, 170, 500]);
+// 마피아가 이기면 많이, 시민이 이기면 적게 준다. 졌을 때 잃는 점수는 편과 상관없이 티어로만 정한다.
+const MAFIA_HANDICAP = Object.freeze([250, 230, 230, 190, 60, 500]);
 const FINISH_BONUS = 2;
 // 중간에 나가면 진 것보다 이만큼 더 깎인다.
 const LEAVE_MMR = 20;
@@ -284,18 +285,19 @@ function createProgress({ store, now = () => Date.now() }) {
   /* ---------- 랭킹전 ---------- */
 
   function mmr(id) { return cache.get(id)?.data.mmr ?? leaders.find((leader) => leader.id === id)?.mmr ?? START_MMR; }
-  // players: { key, nickname, role, mmr, isBot }. 이긴 편과 상대 편의 평균을 견주어 점수를 정한다.
+  // players: { key, nickname, role, mmr, isBot }. 이기면 상대 편의 평균과 견주어 점수를 받고, 지면 자기 티어에 정해진 만큼 잃는다.
   function rankDelta(player, players, won, level) {
+    if (!won) return -tierOf(mmr(player.key)).loss;
     const enemies = players.filter((other) => other.role !== player.role);
     const average = enemies.length ? enemies.reduce((sum, other) => sum + other.mmr, 0) / enemies.length : player.mmr;
     const handicap = MAFIA_HANDICAP[level] ?? MAFIA_HANDICAP[0];
     const gap = average - player.mmr + (player.role === "mafia" ? handicap : -handicap);
     const alone = !players.some((other) => other !== player && !other.isBot);
-    return Math.round(MMR_STEP * ((won ? 1 : 0) - 1 / (1 + 10 ** (gap / 400))) * (alone ? 0.5 : 1)) + FINISH_BONUS;
+    return Math.round(MMR_STEP * (1 - 1 / (1 + 10 ** (gap / 400))) * (alone ? 0.5 : 1)) + FINISH_BONUS;
   }
   function recordRanked(player, players, won, { left = false, level = 0 } = {}) {
     // players가 비어 있으면 시작하기 전에 나간 것이라 판 수에는 넣지 않는다.
-    const lost = left && players.length ? Math.min(0, rankDelta(player, players, false, level)) : 0;
+    const lost = left && players.length ? rankDelta(player, players, false, level) : 0;
     const delta = left ? lost - LEAVE_MMR : rankDelta(player, players, won, level);
     const before = mmr(player.key);
     entryOf(player.key).nickname = player.nickname;

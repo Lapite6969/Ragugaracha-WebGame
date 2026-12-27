@@ -102,7 +102,7 @@ function facilityProgressFactor(facilityId, context = {}) {
 
 function chooseFacilityPlan(bot, context = {}, random = Math.random) {
   if (!bot || bot.role !== "citizen" || context.remainingMs <= 20_000) return null;
-  const personality = PERSONALITY_FACILITY_BIAS[bot.botPersonality] || PERSONALITY_FACILITY_BIAS.observer;
+  const personality = context.recorded || PERSONALITY_FACILITY_BIAS[bot.botPersonality] || PERSONALITY_FACILITY_BIAS.observer;
   const job = JOB_FACILITY_BIAS[bot.jobId] || {};
   const ranked = FACILITY_IDS.map((facilityId) => {
     const progress = facilityProgressFactor(facilityId, context);

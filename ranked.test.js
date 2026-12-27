@@ -7,7 +7,7 @@ const fs = require("node:fs/promises");
 const os = require("node:os");
 const path = require("node:path");
 const { TIERS, SKINS, createProgress, fileProgressStore, tierOf } = require("./progress.js");
-const { createAi, fileAiStore, isModel } = require("./ai-commander.js");
+const { createAi, fileAiStore, freshPrep, freshRecords, isModel, withPrep } = require("./ai-commander.js");
 const { createOnlineMultiplayer } = require("./online-multiplayer.js");
 const shipped = require("./ai-model.json");
 
@@ -64,6 +64,23 @@ test("게스트는 랭킹전에 들어갈 수 없고, 랭킹전 미션도 받지
     if (/랭킹전/.test(texts("google_가"))) given += 1;
   }
   assert.ok(given > 0, "Google 계정에는 그대로 나온다");
+});
+
+test("점수 차이가 클수록 오래 기다려야 만나고, 너무 크면 사람이 많아도 만나지 못한다", async (t) => {
+  const scores = Object.fromEntries([["첫째", 2_000], ["둘째", 1_900], ...Array.from({ length: 11 }, (_, index) => [`마${index}`, 1_500 + index])]);
+  const { hooks, join } = await setup(t, { mmr: scores });
+  const sockets = Object.fromEntries(Object.keys(scores).map((id) => [id, join(id)])), now = Date.now();
+  const humans = () => [...hooks.rooms.values()].map((room) => [...room.members.values()].filter((member) => !member.isBot).map((member) => member.id).sort());
+  const seen = (id) => sockets[id].got.filter((message) => message.type === "match").at(-1).count;
+  hooks.queueTick(now + 1_000);
+  assert.deepEqual([humans().length, seen("첫째"), seen("마0")], [0, 1, 11], "점수가 가까운 사람만 센다");
+  hooks.queueTick(now + 20_000);
+  assert.equal(seen("첫째"), 2, "100점 차이는 한참 기다린 뒤에 만난다");
+  assert.equal(humans().length, 0);
+  hooks.queueTick(now + 31_000);
+  assert.deepEqual(humans().map((ids) => ids.length).sort(), [11, 2].sort());
+  assert.ok(humans().some((ids) => ids.join() === "둘째,첫째"), "400점 차이 나는 사람들과는 묶이지 않는다");
+  assert.ok([...hooks.rooms.values()].every((room) => room.members.size === 12));
 });
 
 test("금지는 네 방향이 차례로 하고, 금지한 직업은 아무도 고를 수 없다", async (t) => {
@@ -153,7 +170,7 @@ test("랭킹전에 사람이 없으면 바로 끝나고, 탈락한 뒤 마지막
   assert.equal(hooks.rooms.size, 0);
   const result = me.got.find((message) => message.type === "match")?.result;
   assert.equal(result.won, false);
-  assert.ok(result.after < 1_000 && result.after > 980, "나간 벌점은 없다");
+  assert.equal(result.after, 1_000, "브론즈는 져도 깎이지 않고, 나간 벌점도 없다");
   assert.equal(progress.mmr("google_가"), result.after);
 });
 
@@ -190,6 +207,88 @@ test("마스터 티어에만 AI가 하나 들어오고, 끝나면 배운 것을 
   assert.ok(saved.version > 0 && isModel(saved.model));
 });
 
+// 준비 시간만 정해 둔 모델. 값이 커서 거의 그대로 고른다.
+function modelWith(change) { const model = withPrep(structuredClone(shipped), { prep: freshPrep(), records: freshRecords() }); Object.assign(model, { prep: freshPrep(), records: freshRecords() }); change(model); return model; }
+
+test("마스터 봇은 배운 대로 금지, 직업, 시작 위치를 고르고, 사람이 한 일까지 보고 배운다", async (t) => {
+  const model = modelWith(({ prep }) => { prep.ban.sniper = 60; prep.ban.ninja = -60; prep.job.ninja = 60; prep.start = [0, 0, 0, -60, 0, 0]; });
+  const ai = createAi({ shipped: model });
+  const { hooks, join, say, open } = await setup(t, { mmr: { 왕: 1_600 }, ai });
+  const me = join("왕");
+  const room = open();
+  room.prep.seats = ["왕", ...room.prep.seats.filter((id) => id !== "왕")];
+  until(hooks, room, () => room.prep.step === "ban");
+  room.prep.stepAt = Date.now() - 3_000;
+  assert.equal(say(me, { type: "room.ban", jobId: "racer" }), "");
+  until(hooks, room, () => room.prep.turn > 0);
+  assert.ok(room.bannedJobs.has("sniper"), "배운 값이 가장 높은 직업을 먼저 금지한다");
+  let at = until(hooks, room, () => room.prep.step === "pick");
+  assert.equal(say(me, { type: "room.job.select", jobId: "civilian" }), "");
+  assert.equal(say(me, { type: "room.start.point", x: 5_500, y: 500 }), "");
+  hooks.tickRoom(room, at += 20_000);
+  assert.ok(hooks.snapshotFor(room, "왕").room.members.every((member) => member.id === "왕" || member.jobId === null), "봇이 고른 직업은 보이지 않는다");
+  assert.equal(room.game, null, "사람이 준비할 때까지 기다린다");
+  say(me, { type: "room.ready" });
+  hooks.tickRoom(room, at += 100);
+  const bots = room.game.players.filter((player) => player.isBot);
+  assert.ok(bots.some((bot) => bot.jobId === "ninja") && bots.every((bot) => bot.start && bot.ready));
+  assert.ok(bots.every((bot) => Math.hypot(bot.position.x - 1_350, bot.position.y - 1_650) < 2_500), "배운 값대로 전력 관리소 가까이에서 시작한다");
+  const mine = room.game.prepLog.filter((item) => item.human);
+  assert.deepEqual(mine.map((item) => [item.kind, item.chosen]), [["ban", true], ["job", true], ["start", true], ["ready", true]]);
+  assert.ok(mine[0].options.includes("racer") && !mine[1].options.includes("racer"));
+  const won = room.game.players.find((player) => player.id === "왕").role;
+  hooks.endGame(room, won, "시험");
+  await ai.finish(room.game.commander, room.game);
+  assert.ok(ai.model.prep.ban.racer > 0, "이긴 사람이 금지한 직업은 더 고르게 된다");
+  assert.ok(ai.model.records.ban.racer[0] >= 1 && ai.model.records.zone["5,0"][0] >= 1 && ai.model.records.seconds.ban[0] >= 1);
+  assert.doesNotMatch(JSON.stringify([ai.model.prep, ai.model.records]), /왕|google/, "누구의 기록인지는 남기지 않는다");
+});
+
+test("다이아 봇은 배우지 않고 마스터 판의 기록만 보고 정한다", async (t) => {
+  const model = modelWith(({ prep, records }) => {
+    // 배운 값과 기록이 다르면 기록을 따른다.
+    prep.ban.sniper = 60; prep.job.ninja = 60;
+    records.ban = { doctor: [500, 400], sniper: [500, -400], racer: [500, -400] };
+    records.job = { racer: [500, 400], ninja: [500, -400] };
+    records.zone = { "5,5": [500, 400], "0,0": [500, -400] };
+    records.play.kill = [50, 50 * 40];
+    records.play.gap = [50, 50 * 65];
+  });
+  const ai = createAi({ shipped: model }), before = structuredClone(ai.model);
+  const { hooks, join, say, open } = await setup(t, { mmr: { 옥: 1_400 }, ai });
+  const me = join("옥");
+  const room = open();
+  assert.equal(TIERS[room.botLevel].name, "다이아");
+  until(hooks, room, () => room.prep.step === "pick");
+  assert.ok(room.bannedJobs.has("doctor"));
+  say(me, { type: "room.ready" });
+  hooks.tickRoom(room, Date.now() + 200);
+  const { game } = room, bots = game.players.filter((player) => player.isBot);
+  assert.equal(game.commander, undefined);
+  assert.ok(bots.every((bot) => bot.jobId === "racer"), "기록에서 성적이 가장 좋은 직업을 고른다");
+  const zones = bots.map((bot) => `${Math.floor(bot.position.x / 1_000)},${Math.floor(bot.position.y / 1_000)}`);
+  assert.ok(zones.every((zone) => zone === "5,5"), zones.join(" "));
+  for (const bot of bots.filter((player) => player.role === "mafia")) {
+    const wait = (bot.botNextAssassinationAt - game.startedAt) / 1000;
+    assert.ok(wait >= 32 && wait <= 48, "이긴 마피아의 기록에 맞춰 움직인다");
+  }
+  hooks.endGame(room, "citizen", "시험");
+  assert.deepEqual(ai.model, before, "다이아 판에서는 배우지 않는다");
+});
+
+test("준비 시간을 배우기 전에 저장된 모델도 이어서 쓴다", async () => {
+  const { prep, records, ...old } = structuredClone(shipped);
+  assert.ok(prep && records, "함께 나온 모델에는 준비 시간이 들어 있다");
+  old.games += 3;
+  const ai = createAi({ shipped, store: { read: async () => ({ version: 4, model: old }), write: async () => true } });
+  ai.start();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(ai.games, shipped.games + 3);
+  assert.deepEqual(ai.model.prep, prep);
+  assert.deepEqual(ai.model.records, records);
+  assert.deepEqual(withPrep({ ...old, prep: { ban: { racer: "x" } }, records: { games: 1 } }, shipped).prep, prep, "망가진 값은 쓰지 않는다");
+});
+
 test("일반 방의 봇에는 실력도 AI도 없다", async (t) => {
   const { hooks } = await setup(t, { ai: { open: () => { throw new Error("부르면 안 된다"); }, finish() {} } });
   const host = { id: "방장", nickname: "방장", connected: true, isBot: false, jobId: "civilian" };
@@ -200,16 +299,23 @@ test("일반 방의 봇에는 실력도 AI도 없다", async (t) => {
   assert.ok(room.game.players.every((player) => player.skill === undefined));
 });
 
-test("MMR은 이기면 오르고 지면 내리며, 수가 적은 마피아가 이기면 더 오른다", async (t) => {
+test("MMR은 이기면 오르고 수가 적은 마피아가 이기면 더 오르며, 골드부터는 지면 티어만큼 깎인다", async (t) => {
   const { progress } = await setup(t);
   const row = (id, role, isBot = false) => ({ id, key: id, nickname: id, role, mmr: 1_000, isBot });
   const table = [row("마", "mafia"), ...Array.from({ length: 11 }, (_, index) => row(`시${index}`, "citizen"))];
   const mafiaWin = progress.recordRanked(table[0], table, true).delta, citizenWin = progress.recordRanked(table[1], table, true).delta;
-  const citizenLose = progress.recordRanked(table[2], table, false).delta;
-  assert.ok(mafiaWin > citizenWin && citizenWin > 0 && citizenLose < 0, `${mafiaWin} ${citizenWin} ${citizenLose}`);
+  assert.ok(mafiaWin > citizenWin && citizenWin > 0, `${mafiaWin} ${citizenWin}`);
   const strong = progress.recordRanked(row("마2", "mafia"), [row("마2", "mafia"), ...table.slice(1)], true, { level: 5 }).delta;
   assert.ok(strong >= mafiaWin, "강한 봇을 상대로 이긴 마피아는 더 받는다");
   assert.equal(TIERS.length, 6);
+  for (const [mmr, loss] of [[1_000, 0], [1_100, 0], [1_200, 10], [1_300, 20], [1_400, 30], [1_500, 40]]) for (const [role, left] of [["citizen", false], ["mafia", false], ["citizen", true]]) {
+    const { progress: own } = await setup(t);
+    await own.load("google_진");
+    // 훨씬 약한 상대를 이기면 2점씩 오른다.
+    while (own.mmr("google_진") < mmr) own.recordRanked({ ...row("google_진", "citizen"), mmr: 9_000 }, table, true);
+    assert.equal(own.mmr("google_진"), mmr);
+    assert.equal(own.recordRanked(row("google_진", role), [row("google_진", role), ...table.slice(1)], false, { left }).delta, 0 - loss - (left ? 20 : 0), `${mmr} ${role} ${left}`);
+  }
   assert.deepEqual([999, 1_080, 5_000].map((value) => tierOf(value).name), ["브론즈", "실버", "마스터"]);
 });
 

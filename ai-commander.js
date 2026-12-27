@@ -3,6 +3,8 @@
 // 마스터 티어의 AI. 한 판에 하나만 만들어지고, 그 판의 모든 봇에게 1초마다 명령을 내린다.
 //  - 신경망: 그 봇이 볼 수 있는 기록을 모아 누가 마피아일지 확률을 낸다.
 //  - 성향값: 언제 투표하고, 언제 피하고, 누구를 노릴지 정하는 값이다. 판마다 조금씩 바꿔 보고 결과가 좋은 쪽으로 옮긴다.
+//  - 준비 시간: 직업 금지, 직업 고르기, 시작 위치, 준비 완료까지 정한다. 그 판의 사람과 봇이 고른 것과 결과를 보고 배운다.
+//  - 기록: 무엇을 골랐을 때 성적이 어땠는지, 이긴 쪽이 언제 무엇을 했는지 쌓아 둔 것. 바로 아래 티어의 봇은 배우지 않고 이것만 보고 움직인다.
 // 봇이 모르는 것(다른 사람의 직업, 누가 마피아인지)은 판단에 쓰지 않는다. 봇끼리는 채팅에 적은 기록으로만 정보를 나눈다.
 const fs = require("node:fs/promises");
 const path = require("node:path");
@@ -85,7 +87,7 @@ function teach(net, samples, rate) {
 }
 function freshNet() { return Array.from({ length: NET_SIZE }, () => gaussian() * .25); }
 function freshModel() {
-  return { base: "new", games: 0, net: freshNet(), genes: { citizen: GENES.citizen.map(() => 0), mafia: GENES.mafia.map(() => 0) }, average: { citizen: .5, mafia: .5 } };
+  return { base: "new", games: 0, prep: freshPrep(), records: freshRecords(), net: freshNet(), genes: { citizen: GENES.citizen.map(() => 0), mafia: GENES.mafia.map(() => 0) }, average: { citizen: .5, mafia: .5 } };
 }
 function geneValues(role, genes) {
   return Object.fromEntries(GENES[role].map(([name, base, step, low, high], index) => [name, clamp(base + step * genes[index], low, high)]));
@@ -93,6 +95,147 @@ function geneValues(role, genes) {
 function isModel(model) {
   const numbers = (list, length) => Array.isArray(list) && list.length === length && list.every(Number.isFinite);
   return Boolean(model && numbers(model.net, NET_SIZE) && numbers(model.genes?.citizen, GENES.citizen.length) && numbers(model.genes?.mafia, GENES.mafia.length));
+}
+
+/* ---------- 게임 전 준비 ---------- */
+
+const PLACE_IDS = Object.freeze(["garage", "restaurant", "church", "power", "water"]);
+const START_FEATURES = PLACE_IDS.length + 1;
+const MAP_METERS = 6_000;
+const ZONE_METERS = 1_000;
+// 고르는 데 걸리는 시간(초): [사람 기록이 없을 때, 가장 짧게, 가장 길게]. 모두 더해도 제한 시간을 넘지 않는다.
+const PREP_SECONDS = Object.freeze({ ban: [4, 1.5, 8], job: [8, 2, 16], start: [7, 2, 12], ready: [2.5, .8, 6] });
+const FACILITY_DEEDS = Object.freeze({ garage: "tire", restaurant: "soup", church: "pray" });
+const RECORD_LIMIT = 600;
+const GRADE_AVERAGE = Object.freeze({ citizen: .85, mafia: .2 });
+
+function freshPrep() { return { ban: {}, job: {}, start: new Array(START_FEATURES).fill(0), average: { ...GRADE_AVERAGE } }; }
+// 기록은 모두 [번 수, 합]이다. 누구의 것인지는 남기지 않는다.
+function freshRecords() {
+  const none = (names) => Object.fromEntries(names.map((name) => [name, [0, 0]]));
+  return { games: 0, ban: {}, job: {}, zone: {}, seconds: none(Object.keys(PREP_SECONDS)), play: none(["kill", "gap", "propose", ...PLACE_IDS.slice(0, 3)]) };
+}
+// 준비 시간을 배우기 전에 저장된 모델에는 이 부분이 없다. 그럴 때는 함께 나온 모델의 것을 쓴다.
+function withPrep(model, from) {
+  const pair = (value) => Array.isArray(value) && value.length === 2 && value.every(Number.isFinite) && value[0] >= 0;
+  const all = (table, check) => Boolean(table && typeof table === "object" && !Array.isArray(table) && Object.values(table).every(check));
+  const { prep, records } = model, blank = freshRecords();
+  const goodPrep = all(prep?.ban, Number.isFinite) && all(prep.job, Number.isFinite) && Array.isArray(prep.start) && prep.start.length === START_FEATURES && prep.start.every(Number.isFinite)
+    && ["citizen", "mafia"].every((role) => Number.isFinite(prep.average?.[role]));
+  const goodRecords = Number.isFinite(records?.games) && ["ban", "job", "zone", "seconds", "play"].every((name) => all(records[name], pair))
+    && ["seconds", "play"].every((name) => Object.keys(blank[name]).every((key) => records[name][key]));
+  return { ...model, prep: goodPrep ? prep : structuredClone(from?.prep || freshPrep()), records: goodRecords ? records : structuredClone(from?.records || blank) };
+}
+function startRow(point, places) {
+  const gap = (place) => place ? distance(point, place) / 2_000 - 1 : 0;
+  return [...PLACE_IDS.map((id) => gap(places[id])), gap({ x: MAP_METERS / 2, y: MAP_METERS / 2 })];
+}
+const startScore = (weights, row) => weights.reduce((sum, weight, index) => sum + weight * row[index], 0);
+const anyPoint = () => ({ x: Math.floor(Math.random() * MAP_METERS), y: Math.floor(Math.random() * MAP_METERS) });
+const anyPoints = (count) => Array.from({ length: count }, anyPoint);
+const zoneOf = (point) => `${Math.min(5, Math.floor(point.x / ZONE_METERS))},${Math.min(5, Math.floor(point.y / ZONE_METERS))}`;
+const ZONES = Object.freeze(Array.from({ length: 36 }, (_, index) => `${index % 6},${Math.floor(index / 6)}`));
+function draw(options, scores) {
+  const chance = softmax(scores);
+  let dice = Math.random();
+  return options.find((_, index) => (dice -= chance[index]) < 0) ?? options[0];
+}
+// 사람이 걸린 시간의 평균에 맞춰 뜸을 들인다.
+function prepWait(records, kind) {
+  const [usual, least, most] = PREP_SECONDS[kind], [count, sum] = records.seconds[kind];
+  return clamp((count >= 5 ? sum / count : usual) * (.55 + Math.random() * .9), least, most) * 1000;
+}
+// 마스터: 배운 값대로 고른다. 봇을 모두 지휘하므로 이미 맡긴 직업은 덜 고른다. 무엇이 금지되었는지는 모두에게 보이는 것만 안다.
+function createPlanner({ prep, records }) {
+  const given = new Map();
+  return {
+    learns: true,
+    choose(kind, options) {
+      const choice = draw(options, options.map((option) => (prep[kind][option] || 0) - (kind === "job" ? given.get(option) || 0 : 0)));
+      if (kind === "job") given.set(choice, (given.get(choice) || 0) + 1);
+      return choice;
+    },
+    start(places) { const points = anyPoints(40); return draw(points, points.map((point) => startScore(prep.start, startRow(point, places)))); },
+    wait: (kind) => prepWait(records, kind),
+  };
+}
+// 바로 아래 티어: 마스터 판의 기록에서 성적이 좋았던 것을 고른다. 스스로 배우거나 새로 시도하지 않는다.
+const RECORD_TRUST = 30, RECORD_LEAST = 5, RECORD_SHARP = 200;
+function createRecall({ records }) {
+  const rate = (row) => row ? row[1] / (row[0] + RECORD_TRUST) : 0;
+  const pick = (table, options) => draw(options, options.map((option) => rate(table[option]) * RECORD_SHARP));
+  const mean = (name) => { const [count, sum] = records.play[name]; return count >= RECORD_LEAST ? sum / count : 0; };
+  return {
+    learns: false,
+    choose: (kind, options) => pick(records[kind], options),
+    // 지도를 1km 칸 36개로 나눈 기록에서 칸을 고르고, 그 안의 아무 데나 선다.
+    start() { const [x, y] = pick(records.zone, ZONES).split(","); return { x: (Number(x) + Math.random()) * ZONE_METERS | 0, y: (Number(y) + Math.random()) * ZONE_METERS | 0 }; },
+    wait: (kind) => prepWait(records, kind),
+    // 이긴 쪽이 첫 암살, 다음 암살, 첫 투표 제안까지 걸린 시간(초)과 시설을 쓴 비율
+    play: { kill: mean("kill"), gap: mean("gap"), propose: mean("propose"), facilities: Object.fromEntries(PLACE_IDS.slice(0, 3).map((id) => [id, mean(id)])) },
+  };
+}
+// 판이 끝나면 준비 시간의 선택마다 결과를 붙인다. game.prepLog에는 사람과 봇이 고른 것이 모두 들어 있다.
+function prepLesson(game) {
+  if (!game.prepLog?.length) return null;
+  const citizens = game.players.filter((player) => player.role === "citizen");
+  const alive = citizens.filter((player) => player.alive).length / Math.max(1, citizens.length);
+  const players = new Map(game.players.map((player) => [player.id, {
+    role: player.role, jobId: player.jobId, grade: (game.outcome === player.role ? .7 : 0) + .3 * (player.role === "citizen" ? Number(player.alive) : 1 - alive),
+  }]));
+  const lesson = { choices: [], jobs: [], zones: [], seconds: [], play: [], grades: { citizen: [], mafia: [] } };
+  for (const { role, grade } of players.values()) lesson.grades[role].push(grade);
+  for (const item of game.prepLog) {
+    const player = players.get(item.id);
+    if (!player) continue;
+    const { role, grade } = player;
+    if (item.human && item.seconds >= 0 && item.seconds <= 40) lesson.seconds.push([item.kind, item.seconds]);
+    if (item.kind === "job") lesson.jobs.push([player.jobId, role, grade]);
+    if (item.kind === "start") lesson.zones.push([zoneOf(item.point), role, grade]);
+    if (!item.chosen || item.kind === "ready") continue;
+    if (item.kind === "start") lesson.choices.push({ kind: "start", role, grade, rows: [item.point, ...anyPoints(12)].map((point) => startRow(point, item.places)) });
+    else lesson.choices.push({ kind: item.kind, role, grade, choice: item.choice, options: item.options });
+  }
+  const from = Number(game.liveStartedAt || game.startedAt), after = (at) => (at - from) / 1000;
+  for (const player of game.players) {
+    if (player.role !== game.outcome) continue;
+    const deeds = game.deeds?.get(player.id) || {};
+    if (player.role === "mafia") {
+      if (deeds.kill) lesson.play.push(["kill", after(deeds.kill.first)]);
+      if (deeds.kill?.count > 1) lesson.play.push(["gap", (deeds.kill.last - deeds.kill.first) / 1000 / (deeds.kill.count - 1)]);
+    } else {
+      if (deeds.propose) lesson.play.push(["propose", after(deeds.propose.first)]);
+      for (const [id, deed] of Object.entries(FACILITY_DEEDS)) lesson.play.push([id, deeds[deed] ? 1 : 0]);
+    }
+  }
+  return lesson;
+}
+function note(table, key, value, limit) {
+  const row = table[key] ||= [0, 0];
+  // 오래된 기록은 조금씩 잊는다.
+  if (row[0] >= limit) { row[0] /= 2; row[1] /= 2; }
+  row[0] += 1;
+  row[1] += value;
+}
+function learnPrep(model, lesson, rate, limit = RECORD_LIMIT) {
+  const { prep, records } = model;
+  const gain = ({ role, grade }) => grade - prep.average[role];
+  const steps = lesson.choices.map((item) => ({ item, gain: gain(item) }));
+  for (const { item, gain: better } of steps) {
+    if (item.kind === "start") {
+      const chance = softmax(item.rows.map((row) => startScore(prep.start, row)));
+      prep.start = prep.start.map((weight, index) => clamp(weight + rate * better * (item.rows[0][index] - item.rows.reduce((sum, row, place) => sum + chance[place] * row[index], 0)), -3, 3));
+      continue;
+    }
+    const table = prep[item.kind], chance = softmax(item.options.map((option) => table[option] || 0));
+    item.options.forEach((option, index) => { table[option] = clamp((table[option] || 0) + rate * better * (Number(option === item.choice) - chance[index]), -3, 3); });
+  }
+  records.games += 1;
+  for (const { item, gain: better } of steps) if (item.kind === "ban") note(records.ban, item.choice, better, limit);
+  for (const [name, list] of [["job", lesson.jobs], ["zone", lesson.zones]]) for (const [key, role, grade] of list) note(records[name], key, gain({ role, grade }), limit);
+  for (const [kind, seconds] of lesson.seconds) note(records.seconds, kind, seconds, limit);
+  for (const [name, value] of lesson.play) note(records.play, name, value, limit);
+  for (const [role, grades] of Object.entries(lesson.grades)) if (grades.length) prep.average[role] = prep.average[role] * .98 + .02 * grades.reduce((sum, grade) => sum + grade, 0) / grades.length;
 }
 
 /* ---------- 기록 살피기 ---------- */
@@ -547,7 +690,8 @@ function createCommander(world, model, { study = 0 } = {}) {
 }
 
 // 실제 판 하나에서 배운다. 한 판에 휘둘리지 않게 조금씩만 옮긴다.
-function learn(model, lesson, { rate = .02, netRate = .05, study = .25 } = {}) {
+function learn(model, lesson, { rate = .02, netRate = .05, prepRate = .08, study = .25 } = {}) {
+  if (lesson.prep) learnPrep(model, lesson.prep, prepRate);
   if (lesson.samples.length) for (let round = 0; round < 3; round += 1) teach(model.net, lesson.samples, netRate);
   for (const role of Object.keys(GENES)) {
     if (!lesson.played[role]) continue;
@@ -563,7 +707,7 @@ function learn(model, lesson, { rate = .02, netRate = .05, study = .25 } = {}) {
 
 // store: read() → { version, model }, write(version, model) → 다른 서버가 먼저 저장했으면 false
 function createAi({ store = null, shipped, study = .25 }) {
-  let model = isModel(shipped) ? structuredClone(shipped) : freshModel();
+  let model = isModel(shipped) ? withPrep(structuredClone(shipped)) : freshModel();
   let version = 0;
   let saving = Promise.resolve();
   const copyOf = (value) => structuredClone(value);
@@ -571,7 +715,7 @@ function createAi({ store = null, shipped, study = .25 }) {
   async function load() {
     const saved = await store.read();
     version = saved.version;
-    if (isModel(saved.model) && saved.model.base === model.base && saved.model.games >= model.games) model = copyOf(saved.model);
+    if (isModel(saved.model) && saved.model.base === model.base && saved.model.games >= model.games) model = withPrep(copyOf(saved.model), model);
   }
   async function save(lesson) {
     // 다른 서버가 먼저 배워 저장했으면 그 모델에 이번 판을 더해 다시 저장한다.
@@ -585,8 +729,11 @@ function createAi({ store = null, shipped, study = .25 }) {
   return {
     start() { if (store) quietly(load()); },
     open: (world) => createCommander(world, copyOf(model), { study }),
+    // 준비 시간에 마스터 봇이 쓸 것과, 바로 아래 티어의 봇이 볼 기록
+    plan: () => createPlanner(copyOf(model)),
+    recall: () => createRecall(copyOf(model)),
     finish(commander, game) {
-      const lesson = commander.lesson(game);
+      const lesson = { ...commander.lesson(game), prep: prepLesson(game) };
       learn(model, lesson, { study });
       if (store) saving = saving.then(() => quietly(save(lesson)));
       return saving;
@@ -633,4 +780,4 @@ function fileAiStore(file) {
   };
 }
 
-module.exports = { createAi, fileAiStore, supabaseAiStore, gradient, FEATURES, GENES, NET_SIZE, createCommander, forward, freshModel, geneValues, isModel, learn, softmax, teach };
+module.exports = { createAi, fileAiStore, supabaseAiStore, gradient, FEATURES, GENES, NET_SIZE, createCommander, createPlanner, createRecall, forward, freshModel, freshPrep, freshRecords, geneValues, isModel, learn, learnPrep, prepLesson, softmax, teach, withPrep };

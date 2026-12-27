@@ -221,7 +221,7 @@ function agitatorTutorialApplied(game) {
 }
 // 지도에서 능력을 쓸 칸이나 위치를 고르고 있는 모습
 function tutorialPickCells(...cells) { state.skillPick = ""; state.jobPick = { targetId: "", cells: cells.map(([x, y]) => ({ x, y })), point: null }; }
-function tutorialPickPoint(targetId = "") { state.skillPick = ""; state.jobPick = { targetId, cells: [], point: null }; }
+function tutorialPickPoint(targetId = "", facilityId = "") { state.skillPick = ""; state.jobPick = { targetId, facilityId, cells: [], point: null }; }
 // 능력을 쓴 뒤: 쿨타임이 돌고 남은 횟수가 줄며, 이름 없이 SNS에 글이 남는다.
 function tutorialUseJob(game, cooldownSeconds, notice = "", point = game.world.position) {
   state.jobPick = null;
@@ -240,7 +240,7 @@ function gameMasterTutorialBoard(game, board, myTurn = true) {
   game.ticTacToe = { id: "tutorial-ttt", side: "master", board, myTurn, clientTurnEndsAt: Date.now() + 35_000, result: null };
   game.jobUsesLeft = 0;
 }
-function architectTutorialScene(game, scene) {
+function architectTutorialScene(game, scene, facilityId = "") {
   scene(game);
   game.world.facilities = {
     power: { id: "power", name: "전력 관리소", x: 4850, y: 850, active: false },
@@ -249,13 +249,11 @@ function architectTutorialScene(game, scene) {
     restaurant: { id: "restaurant", name: "식당", x: 2900, y: 5300 },
     church: { id: "church", name: "교회", x: 3000, y: 650 },
   };
-  tutorialPickPoint();
+  tutorialPickPoint("", facilityId);
 }
-// 서버와 같은 자리에 놓는다. 고른 곳에는 전력 관리소가, 나머지는 그 위아래로 온다.
-function architectTutorialMove(game, { x, y }) {
-  const { power, water, garage, restaurant, church } = game.world.facilities;
-  [[power, 0], [water, -260], [garage, 520], [restaurant, 260], [church, -520]].forEach(([facility, down]) => Object.assign(facility, { x, y: y + down }));
-  tutorialUseJob(game, 0, "건축가가 모든 시설을 옮겼습니다.", { x, y });
+function architectTutorialMove(game, id, { x, y }) {
+  const facility = Object.assign(game.world.facilities[id], { x, y });
+  tutorialUseJob(game, 0, `건축가가 ${facility.name}${id === "restaurant" ? "을" : "를"} 옮겼습니다.`, { x, y });
 }
 function exilerTutorialScene(game) {
   tutorialPerson(game, "이진우").role = "mafia";
@@ -896,28 +894,37 @@ const TUTORIAL_JOBS = {
     done: { points: ["시민: 마피아와 둡니다. 지면 암살되고, 이기면 아무 일도 없습니다.", "마피아: 시민과 둡니다. 지는 사람이 암살됩니다."], note: "35초 안에 두지 않은 사람은 누구든 암살됩니다. 비기면 아무 일도 없습니다." },
   },
   architect: {
-    name: "건축가", about: "모든 시설을 원하는 곳으로 옮깁니다",
+    name: "건축가", about: "시설 한 곳을 원하는 곳으로 옮깁니다",
     steps: [
       {
         app: "map", scene: (game) => architectTutorialScene(game, citizenTutorialScene),
-        say: "건축가는 지도의 [모든 시설]을 원하는 곳으로 한꺼번에 옮깁니다. 지금은 시설이 여기저기 흩어져 있습니다.",
-        ask: "시설을 어디로 옮길까요?",
+        say: "건축가는 지도에 있는 시설 [한 곳]을 원하는 곳으로 옮깁니다. 아무리 멀리 있어도 됩니다. 버스를 빠르게 하는 정비소를 가까이 두려고 합니다.",
+        ask: "어느 시설을 옮길까요?",
         picks: [
-          { on: ".map-own-pin", name: "내가 있는 곳", ok: true, after: (game) => architectTutorialMove(game, game.world.position), result: "모든 시설이 내 주변에 모였습니다. 멀리 가지 않고도 쓸 수 있습니다. 이제 한 번 더 옮길 수 있습니다." },
-          { on: '.map-player-pin[data-player-id="이진우"]', name: "이진우가 있는 곳", after: (game) => architectTutorialMove(game, TUTORIAL_PLACE.역삼동), result: "의심스러운 사람 곁으로 가야 쓸 수 있게 됐습니다. 내가 쓰기 편한 곳으로 옮기세요." },
+          { on: '.map-facility-marker[data-facility-id="garage"]', name: "정비소", ok: true, after: () => tutorialPickPoint("", "garage"), result: "정비소를 골랐습니다. 이제 옮길 곳을 고르면 됩니다." },
+          { on: '.map-facility-marker[data-facility-id="restaurant"]', name: "식당", result: "식당은 순두부를 먹는 곳입니다. 타이어를 가는 곳은 정비소입니다." },
         ],
       },
       {
-        ...TUTORIAL_MAFIA_STEP, app: "map", scene: (game) => architectTutorialScene(game, mafiaTutorialScene),
-        say: "이번에는 [마피아]입니다. 정전을 일으키려면 전력 관리소에 가야 하는데, 멀리 있습니다.",
-        ask: "시설을 어디로 옮길까요?",
+        app: "map", scene: (game) => architectTutorialScene(game, citizenTutorialScene, "garage"),
+        say: "정비소를 골랐습니다. 지도에서 누른 곳으로 옮겨집니다.",
+        ask: "어디로 옮길까요?",
         picks: [
-          { on: ".map-own-pin", name: "내가 있는 곳", ok: true, after: (game) => architectTutorialMove(game, game.world.position), result: "고른 자리에는 전력 관리소가 놓입니다. 바로 정전을 일으킬 수 있습니다. 시민은 고치러 여기까지 와야 합니다." },
-          { on: '.map-player-pin[data-player-id="민준"]', name: "민준이 있는 곳", after: (game) => architectTutorialMove(game, TUTORIAL_PLACE.삼성동), result: "민준이 바로 앞에서 정전을 고칠 수 있게 됐습니다. 시민에게서 먼 곳이 좋습니다." },
+          { on: ".map-own-pin", name: "내가 있는 곳", ok: true, after: (game) => architectTutorialMove(game, "garage", game.world.position), result: "정비소가 내 곁으로 왔습니다. 멀리 가지 않고 바로 쓸 수 있습니다. 다른 시설은 그대로 있습니다. 이제 한 번 더 옮길 수 있습니다." },
+          { on: '.map-player-pin[data-player-id="이진우"]', name: "이진우가 있는 곳", after: (game) => architectTutorialMove(game, "garage", TUTORIAL_PLACE.역삼동), result: "의심스러운 사람 곁으로 가야 쓸 수 있게 됐습니다. 내가 쓰기 편한 곳으로 옮기세요." },
+        ],
+      },
+      {
+        ...TUTORIAL_MAFIA_STEP, app: "map", scene: (game) => architectTutorialScene(game, mafiaTutorialScene, "power"),
+        say: "이번에는 [마피아]입니다. 정전을 일으키려고 멀리 있는 전력 관리소를 골랐습니다.",
+        ask: "어디로 옮길까요?",
+        picks: [
+          { on: ".map-own-pin", name: "내가 있는 곳", ok: true, after: (game) => architectTutorialMove(game, "power", game.world.position), result: "전력 관리소가 내 곁으로 왔습니다. 바로 정전을 일으킬 수 있습니다. 시민은 고치러 여기까지 와야 합니다." },
+          { on: '.map-player-pin[data-player-id="민준"]', name: "민준이 있는 곳", after: (game) => architectTutorialMove(game, "power", TUTORIAL_PLACE.삼성동), result: "민준이 바로 앞에서 정전을 고칠 수 있게 됐습니다. 시민에게서 먼 곳이 좋습니다." },
         ],
       },
     ],
-    done: { points: ["지도의 모든 시설을 고른 곳으로 한꺼번에 옮깁니다.", "게임에서 두 번 쓸 수 있습니다."], note: "옮긴 시설은 모두에게 그 자리에 보입니다. 쓰면 SNS에 옮긴 장소가 올라옵니다." },
+    done: { points: ["지도 어디에 있는 시설이든 한 곳을 골라 옮깁니다.", "게임에서 두 번 쓸 수 있습니다."], note: "옮긴 시설은 모두에게 그 자리에 보입니다. 쓰면 SNS에 옮긴 장소가 올라옵니다." },
   },
   dimension_walker: {
     name: "차원 이동자", about: "지도에서 고른 곳으로 순간이동합니다",
