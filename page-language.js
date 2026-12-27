@@ -5,11 +5,11 @@
 const SITE = "https://ragugaracha.app/";
 const PAGES = {
   en: {
-    title: "라꾸까라차 — Online Mafia Game",
+    title: "라꾸까라차 (Ragugaracha) — Online Mafia Game",
     description: "Ragugaracha is a real-time chase on a map of Gangnam, Seoul. Follow the traces of the Mafia and find the culprit with your fellow citizens, right in your browser.",
   },
   ja: {
-    title: "라꾸까라차 — オンラインマフィア推理ゲーム",
+    title: "라꾸까라차 (Ragugaracha) — オンラインマフィア推理ゲーム",
     description: "ソウル・カンナムの地図の上で繰り広げられるリアルタイム追跡戦（Ragugaracha）。マフィアの痕跡を追い、市民と一緒に犯人を見つけましょう。",
   },
 };

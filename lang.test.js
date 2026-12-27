@@ -118,7 +118,7 @@ test("첫 화면에 접속한 나라를 적고, 주소로 고른 언어의 제�
   assert.match(localizePage(html, { country: "XX" }), /<html lang="ko" translate="no">/);
   assert.doesNotMatch(localizePage(html, { country: '"><script>' }), /data-region/);
   const page = localizePage(html, { country: "US", lang: "en" });
-  assert.match(page, /<title>라꾸까라차 — Online Mafia Game<\/title>/);
+  assert.match(page, /<title>라꾸까라차 \(Ragugaracha\) — Online Mafia Game<\/title>/);
   assert.match(page, /rel="canonical" href="https:\/\/ragugaracha\.app\/\?lang=en"/);
   assert.doesNotMatch([...page.matchAll(/<meta (?:name|property)="(?:og:|twitter:)?(?:title|description)" content="([^"]*)"/g)].map((found) => found[1]).join(" ").replace(/라꾸까라차/g, ""), KOREAN);
 });
@@ -127,8 +127,8 @@ test("검색엔진에 다른 표기를 알려 주고, 소개 페이지는 게임
   const read = (file) => fs.readFileSync(path.join(__dirname, file), "utf8");
   const home = read("index.html"), about = read("about.html");
   const data = JSON.parse(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(home)[1]);
-  for (const item of data["@graph"]) { assert.equal(item.name, "라꾸까라차"); assert.ok(item.alternateName.includes("라쿠카라챠")); }
-  for (const page of [home, about]) for (const part of [/<title>([^<]*)</, /<meta name="description" content="([^"]*)"/]) assert.match(part.exec(page)[1], /라꾸까라차\(라쿠카라챠\)/);
+  for (const item of data["@graph"]) { assert.equal(item.name, "라꾸까라차"); for (const name of ["라쿠카라챠", "Ragugaracha"]) assert.ok(item.alternateName.includes(name)); }
+  for (const page of [home, about]) for (const part of [/<title>([^<]*)</, /<meta name="description" content="([^"]*)"/]) assert.match(part.exec(page)[1], /라꾸까라차\(라쿠카라챠, Ragugaracha\)/);
   const table = (file, start, end) => { const source = read(file), from = source.indexOf(start) + start.length; return Function("return " + source.slice(from, source.indexOf(end, from) + end.length))(); };
   const stories = table("progress-ui.js", "const JOB_STORIES = Object.freeze(", "\n}");
   const shown = [...about.matchAll(/<tr><th scope="row">([^<]+)<\/th><td>([^<]+)<\/td><\/tr>/g)].map((found) => found.slice(1));

@@ -2681,16 +2681,6 @@ body.game-immersive #gameScreen {
   color: #555;
   font-size: 12px;
 }
-.social-posting-disabled {
-  flex: 0 0 auto;
-  margin: 8px 10px 0;
-  padding: 7px 9px;
-  border: 1px solid #999;
-  background: #fff2bf;
-  color: #39331e;
-  font-size: 12px;
-  line-height: 1.4;
-}
 .ranking-account-note {
   margin: 0 0 8px;
   padding: 7px 9px;
@@ -6075,7 +6065,7 @@ g.tutorial-spot .map-destination-hit { fill: rgba(255, 214, 0, .4) !important; s
   body.tutorial-active #phoneHome .phone-app-grid { inset: 140px 8px auto 8px !important; transform: none !important; width: auto !important; max-width: none !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
   body.tutorial-active.tutorial-actions #gameActionPanel { top: 6px; left: 6px; }
   body.tutorial-active.tutorial-actions #gameActionClocks { display: none !important; }
-  body.tutorial-active #socialApp:has(.tutorial-target) :is(.social-posting-disabled, .social-admin-tools, .social-post-pin) { display: none !important; }
+  body.tutorial-active #socialApp:has(.tutorial-target) :is(.social-admin-tools, .social-post-pin) { display: none !important; }
   body.tutorial-active #voteAppBody { padding: 7px 10px !important; }
   body.tutorial-active #voteAppBody:has(.tutorial-target) :is(.vote-intro, .vote-chat-box, .vote-hint) { display: none !important; }
 }

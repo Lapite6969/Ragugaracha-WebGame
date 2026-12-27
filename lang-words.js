@@ -4,7 +4,7 @@
 // {0} 자리에는 숫자나 이름이 들어간다. 영어의 (s)는 앞의 수가 1이면 지워진다.
 // 한국어로 볼 때는 이 파일을 받지 않는다. 서버는 봇의 이름과 채팅을 만들 때 쓴다.
 const LANG_WORDS = [
-  ["라꾸까라차(라쿠카라챠) — 온라인 마피아 게임","라꾸까라차 — Online Mafia Game","라꾸까라차 — オンラインマフィア推理ゲーム"],
+  ["라꾸까라차(라쿠카라챠, Ragugaracha) — 온라인 마피아 게임","라꾸까라차 (Ragugaracha) — Online Mafia Game","라꾸까라차 (Ragugaracha) — オンラインマフィア推理ゲーム"],
   ["라꾸까라차 홈","라꾸까라차 home","라꾸까라차 ホーム"],
   ["나","Me","自分"],
   ["게스트","Guest","ゲスト"],
@@ -137,7 +137,6 @@ const LANG_WORDS = [
   ["버스로 이동 · 00:00","By bus · 00:00","バスで移動 · 00:00"],
   ["이동","Go","移動"],
   ["목격 글 검색","Search witness posts","目撃情報を検索"],
-  ["행인이 본 것이 올라옵니다. 참가자는 글을 쓸 수 없습니다.","Passersby post what they see here. Players cannot post.","通行人が見たことが投稿されます。参加者は投稿できません。"],
   ["고른 참가자가 고른 칸에 오면 알려 줍니다. 그 칸에 글이 올라오거나 스킬이 쓰여도 알려 줍니다.","Tells you when the player you pick enters a tile you pick. Also tells you about posts and skills used there.","選んだ参加者が選んだマスに来ると知らせます。そのマスでの投稿やスキルの使用も知らせます。"],
   ["관심 참가자","Player to watch","気になる参加者"],
   ["아직 고른 칸이 없습니다.","No tiles picked yet.","まだマスを選んでいません。"],
