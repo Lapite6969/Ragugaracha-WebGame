@@ -102,14 +102,16 @@ test("금지는 네 방향이 차례로 하고, 금지한 직업은 아무도 �
   assert.match(say(me, { type: "room.job.select", jobId }), /./);
 });
 
-test("직업은 겹쳐도 되고, 고른 직업과 시작 위치는 본인에게만 보인다", async (t) => {
-  const { hooks, join, say, open } = await setup(t);
+test("한 직업은 한 명만 할 수 있고, 누가 골랐는지와 시작 위치는 본인에게만 보인다", async (t) => {
+  const { hooks, join, say, open, progress } = await setup(t);
   const first = join("가"), second = join("나");
   const room = open();
   const at = until(hooks, room, () => room.prep.step === "pick");
-  const jobId = freeJob(room);
-  const errors = [first, second].map((socket) => say(socket, { type: "room.job.select", jobId }));
-  assert.equal(errors[0], errors[1], "먼저 고른 사람이 있어도 결과가 같다");
+  const jobId = [...ANY_JOB, "impersonator", "power_worker", "social_admin", "bus_union"].find((id) => !room.bannedJobs.has(id) && progress.hasJob("google_가", id));
+  assert.equal(say(first, { type: "room.job.select", jobId }), "");
+  assert.match(say(second, { type: "room.job.select", jobId }), /이미 다른 참가자/);
+  const taken = (id) => hooks.snapshotFor(room, id).room.prep.takenJobs;
+  assert.ok(taken("나").includes(jobId) && !taken("가").includes(jobId));
   assert.equal(say(first, { type: "room.start.point", x: 1_200, y: 3_300 }), "");
   const seen = hooks.snapshotFor(room, "나").room;
   assert.equal(seen.prep.start, null);
@@ -122,6 +124,8 @@ test("직업은 겹쳐도 되고, 고른 직업과 시작 위치는 본인에게
   hooks.tickRoom(room, at + 200);
   const player = room.game.players.find((item) => item.id === "가");
   assert.deepEqual([Math.round(player.position.x), Math.round(player.position.y)], [1_200, 3_300]);
+  const jobs = room.game.players.map((item) => item.jobId).filter((id) => id !== "civilian");
+  assert.equal(new Set(jobs).size, jobs.length, "일반인 말고는 겹치지 않는다");
 });
 
 test("준비 중에 나가면 그 자리를 봇이 이어받고, 모두 나가면 방이 없어진다", async (t) => {
@@ -267,7 +271,8 @@ test("다이아 봇은 배우지 않고 마스터 판의 기록만 보고 정한
   hooks.tickRoom(room, Date.now() + 200);
   const { game } = room, bots = game.players.filter((player) => player.isBot);
   assert.equal(game.commander, undefined);
-  assert.ok(bots.every((bot) => bot.jobId === "racer"), "기록에서 성적이 가장 좋은 직업을 고른다");
+  assert.equal(bots.filter((bot) => bot.jobId === "racer").length, 1, "기록에서 성적이 가장 좋은 직업을 한 명이 고른다");
+  assert.ok(bots.every((bot) => bot.jobId !== "ninja"), "성적이 나빴던 직업은 피한다");
   const zones = bots.map((bot) => `${Math.floor(bot.position.x / 1_000)},${Math.floor(bot.position.y / 1_000)}`);
   assert.ok(zones.every((zone) => zone === "5,5"), zones.join(" "));
   for (const bot of bots.filter((player) => player.role === "mafia")) {
@@ -291,14 +296,14 @@ test("준비 시간을 배우기 전에 저장된 모델도 이어서 쓴다", a
   assert.deepEqual(withPrep({ ...old, prep: { ban: { racer: "x" } }, records: { games: 1 } }, shipped).prep, prep, "망가진 값은 쓰지 않는다");
 });
 
-test("일반 방의 봇에는 실력도 AI도 없다", async (t) => {
+test("일반 방의 봇은 실버 봇만큼 하고 AI를 쓰지 않는다", async (t) => {
   const { hooks } = await setup(t, { ai: { open: () => { throw new Error("부르면 안 된다"); }, finish() {} } });
   const host = { id: "방장", nickname: "방장", connected: true, isBot: false, jobId: "civilian" };
   const room = { id: "일반", name: "일반", hostId: host.id, members: new Map([[host.id, host]]), durationMinutes: 20, mafiaCount: 1, chat: [], bannedJobs: new Set() };
   for (let count = 0; count < 5; count += 1) hooks.addBot(room);
   hooks.newGame(room);
   assert.equal(room.game.commander, undefined);
-  assert.ok(room.game.players.every((player) => player.skill === undefined));
+  assert.ok(room.game.players.every((player) => player.skill === (player.isBot ? 0.25 : undefined)));
 });
 
 test("MMR은 이기면 오르고 수가 적은 마피아가 이기면 더 오르며, 골드부터는 지면 티어만큼 깎인다", async (t) => {

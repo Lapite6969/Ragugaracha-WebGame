@@ -1,6 +1,6 @@
 "use strict";
 
-// 게임에서 일어난 일을 빛과 소리로 보여 준다. 내 화면에 이미 보이는 일만 다루므로 숨은 정보를 알려 주지 않는다.
+// 나에게 일어난 일만 빛과 소리로 보여 준다. 남의 죽음처럼 나와 상관없는 일에는 아무 효과도 내지 않는다.
 // 소리는 내가 바로 알아야 하는 일(죽음, 위험, 내 능력, 도착, 투표 제안, 틱택토, 나에게 온 스킬)에만 낸다. 나머지는 빛과 글자로 충분하다.
 
 /* ---------- 바탕 ---------- */
@@ -46,38 +46,36 @@ function gameEffects(previous, next) {
   setMood(next.ended || !me?.alive || state.screen !== "gameScreen" ? "" : world.frozenClientUntil > Date.now() ? "ice" : danger ? "danger" : dark ? "dark" : "");
   if (!previous || previous.startedAt !== next.startedAt || next.ended || !me || !gameIsOnScreen()) return;
   const was = previous.players.find((player) => player.id === me.id), old = previous.world || {};
+  // 탈락한 뒤에는 되살아날 때까지 효과가 없다.
+  if (!me.alive && !was?.alive) return;
+  // 넓은 스킬은 내가 그 칸에 있을 때만 나와 상관이 있다.
+  const inCells = (cells, position = world.position) => Boolean(position) && (cells || []).some((cell) => Math.floor(position.x / 500) === cell.x && Math.floor(position.y / 500) === cell.y);
   const spot = ownSpot(), color = JOB_ART.color(me.jobId) || "#ffd23f";
   const glow = (tone, more = {}) => { FX.ring(spot.x, spot.y, { color: tone, size: 130, width: 4, life: 800 }); FX.burst(spot.x, spot.y, { color: tone, count: 26, power: 320, ...more }); };
 
   // 죽음과 되살아남
-  const alive = new Map(previous.players.map((player) => [player.id, player.alive]));
-  const died = next.players.filter((player) => !player.alive && alive.get(player.id));
-  const back = next.players.filter((player) => player.alive && alive.get(player.id) === false);
   const killed = me.role === "mafia" && later(next.assassinationReadyAt, previous.assassinationReadyAt);
   if (was?.alive && !me.alive) { playSfx("dead"); FX.lose(); }
   else if (killed) { playSfx("slash"); FX.wash("#d00024", { alpha: .6, life: 900 }); FX.burst(spot.x, spot.y, { color: "#ff2d4d", count: 44, power: 520, sparks: .75 }); FX.beam("#ff8a9a", { alpha: .4, size: 120, life: 420 }); }
-  else if (died.length) FX.wash("#8a1020", { alpha: .45, life: 1_400 });
-  if (back.length) FX.wash("#ffe9a0", { alpha: .5, life: 1_600 });
+  if (was && !was.alive && me.alive) FX.wash("#ffe9a0", { alpha: .5, life: 1_600 });
 
   // 이동
   if (me.role === "mafia" && later(next.teleportReadyAt, previous.teleportReadyAt)) { glow("#c58bff", { count: 40, power: 460 }); FX.beam("#d9b8ff", { alpha: .3 }); }
   if (world.lastTransitArrival?.at && Number(world.lastTransitArrival.at) !== Number(old.lastTransitArrival?.at || 0)) { playSfx("arrive"); glow("#5ad1ff"); }
 
-  // 시설과 넓은 스킬
+  // 정전은 앞이 가려지는 시민에게만, 단수는 피를 못 씻는 마피아에게만 보인다.
   const power = Boolean(world.facilities?.power?.active), water = Boolean(world.facilities?.water?.active);
-  if (power !== Boolean(old.facilities?.power?.active)) FX.wash(power ? "#05061c" : "#fff2a8", { alpha: power ? .85 : .5, life: 1_500, from: .15 });
-  if (water && !old.facilities?.water?.active) FX.wash("#1f8fe0", { alpha: .4, life: 1_500 });
+  if (me.role === "citizen" && power !== Boolean(old.facilities?.power?.active)) FX.wash(power ? "#05061c" : "#fff2a8", { alpha: power ? .85 : .5, life: 1_500, from: .15 });
+  if (me.role === "mafia" && water && !old.facilities?.water?.active) FX.wash("#1f8fe0", { alpha: .4, life: 1_500 });
   const began = (key) => world[key] > Date.now() && !(old[key] > Date.now());
   if (began("frozenClientUntil")) FX.wash("#a8e8ff", { alpha: .7, life: 1_600, from: .25 });
   if (began("hiddenClientUntil")) glow("#9aa4d8", { fall: -60 });
-  if (began("buildingsOffClientUntil")) FX.wash("#101428", { alpha: .7, life: 1_300 });
-  if (world.groundSeal && !old.groundSeal) FX.wash("#8a5a24", { alpha: .55, life: 1_500 });
-  if (world.tileShuffle && !old.tileShuffle) FX.wash("#9a3fd0", { alpha: .45, life: 1_400 });
+  if (world.tileShuffle && !old.tileShuffle && (inCells(world.tileShuffle.cells) || inCells(world.tileShuffle.cells, old.position))) FX.wash("#9a3fd0", { alpha: .45, life: 1_400 });
   const bombs = new Set((world.bombs || []).map((bomb) => bomb.id));
-  if ((old.bombs || []).some((bomb) => !bombs.has(bomb.id) && bomb.clientExplodesAt - Date.now() < 2_000)) { playSfx("boom"); FX.wash("#ff7a1a", { alpha: .7, life: 1_100, from: .3 }); FX.beam("#ffd9a0", { alpha: .4, life: 500 }); }
+  if ((old.bombs || []).some((bomb) => !bombs.has(bomb.id) && bomb.clientExplodesAt - Date.now() < 2_000 && (inCells([bomb]) || inCells([bomb], old.position)))) { playSfx("boom"); FX.wash("#ff7a1a", { alpha: .7, life: 1_100, from: .3 }); FX.beam("#ffd9a0", { alpha: .4, life: 500 }); }
 
-  // 내 능력
-  const usedSkill = ["jobReadyAt", "agitatorReadyAt", "socialDeleteReadyAt", "powerWorkerHackReadyAt", "transitStopReadyAt"].some((key) => later(next[key], previous[key]))
+  // 내 능력. 차원 교환자는 암살한 뒤 능력이 잠시 막히는데, 그것은 쓴 것이 아니다.
+  const usedSkill = [...(killed && me.jobId === "dimension_swapper" ? [] : ["jobReadyAt"]), "agitatorReadyAt", "socialDeleteReadyAt", "powerWorkerHackReadyAt", "transitStopReadyAt"].some((key) => later(next[key], previous[key]))
     || (Number.isFinite(next.jobUsesLeft) && next.jobUsesLeft < previous.jobUsesLeft) || (next.possessedBodyId && !previous.possessedBodyId);
   if (usedSkill) { playSfx("skill"); FX.pop($("skillButton"), color, { count: 40, power: 440 }); FX.beam(color, { alpha: .28 }); }
 

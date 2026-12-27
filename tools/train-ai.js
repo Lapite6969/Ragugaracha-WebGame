@@ -31,7 +31,7 @@ function playGames({ model, games, study, picks, level = 5 }) {
     while (!room.game) { clock += 500; hooks.tickRoom(room, clock); }
     while (room.game.players.find((player) => player.id === "watcher").role === "mafia") hooks.newGame(room);
     const game = room.game;
-    if (level < 5) for (const player of game.players) player.skill = Math.min(1, level / 4);
+    for (const player of game.players) player.skill = Math.min(1, level / 4);
     game.players = game.players.filter((player) => player.id !== "watcher");
     const from = clock;
     while (!game.ended && clock - from < 32 * 60_000) { clock += 1000; hooks.tickRoom(room, clock); }

@@ -383,7 +383,7 @@ const JOB_STORIES = Object.freeze({
   racer: "버스가 2배 빠릅니다.",
   influencer: "고른 곳에 행인을 늘립니다. 행인이 많으면 사건을 볼 가능성이 커집니다.",
   bomber: "고른 칸에 18초 뒤 터지는 폭탄을 놓습니다. 폭탄은 모두에게 보이고, 터질 때 그 칸에 있으면 죽을 수 있습니다.",
-  doctor: "탈락한 사람을 한 번 되살립니다.",
+  doctor: "탈락한 사람을 한 번 되살립니다. 마피아를 되살리면 마피아라는 것이 모두에게 알려집니다.",
   ninja: "25초 동안 지도에서 사라집니다. 한 번 쓸 수 있습니다.",
   warden: "고른 사람을 2분 동안 멈춥니다. 그 사람의 위치가 모두에게 보입니다.",
   herbalist: "나에게만 보이는 약초를 캐면, 나를 암살한 마피아에게 피가 더 묻습니다.",
@@ -391,13 +391,16 @@ const JOB_STORIES = Object.freeze({
   architect: "지도에 있는 시설 한 곳을 골라 원하는 곳으로 옮깁니다. 두 번 쓸 수 있습니다.",
   dimension_walker: "지도에서 고른 곳으로 순간이동합니다.",
   dimension_exiler: "고른 사람을 원하는 곳으로 보냅니다.",
-  dimension_swapper: "고른 사람과 자리를 바꿉니다.",
+  dimension_swapper: "고른 사람과 자리를 바꿉니다. 마피아는 암살하고 1분 동안 쓸 수 없습니다.",
   earth_transcender: "고른 칸에 있는 사람을 1분 30초 동안 멈춥니다. 나는 움직일 수 있습니다.",
   sky_transcender: "시설과 화장실을 1분 30초 동안 모두 멈춥니다.",
   clown: "고른 4칸을 1분 동안 뒤섞습니다. 그곳의 사람도 함께 옮겨집니다.",
   martial_artist: "250m 안에 있는 한 사람을 한 번 암살합니다. 누가 될지는 고를 수 없습니다.",
   sniper: "세로 2칸 안에 있는 사람을 한 번에 모두 암살합니다. 마피아가 쓰면 칸을 고를 수 없고 무작위로 맞습니다.",
   watcher: "고른 칸에 있는 사람이 게임이 끝날 때까지 모두에게 보입니다. 마피아가 쓰면 반대로 그 칸에 있는 사람의 위치가 시민에게 안 보입니다.",
+  illusionist: "다음 위치 기록이 남을 때, 내가 고른 곳에 있는 것처럼 보입니다. 그다음 기록부터는 진짜 자리가 보입니다.",
+  usermon_master: "500m 안의 사람을 모아 두었다가, 한 명을 골라 내 곁으로 부릅니다. 시민에게는 모은 사람의 이름이 안 보입니다.",
+  stage_fighter: "비급이 있는 곳에 가면 얻고, 원할 때 씁니다. 산셴부는 순간이동하고, 랑쓰티치오는 가까운 한 사람을 날려 보내고, 룽둥쾅은 가까운 2칸을 잠시 봉쇄합니다.",
 });
 // 대기실에서만 열리고, 게임이 시작되거나 방에서 나오면 닫힌다. 열려 있는 동안 뒤의 화면은 누를 수 없다.
 function canChooseJob(member, room = state.room) {
@@ -443,7 +446,7 @@ function renderJobPicker() {
   const chosen = member ? (member.randomJob ? "random" : member.jobId || "civilian") : "";
   const jobs = progressUi.data?.jobs || {}, tickets = progressUi.data?.tickets || 0;
   const isLocked = (id) => Boolean((codex || member.id === state.userId) && jobs[id] && !jobs[id].open);
-  const markOf = (id) => codex ? "" : id === chosen ? "선택함" : (room.bannedJobs || []).includes(id) ? "금지" : ranked ? ""
+  const markOf = (id) => codex ? "" : id === chosen ? "선택함" : (room.bannedJobs || []).includes(id) ? "금지" : ranked ? (room.prep?.takenJobs || []).includes(id) ? "다른 사람" : ""
     : id !== "civilian" && id !== "random" && room.members.some((candidate) => candidate.id !== member.id && candidate.jobId === id) ? "다른 사람" : "";
   $("jobPickerTitle").textContent = jobPicker.isNew ? "새 직업을 얻었습니다!" : codex ? "직업 도감" : member.id === state.userId ? "내 직업 고르기" : `${member.nickname} 직업 고르기`;
   $("jobPicker").dataset.mode = mode;
@@ -452,7 +455,7 @@ function renderJobPicker() {
   const focused = document.activeElement?.dataset?.pickJob;
   const changed = setMarkup($("jobPickerList"), list.map(([id, label]) => {
     const locked = isLocked(id), mark = markOf(id);
-    return `<button type="button" class="job-card${id === jobId ? " is-chosen" : ""}${locked ? " is-locked" : ""}${mark && id !== chosen ? " is-taken" : ""}" data-pick-job="${id}" aria-pressed="${id === jobId}"><img src="${JOB_ART.portrait(id)}" alt="" /><b>${label}</b>${mark ? `<i>${mark}</i>` : ""}${locked ? '<i class="job-card-lock">잠김</i>' : ""}</button>`;
+    return `<button type="button" class="job-card${id === jobId ? " is-chosen" : ""}${locked ? " is-locked" : ""}${mark && id !== chosen ? " is-taken" : ""}" data-pick-job="${id}" aria-pressed="${id === jobId}"><img src="${JOB_ART.portrait(id)}" alt="" /><b>${label}</b>${mark ? `<i>${mark}</i>` : ""}${locked && !mark ? '<i class="job-card-lock">잠김</i>' : ""}</button>`;
   }).join(""));
   if (changed && focused) $("jobPickerList").querySelector(`[data-pick-job="${focused}"]`)?.focus({ preventScroll: true });
 
@@ -509,7 +512,7 @@ function handleJobPickerClick(event) {
     jobPicker.jobId = card.dataset.pickJob;
     const locked = card.classList.contains("is-locked");
     // 랭킹전은 시간이 다 되면 바로 시작하므로 누르는 대로 골라 둔다.
-    if (jobPicker.mode === "ranked" && !locked && !again && !(state.room.bannedJobs || []).includes(jobPicker.jobId)) onlineSend("room.job.select", { jobId: jobPicker.jobId, playerId: state.userId });
+    if (jobPicker.mode === "ranked" && !locked && !again && ![...(state.room.bannedJobs || []), ...(state.room.prep?.takenJobs || [])].includes(jobPicker.jobId)) onlineSend("room.job.select", { jobId: jobPicker.jobId, playerId: state.userId });
     renderJobPicker();
     if (again && jobPicker.stage.play(jobPicker.jobId, true)) restartJobNameEffect();
     playJobSound();

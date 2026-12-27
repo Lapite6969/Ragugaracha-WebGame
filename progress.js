@@ -14,9 +14,9 @@ const TIERS = Object.freeze([
 const START_MMR = 1000;
 const MIN_MMR = 800;
 const MMR_STEP = 40;
-// 마피아는 2명뿐이라 이기기 어렵다. 봇의 수준(브론즈~마스터)마다 연습 게임에서 시민이 이긴 비율로 정한 차이만큼
-// 마피아가 이기면 많이, 시민이 이기면 적게 준다. 졌을 때 잃는 점수는 편과 상관없이 티어로만 정한다.
-const MAFIA_HANDICAP = Object.freeze([250, 230, 230, 190, 60, 500]);
+// 이기기 어려운 편이 이기면 더 많이 준다. 값은 봇의 수준(브론즈~마스터)마다 연습 게임에서 시민이 이긴 비율로 정했고,
+// 0보다 크면 마피아가, 작으면 시민이 더 받는다. 졌을 때 잃는 점수는 편과 상관없이 티어로만 정한다.
+const MAFIA_HANDICAP = Object.freeze([20, 80, 65, 30, -60, 125]);
 const FINISH_BONUS = 2;
 // 중간에 나가면 진 것보다 이만큼 더 깎인다.
 const LEAVE_MMR = 20;
@@ -62,6 +62,9 @@ const JOB_MISSIONS = Object.freeze({
   sniper: mission("", "kill", 10, "마피아로 10명 암살하기"),
   earth_transcender: mission("", "win", 10, "10번 이기기"),
   sky_transcender: mission("", "ranked_play", 10, "랭킹전 10판 하기"),
+  illusionist: mission("", "survive", 5, "시민으로 5번 살아남기"),
+  usermon_master: mission("", "play", 10, "게임 10판 하기"),
+  stage_fighter: mission("", "job_use", 20, "직업 능력 20번 쓰기"),
 });
 
 const DAY_MS = 86_400_000;

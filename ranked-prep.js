@@ -93,12 +93,12 @@ function renderPrepBan(room, prep) {
   patchMarkup($("prepBody"), "ban", `<div class="prep-table">${sides}
     <div class="prep-center"><div class="prep-jobs">${cards}</div>${rankPrep.choice ? `<p class="prep-story" aria-live="polite">${esc(JOB_STORIES[rankPrep.choice])}</p>` : ""}
       <div class="prep-actions"><button type="button" class="secondary-button" data-ban-skip ${mine ? "" : "disabled"}>금지 안 함</button><button type="button" class="primary-button prep-go is-ban" data-ban-confirm ${mine && rankPrep.choice ? "" : "disabled"}>${rankPrep.choice ? `${jobNameOf(rankPrep.choice)} 금지하기` : "금지할 직업 고르기"}</button></div></div></div>`);
-  // 새로 금지된 직업에서 붉은 빛이 터진다.
+  // 내가 금지한 직업에서만 붉은 빛이 터진다.
   const bans = prep.seats.map((seat) => seat.ban || "").join(",");
   if (bans !== rankPrep.bans) {
     const before = rankPrep.bans.split(",");
     prep.seats.forEach((seat, index) => {
-      if (!seat.ban || before[index] === seat.ban) return;
+      if (seat.id !== state.userId || !seat.ban || before[index] === seat.ban) return;
       FX.pop(document.querySelectorAll(".prep-table .prep-seat")[index]?.querySelector(".prep-ban"), "#ff4b5c", { count: 22, power: 300 });
       FX.pop(document.querySelector(`[data-ban-job="${seat.ban}"]`), "#ff4b5c", { count: 10, power: 140 });
     });

@@ -72,6 +72,12 @@ const JOB_ART = (() => {
       hat: (r) => { r(13, 10, 22, 6, "#6b8147"); r(16, 11, 4, 3, "#4a5a30"); r(27, 12, 4, 2, "#4a5a30"); r(12, 15, 24, 3, "#55683a"); }, face: (r) => { r(25, 20, 8, 6, "#2a2f22"); r(27, 21, 4, 4, "#ff4d4d"); r(28, 22, 1, 1, WHITE); }, body: (r) => { r(18, 35, 5, 4, "#3d4a2c"); r(25, 38, 5, 4, "#3d4a2c"); }, item: rifle },
     watcher: { color: "#5f74d8", hair: "#b9c3ff", hairStyle: "bald", top: "#39406e", bottom: "#262b4d", cape: "#4a53a0",
       hat: (r) => { hood(r, "#39406e"); r(21, 12, 6, 5, WHITE); r(23, 13, 2, 3, "#5f74d8"); }, body: (r) => { r(21, 36, 6, 4, WHITE); r(23, 37, 2, 2, "#d63b4a"); }, item: scope },
+    illusionist: { color: "#b057c9", hair: "#e9d7ff", hairStyle: "long", top: "#3b2a5e", bottom: "#251a3d", cape: "#7b3fa8",
+      hat: (r) => { r(16, 1, 16, 10, "#3b2a5e"); r(16, 8, 16, 2, "#ff9ad1"); r(11, 11, 26, 3, "#2a1d45"); }, body: (r) => { r(22, 33, 4, 9, "#f4ecff"); r(21, 33, 6, 2, "#ff9ad1"); r(23, 37, 2, 1, INK); }, item: cards },
+    usermon_master: { color: "#2f9fb8", hair: "#3a2a1c", hairStyle: "spiky", top: "#2b6fb5", bottom: "#4a4f5c",
+      hat: (r) => { cap(r, "#f2b632", "#2f9fb8"); }, body: (r) => { r(17, 33, 3, 13, WHITE); r(28, 33, 3, 13, WHITE); r(17, 43, 14, 2, "#5a3a22"); for (const x of [18, 23, 28]) r(x, 44, 3, 3, "#f2b632"); }, item: capsule },
+    stage_fighter: { color: "#d99a1e", hair: "#17141c", hairStyle: "bun", top: "#1f2430", bottom: "#1f2430", shoe: "#f2f2f2",
+      hat: (r) => { r(20, 4, 8, 6, "#17141c"); r(19, 8, 10, 2, "#e8413a"); }, body: (r) => { r(23, 33, 2, 14, "#ffd23f"); for (const y of [35, 38, 41]) r(20, y, 8, 1, "#ffd23f"); r(17, 44, 14, 3, "#e8413a"); r(28, 46, 2, 5, "#e8413a"); }, item: scroll },
     random: { color: "#7d8796", hair: "#3b3f4a", top: "#59606e", bottom: "#3b3f4a", item: dice },
   };
 
@@ -105,6 +111,9 @@ const JOB_ART = (() => {
   function fist(r, x, y) { r(x - 1, y - 4, 6, 6, "#f0c9a0"); r(x - 1, y, 6, 2, WHITE); r(x + 1, y - 4, 1, 3, "#c99a70"); r(x + 3, y - 4, 1, 3, "#c99a70"); }
   function rifle(r, x, y, pose) { if (pose === "cast") { r(x - 9, y + 2, 21, 3, "#2f332a"); r(x + 12, y + 3, 5, 1, "#5a6150"); r(x - 2, y - 1, 7, 2, "#5a6150"); r(x - 10, y + 4, 5, 3, "#7a5230"); } else { r(x + 1, y - 22, 2, 28, "#2f332a"); r(x + 1, y - 26, 1, 4, "#5a6150"); r(x + 3, y - 12, 2, 6, "#5a6150"); r(x, y + 1, 4, 6, "#7a5230"); } }
   function scope(r, x, y) { r(x - 1, y - 6, 9, 5, "#8a6a3a"); r(x + 8, y - 7, 3, 7, "#d9b25f"); r(x + 10, y - 6, 1, 5, "#8fe3ff"); r(x - 3, y - 5, 2, 3, "#d9b25f"); }
+  function cards(r, x, y) { r(x - 3, y - 11, 7, 10, "#ffd9ef"); r(x, y - 13, 7, 10, WHITE); r(x + 1, y - 12, 2, 2, "#d23b3b"); r(x + 3, y - 9, 2, 3, "#b057c9"); r(x + 5, y - 5, 1, 1, "#d23b3b"); }
+  function capsule(r, x, y) { r(x, y - 9, 6, 9, "#f2b632"); r(x - 1, y - 8, 8, 7, "#f2b632"); r(x - 1, y - 5, 8, 4, "#2f9fb8"); r(x, y - 1, 6, 1, "#2f9fb8"); r(x + 1, y - 8, 2, 2, "#fff3c4"); }
+  function scroll(r, x, y) { r(x - 2, y - 10, 10, 11, "#fff0c9"); r(x - 3, y - 12, 12, 3, "#c26a1e"); r(x - 3, y, 12, 3, "#c26a1e"); r(x, y - 7, 6, 1, INK); r(x, y - 5, 4, 1, INK); r(x, y - 3, 5, 1, INK); }
   function dice(r, x, y) { r(x - 1, y - 10, 10, 10, WHITE); for (const [dx, dy] of [[1, 2], [6, 2], [3, 4], [1, 7], [6, 7]]) r(x - 1 + dx, y - 10 + dy, 2, 2, "#d23b3b"); }
 
   /* ---------- 캐릭터 한 장 ---------- */
@@ -264,6 +273,15 @@ const JOB_ART = (() => {
     sniper: { front(g, t) { const aim = easeOut(t * 1.1), x = 30 + aim * 104 + Math.sin(t * 5) * 5 * (1 - aim), y = 70 - aim * 34, size = 26 - aim * 11, color = t > 1.15 ? "#ff3b3b" : "#b8ff6a"; g.ring(x, y, size, color, 2); g.box(x - size - 5, y, size - 1, 1, color); g.box(x + 6, y, size - 1, 1, color); g.box(x, y - size - 5, 1, size - 1, color); g.box(x, y + 6, 1, size - 1, color); if (t > 1.3 && t < 1.75) { const age = (t - 1.3) / .45; g.alpha(1 - age); g.line(112, 67, x, y, WHITE, 3); g.disc(114, 67, 9 * (1 - age), "#ffe14a"); g.star(x, y, 22 * age + 4, "#ff8a2b"); g.disc(x, y, 7, WHITE); g.alpha(1); } } },
     watcher: {
       back(g, t) { const open = easeOut(t * 1.8), look = Math.sin(t * 1.7) * 14; g.alpha(.3); for (let y = 34; y < GROUND + 8; y += 2) { const half = (y - 28) * .55; g.box(80 + look * (y - 28) / 24 - half, y, half * 2, 2, "#cfe0ff"); } g.alpha(1); for (let column = -40; column <= 40; column += 1) { const half = Math.sqrt(Math.max(0, 1 - (column / 40) ** 2)) * 17 * open; g.box(80 + column, 24 - half, 1, half * 2, WHITE); g.box(80 + column, 23 - half, 1, 2, INK); g.box(80 + column, 24 + half, 1, 2, INK); } if (open > .5) { g.disc(80 + look, 24, 11 * open, "#5f74d8"); g.disc(80 + look, 24, 6 * open, INK); g.disc(76 + look, 20, 2, WHITE); } } },
+    illusionist: {
+      back(g, t) { for (const [side, late] of [[-1, 0], [1, .5]]) { const age = clamp((t - late) / 1.6), show = Math.sin(age * Math.PI); g.hero(side * 44, 0, show * .55, "#d9a6ff", "idle"); } for (let i = 0; i < 10; i += 1) { const age = (t * .6 + i / 10) % 1; g.alpha((1 - age) * .8); g.disc(20 + noise(i) * 120, 98 - age * 60, 5 + age * 8, i % 2 ? "#e4c6f2" : "#b98bd0"); } g.alpha(1); },
+      front(g, t) { for (let i = 0; i < 8; i += 1) { const angle = t * 1.6 + i * Math.PI / 4, x = g.cx + Math.cos(angle) * 54, y = 64 + Math.sin(angle) * 18; g.box(x - 3, y - 5, 7, 10, i % 2 ? WHITE : "#ffd9ef"); g.box(x - 1, y - 2, 3, 4, i % 2 ? "#d23b3b" : "#7b3fa8"); } } },
+    usermon_master: {
+      back(g, t) { for (let i = 0; i < 4; i += 1) { const age = easeOut((t - i * .18) * 2), x = [22, 48, 112, 138][i], hop = Math.abs(Math.sin(t * 5 + i)) * 6; if (age > 0) { g.alpha(age); g.person(x, 104 - hop, ["#e0605a", "#6bab3a", "#8d6bd1", "#e07a22"][i], true); g.alpha(1); } } },
+      front(g, t) { const age = (t * .9) % 1, x = 98 + age * 46, y = 58 - Math.sin(age * Math.PI) * 38; g.disc(x, y, 6, "#f2b632"); g.box(x - 6, y, 12, 6, "#2f9fb8"); g.box(x - 6, y - 1, 12, 1, WHITE); for (let i = 0; i < 6; i += 1) { const angle = i * Math.PI / 3, far = age * 14; g.box(x + Math.cos(angle) * far, y + Math.sin(angle) * far, 2, 2, "#fff3c4"); } } },
+    stage_fighter: {
+      back(g, t) { g.box(0, 0, 160, 8, "#a82222"); for (const side of [-1, 1]) for (let fold = 0; fold < 4; fold += 1) g.box(side < 0 ? fold * 6 : 154 - fold * 6, 8, 5, GROUND - 8, fold % 2 ? "#a82222" : "#c93030"); for (let i = 1; i <= 3; i += 1) g.hero(-i * 15 * Math.sin(clamp(t / 1.4) * Math.PI), 0, .45 - i * .1, "#ffd23f"); },
+      front(g, t) { const at = clamp((t - .4) / .5), age = clamp((t - .5) / 1.2); if (at > 0) g.line(100, 78, 100 + at * 36, 78 - at * 20, "#ffd23f", 3); if (age > 0 && age < 1) { g.alpha(1 - age); g.person(136 + age * 26, 56 - age * 44, "#4f8fd0", true); g.ring(136, 58, 6 + age * 20, WHITE, 2); g.alpha(1); } for (let i = 0; i < 6; i += 1) g.box(12 + i * 27, 105 - Math.abs(Math.sin(t * 4 + i)) * 5, 9, 3, "#8a6233"); } },
     random: { front(g, t) { for (let i = 0; i < 8; i += 1) { const angle = t * 1.5 + i * Math.PI / 4, x = 80 + Math.cos(angle) * 56, y = 60 + Math.sin(angle) * 34; g.box(x - 4, y - 6, 8, 2, WHITE); g.box(x + 3, y - 5, 2, 5, WHITE); g.box(x - 1, y - 1, 5, 2, WHITE); g.box(x - 1, y, 2, 3, WHITE); g.box(x - 1, y + 5, 2, 2, WHITE); } } },
   };
 

@@ -16,11 +16,18 @@ const HIDDEN = 12;
 const NET_SIZE = FEATURES * HIDDEN + HIDDEN + HIDDEN;
 // 사람이 지도에서 핀을 보는 만큼만 본다. 잠깐 뒤에 알아채고, 대강의 자리를 알고, 한동안은 다시 알리지 않는다.
 // 이 제한이 없으면 위치 기록과 핀을 초 단위로 맞춰 2~3분 만에 마피아를 찾아내 게임이 되지 않는다.
-const PIN_BLUR = 900;
-const LOOK_MS = 45_000;
+const PIN_BLUR = 1_500;
+const LOOK_MS = 90_000;
 const NOTICE_MS = 8_000;
 const REACT_MS = 3_000;
-const TALK_GAP_MS = 9_000;
+const TALK_GAP_MS = 18_000;
+// 사람은 채팅과 제보를 다 읽지 못하고, 열두 명의 기록을 하나하나 맞춰 보지 못하고, 금방 잊고, 누르는 데 시간이 걸린다.
+const HUMAN = Object.freeze({
+  thinkMs: 25_000, // 생각을 다시 하는 간격
+  missedPins: 62, missedPosts: 31, misreadRecords: 55, // 못 보고 지나치는 비율(%)
+  kept: 4, memoryMs: 240_000, // 기억하는 핀과 제보의 수, 기억하는 시간
+  handMs: 6_000, // 다음 행동까지 걸리는 시간
+});
 const ROOM_TALK_GAP_MS = 2_000;
 const BUS_SPEED = 62;
 const ACKS = Object.freeze({ 2: "확인", 3: "수신함", 4: "확인완료", 5: "기록 확인", 6: "기록 확인함", 7: "제보 기록 봄", 8: "제보 기록 확인", 9: "제보 기록 확인함", 10: "제보 기록 확인완료" });
@@ -286,8 +293,11 @@ function createCommander(world, model, { study = 0 } = {}) {
   function evidenceFor(game, bot, now, { known = [], open = false } = {}) {
     const mind = mindOf(bot);
     const records = recordsFor(game, bot, mind, now);
-    const incidents = BotBrain.incidentsOf(game, now);
-    const seen = [...(open ? [] : mind.pins), ...pins.filter((pin) => open || pin.byId !== bot.id)].filter((pin) => now - pin.at <= 900_000);
+    // 같은 것은 다시 보아도 똑같이 놓친다. 마피아가 남의 눈에 어떻게 보이는지 살필 때(open)는 놓치는 것 없이 센다.
+    const missed = (key, percent) => !open && BotBrain.hash(`${bot.id}:${key}`) % 100 < percent;
+    const incidents = BotBrain.incidentsOf(game, now).filter((incident) => !missed(incident.id, HUMAN.missedPosts)).slice(-HUMAN.kept);
+    const seen = [...(open ? [] : mind.pins), ...pins.filter((pin) => open || (pin.byId !== bot.id && !missed(pin.at + pin.byId, HUMAN.missedPins)))]
+      .filter((pin) => now - pin.at <= HUMAN.memoryMs).sort((first, second) => first.at - second.at).slice(-HUMAN.kept);
     const suspects = game.players.filter((player) => player.alive && (open || player.id !== bot.id));
     const rows = suspects.map((suspect) => {
       const list = records.get(suspect.id) || [];
@@ -296,14 +306,14 @@ function createCommander(world, model, { study = 0 } = {}) {
       for (const pin of seen) {
         if (pin.byId === suspect.id) continue;
         const record = nearRecord(list, pin.at);
-        if (!record) continue;
+        if (!record || missed(`${pin.at}${suspect.id}`, HUMAN.misreadRecords)) continue;
         const value = likelihood(record.gap, distance(record.position, pin)) * (pin.byId && pin.byId !== bot.id ? genes.citizen.trust : 1);
         row[record.gap <= 8_000 ? 0 : record.gap <= 40_000 ? 1 : 2] += value;
         if (record.gap <= 20_000) { best = Math.max(best, value); worst = Math.min(worst, value); }
       }
       for (const incident of incidents) {
         const record = nearRecord(list, incident.at);
-        if (!record) continue;
+        if (!record || missed(`${incident.id}${suspect.id}`, HUMAN.misreadRecords)) continue;
         const value = likelihood(record.gap, distance(record.position, incident));
         if (incident.kind === "witness") row[record.gap <= 25_000 ? 3 : 4] += value;
         else row[5] += value;
@@ -314,8 +324,9 @@ function createCommander(world, model, { study = 0 } = {}) {
         if ((game.forcedMoves || []).some((at) => at >= from.at && at <= to.at)) continue;
         if (distance(from.position, to.position) > Math.max(1, (to.at - from.at) / 1000) * BUS_SPEED * 1.15 + 60) row[7] += 1;
       }
+      // 남이 적은 확률을 모아 계산하는 것은 사람이 할 수 없으므로, 시민 봇은 자기가 본 것으로만 생각한다.
       let told = 0, voices = 0;
-      for (const [byId, saidBy] of claims) if (byId !== bot.id && byId !== suspect.id && saidBy.has(suspect.id)) { told += saidBy.get(suspect.id); voices += 1; }
+      if (open) for (const [byId, saidBy] of claims) if (byId !== bot.id && byId !== suspect.id && saidBy.has(suspect.id)) { told += saidBy.get(suspect.id); voices += 1; }
       row[8] = voices ? told / voices : 0;
       row[9] = Math.min(3, accused.get(suspect.id) || 0);
       row[10] = best;
@@ -327,13 +338,14 @@ function createCommander(world, model, { study = 0 } = {}) {
     const sure = suspects.findIndex((suspect) => known.includes(suspect.id) || bot.brain?.known?.has(suspect.id));
     // 신경망은 한 명을 고르는 비율을 낸다. 마피아 수만큼 늘리면 그 사람이 마피아일 확률이 된다.
     const share = suspects.length ? softmax(rows.map((row, index) => index === sure ? -1e9 : forward(net, row))) : [];
-    const count = game.mafiaIds.length - (sure >= 0 ? 1 : 0);
+    const found = game.players.filter((player) => !player.alive && game.revealedMafiaIds.has(player.id)).length;
+    const count = Math.max(0, game.mafiaIds.length - found - (sure >= 0 ? 1 : 0));
     const chance = share.map((value, index) => index === sure ? 1 : Math.min(1, value * count));
     return { suspects, rows, beliefs: suspects.map((player, index) => ({ player, chance: chance[index] })).sort((first, second) => second.chance - first.chance) };
   }
   function think(game, bot, now) {
     const mind = mindOf(bot);
-    if (now - mind.thoughtAt < 3_000 && mind.beliefs.every((belief) => belief.player.alive)) return mind.beliefs;
+    if (now - mind.thoughtAt < HUMAN.thinkMs && mind.beliefs.every((belief) => belief.player.alive)) return mind.beliefs;
     mind.thoughtAt = now;
     // 마피아 봇은 자기가 다른 사람 눈에 얼마나 의심스러워 보이는지를 살핀다.
     const result = evidenceFor(game, bot, now, { open: bot.role === "mafia" });
@@ -374,7 +386,7 @@ function createCommander(world, model, { study = 0 } = {}) {
         for (const part of text.split("|").slice(1)) {
           const found = /^(.+) (\d+)%$/.exec(part);
           const target = found && game.players.find((player) => player.nickname === found[1]);
-          if (target) list.set(target.id, Number(found[2]) / 100);
+          if (target && !list.size) list.set(target.id, .5);
         }
         if (list.size) claims.set(byId, list);
         continue;
@@ -564,6 +576,8 @@ function createCommander(world, model, { study = 0 } = {}) {
     bot.botNextAssassinationAt = mind.nextKillAt;
     if (world.respondToCrimeRisk(room, bot, now)) return true;
     const citizens = game.players.filter((player) => player.alive && player.role === "citizen");
+    // 환술사가 만든 가짜 자리에는 마피아 봇도 속는다.
+    const spotOf = (player) => world.seenPosition(bot, player, now);
     const targets = citizens.filter((player) => !world.isHidden(player, now));
     if (!targets.length) return false;
     const speed = 1_000_000 / world.transitInterval(bot);
@@ -581,21 +595,21 @@ function createCommander(world, model, { study = 0 } = {}) {
       return before < after ? likelihood(before, distance(lastRecord.position, point)) : likelihood(after, Math.min(2_600, Math.max(0, after / 1000 - 4) * speed));
     };
     const rate = (target) => {
-      const gap = distance(bot.position, target.position);
-      const watchers = citizens.filter((player) => player.id !== target.id && distance(player.position, target.position) <= 500).length;
+      const spot = spotOf(target), gap = distance(bot.position, spot);
+      const watchers = citizens.filter((player) => player.id !== target.id && distance(spotOf(player), spot) <= 500).length;
       const ride = gap / speed;
       const jump = canJump && ride > 6;
       const arrive = jump ? 0 : ride;
       // 가는 길에 내 핀을 볼 시민
-      const passed = jump ? 0 : citizens.filter((player) => player.id !== target.id && [.2, .4, .6, .8].some((part) => distance(player.position, { x: bot.position.x + (target.position.x - bot.position.x) * part, y: bot.position.y + (target.position.y - bot.position.y) * part }) <= 500)).length;
+      const passed = jump ? 0 : citizens.filter((player) => player.id !== target.id && [.2, .4, .6, .8].some((part) => distance(spotOf(player), { x: bot.position.x + (spot.x - bot.position.x) * part, y: bot.position.y + (spot.y - bot.position.y) * part }) <= 500)).length;
       const taken = game.players.some((player) => player !== bot && player.role === "mafia" && player.alive && minds.get(player.id)?.targetId === target.id);
       return { target, jump, watchers, value: (taken ? -2 : 0) + want.threat * 6 * (claims.get(target.id)?.get(bot.id) || 0) + (target.jailedUntil > now ? 1 : 0) - (target.transit ? want.still : 0) - want.path * passed
-        - want.watch * watchers - want.travel * arrive / 30 - want.record * .7 * exposure(target.position, arrive) - (jump ? want.jump : 0) };
+        - want.watch * watchers - want.travel * arrive / 30 - want.record * .7 * exposure(spot, arrive) - (jump ? want.jump : 0) };
     };
     const ready = now >= mind.nextKillAt + (danger > want.calm ? want.calmPace * 1000 : 0) && now >= Number(bot.assassinationReadyAt || 0);
     if (world.useAbility(room, bot, now)) return true;
     if (!ready && mind.nextKillAt - now > 25_000) {
-      if (world.sabotage(room, bot, now, want.power)) return true;
+      if (world.sabotage(room, bot, now, want.power) || world.pickHerb(room, bot, now)) return true;
       return keepAway(game, bot, citizens, now, want.away);
     }
     let plan = rate(gamePlayerOf(game, mind.targetId) && targets.includes(gamePlayerOf(game, mind.targetId)) ? gamePlayerOf(game, mind.targetId) : targets[0]);
@@ -607,7 +621,7 @@ function createCommander(world, model, { study = 0 } = {}) {
       bot.botTargetId = plan.target.id;
       bot.botTargetPlanExpiresAt = now + 60_000;
     }
-    if (!ready) return distance(bot.position, plan.target.position) > 1_600 ? world.routeTo(game, bot, plan.target.position, now, 40) : keepAway(game, bot, citizens, now, want.away);
+    if (!ready) return distance(bot.position, spotOf(plan.target)) > 1_600 ? world.routeTo(game, bot, spotOf(plan.target), now, 40) : keepAway(game, bot, citizens, now, want.away);
     // 들키지 않을 만한 때를 기다린다. 너무 오래 기다렸으면 그냥 나선다.
     mind.waitUntil ||= now + want.wait * 1000;
     if (mind.goingTo !== plan.target.id) {
@@ -627,13 +641,13 @@ function createCommander(world, model, { study = 0 } = {}) {
     };
     if (world.killGap(bot, plan.target, now) <= world.KILL_RANGE) return safe ? strike() : false;
     if (plan.jump && safe) { world.jumpNextTo(game, bot, plan.target, now); return strike(); }
-    return world.routeTo(game, bot, plan.target.position, now, 12);
+    return world.routeTo(game, bot, spotOf(plan.target), now, 12);
   }
   const gamePlayerOf = (game, id) => game.players.find((player) => player.id === id);
   // 때가 아니면 시민 500m 안에 핀이 보이지 않게 비켜 다닌다. 지나가는 길까지 살핀다.
   function keepAway(game, bot, citizens, now, away) {
     const mind = mindOf(bot);
-    const nearest = (point) => Math.min(1_000, ...citizens.map((player) => distance(player.position, point)));
+    const nearest = (point) => Math.min(1_000, ...citizens.map((player) => distance(world.seenPosition(bot, player, now), point)));
     const along = (from, to) => [.25, .5, .75, 1].map((part) => nearest({ x: from.x + (to.x - from.x) * part, y: from.y + (to.y - from.y) * part }));
     const here = nearest(bot.position);
     const ahead = bot.transit?.destination ? Math.min(...along(bot.position, bot.transit.destination)) : here;
@@ -662,7 +676,10 @@ function createCommander(world, model, { study = 0 } = {}) {
     for (const bot of game.players) {
       if (!bot.isBot || !bot.alive) continue;
       if (world.escapeBomb(game, bot, now)) { changed = true; continue; }
-      if ((bot.role === "mafia" ? mafiaOrders : citizenOrders)(room, bot, now)) changed = true;
+      // 노리던 사람 앞에 이른 마피아만 기다리지 않는다.
+      const mind = mindOf(bot);
+      if (now < Number(mind.handAt || 0) && !(bot.role === "mafia" && mind.goingTo)) continue;
+      if ((bot.role === "mafia" ? mafiaOrders : citizenOrders)(room, bot, now)) { changed = true; mind.handAt = now + HUMAN.handMs * (.6 + Math.random() * .8); }
       if (game.ended) return true;
     }
     return changed;

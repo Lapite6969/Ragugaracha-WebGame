@@ -4517,6 +4517,7 @@ body.game-immersive .phone-app .restaurant-soup-click { min-height: 0 !important
   stroke-linejoin: round;
 }
 .map-destination-hit { fill: transparent; stroke: transparent; pointer-events: all; }
+.map-player-pin text, .map-vehicle-marker text, .map-route-pin text { pointer-events: none; }
 .map-route-pin-shape { fill: var(--player-pin-color, #2675d6); stroke: #fff; stroke-width: 2; }
 .map-route-pin-center { fill: #fff; stroke: #15365d; stroke-width: 1; }
 .map-watch-pin path { fill: var(--watch-pin-color, #2478dc); stroke: #fff; stroke-width: 2; }
@@ -6093,18 +6094,29 @@ g.tutorial-spot .map-destination-hit { fill: rgba(255, 214, 0, .4) !important; s
 .howto-flow li + li { border-top: 1px solid #c9c9c9; }
 .howto-flow li::before { content: counter(howto); display: grid; width: 24px; height: 24px; place-items: center; background: var(--title-blue); color: #fff; font-size: 14px; font-weight: 700; }
 .howto-flow b { color: var(--title-blue) !important; font-size: 16px !important; line-height: 1.5; }
-.howto-questions li b { color: var(--title-blue) !important; font-size: inherit !important; }
+.howto-questions li b { display: inline-block; margin: 0 1px; padding: 0 6px; border: 1px solid; border-color: #fff #777 #777 #fff; outline: 1px solid #b5b5b5; background: #e4e4e4; color: var(--title-blue) !important; font-size: inherit !important; font-weight: 700; line-height: 1.35; }
 #rulesApp .howto-flow b { font-size: 16px !important; }
-#rulesApp .howto-questions li b { font-size: inherit !important; }
+#rulesApp .howto-questions :is(li b, summary span) { font-size: inherit !important; }
 .howto-questions { display: grid; gap: 5px; }
 .howto-questions details { border: 2px outset #f4f4f4; background: #dcdcdc; }
-.howto-questions details[open] { border-style: inset; background: #fff; }
-.howto-questions summary { display: flex; align-items: center; gap: 9px; min-height: 42px; padding: 7px 11px; color: #111; font-size: 16px; font-weight: 700; line-height: 1.4; cursor: pointer; list-style: none; }
+.howto-questions details[open] { background: #fff; }
+.howto-questions details[open] > summary { border-bottom: 1px solid #9db8d6; background: #d9e8f8; }
+.howto-icon { flex: 0 0 32px; width: 32px; height: 32px; }
+.howto-questions summary { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 7px 11px; color: #111; font-size: 16px; font-weight: 700; line-height: 1.4; cursor: pointer; list-style: none; }
 .howto-questions summary::-webkit-details-marker { display: none; }
-.howto-questions summary::before { content: "+"; display: grid; flex: 0 0 20px; height: 20px; place-items: center; border: 1px solid #555; background: #fff; color: #111; font-size: 15px; line-height: 1; }
-.howto-questions details[open] > summary::before { content: "−"; }
+.howto-questions summary::after { content: "+"; display: grid; flex: 0 0 20px; height: 20px; margin-left: auto; place-items: center; border: 1px solid #555; background: #fff; color: #111; font-size: 15px; line-height: 1; }
+.howto-questions details[open] > summary::after { content: "−"; }
 .howto-questions summary:hover { background: #cde5ff; }
-.howto-questions ul { display: grid; gap: 6px; margin: 0; padding: 4px 14px 13px 34px; color: #111; font-size: 15px; line-height: 1.55; }
+.howto-questions ul { margin: 0; padding: 3px 14px 5px; color: #111; font-size: 15px; line-height: 1.6; list-style: none; }
+.howto-questions li { display: flex; align-items: flex-start; gap: 10px; padding: 9px 0; }
+.howto-questions li + li { border-top: 1px dotted #a9a9a9; }
+.howto-questions li::before { content: ""; flex: 0 0 7px; height: 7px; margin: 9px 1px 0 3px; background: #5b8fc4; }
+.howto-questions li.named::before { content: none; }
+.howto-questions li p { flex: 1 1 210px; min-width: 0; margin: 0; color: #111; font-size: inherit; line-height: inherit; }
+.howto-questions li.named { flex-wrap: wrap; gap: 4px 12px; }
+.howto-name { flex: 0 0 132px; padding: 1px 6px; border-left: 4px solid #1c6fb8; background: #e3eefa; color: #0f4579; font-size: inherit; text-align: center; }
+.howto-name.citizen { border-color: #2f7d46; background: #e0f1e3; color: #0f5a28; }
+.howto-name.mafia { border-color: #b3261e; background: #fbe3e0; color: #96201a; }
 @media (max-width: 620px) {
   .howto-flow li { grid-template-columns: 26px minmax(0, 1fr); gap: 2px 8px; }
   .howto-flow p { grid-column: 2; }
@@ -6321,6 +6333,24 @@ body.game-immersive .game-action-panel { z-index: 11; }
   body.tutorial-active.has-skill .phone-bottom #skillButton { flex: 1 1 auto; }
 }
 #skillButton.tutorial-target { outline-offset: -1px !important; }
+/* 능력이 둘 이상인 직업은 스킬 버튼 바로 위에 목록이 뜬다. */
+.skill-menu { position: fixed; z-index: 1190; display: grid; gap: 3px; padding: 3px; overflow-y: auto; border: 3px outset #eee; background: var(--window-gray); box-shadow: 3px 3px 0 rgba(0, 0, 0, .35); }
+.skill-menu.hidden { display: none; }
+.skill-menu button { display: grid; gap: 1px; min-height: 44px; padding: 4px 10px; border: 2px outset #fff; background: #ffd14d; color: #111; font-family: var(--sans); text-align: left; cursor: pointer; }
+.skill-menu button:hover:not(:disabled) { background: #ffdf80; }
+.skill-menu button:active:not(:disabled) { border-style: inset; }
+.skill-menu button:disabled { background: #d4d0c8 !important; color: #444 !important; opacity: 1 !important; text-shadow: none; cursor: default; }
+.skill-menu button:disabled small { color: #444 !important; }
+.skill-menu b { font-size: 15px; line-height: 19px; }
+.skill-menu small { font-size: 13px; line-height: 17px; }
+.map-herb-pin.map-move-pin .map-herb-halo { stroke: #a33a00; }
+.map-herb-pin.map-move-pin path { fill: #ffb648; stroke: #7a2b00; }
+.map-herb-pin.map-move-pin text { fill: #7a2b00; }
+body.game-immersive:has(#skillMenu:not(.hidden)) #toast.toast { bottom: var(--skill-menu-top); }
+.map-illusion-pin, .map-job-range { pointer-events: none; }
+.map-illusion-pin circle { fill: rgba(255, 255, 255, .6); stroke: #6a2fb0; stroke-width: 2.5; stroke-dasharray: 4 3; }
+.map-illusion-pin text { fill: #4a1f7a; font: 700 13px var(--sans); paint-order: stroke; stroke: #fff; stroke-width: 4px; stroke-linejoin: round; }
+.map-job-range { fill: rgba(212, 0, 0, .06); stroke: #d40000; stroke-width: 2; stroke-dasharray: 7 5; }
 .map-job-cell, .map-bomb-icon, .map-job-point { pointer-events: none; }
 .map-job-cell rect { fill: none; stroke-width: 2; }
 .map-job-cell text { fill: #111; font: 700 12px var(--sans); paint-order: stroke; stroke: #fff; stroke-width: 4px; stroke-linejoin: round; text-anchor: middle; }
