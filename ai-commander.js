@@ -738,6 +738,8 @@ function createAi({ store = null, shipped, study = .25 }) {
       if (store) saving = saving.then(() => quietly(save(lesson)));
       return saving;
     },
+    // 저장하던 것이 끝날 때까지 기다린다.
+    flush: () => saving,
     get games() { return model.games; },
     get model() { return model; },
   };

@@ -436,7 +436,8 @@ const server = http.createServer(async (req, res) => {
   if (await onlineMultiplayer.handleHttp(req, res, url)) return;
 
   if (req.method === "GET" && url.pathname === "/api/health") {
-    sendJson(res, 200, { ok: true, online: onlineMultiplayer.onlineCount() });
+    // saved가 false면 점수가 서버 메모리에만 있어서 서버를 다시 켤 때 사라진다.
+    sendJson(res, 200, { ok: true, online: onlineMultiplayer.onlineCount(), saved: SUPABASE_CONSENT_ENABLED && accounts.isReady() && progress.isReady() });
     return;
   }
 
@@ -515,6 +516,18 @@ async function startServer() {
   }, 86_400_000);
   retentionTimer.unref();
 }
+
+// 새 버전을 올리면 서버가 꺼진다. 아직 저장하지 못한 점수를 마저 저장하고 끈다.
+const CLOSE_LIMIT_MS = 8_000;
+let closing = false;
+function closeServer() {
+  if (closing) return;
+  closing = true;
+  setTimeout(() => process.exit(0), CLOSE_LIMIT_MS);
+  Promise.allSettled([accounts.flush(), progress.flush(), ai.flush(), auditWriteQueue]).then(() => process.exit(0));
+}
+process.on("SIGTERM", closeServer);
+process.on("SIGINT", closeServer);
 
 onlineMultiplayer.attach(server);
 

@@ -158,6 +158,7 @@ function createProgress({ store, now = () => Date.now() }) {
   const cache = new Map();
   const listeners = new Set();
   let leaders = [];
+  let ready = false;
   let saveTimer = null;
   const isSaved = (id) => String(id).startsWith("google_");
 
@@ -223,8 +224,8 @@ function createProgress({ store, now = () => Date.now() }) {
     if (saved) await refreshLeaders();
   }
   async function refreshLeaders() {
-    try { leaders = await store.top(RANK_LIMIT); changed(null); }
-    catch (error) { process.stderr.write(`랭킹 읽기 실패: ${error.message}\n`); }
+    try { leaders = await store.top(RANK_LIMIT); ready = true; changed(null); }
+    catch (error) { ready = false; process.stderr.write(`랭킹 읽기 실패: ${error.message}\n`); }
   }
   // 보기만 할 때는 기록을 새로 만들지 않는다.
   function peek(id) {
@@ -363,7 +364,7 @@ function createProgress({ store, now = () => Date.now() }) {
     setInterval(flush, RETRY_MS).unref();
   }
   return {
-    start, load, flush, refreshLeaders, count, claimMission, claimLevel, useSkin, hasJob, openJob, mmr, recordRanked, ranking, moveGuest, view,
+    start, load, flush, refreshLeaders, isReady: () => ready, count, claimMission, claimLevel, useSkin, hasJob, openJob, mmr, recordRanked, ranking, moveGuest, view,
     rename: (id, nickname) => { if (cache.has(id)) cache.get(id).nickname = nickname; },
     onChange: (listener) => { listeners.add(listener); },
   };

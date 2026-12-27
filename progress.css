@@ -27,10 +27,6 @@
 :is([data-skin]:not([data-skin="classic"]), [data-wallpaper]) .home-title-row h1 { color: #fff !important; text-shadow: 3px 3px 0 var(--title-blue), -1px -1px 0 var(--title-blue), 1px -1px 0 var(--title-blue), -1px 1px 0 var(--title-blue) !important; }
 /* 좁은 화면에서 한 글자만 다음 줄로 넘어가지 않게 한다. */
 .home-tagline { justify-self: center; text-wrap: balance; }
-/* 게임 소개 페이지로 가는 글. 소개가 한국어뿐이라 한국어 화면에서만 보인다. */
-.home-about { flex: none; margin-left: auto; color: #000080; font-size: 13px; line-height: 1.5; }
-html:not([lang="ko"]) .home-about { display: none; }
-@media (max-width: 700px) { .home-about { margin-left: 0; padding: 6px 0; } }
 :is([data-skin]:not([data-skin="classic"]), [data-wallpaper]) .home-tagline { padding: 3px 10px; background: var(--title-blue); text-shadow: none !important; }
 
 /* ---------- 메인 메뉴와 창 ---------- */

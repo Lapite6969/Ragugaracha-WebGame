@@ -63,7 +63,7 @@ grant execute on function public.add_game_points(text, text, text, integer) to s
 
 ### 랭킹전, 미션, AI 테이블
 
-티어와 MMR, 미션, 얻은 직업과 스킨, 그리고 AI가 배운 것을 저장하려면 아래도 한 번 실행합니다. 실행하기 전에도 게임은 되지만, 서버가 다시 켜질 때 이 기록이 사라집니다.
+티어와 MMR, 미션, 얻은 직업과 스킨, 그리고 AI가 배운 것을 저장하려면 아래도 한 번 실행합니다. 실행하기 전에도 게임은 되지만, 서버가 다시 켜질 때 이 기록이 사라집니다. 실행한 뒤 5분쯤 지나 게임 주소 끝에 `/api/health`를 붙여 열었을 때 `"saved":true`가 보이면 저장되고 있는 것입니다.
 
 ```sql
 create table if not exists public.game_progress (

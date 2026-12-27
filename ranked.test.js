@@ -3,7 +3,9 @@
 process.env.NODE_ENV = "test";
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const { spawn } = require("node:child_process");
 const fs = require("node:fs/promises");
+const http = require("node:http");
 const os = require("node:os");
 const path = require("node:path");
 const { TIERS, SKINS, createProgress, fileProgressStore, tierOf } = require("./progress.js");
@@ -340,4 +342,67 @@ test("직업은 미션을 해야 열리고, 스킨은 받은 것만 쓴다", asy
   assert.equal(progress.hasJob("가", "politician"), true, "처음부터 있던 직업은 그대로 쓴다");
   await assert.rejects(async () => progress.useSkin("가", Object.keys(SKINS)[1]));
   await progress.useSkin("가", "classic");
+});
+
+// 서버를 따로 켜서 구글 계정 하나의 점수를 올린 바로 뒤에 종료 신호를 보낸다. 자동 저장(3초)보다 먼저 꺼진다.
+async function runServer(env, script) {
+  const code = `
+    const parts = require("./progress.js"), make = parts.createProgress;
+    let progress;
+    parts.createProgress = (options) => (progress = make(options));
+    require("./server.js");
+    const id = "google_" + "a".repeat(32);
+    const health = async () => (await fetch("http://127.0.0.1:" + process.env.PORT + "/api/health")).json();
+    const win = () => progress.recordRanked({ key: id, nickname: "가", role: "citizen", mmr: 1000 }, [{ key: id, role: "citizen", mmr: 1000 }], true);
+    const print = (value) => process.stdout.write("\\n@" + JSON.stringify(value) + "\\n");
+    setTimeout(async () => { ${script} }, 700);
+  `;
+  const child = spawn(process.execPath, ["-e", code], { cwd: __dirname, env: { ...process.env, SUPABASE_URL: "", SUPABASE_SECRET_KEY: "", ...env } });
+  let out = "";
+  child.stdout.on("data", (chunk) => { out += chunk; });
+  child.stderr.on("data", (chunk) => { out += chunk; });
+  const status = await new Promise((resolve) => child.on("close", resolve));
+  return { status, out, values: [...out.matchAll(/^@(.*)$/gm)].map((found) => JSON.parse(found[1])) };
+}
+async function freePort() {
+  const probe = http.createServer();
+  await new Promise((resolve) => probe.listen(0, "127.0.0.1", resolve));
+  const { port } = probe.address();
+  await new Promise((resolve) => probe.close(resolve));
+  return port;
+}
+
+test("서버가 꺼질 때 남은 점수를 저장하고, 다시 켜도 그대로다", async (t) => {
+  const folder = await fs.mkdtemp(path.join(os.tmpdir(), "ranked-"));
+  t.after(() => fs.rm(folder, { recursive: true, force: true }));
+  const env = { AUDIT_DIR: folder, PORT: String(await freePort()) };
+  const first = await runServer(env, 'await progress.load(id); win(); print(progress.mmr(id)); process.emit("SIGTERM");');
+  assert.equal(first.status, 0, first.out);
+  assert.ok(first.values[0] > 1_000, first.out);
+  const second = await runServer(env, 'await progress.load(id); print(progress.mmr(id)); print((await health()).saved); process.exit(0);');
+  assert.deepEqual(second.values, [first.values[0], false], "점수는 그대로이고, 파일에만 저장하는 서버는 저장된다고 하지 않는다");
+});
+
+test("랭킹전 테이블이 없으면 저장되지 않는다고 알리고, 테이블을 만들면 밀린 점수까지 저장한다", async (t) => {
+  let table = null;
+  const supabase = http.createServer(async (req, res) => {
+    let body = "";
+    for await (const chunk of req) body += chunk;
+    const name = new URL(req.url, "http://localhost").pathname.split("/").pop();
+    const reply = (status, value) => { res.writeHead(status, { "Content-Type": "application/json" }); res.end(JSON.stringify(value)); };
+    if (name === "make") table = [];
+    if (name !== "game_progress") return reply(200, []);
+    if (!table) return reply(404, { code: "PGRST205" });
+    if (req.method === "GET") return reply(200, table);
+    table = [JSON.parse(body)].flat();
+    return reply(200, table);
+  });
+  await new Promise((resolve) => supabase.listen(0, "127.0.0.1", resolve));
+  t.after(() => supabase.close());
+  const folder = await fs.mkdtemp(path.join(os.tmpdir(), "ranked-"));
+  t.after(() => fs.rm(folder, { recursive: true, force: true }));
+  const env = { AUDIT_DIR: folder, PORT: String(await freePort()), SUPABASE_URL: `http://127.0.0.1:${supabase.address().port}`, SUPABASE_SECRET_KEY: "sb_secret_test" };
+  const { values, out } = await runServer(env, 'win(); await progress.flush(); print((await health()).saved); await fetch(process.env.SUPABASE_URL + "/make"); await progress.flush(); print((await health()).saved); print(progress.mmr(id)); process.exit(0);');
+  assert.deepEqual(values.slice(0, 2), [false, true], out);
+  assert.equal(table[0].mmr, values[2]);
 });
