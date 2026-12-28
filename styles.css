@@ -6451,6 +6451,7 @@ body.game-immersive #gamePlayersAppList > .game-player-app-row:has(.has-frame) {
 .frame-use-button, .frame-draw-button { min-height: 44px; border: 2px outset #eee; border-radius: 0; background: #dfdfdf; color: #111; font: 700 16px var(--sans); cursor: pointer; }
 .frame-draw-button { min-height: 52px; background: #ffda57; font-size: 18px; }
 .frame-draw-button:disabled { background: #cfcfcf; color: #555; cursor: not-allowed; }
+.frame-refund-link, .frame-refund-link:visited { justify-self: start; color: #00e; font: 12px/1.5 var(--sans); text-decoration: underline; }
 
 /* 결제 페이지(pay.html) */
 .pay-page { display: grid; min-height: 100vh; place-items: center; margin: 0; padding: 16px; box-sizing: border-box; background: #008080; color: #111; font: 16px/1.6 var(--sans); }

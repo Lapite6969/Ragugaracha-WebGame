@@ -5016,14 +5016,20 @@ function renderFrameShop() {
       : stage < 10 ? `다음 단계는 순위 ${FRAME_STAGE_GOALS[stage + 1]}` : "가장 높은 단계입니다.";
   const drawButton = !account ? '<button type="button" class="frame-draw-button" data-frame-login>Google 계정 연결</button>'
     : '<button type="button" class="frame-draw-button" data-frame-draw>뽑기 · 5,000원</button>';
-  root.innerHTML = `<div class="frame-shop-head"><span class="frame-shop-big">${picture(pick)}</span><div><b>${account ? `내 프로필 ${stage}단계` : "프로필 테두리"}</b><span>${goal}</span>${drawButton}</div></div>
+  const refundLink = account ? '<a href="#" class="frame-refund-link" data-frame-refund>환불 규정</a>' : "";
+  root.innerHTML = `<div class="frame-shop-head"><span class="frame-shop-big">${picture(pick)}</span><div><b>${account ? `내 프로필 ${stage}단계` : "프로필 테두리"}</b><span>${goal}</span>${drawButton}${refundLink}</div></div>
     ${owned.length ? `<div class="frame-shop-list">${owned.map((id) => `<button type="button" data-frame-pick="${id}" aria-pressed="${id === pick}">${picture(id)}<b>${PROFILE_FRAMES[id].name}</b>${id === account.frame ? "<i>사용 중</i>" : ""}</button>`).join("")}</div>` : ""}
     ${owned.includes(pick) ? `<button type="button" class="frame-use-button" data-frame-use="${pick === account.frame ? "" : pick}">${pick === account.frame ? "테두리 빼기" : "이 테두리 쓰기"}</button>` : ""}
     <p>게임을 할수록 프로필이 진화합니다.</p>`;
 }
 async function handleFrameShopClick(event) {
-  const button = event.target.closest("#frameShop button");
+  const button = event.target.closest("#frameShop button, #frameShop [data-frame-refund]");
   if (!button || !frameShop) return;
+  if (button.hasAttribute("data-frame-refund")) {
+    event.preventDefault();
+    openModal({ title: "환불 규정", body: "<p>청약철회와 환급은 관련 법령에 따릅니다. 계약내용 서면을 받은 날부터 7일 이내 신청할 수 있습니다. 디지털 콘텐츠 제공이 시작된 경우에는 청약철회 제한 사실을 결제 전에 명확히 알리고 법령상 필요한 조치를 갖춘 경우에만 청약철회가 제한될 수 있습니다. 표시·광고 또는 계약 내용과 다르게 제공된 경우에는 공급받은 날부터 3개월 이내 또는 그 사실을 안 날부터 30일 이내 신청할 수 있습니다. 환급 대상은 법정 기준일부터 3영업일 이내 처리합니다.</p>", confirmText: "닫기", hideCancel: true });
+    return;
+  }
   if (button.dataset.framePick) { frameShop.pick = button.dataset.framePick; renderFrameShop(); return; }
   if (button.hasAttribute("data-frame-login")) { openGoogleConnectModal(); return; }
   if (button.hasAttribute("data-frame-draw")) { location.assign("/pay.html"); return; }
