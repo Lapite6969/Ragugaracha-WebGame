@@ -100,7 +100,7 @@ function createShop({ accounts, supabaseUrl = "", supabaseKey = "", mode = "", s
         totalAmount: PRICE,
         currency: "CURRENCY_KRW",
         payMethod: "CARD",
-        windowType: { pc: "IFRAME", mobile: "REDIRECTION" },
+        windowType: { pc: "POPUP", mobile: "REDIRECTION" },
         redirectUrl: `${config.publicOrigin}/pay.html?order=${encodeURIComponent(id)}`,
         forceRedirect: true,
       },
