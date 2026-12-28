@@ -13,6 +13,7 @@ const { createOnlineMultiplayer } = require("./online-multiplayer.js");
 const { STAGE_POINTS, accountId, createAccounts, fileStore, openLogin, sealLogin, supabaseStore } = require("./accounts.js");
 const { createProgress, fileProgressStore, supabaseProgressStore } = require("./progress.js");
 const { createAi, fileAiStore, supabaseAiStore } = require("./ai-commander.js");
+const { createShop } = require("./shop.js");
 const { localizePage } = require("./page-language.js");
 const { inlineScripts, securityHeaders } = require("./security-headers.js");
 
@@ -64,21 +65,22 @@ const MIME = {
   ".txt": "text/plain; charset=utf-8",
   ".xml": "application/xml; charset=utf-8",
 };
-const PUBLIC_FILES = new Set(["/index.html", "/styles.css", "/game.js", "/profile-frames.js", "/job-art.js", "/progress-ui.js", "/progress.css", "/ranked-prep.js", "/kids.js", "/kids.css", "/fx.js", "/sound.js", "/game-fx.js", "/fx.css", "/tutorial.js", "/online-client.js", "/voice-chat.js", "/lang.js", "/lang-words.js", "/about.html", "/privacy.html", "/about.css", "/robots.txt", "/sitemap.xml", "/google5cda92011db7db62.html"]);
+const PUBLIC_FILES = new Set(["/index.html", "/styles.css", "/game.js", "/profile-frames.js", "/job-art.js", "/progress-ui.js", "/progress.css", "/ranked-prep.js", "/kids.js", "/kids.css", "/fx.js", "/sound.js", "/game-fx.js", "/fx.css", "/tutorial.js", "/online-client.js", "/voice-chat.js", "/lang.js", "/lang-words.js", "/about.html", "/privacy.html", "/pay.html", "/pay.js", "/about.css", "/robots.txt", "/sitemap.xml", "/google5cda92011db7db62.html"]);
 
 // 예전 주소로 첫 화면을 열면 새 주소로 넘긴다. 이미 열려 있는 화면의 연결과 파일은 그대로 받아 준다.
 const MOVED_HOSTS = new Map([["ragugaracha.kro.kr", "https://ragugaracha.app"], ["ragugaracha-webgame.onrender.com", "https://ragugaracha.app"]]);
 const MOVED_PAGES = new Map([["/", "/"], ["/index.html", "/"], ["/about.html", "/about.html"], ["/privacy.html", "/privacy.html"]]);
 
 // index.html 안에 직접 적은 스크립트(Google 태그)만 실행을 허용한다. 내용을 바꾸면 해시도 서버를 켤 때 저절로 바뀐다.
-const SECURITY_HEADERS = (() => {
+const SECURITY_HASHES = (() => {
   let hashes = [];
   try {
     const html = require("fs").readFileSync(path.join(ROOT, "index.html"), "utf8");
     hashes = inlineScripts(html).map((body) => crypto.createHash("sha256").update(body).digest("base64"));
   } catch { /* 화면 파일 없이 서버만 켠 경우(Cloudflare) */ }
-  return Object.entries(securityHeaders(hashes));
+  return hashes;
 })();
+const SECURITY_HEADERS = Object.entries(securityHeaders(SECURITY_HASHES));
 
 function sendJson(res, status, value) {
   res.writeHead(status, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
@@ -337,6 +339,17 @@ function recordOnlineAudit(record) {
 const accounts = createAccounts(SUPABASE_CONSENT_ENABLED
   ? { store: supabaseStore({ url: SUPABASE_URL, headers: supabaseHeaders }), durable: true }
   : { store: fileStore(path.join(AUDIT_DIR, "accounts.json")) });
+const shop = createShop({
+  accounts,
+  supabaseUrl: SUPABASE_URL,
+  supabaseKey: SUPABASE_SECRET_KEY,
+  mode: process.env.KCP_MODE,
+  siteCode: process.env.KCP_SITE_CD,
+  certificate: process.env.KCP_SERVICE_CERT,
+  privateKey: process.env.KCP_PRIVATE_KEY,
+  privateKeyPassword: process.env.KCP_PRIVATE_KEY_PASSWORD,
+  publicOrigin: process.env.PUBLIC_ORIGIN || "https://ragugaracha.app",
+});
 // 마스터 티어 랭킹전의 AI. 함께 올린 ai-model.json에서 시작해 실제 판이 끝날 때마다 조금씩 배운다.
 const ai = createAi({
   store: SUPABASE_CONSENT_ENABLED ? supabaseAiStore({ url: SUPABASE_URL, headers: supabaseHeaders }) : fileAiStore(path.join(AUDIT_DIR, "ai-model.json")),
@@ -356,17 +369,55 @@ function shopLimited(id) {
 }
 
 // 상점 요청. 누구의 계정인지는 서버가 확인한 구글 로그인으로만 정하고, 게스트는 볼 수만 있다.
-async function handleShop(req, res, action) {
+async function handleShop(req, res, action, url) {
   const subject = currentGoogleSession(req)?.subject;
   const account = subject ? accountId(subject) : null;
   try {
-    if (shopLimited(account || remoteIp(req))) { sendJson(res, 429, { error: "잠시 뒤 다시 시도해 주세요." }); return; }
-    if (req.method === "GET" && action === "status") { sendJson(res, 200, { stagePoints: STAGE_POINTS, account: account ? await accounts.summary(account) : null }); return; }
+    if (!["return", "fail"].includes(action) && shopLimited(account || remoteIp(req))) { sendJson(res, 429, { error: "잠시 뒤 다시 시도해 주세요." }); return; }
+    if (req.method === "GET" && action === "status") { sendJson(res, 200, await shop.status(account)); return; }
+    if (req.method === "GET" && action === "result") {
+      if (!account) { sendJson(res, 401, { error: "Google 계정을 연결해 주세요." }); return; }
+      sendJson(res, 200, await shop.result(account, url.searchParams.get("order")));
+      return;
+    }
+    if (action === "fail" && ["GET", "POST"].includes(req.method)) {
+      const id = url.searchParams.get("order") || url.searchParams.get("ordr_idxx") || "";
+      await shop.fail(id);
+      res.writeHead(303, { Location: `/pay.html?payment=failed${/^frame-[a-f0-9]{32}$/.test(id) ? `&order=${encodeURIComponent(id)}` : ""}`, "Cache-Control": "no-store" });
+      res.end();
+      return;
+    }
+    if (req.method === "POST" && action === "return") {
+      const chunks = [];
+      let size = 0;
+      for await (const chunk of req) {
+        size += chunk.length;
+        if (size > 32 * 1024) throw Object.assign(new Error("결제 결과가 너무 큽니다."), { status: 413 });
+        chunks.push(chunk);
+      }
+      const body = new TextDecoder("euc-kr").decode(Buffer.concat(chunks));
+      const input = Object.fromEntries(new URLSearchParams(body));
+      let result;
+      try { result = await shop.completeCallback(input); }
+      catch (error) {
+        if (/^frame-[a-f0-9]{32}$/.test(String(input.ordr_idxx || ""))) {
+          res.writeHead(303, { Location: `/pay.html?payment=pending&order=${encodeURIComponent(input.ordr_idxx)}`, "Cache-Control": "no-store" });
+          res.end();
+          return;
+        }
+        throw error;
+      }
+      res.writeHead(303, { Location: `/pay.html?payment=${result.paid ? "success" : "failed"}&order=${encodeURIComponent(result.orderId)}`, "Cache-Control": "no-store" });
+      res.end();
+      return;
+    }
     if (req.method !== "POST") { sendJson(res, 405, { error: "method not allowed" }); return; }
     if (!validOrigin(req)) { sendJson(res, 403, { error: "요청 출처가 올바르지 않습니다." }); return; }
     if (!String(req.headers["content-type"] || "").toLowerCase().startsWith("application/json")) { sendJson(res, 415, { error: "JSON 요청이 필요합니다." }); return; }
     if (!account) { sendJson(res, 401, { error: "Google 계정을 연결하면 이용할 수 있습니다." }); return; }
     const input = await readJson(req) || {};
+    if (action === "order") { sendJson(res, 200, await shop.order(account)); return; }
+    if (action !== "frame") { sendJson(res, 404, { error: "요청을 찾을 수 없습니다." }); return; }
     await accounts.setFrame(account, input.frame ?? null);
     sendJson(res, 200, { ok: true });
   } catch (error) {
@@ -418,6 +469,7 @@ async function serveStatic(pathname, res, visitor = {}) {
   if (/^\/(?:data(?:\/|$)|\.env(?:[./]|$))/i.test(decoded)) { res.writeHead(404); res.end("Not found"); return; }
   const isPublicAsset = /^\/assets\/(?:[a-z0-9_-]+\/){0,3}[a-z0-9_-]+\.(?:svg|webp|png|jpe?g|wav|ogg|woff2)$/i.test(decoded);
   if (!PUBLIC_FILES.has(decoded) && !isPublicAsset) { res.writeHead(404); res.end("Not found"); return; }
+  res.setHeader("Content-Security-Policy", securityHeaders(SECURITY_HASHES, decoded)["Content-Security-Policy"]);
   const fullPath = path.resolve(ROOT, `.${decoded}`);
   if (fullPath !== ROOT && !fullPath.startsWith(`${ROOT}${path.sep}`)) { res.writeHead(403); res.end("Forbidden"); return; }
   try {
@@ -488,8 +540,8 @@ const server = http.createServer(async (req, res) => {
     catch { sendJson(res, 503, { error: "store unavailable" }); }
     return;
   }
-  const shopAction = { "/api/shop": "status", "/api/shop/frame": "frame" }[url.pathname];
-  if (shopAction) { await handleShop(req, res, shopAction); return; }
+  const shopAction = { "/api/shop": "status", "/api/shop/frame": "frame", "/api/shop/order": "order", "/api/shop/result": "result", "/api/shop/return": "return", "/api/shop/fail": "fail" }[url.pathname];
+  if (shopAction) { await handleShop(req, res, shopAction, url); return; }
   if (req.method === "GET" && url.pathname === "/api/auth/config") {
     sendJson(res, 200, { enabled: Boolean(GOOGLE_CLIENT_ID), clientId: GOOGLE_CLIENT_ID || null });
     return;

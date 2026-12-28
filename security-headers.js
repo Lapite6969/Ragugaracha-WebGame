@@ -16,16 +16,10 @@ const CONTENT_SECURITY_POLICY = {
   "form-action": "'self'",
 };
 
-// 결제 페이지(pay.html)에서만 토스페이먼츠를 허용한다. 게임 화면의 규칙은 느슨해지지 않는다.
-const TOSS = "https://*.tosspayments.com https://*.toss.im";
+// 결제 페이지에서만 KCP 결제창으로 이동하는 form을 허용한다.
 const PAYMENT_POLICY = {
   ...CONTENT_SECURITY_POLICY,
-  "img-src": `'self' data: ${TOSS}`,
-  "style-src": "'self' 'unsafe-inline'",
-  "script-src": `'self' ${TOSS}`,
-  "connect-src": `'self' ${TOSS}`,
-  "frame-src": TOSS,
-  "form-action": `'self' ${TOSS}`,
+  "form-action": "'self' https://*.kcp.co.kr",
 };
 const PAYMENT_PAGE = "/pay.html";
 

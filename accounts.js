@@ -52,8 +52,14 @@ function supabaseStore({ url, headers }) {
   return {
     async read(id) {
       const [account] = await call("game_accounts", { query: { select: "points,frame", account_id: `eq.${id}` } });
-      // 테두리를 얻는 방법은 아직 열지 않았다.
-      return { points: Number(account?.points || 0), frame: account?.frame || null, frames: [] };
+      let frames = [];
+      try {
+        const inventory = await call("profile_frame_inventory", { query: { select: "frame", account_id: `eq.${id}` } });
+        frames = inventory.map((row) => row.frame);
+      } catch (error) {
+        if (!["PGRST205", "42P01"].includes(error.code)) throw error;
+      }
+      return { points: Number(account?.points || 0), frame: account?.frame || null, frames };
     },
     async addPoints({ entry, id, nickname, points }) {
       return Number(await call("rpc/add_game_points", { method: "POST", body: { p_entry: entry, p_account: id, p_nickname: nickname, p_points: points } }));
@@ -98,12 +104,12 @@ function fileStore(file) {
     });
     await writing;
   }
-  const account = (id) => data.accounts[id] ||= { nickname: "게스트", points: 0, frame: null };
+  const account = (id) => data.accounts[id] ||= { nickname: "게스트", points: 0, frame: null, frames: [] };
   return {
     async read(id) {
       await open();
       const saved = data.accounts[id];
-      return { points: saved?.points || 0, frame: saved?.frame || null, frames: [] };
+      return { points: saved?.points || 0, frame: saved?.frame || null, frames: Array.isArray(saved?.frames) ? saved.frames : [] };
     },
     async addPoints({ entry, id, nickname, points }) {
       await open();

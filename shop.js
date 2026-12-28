@@ -1,132 +1,256 @@
 "use strict";
 
-// 프로필 테두리 상점. 결제는 토스페이먼츠로 하고, 금액 확인과 승인과 뽑기는 모두 여기(서버)에서 한다.
-const crypto = require("crypto");
+const crypto = require("node:crypto");
 const { FRAMES, STAGE_POINTS } = require("./accounts.js");
 
 const PRICE = 5_000;
 const ORDER_NAME = "프로필 테두리 뽑기 1회";
-const TOSS_API = "https://api.tosspayments.com/v1/payments";
 
 function problem(status, message) { return Object.assign(new Error(message), { status }); }
 
-function tossClient(secretKey) {
-  const headers = { Authorization: `Basic ${Buffer.from(`${secretKey}:`).toString("base64")}`, "Content-Type": "application/json" };
-  async function call(address, options = {}) {
-    const response = await fetch(`${TOSS_API}${address}`, { ...options, headers: { ...headers, ...options.headers }, signal: AbortSignal.timeout(20_000) });
-    const body = await response.json().catch(() => ({}));
-    if (response.ok) return body;
-    // 4xx만 확실한 거절이다. 나머지는 결제가 되었을 수도 있으므로 나중에 다시 확인한다.
-    throw Object.assign(new Error(body.message || "결제사 응답 오류"), { code: body.code, refused: response.status >= 400 && response.status < 500 && ![408, 429].includes(response.status) });
+function createSupabaseShopStore({ url, key }) {
+  const headers = { apikey: key, "Content-Type": "application/json", ...(key.startsWith("eyJ") ? { Authorization: `Bearer ${key}` } : {}) };
+  async function call(target, { method = "GET", query = {}, body, prefer = "" } = {}) {
+    const address = new URL(`/rest/v1/${target}`, url);
+    for (const [name, value] of Object.entries(query)) address.searchParams.set(name, value);
+    const response = await fetch(address, {
+      method,
+      headers: { ...headers, ...(prefer ? { Prefer: prefer } : {}) },
+      body: body === undefined ? undefined : JSON.stringify(body),
+      signal: AbortSignal.timeout(8_000),
+    });
+    const text = await response.text();
+    let value;
+    try { value = JSON.parse(text); } catch { value = null; }
+    if (!response.ok) throw Object.assign(new Error(`Supabase shop request failed (${response.status})`), { statusCode: response.status, code: value?.code });
+    return value;
   }
+  const rpc = (name, body) => call(`rpc/${name}`, { method: "POST", body });
   return {
-    confirm: (order, paymentKey) => call("/confirm", { method: "POST", headers: { "Idempotency-Key": order.id }, body: JSON.stringify({ paymentKey, orderId: order.id, amount: order.amount }) }),
-    find: (order) => call(`/orders/${encodeURIComponent(order.id)}`),
-    refund: (paymentKey, reason) => call(`/${encodeURIComponent(paymentKey)}/cancel`, { method: "POST", headers: { "Idempotency-Key": `refund-${paymentKey}`.slice(0, 300) }, body: JSON.stringify({ cancelReason: reason }) }),
+    async ready() {
+      try { return (await rpc("profile_frame_shop_ready", {})) === true; }
+      catch { return false; }
+    },
+    async createOrder(order) { return rpc("create_profile_frame_order", { p_order_id: order.id, p_account_id: order.account, p_amount: order.amount }); },
+    async readOrder(id) {
+      const rows = await call("profile_frame_orders", { query: { select: "order_id,account_id,amount,frame,status,tno,enc_data,enc_info,tran_cd", order_id: `eq.${id}`, limit: "1" } });
+      const row = rows?.[0];
+      return row ? { id: row.order_id, account: row.account_id, amount: Number(row.amount), frame: row.frame, status: row.status, tno: row.tno, encData: row.enc_data, encInfo: row.enc_info, tranCd: row.tran_cd } : null;
+    },
+    async saveCallback(id, callback) { return rpc("begin_profile_frame_order", { p_order_id: id, p_enc_data: callback.encData, p_enc_info: callback.encInfo, p_tran_cd: callback.tranCd }); },
+    async saveRegistration(id, transaction) {
+      await call("profile_frame_orders", { method: "PATCH", query: { order_id: `eq.${id}`, status: "eq.ready" }, prefer: "return=minimal", body: { approval_key: transaction.approvalKey, pay_url: transaction.payUrl, trace_no: transaction.traceNo } });
+    },
+    async saveApproval(id, tno) {
+      const rows = await call("profile_frame_orders", { method: "PATCH", query: { order_id: `eq.${id}`, status: "eq.confirming" }, prefer: "return=representation", body: { tno } });
+      return Boolean(rows?.length);
+    },
+    async completeOrder(id, tno) { return rpc("complete_profile_frame_order", { p_order_id: id, p_tno: tno }); },
+    async failOrder(id) { return rpc("fail_profile_frame_order", { p_order_id: id }); },
+    async setTraceNo(id, traceNo) { await call("profile_frame_orders", { method: "PATCH", query: { order_id: `eq.${id}`, status: "eq.ready" }, prefer: "return=minimal", body: { trace_no: traceNo } }); },
   };
 }
 
-function createShop({ accounts, clientKey = "", secretKey = "", sellerInfo = "" }) {
-  const { store } = accounts;
-  const mode = /^(test|live)_ck_/.exec(clientKey)?.[1];
-  const keysMatch = Boolean(mode) && secretKey.startsWith(`${mode}_sk_`);
-  // 실제 돈을 받으려면 판매자 정보가 있고, 산 물건이 사라지지 않는 곳에 저장되어야 한다.
-  const configured = keysMatch && (mode === "test" || Boolean(sellerInfo && accounts.durable));
-  const toss = configured ? tossClient(secretKey) : null;
-  const finishing = new Map();
-  const isOpen = () => configured && accounts.isReady();
-  const left = (entry) => FRAMES.filter((name) => !entry.frames.includes(name));
+function normalizePem(value) { return String(value || "").trim().replace(/\\n/g, "\n"); }
 
-  async function draw(order, payment) {
-    // 결제사가 돌려준 값이 주문과 같을 때만 뽑는다.
-    if (payment.orderId !== order.id || payment.totalAmount !== order.amount || payment.currency !== "KRW") throw problem(409, "결제 내용이 주문과 다릅니다.");
-    if (payment.status !== "DONE") {
-      if (["CANCELED", "PARTIAL_CANCELED", "ABORTED", "EXPIRED"].includes(payment.status)) await store.moveOrder(order.id, ["confirming"], { status: "failed" });
-      return null;
-    }
-    for (let attempt = 0; attempt <= FRAMES.length; attempt += 1) {
-      const choices = left(await accounts.load(order.account, { fresh: true }));
-      if (!choices.length) {
-        await toss.refund(payment.paymentKey, "더 뽑을 테두리가 없습니다.");
-        await store.moveOrder(order.id, ["confirming"], { status: "refunded" });
-        throw problem(409, "모든 테두리를 이미 가지고 있어 결제를 취소했습니다.");
+function createKcpClient({ mode, siteCode, certificate, privateKey, privateKeyPassword, publicOrigin }) {
+  const base = mode === "live" ? "https://spl.kcp.co.kr" : "https://stg-spl.kcp.co.kr";
+  const key = crypto.createPrivateKey({ key: privateKey, format: "pem", passphrase: privateKeyPassword });
+  const signature = (text) => crypto.sign("RSA-SHA256", Buffer.from(text, "utf8"), key).toString("base64");
+  async function post(address, body) {
+    const response = await fetch(`${base}${address}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json; charset=utf-8", Accept: "application/json" },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(20_000),
+    });
+    const result = await response.json().catch(() => null);
+    if (!response.ok || !result) throw problem(503, "KCP 응답을 확인하지 못했습니다. 잠시 뒤 다시 시도해 주세요.");
+    return result;
+  }
+  return {
+    async register(order) {
+      const payMethod = "CARD", regType = "web", goodMoney = String(order.amount);
+      const signed = [siteCode, goodMoney, payMethod, regType, order.id].join("^");
+      const result = await post("/std/brpay/treg", {
+        site_cd: siteCode,
+        kcp_cert_info: certificate,
+        ordr_idxx: order.id,
+        pay_method: payMethod,
+        good_mny: goodMoney,
+        good_name: ORDER_NAME,
+        reg_type: regType,
+        ret_URL: `${publicOrigin}/api/shop/return`,
+        fail_url: `${publicOrigin}/api/shop/fail?order=${encodeURIComponent(order.id)}`,
+        kcp_sign_data: signature(signed),
+      });
+      if (result.Code !== "0000" || result.paymentMethod !== "CARD" || typeof result.approvalKey !== "string" || typeof result.PayUrl !== "string") {
+        throw problem(502, "KCP 결제창을 열지 못했습니다. 잠시 뒤 다시 시도해 주세요.");
       }
-      const frame = choices[crypto.randomInt(choices.length)];
-      try {
-        if (await store.moveOrder(order.id, ["confirming"], { status: "paid", frame, paymentKey: payment.paymentKey })) {
-          await accounts.load(order.account, { fresh: true });
-          // 새로 뽑은 테두리를 바로 쓴다. 실패해도 상점에서 고를 수 있다.
-          await accounts.setFrame(order.account, frame).catch(() => {});
-          return frame;
-        }
-        return (await store.readOrder(order.id))?.frame || null;
-      } catch (error) { if (!error.duplicate) throw error; }
-    }
-    throw problem(503, "뽑기를 마치지 못했습니다. 상점을 다시 열어 주세요.");
-  }
-  // 같은 주문은 한 번에 하나씩만 처리한다.
-  function once(orderId, work) {
-    if (!finishing.has(orderId)) finishing.set(orderId, work().finally(() => finishing.delete(orderId)));
-    return finishing.get(orderId);
-  }
+      const payUrl = new URL(result.PayUrl);
+      if (payUrl.protocol !== "https:" || !payUrl.hostname.endsWith(".kcp.co.kr")) throw problem(502, "KCP 결제창 주소를 확인할 수 없습니다.");
+      return { payUrl: payUrl.href, approvalKey: result.approvalKey, traceNo: String(result.traceNo || "") };
+    },
+    async approve(order, callback) {
+      return post("/gw/enc/v1/payment", {
+        site_cd: siteCode,
+        kcp_cert_info: certificate,
+        enc_data: callback.encData,
+        enc_info: callback.encInfo,
+        tran_cd: callback.tranCd,
+        ordr_mony: String(order.amount),
+        pay_type: "PACA",
+        ordr_no: order.id,
+        ordr_idxx: order.id,
+      });
+    },
+  };
+}
 
-  // 결제는 됐는데 뽑기가 끝나지 않은 주문을 마저 처리한다.
-  async function resume(account) {
-    const frames = [];
-    for (const order of await store.unfinishedOrders(account)) {
-      try {
-        const frame = await once(order.id, async () => draw(order, await toss.find(order)));
-        if (frame) frames.push(frame);
-      } catch (error) { process.stderr.write(`결제 재확인 실패: ${error.message}\n`); }
+function createShop({ accounts, supabaseUrl = "", supabaseKey = "", mode = "", siteCode = "", certificate = "", privateKey = "", privateKeyPassword = "", publicOrigin = "" }) {
+  const config = {
+    mode: String(mode).trim(),
+    siteCode: String(siteCode).trim(),
+    certificate: normalizePem(certificate),
+    privateKey: normalizePem(privateKey),
+    privateKeyPassword: String(privateKeyPassword),
+    publicOrigin: String(publicOrigin).trim().replace(/\/$/, ""),
+  };
+  let kcp = null;
+  let configError = false;
+  try {
+    if (["test", "live"].includes(config.mode) && /^[A-Z0-9]{5}$/.test(config.siteCode)
+      && config.certificate.includes("-----BEGIN CERTIFICATE-----") && config.privateKey.includes("-----BEGIN ENCRYPTED PRIVATE KEY-----")
+      && config.privateKeyPassword && /^https:\/\//.test(config.publicOrigin)) {
+      kcp = createKcpClient({ mode: config.mode, siteCode: config.siteCode, certificate: config.certificate, privateKey: config.privateKey, privateKeyPassword: config.privateKeyPassword, publicOrigin: config.publicOrigin });
     }
-    return frames;
-  }
+  } catch { configError = true; }
+  const store = supabaseUrl && supabaseKey ? createSupabaseShopStore({ url: supabaseUrl, key: supabaseKey }) : null;
+  const enabled = Boolean(kcp && store && accounts.durable);
+  const callbackLocks = new Map();
 
   async function status(account) {
-    const shop = { price: PRICE, open: isOpen(), test: mode === "test", seller: configured ? sellerInfo : "", stagePoints: STAGE_POINTS };
-    if (!account) return { ...shop, account: null };
-    const restored = shop.open ? await resume(account) : [];
-    return { ...shop, restored, account: await accounts.summary(account) };
+    const ready = enabled && await store.ready();
+    return { open: ready, test: config.mode === "test", price: PRICE, stagePoints: STAGE_POINTS, account: account ? await accounts.summary(account) : null };
   }
 
   async function order(account) {
-    if (!isOpen()) throw problem(503, "지금은 뽑을 수 없습니다.");
-    if (!left(await accounts.load(account, { fresh: true })).length) throw problem(409, "모든 테두리를 이미 가지고 있습니다.");
-    const id = `frame-${crypto.randomBytes(16).toString("hex")}`;
-    await store.insertOrder({ id, account, amount: PRICE });
-    // 결제사에는 계정 정보 대신, 추측할 수 없는 값을 보낸다.
-    const customerKey = crypto.createHmac("sha256", secretKey).update(account).digest("hex").slice(0, 48);
-    return { orderId: id, amount: PRICE, orderName: ORDER_NAME, clientKey, customerKey };
-  }
-
-  async function confirm(account, { orderId, paymentKey, amount }) {
-    if (!configured) throw problem(503, "지금은 뽑을 수 없습니다.");
-    if (!/^frame-[a-f0-9]{32}$/.test(orderId || "") || typeof paymentKey !== "string" || !/^[\w-]{1,200}$/.test(paymentKey)) throw problem(400, "결제 정보가 올바르지 않습니다.");
-    const saved = await store.readOrder(orderId);
-    if (!saved || saved.account !== account) throw problem(404, "주문을 찾을 수 없습니다.");
-    if (saved.status === "paid") return { frame: saved.frame };
-    if (!["ready", "confirming"].includes(saved.status)) throw problem(409, "이미 끝난 주문입니다.");
-    if (Number(amount) !== saved.amount) throw problem(400, "결제 금액이 주문과 다릅니다.");
-    return once(orderId, async () => {
-      if (!left(await accounts.load(account, { fresh: true })).length) throw problem(409, "모든 테두리를 이미 가지고 있습니다. 결제되지 않았습니다.");
-      if (!await store.moveOrder(orderId, ["ready", "confirming"], { status: "confirming", paymentKey })) return (await store.readOrder(orderId))?.frame || null;
-      let payment;
-      try { payment = await toss.confirm(saved, paymentKey); }
-      catch (error) {
-        if (error.code === "ALREADY_PROCESSED_PAYMENT") payment = await toss.find(saved);
-        else if (error.refused) {
-          await store.moveOrder(orderId, ["confirming"], { status: "failed" });
-          throw problem(402, error.message);
-        } else throw problem(503, "결제를 확인하고 있습니다. 잠시 뒤 상점을 다시 열어 주세요.");
+    if (!enabled || !await store.ready()) throw problem(503, "결제 연결을 확인할 수 없습니다.");
+    const requestedId = `frame-${crypto.randomBytes(16).toString("hex")}`;
+    let saved;
+    try { saved = await store.createOrder({ id: requestedId, account, amount: PRICE }); }
+    catch (error) {
+      if (error.code === "P0001") throw problem(409, "뽑을 수 있는 테두리가 없습니다.");
+      if (error.code === "P1002") throw problem(409, "결제 결과를 확인하고 있습니다. 잠시 뒤 다시 확인해 주세요.");
+      throw problem(503, "주문을 저장하지 못했습니다.");
+    }
+    const reserved = saved && typeof saved === "object" ? saved : {};
+    if (reserved.status !== "ready" || !reserved.frame) throw problem(409, "새 주문을 만들 수 없습니다.");
+    const id = reserved.order_id || requestedId;
+    const created = { id, account, amount: PRICE };
+    try {
+      let transaction = reserved.approval_key && reserved.pay_url
+        ? { approvalKey: reserved.approval_key, payUrl: reserved.pay_url, traceNo: reserved.trace_no || "" }
+        : null;
+      if (!transaction) {
+        transaction = await kcp.register(created);
+        await store.saveRegistration(id, transaction);
       }
-      return draw(saved, payment);
-    }).then((frame) => {
-      if (!frame) throw problem(409, "결제가 완료되지 않았습니다.");
-      return { frame };
-    });
+      return {
+        orderId: id,
+        payUrl: transaction.payUrl,
+        fields: {
+          site_cd: config.siteCode,
+          PayUrl: transaction.payUrl,
+          pay_method: "CARD",
+          currency: "410",
+          ordr_idxx: id,
+          shop_user_id: account,
+          good_mny: String(PRICE),
+          good_name: ORDER_NAME,
+          approval_key: transaction.approvalKey,
+          Ret_URL: `${config.publicOrigin}/api/shop/return`,
+          site_name: "라꾸까라차",
+        },
+      };
+    } catch (error) {
+      await store.failOrder(id).catch(() => {});
+      throw error;
+    }
   }
 
-  return { status, order, confirm, isOpen };
+  async function result(account, id) {
+    if (!/^frame-[a-f0-9]{32}$/.test(id || "")) throw problem(400, "주문 정보를 확인해 주세요.");
+    let saved = await store.readOrder(id);
+    if (!saved || saved.account !== account) throw problem(404, "주문을 찾을 수 없습니다.");
+    if (saved.status === "confirming" && saved.tno) {
+      const completed = await store.completeOrder(id, saved.tno);
+      const frame = typeof completed === "string" ? completed : completed?.frame;
+      if (frame && FRAMES.includes(frame)) {
+        await accounts.load(account, { fresh: true }).catch(() => {});
+        saved = { ...saved, frame, status: "paid" };
+      }
+    }
+    return { status: saved.status, frame: saved.status === "paid" ? saved.frame : null };
+  }
+
+  async function completeCallback(input) {
+    const id = String(input.ordr_idxx || "");
+    if (!/^frame-[a-f0-9]{32}$/.test(id)) throw problem(400, "주문 정보를 확인할 수 없습니다.");
+    if (callbackLocks.has(id)) return callbackLocks.get(id);
+    const running = processCallback(id, input).finally(() => callbackLocks.delete(id));
+    callbackLocks.set(id, running);
+    return running;
+  }
+
+  async function processCallback(id, input) {
+    const saved = await store.readOrder(id);
+    if (!saved) throw problem(404, "주문을 찾을 수 없습니다.");
+    if (saved.status === "paid") return { orderId: id, paid: true };
+    if (saved.status === "confirming" && saved.tno) {
+      const completed = await store.completeOrder(id, saved.tno);
+      const frame = typeof completed === "string" ? completed : completed?.frame;
+      if (frame && FRAMES.includes(frame)) return { orderId: id, paid: true };
+      throw problem(503, "결제 결과 저장을 마치지 못했습니다. 잠시 뒤 다시 확인해 주세요.");
+    }
+    if (input.res_cd !== "0000" || typeof input.enc_data !== "string" || input.enc_data.length > 16_000 || typeof input.enc_info !== "string" || input.enc_info.length > 16_000 || typeof input.tran_cd !== "string" || !/^[A-Z0-9]{8}$/.test(input.tran_cd)) {
+      await store.failOrder(id).catch(() => {});
+      return { orderId: id, paid: false };
+    }
+    const callback = { encData: input.enc_data, encInfo: input.enc_info, tranCd: input.tran_cd };
+    const begun = await store.saveCallback(id, callback);
+    if (!begun || typeof begun !== "object") throw problem(409, "결제 주문 상태를 확인할 수 없습니다.");
+    const order = { id: begun.order_id, account: begun.account_id, amount: Number(begun.amount), status: begun.status };
+    if (order.status === "paid") return { orderId: id, paid: true };
+    if (order.status !== "confirming") throw problem(409, "결제 주문 상태를 확인할 수 없습니다.");
+    const approved = await kcp.approve(order, callback);
+    if (approved?.res_cd !== "0000" || Number(approved.amount) !== order.amount || approved.pay_method !== "PACA" || typeof approved.tno !== "string" || !approved.tno) {
+      await store.failOrder(id).catch(() => {});
+      return { orderId: id, paid: false };
+    }
+    let savedApproval = false;
+    for (let attempt = 0; attempt < 3 && !savedApproval; attempt += 1) {
+      try { savedApproval = await store.saveApproval(id, approved.tno); }
+      catch { if (attempt < 2) await new Promise((resolve) => setTimeout(resolve, 250 * (attempt + 1))); }
+    }
+    if (!savedApproval) throw problem(503, "결제 승인을 저장하지 못했습니다. 결제 결과를 다시 확인해 주세요.");
+    let completed;
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      try { completed = await store.completeOrder(id, approved.tno); break; }
+      catch (error) { if (attempt === 2) throw error; await new Promise((resolve) => setTimeout(resolve, 250 * (attempt + 1))); }
+    }
+    const frame = typeof completed === "string" ? completed : completed?.frame;
+    if (!frame || !FRAMES.includes(frame)) throw problem(503, "결제는 확인됐지만 보상 저장을 마치지 못했습니다.");
+    await accounts.load(order.account, { fresh: true }).catch(() => {});
+    return { orderId: id, paid: true };
+  }
+
+  async function fail(id) {
+    if (!/^frame-[a-f0-9]{32}$/.test(id || "")) return;
+    await store?.failOrder(id).catch(() => {});
+  }
+
+  return { status, order, result, completeCallback, fail, isOpen: async () => enabled && store.ready(), configError };
 }
 
 module.exports = { PRICE, createShop };

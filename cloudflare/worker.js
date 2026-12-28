@@ -12,7 +12,7 @@ const START_LIMIT_MS = 20_000;
 const START_TRIES = 3;
 const STOP_LIMIT_MS = 10_000;
 const ANSWER_LIMIT_MS = 2_000;
-const SECRETS = ["GOOGLE_CLIENT_ID", "SUPABASE_URL", "SUPABASE_SECRET_KEY", "CONSENT_HASH_SECRET"];
+const SECRETS = ["GOOGLE_CLIENT_ID", "SUPABASE_URL", "SUPABASE_SECRET_KEY", "CONSENT_HASH_SECRET", "KCP_MODE", "KCP_SITE_CD", "KCP_SERVICE_CERT", "KCP_PRIVATE_KEY", "KCP_PRIVATE_KEY_PASSWORD"];
 
 async function sha256(text) {
   return new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)));

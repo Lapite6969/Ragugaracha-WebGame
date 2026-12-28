@@ -6468,6 +6468,17 @@ body.game-immersive #gamePlayersAppList > .game-player-app-row:has(.has-frame) {
 .pay-body button { min-height: 52px; border: 2px outset #eee; border-radius: 0; background: #dfdfdf; color: #111; font: 700 18px var(--sans); cursor: pointer; }
 .pay-body button.is-main { background: #ffda57; }
 .pay-body button:disabled { background: #cfcfcf; color: #555; cursor: not-allowed; }
+.pay-reward-shade { position: fixed; inset: 0; z-index: 10000; display: grid; place-items: center; padding: 16px; box-sizing: border-box; background: rgb(0 0 0 / 62%); cursor: pointer; }
+.pay-reward-card { display: grid; justify-items: center; gap: 12px; width: min(360px, 100%); box-sizing: border-box; padding: 24px; border: 4px outset #eee; background: #c0c0c0; color: #111; box-shadow: 7px 7px 0 #004b4b; text-align: center; animation: pay-reward-pop 360ms cubic-bezier(.2,.8,.2,1) both, pay-reward-glow 1.2s ease-in-out 360ms 2; }
+.pay-reward-card p, .pay-reward-card strong, .pay-reward-card small { margin: 0; }
+.pay-reward-card p { font: 700 22px var(--sans); }
+.pay-reward-card strong { font-size: 20px; }
+.pay-reward-card small { font-size: 14px; }
+.pay-reward-frame { display: grid; place-items: center; min-width: 112px; min-height: 112px; border: 3px inset #eee; background: #fff; }
+.pay-reward-frame .frame-sample { transform: scale(1.35); }
+@keyframes pay-reward-pop { from { opacity: 0; transform: scale(.72); } to { opacity: 1; transform: scale(1); } }
+@keyframes pay-reward-glow { 50% { box-shadow: 7px 7px 0 #004b4b, 0 0 24px 8px #ffda57; } }
+@media (prefers-reduced-motion: reduce) { .pay-reward-card { animation: none; } }
 .pay-seller { font-size: 13px; white-space: pre-line; }
 .pay-result { display: grid; justify-items: center; gap: 10px; text-align: center; font-size: 20px; font-weight: 700; }
 .pay-result .has-frame { width: 105px !important; height: 105px !important; margin: 56px !important; font-size: 40px !important; }

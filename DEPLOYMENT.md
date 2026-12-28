@@ -24,6 +24,17 @@
    - `CONSENT_HASH_SECRET`: Render에서 쓰고 있을 때만 같은 값으로 넣습니다.
 4. Google Cloud Console의 OAuth 클라이언트에서 승인된 JavaScript 원본에 `https://ragugaracha.app`을 추가합니다.
 
+KCP 결제 연결:
+
+1. Supabase SQL Editor에서 `kcp-frame-shop.sql`을 한 번 실행합니다.
+2. Worker의 **Settings → Variables and Secrets**에 다음 값을 설정합니다.
+   - `KCP_MODE`: 테스트는 `test`, 운영은 `live`
+   - `KCP_SITE_CD`
+   - `KCP_SERVICE_CERT`
+   - `KCP_PRIVATE_KEY`
+   - `KCP_PRIVATE_KEY_PASSWORD`
+3. 테스트 승인 확인 전에는 `KCP_MODE=test`를 유지합니다.
+
 알아 둘 점:
 
 - 새로 배포하면 서버가 다시 켜지므로 진행 중인 게임이 끝납니다.
