@@ -6572,3 +6572,33 @@ button, summary, label, [role="button"] { touch-action: manipulation; }
   .business-info-list, .business-policy-grid { grid-template-columns: 1fr; }
   .business-info-list > div { grid-template-columns: 118px minmax(0, 1fr); gap: 6px; }
 }
+.business-info-footer > p { margin: -7px 0 0; color: #354b58; }
+.business-info-buttons { display: flex; flex-wrap: wrap; gap: 9px; }
+.business-info-buttons button { min-height: 42px; padding: 8px 14px; font: 700 14px/1.35 var(--sans); }
+.business-info-dialog {
+  width: min(680px, calc(100vw - 32px));
+  max-height: min(82dvh, 720px);
+  padding: 0;
+  overflow: hidden;
+  border: 3px outset #eaf3fb;
+  background: #e4edf2;
+  color: #193a52;
+  box-shadow: 8px 8px 0 rgba(0,0,0,.45);
+  font: 15px/1.65 var(--sans);
+}
+.business-info-dialog::backdrop { background: rgba(0, 0, 0, .62); }
+.business-info-dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; background: linear-gradient(110deg, #17388e, #278fb1); color: #fff; }
+.business-info-dialog-head h2 { margin: 0; font: 700 18px/1.35 var(--pixel); }
+.business-info-dialog-head button { min-width: 38px; min-height: 38px; border: 2px outset #edf6ff; background: #d8ebfa; color: #143b61; font: 700 20px/1 var(--sans); cursor: pointer; }
+.business-info-dialog-body { max-height: calc(min(82dvh, 720px) - 62px); overflow: auto; padding: 18px; overflow-wrap: anywhere; }
+.business-info-dialog-body p { margin: 0; }
+.business-info-dialog-body a { color: #174f9c; }
+.business-info-dialog-body .business-info-list { grid-template-columns: 1fr; gap: 8px; }
+.business-info-dialog-body .business-info-list > div { grid-template-columns: minmax(125px, .65fr) minmax(0, 1.35fr); }
+@media (max-width: 620px) {
+  .business-info-buttons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .business-info-buttons button { padding-inline: 8px; font-size: 13px; }
+  .business-info-dialog { font-size: 14px; }
+  .business-info-dialog-body { padding: 14px; }
+  .business-info-dialog-body .business-info-list > div { grid-template-columns: 1fr; gap: 0; }
+}
