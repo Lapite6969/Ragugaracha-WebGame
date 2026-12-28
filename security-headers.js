@@ -19,6 +19,7 @@ const CONTENT_SECURITY_POLICY = {
 // 결제 페이지에서는 포트원 SDK를 사용한다.
 const PAYMENT_POLICY = {
   ...CONTENT_SECURITY_POLICY,
+  "frame-src": `${CONTENT_SECURITY_POLICY["frame-src"]} https://checkout-service.prod.iamport.co`,
   "connect-src": `${CONTENT_SECURITY_POLICY["connect-src"]} https://checkout-service.prod.iamport.co https://payment-bridge.prod.iamport.co https://tx-gateway-service.prod.iamport.co`,
   "form-action": "'self'",
 };
