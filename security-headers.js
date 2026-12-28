@@ -21,7 +21,7 @@ const PAYMENT_POLICY = {
   ...CONTENT_SECURITY_POLICY,
   "frame-src": `${CONTENT_SECURITY_POLICY["frame-src"]} https://checkout-service.prod.iamport.co https://checkout.portone.io`,
   "connect-src": `${CONTENT_SECURITY_POLICY["connect-src"]} https://checkout-service.prod.iamport.co https://payment-bridge.prod.iamport.co https://tx-gateway-service.prod.iamport.co`,
-  "form-action": "'self'",
+  "form-action": "'self' https://checkout-service.prod.iamport.co https://checkout.portone.io https://kcp.co.kr https://*.kcp.co.kr",
 };
 const PAYMENT_PAGE = "/pay.html";
 
