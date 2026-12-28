@@ -5027,7 +5027,7 @@ async function handleFrameShopClick(event) {
   if (!button || !frameShop) return;
   if (button.hasAttribute("data-frame-refund")) {
     event.preventDefault();
-    openModal({ title: "환불 규정", body: "<p>청약철회와 환급은 관련 법령에 따릅니다. 계약내용 서면을 받은 날부터 7일 이내 신청할 수 있습니다. 디지털 콘텐츠 제공이 시작된 경우에는 청약철회 제한 사실을 결제 전에 명확히 알리고 법령상 필요한 조치를 갖춘 경우에만 청약철회가 제한될 수 있습니다. 표시·광고 또는 계약 내용과 다르게 제공된 경우에는 공급받은 날부터 3개월 이내 또는 그 사실을 안 날부터 30일 이내 신청할 수 있습니다. 환급 대상은 법정 기준일부터 3영업일 이내 처리합니다.</p>", confirmText: "닫기", hideCancel: true });
+    openModal({ title: "환불 규정", body: "<p>청약철회와 환급은 관련 법령에 따릅니다. 계약내용 서면을 받은 날부터 7일 이내 신청할 수 있습니다. 디지털 콘텐츠 제공이 시작된 경우에는 청약철회 제한 사실을 결제 전에 명확히 알리고 법령상 필요한 조치를 갖춘 경우에만 청약철회가 제한될 수 있습니다. 표시·광고 또는 계약 내용과 다르게 제공된 경우에는 공급받은 날부터 3개월 이내 또는 그 사실을 안 날부터 30일 이내 신청할 수 있습니다. 환급 대상은 전자상거래법 제18조 제2항에 따라 법정 기준일부터 3영업일 이내 처리합니다. 취소·환불 신청: <a href='mailto:mfakecan002@gmail.com'>mfakecan002@gmail.com</a></p>", confirmText: "닫기", hideCancel: true });
     return;
   }
   if (button.dataset.framePick) { frameShop.pick = button.dataset.framePick; renderFrameShop(); return; }
