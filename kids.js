@@ -33,6 +33,8 @@ function syncKidsScreen() {
   if (!kids.mapHome) { kids.mapHome = document.createComment("map"); map.before(kids.mapHome); }
   document.body.classList.toggle("kids-play", on);
   $("kidsGame").classList.toggle("hidden", !on);
+  clearInterval(kids.ticker);
+  if (on) kids.ticker = setInterval(tickKidsClocks, 200);
   if (on) { $("kidsMap").append(map); state.mapCamera = { scale: 1, x: 0, y: 0 }; renderMapApp(); }
   else { kids.mapHome.after(map); kidsPray(false); kids.view = ""; kids.pick = null; state.jobPick = null; }
 }
@@ -216,12 +218,32 @@ function kidsEscape(from, away, distance) {
     .sort((first, second) => kidsGap(second, away) - kidsGap(first, away))[0];
 }
 
+/* ---------- 남은 시간 ---------- */
+
+// 남은 시간은 문장에 섞지 않고 숫자 칸에 따로 적는다. 끝나는 시각은 처음 것을 그대로 써서, 서버 소식이 와도 숫자가 되돌아가거나 멈칫하지 않는다.
+const kidsClockEnds = new Map();
+const kidsClockText = (key) => formatTimer(Math.max(0, Math.ceil((kidsClockEnds.get(key) - Date.now()) / 1000)));
+function kidsClock(key, seconds) {
+  if (!(seconds > 0)) return "";
+  const end = Date.now() + seconds * 1000, known = kidsClockEnds.get(key);
+  if (!known || Math.abs(known - end) > 1_500) kidsClockEnds.set(key, end);
+  return `<span class="kids-clock" data-kids-clock="${key}">${kidsClockText(key)}</span>`;
+}
+function tickKidsClocks() {
+  for (const clock of $("kidsGame").querySelectorAll("[data-kids-clock]")) {
+    const text = kidsClockText(clock.dataset.kidsClock);
+    if (clock.firstChild.nodeValue !== text) clock.firstChild.nodeValue = text;
+  }
+}
+// 버튼 설명에 적힌 남은 시간(예: 쿨타임 01:20)을 초로 바꾼다.
+const kidsWait = (detail) => { const [, minutes, seconds] = /(\d+):(\d\d)/.exec(detail) || []; return seconds ? minutes * 60 + Number(seconds) : 0; };
+
 /* ---------- 지금 할 일 하나 고르기 ---------- */
 
 function kidsDanger(game, me) {
   const own = game.world?.position || { x: 0, y: 0 }, moving = Boolean(game.world?.transit);
   const bomb = (game.world?.bombs || []).find((item) => Math.floor(own.x / 500) === item.x && Math.floor(own.y / 500) === item.y);
-  if (bomb) return { tone: "danger", title: "여기에 폭탄이 있어요!", text: `${secondsUntil(bomb.clientExplodesAt)}초 뒤에 터져요.`, button: moving ? null : ["escape", "도망가기"], away: { x: bomb.x * 500 + 250, y: bomb.y * 500 + 250 }, far: 700 };
+  if (bomb) return { tone: "danger", title: "여기에 폭탄이 있어요!", text: "곧 터져요. 빨리 벗어나세요.", clock: ["bomb", secondsUntil(bomb.clientExplodesAt)], button: moving ? null : ["escape", "도망가기"], away: { x: bomb.x * 500 + 250, y: bomb.y * 500 + 250 }, far: 700 };
   const mafia = me.role === "citizen" && (game.nearbyPings || []).find((ping) => ping.kind === "mafia");
   if (mafia) return { tone: "danger", title: "마피아가 가까이 있어요!", text: moving ? "도망가는 중이에요." : "빨간 표시에서 멀어지세요.", button: moving ? null : ["escape", "도망가기"], away: mafia, far: 1_600 };
   return null;
@@ -237,23 +259,31 @@ function kidsTask(game, me) {
   if (vote.status === "active" && !ballotDone(vote.ballots?.get(me.id))) return { title: "투표 시간이에요!", text: "[투표]를 눌러 마피아 같은 사람을 고르세요.", point: "vote" };
   if (vote.status === "proposal" && !vote.approvals.has(me.id)) return { title: `${findPlayer(vote.draft?.nominees?.[0])?.nickname || "참가자"}님을 투표하자고 해요`, text: "[투표]를 눌러 찬성할지 정하세요.", point: "vote" };
   const stuck = secondsUntil(game.world?.frozenClientUntil);
-  if (stuck) return { title: "지금은 움직일 수 없어요", text: `${formatTimer(stuck)} 남았어요.` };
+  if (stuck) return { title: "지금은 움직일 수 없어요", clock: ["stuck", stuck] };
   const hack = me.role === "mafia" && activeHackTask(game), busy = ownFacilityTask(game) || (hack && hack.own !== false ? hack : null);
-  if (busy) return { title: { "restroom.clean": "피를 씻는 중이에요", "garage.tire": "타이어를 바꾸는 중이에요", "power.repair": "전기를 고치는 중이에요", "water.shut": "물을 끊는 중이에요", "power.hack": "정전을 일으키는 중이에요" }[busy.action] || "일하는 중이에요", text: `${formatTimer(secondsUntil(busy.clientCompletesAt || busy.completesAt))} 남았어요.` };
+  if (busy) return { title: { "restroom.clean": "피를 씻는 중이에요", "garage.tire": "타이어를 바꾸는 중이에요", "power.repair": "전기를 고치는 중이에요", "water.shut": "물을 끊는 중이에요", "power.hack": "정전을 일으키는 중이에요" }[busy.action] || "일하는 중이에요", text: busy === hack && me.jobId === "power_worker" ? "" : "자리를 벗어나면 취소돼요.", clock: ["busy", secondsUntil(busy.clientCompletesAt || busy.completesAt)] };
   if (Date.now() - kids.openedAt < 12_000) return me.role === "mafia" ? { title: "나는 마피아예요", text: "들키지 않고 시민을 줄이면 이겨요." } : { title: "나는 시민이에요", text: "마피아를 모두 찾아내면 이겨요." };
   return me.role === "mafia" ? kidsMafiaTask(game, me) : kidsCitizenTask(game, me);
+}
+// 피가 묻은 마피아에게는 다른 일을 하는 중에도 씻기 버튼을 함께 보여 준다.
+function kidsWash(game, me) {
+  const room = me.role === "mafia" && me.alive && !game.ended && game.myBloodRisk > 0 && kidsRestroom(game);
+  if (!room || game.world?.facilities?.water?.active || secondsUntil(game.world?.buildingsOffClientUntil) || secondsUntil(game.world?.frozenClientUntil) || ownFacilityTask(game)) return null;
+  if (room.gap <= 10 && room.id) return ["wash", "피 씻기", { room: room.id }];
+  const goal = game.world?.transit?.destination;
+  return goal && (game.world.restroomMapPoints || []).some((point) => kidsGap(point, goal) <= 10) ? null : ["wash", "씻으러 가기"];
 }
 function kidsMoving(game) {
   const transit = game.world?.transit;
   if (transit?.direction !== "route" || !transit.destination) return null;
   const stopped = transitPauseSeconds(game);
-  return { title: "버스를 타고 가는 중이에요", text: stopped ? `버스가 멈췄어요. ${formatTimer(stopped)} 남았어요.` : `${LANG.t(kidsPlace(worldLocationLabel(transit.destination)))} · ${formatTimer(secondsUntil(game.world.clientTransitArrivalAt))}` };
+  return { title: "버스를 타고 가는 중이에요", text: stopped ? "버스가 멈췄어요." : LANG.t(kidsPlace(worldLocationLabel(transit.destination))), clock: stopped ? ["stopped", stopped] : ["bus", secondsUntil(game.world.clientTransitArrivalAt)] };
 }
 function kidsCitizenTask(game, me) {
   const own = game.world?.position || { x: 0, y: 0 }, places = game.world?.facilities || {}, off = secondsUntil(game.world?.buildingsOffClientUntil);
   const at = (id) => Boolean(places[id] && kidsGap(places[id], own) <= 10), blackout = Boolean(places.power?.active);
   if (kidsUnseen(game).length) return { title: "사건이 났어요!", text: "[단서]를 눌러 보세요.", point: "clue" };
-  if (off && ["power", "water", "garage", "restaurant", "church"].some(at)) return { title: "모든 건물이 멈췄어요", text: `${formatTimer(off)} 남았어요.` };
+  if (off && ["power", "water", "garage", "restaurant", "church"].some(at)) return { title: "모든 건물이 멈췄어요", clock: ["off", off] };
   if (blackout && me.jobId === "power_worker") return { title: "정전이에요!", text: "[스킬]을 누르면 바로 고쳐요.", point: "skill" };
   if (blackout) return at("power") ? { title: "정전이에요!", text: "여기서 고칠 수 있어요.", button: ["work", "전기 고치기", { work: "power.repair" }] }
     : kidsMoving(game) || { title: "정전이에요!", text: "전력 관리소에 가면 고칠 수 있어요.", button: ["place", "고치러 가기", { place: "power" }] };
@@ -271,7 +301,7 @@ function kidsIdleTask(me) {
 function kidsMafiaTask(game, me) {
   const own = game.world?.position || { x: 0, y: 0 }, wait = secondsUntil(game.assassinationClientReadyAt), targets = kidsTargets(game);
   const witness = (game.mafiaBystanders || [])[0];
-  if (witness) return { tone: "danger", title: "지나가던 사람이 봤어요!", text: wait ? `${formatTimer(wait)} 뒤에 막을 수 있어요.` : "글을 올리기 전에 막으세요.", button: wait ? null : ["kill", "막기", { player: witness.id }] };
+  if (witness) return { tone: "danger", title: "지나가던 사람이 봤어요!", text: "글을 올리기 전에 막으세요.", button: ["kill", "막기", { player: witness.id }] };
   const beside = kidsPeople(game).filter(({ player, place }) => player.alive && targets.has(player.id) && kidsClose(place)).sort((first, second) => first.place.distance - second.place.distance)[0];
   if (beside && !wait) {
     const others = kidsCrowd(game, beside.player.id);
@@ -284,7 +314,7 @@ function kidsMafiaTask(game, me) {
     if (dry || off) return { title: "옷에 피가 묻었어요", text: "지금은 물이 안 나와요. 사람들에게서 떨어져 있으세요." };
     if (room) return room.gap <= 10 && room.id ? { title: "화장실에 왔어요", text: "피를 씻으면 의심받지 않아요.", button: ["wash", "피 씻기", { room: room.id }] } : { title: "옷에 피가 묻었어요", text: "화장실에서 씻으면 의심받지 않아요.", button: ["wash", "씻으러 가기"] };
   }
-  if (wait) return { title: `${formatTimer(wait)} 뒤에 암살할 수 있어요`, text: "그동안 사람들과 이야기하세요. 조용하면 의심받아요." };
+  if (wait) return { title: "암살은 조금 뒤에 할 수 있어요", text: "그동안 사람들과 이야기하세요. 조용하면 의심받아요." };
   const power = game.world?.facilities?.power;
   if (power && kidsGap(power, own) <= 10 && !power.active && !activeHackTask(game) && me.jobId !== "power_worker" && !secondsUntil(game.world.facilityClientTimes?.powerReadyAt)) return { title: "전력 관리소에 왔어요", text: "정전이 되면 시민의 지도가 어두워져요.", button: ["work", "정전 일으키기", { work: "power.hack" }] };
   const alone = kidsPeople(game).filter(({ player, place }) => player.alive && place && targets.has(player.id)).map((item) => ({ ...item, crowd: kidsCrowd(game, item.player.id) })).sort((first, second) => first.crowd - second.crowd || first.place.distance - second.place.distance)[0];
@@ -311,12 +341,13 @@ function renderKids() {
   if (game.ended || !me.alive) { if (kids.prayer) kidsPray(false); if (!["", "talk", "result"].includes(kids.view)) kids.view = ""; }
   holdKidsVote(game, me);
   if (kids.view === "clue") for (const post of game.socialFeed || []) kids.seen.add(post.id);
-  const task = kidsTask(game, me), screen = $("kidsGame");
+  const task = kidsTask(game, me), screen = $("kidsGame"), wash = kids.lesson || state.jobPick ? null : kidsWash(game, me);
+  if (wash && task.button?.[0] !== "wash") { if (task.button || task.point || task.tone) task.more = wash; else task.button = wash; }
   screen.dataset.view = kids.view || "home";
   screen.classList.toggle("is-picking", Boolean(state.jobPick));
   screen.classList.toggle("is-urgent", Boolean(kids.view && (task.tone === "danger" || kids.lesson)));
   renderKidsHead(game, me);
-  patchMarkup($("kidsTask"), "task", `<div class="kids-task-card ${task.tone ? `is-${task.tone}` : ""}"><div><b>${kidsWords(task.title)}</b>${task.text ? `<p>${kidsWords(task.text)}</p>` : ""}</div>${task.button ? kidsButton(task.button[0], esc(task.button[1]), { ...(task.button[2] || {}), disabled: Boolean(task.button[3]) }) : ""}${task.more ? kidsButton(task.more[0], esc(task.more[1]), { className: "kids-plain" }) : ""}</div>`);
+  patchMarkup($("kidsTask"), "task", `<div class="kids-task-card ${task.tone ? `is-${task.tone}` : ""}"><div><b>${kidsWords(task.title)}</b>${task.text ? `<p>${kidsWords(task.text)}</p>` : ""}</div>${task.clock ? kidsClock(...task.clock) : ""}${task.button ? kidsButton(task.button[0], esc(task.button[1]), { ...(task.button[2] || {}), disabled: Boolean(task.button[3]) }) : ""}${task.more ? kidsButton(task.more[0], esc(task.more[1]), { className: "kids-go is-soft", ...(task.more[2] || {}) }) : ""}</div>`);
   renderKidsDock(game, me, task.point);
   renderKidsSheet(game, me);
   for (const old of screen.querySelectorAll(".kids-glow")) old.classList.remove("kids-glow");
@@ -337,15 +368,16 @@ function renderKidsHead(game, me) {
     <span class="kids-tools">${auto ? `<button type="button" class="kids-auto" data-kids="auto" aria-pressed="${on}">AUTO <b>${on ? "켜짐" : "꺼짐"}</b></button>` : ""}<button type="button" class="kids-sound volume-toggle" data-volume-toggle aria-label="소리 크기"></button><button type="button" class="kids-leave" data-kids="leave">나가기</button></span>`);
 }
 function renderKidsDock(game, me, point) {
-  const mafia = me.role === "mafia", vote = game.voteState || {}, skill = ownSkill(game, me), active = vote.status === "active" || vote.status === "proposal";
+  const mafia = me.role === "mafia", vote = game.voteState || {}, skill = ownSkill(game, me), active = vote.status === "active" || vote.status === "proposal", kill = mafia ? secondsUntil(game.assassinationClientReadyAt) : 0;
   const item = (view, icon, label, note = "", { dot = false, disabled = false, live = false } = {}) => `<button type="button" class="kids-dock-button is-${view}${point === view ? " is-asked" : ""}${live ? " is-live" : ""}" data-kids="${view === "skill" ? "skill" : "open"}" data-view="${view}" ${disabled ? 'aria-disabled="true"' : ""}><i>${icon}${dot ? '<em aria-label="새 소식"></em>' : ""}</i><b>${label}</b>${note ? `<small>${note}</small>` : ""}</button>`;
   const buttons = [item("talk", kids.mic ? KIDS_ICONS.mic : KIDS_ICONS.talk, "말하기", kids.mic ? "마이크 켜짐" : "", { dot: state.appUnread.chat, live: kids.mic })];
   if (me.alive) buttons.push(
-    mafia ? item("people", KIDS_ICONS.people, "사람 찾기") : item("clue", KIDS_ICONS.clue, "단서", "", { dot: Boolean(kidsUnseen(game).length) }),
-    item("vote", KIDS_ICONS.vote, "투표", vote.status === "active" ? formatTimer(vote.seconds) : "", { dot: active }));
+    mafia ? item("people", KIDS_ICONS.people, "사람 찾기", kill ? `${{ ko: "암살", en: "Kill", ja: "暗殺" }[LANG.code]} ${kidsClock("kill", kill)}` : "") : item("clue", KIDS_ICONS.clue, "단서", "", { dot: Boolean(kidsUnseen(game).length) }),
+    item("vote", KIDS_ICONS.vote, "투표", vote.status === "active" ? kidsClock("vote", vote.seconds) : "", { dot: active }));
   if (skill && skill.key !== "vote") {
-    const wait = skill.disabled && /쿨타임 ([\d:]+)/.exec(skill.detail)?.[1];
-    buttons.push(item("skill", `<span class="kids-skill-icon">${QUICK_ACTION_ICONS[skill.icon] || ""}</span>`, "스킬", wait || esc(skill.title), { disabled: Boolean(skill.disabled) }));
+    // 기다리는 동안에는 그림 자리에 남은 시간만 크게 보인다.
+    const wait = skill.disabled ? kidsWait(skill.key === "job-use" ? jobBlockReason(game, me) : skill.detail) : 0;
+    buttons.push(item("skill", kidsClock("skill", wait) || `<span class="kids-skill-icon">${QUICK_ACTION_ICONS[skill.icon] || ""}</span>`, "스킬", esc(skill.title), { disabled: Boolean(skill.disabled) }));
   }
   patchMarkup($("kidsDock"), "dock", buttons.join(""));
   // 창을 열지 않아도 마지막 말은 보인다.
@@ -413,23 +445,23 @@ function kidsPersonSheet(game, me) {
   if (player.alive && me.alive && !game.ended) {
     if (me.role === "mafia" && kidsTargets(game).has(player.id)) {
       const wait = secondsUntil(game.assassinationClientReadyAt);
-      if (kidsClose(place)) buttons.push(kidsButton("kill", wait ? `암살하기 · ${formatTimer(wait)}` : "암살하기", { className: "kids-go is-danger", player: player.id, disabled: Boolean(wait) }));
+      if (kidsClose(place)) buttons.push(kidsButton("kill", `암살하기${kidsClock("kill", wait)}`, { className: "kids-go is-danger", player: player.id, disabled: Boolean(wait) }));
       else if (place) buttons.push(kidsButton("visit", secondsUntil(game.teleportClientReadyAt) ? "버스로 가기" : "순간이동", { player: player.id }));
     } else if (me.role === "citizen") {
       buttons.push(kidsButton("ask", "어디 있었는지 묻기", { player: player.id }));
       if (place) buttons.push(kidsButton("visit", "여기로 가기", { className: "kids-go is-soft", player: player.id }));
     }
-    if (vote.status === "idle" && vote.attemptsUsed < (vote.maxAttempts || 2)) buttons.push(kidsButton("propose", rest ? `투표하자고 하기 · ${formatTimer(rest)}` : "투표하자고 하기", { className: "kids-go is-soft", player: player.id, disabled: Boolean(rest) }));
+    if (vote.status === "idle" && vote.attemptsUsed < (vote.maxAttempts || 2)) buttons.push(kidsButton("propose", `투표하자고 하기${kidsClock("rest", rest)}`, { className: "kids-go is-soft", player: player.id, disabled: Boolean(rest) }));
   }
   return `<div class="kids-person">${kidsFace(player, !player.alive ? "탈락" : mate ? "마피아" : "", "none")}<div><h3>지나간 곳</h3>${rows ? `<ul>${rows}</ul>` : '<p class="kids-note">아직 기록이 없어요.</p>'}</div></div><div class="kids-actions">${buttons.join("")}</div>`;
 }
 function kidsVoteSheet(game, me) {
   const vote = game.voteState || {}, name = (id) => esc(findPlayer(id)?.nickname || "참가자");
   if (vote.status === "active") {
-    const ballot = vote.ballots.get(me.id), mine = ballotChoices(ballot), left = (me.jobId === "politician" ? 2 : 1) - mine.length;
+    const ballot = vote.ballots.get(me.id), mine = ballotChoices(ballot), left = (me.jobId === "politician" ? 2 : 1) - mine.length, used = (id) => me.role === "mafia" && mine.includes(id);
     if (ballotDone(ballot) || left <= 0) return `<p class="kids-empty">투표했어요!<br>다른 사람을 기다리고 있어요.</p>`;
-    const rows = vote.draft.nominees.filter((id) => findPlayer(id)?.alive && id !== me.id).map((id) => kidsFace(findPlayer(id), "", "ballot")).join("");
-    return `<p class="kids-lead">${rows ? "마피아 같으면 얼굴을 누르세요." : "내가 투표에 올랐어요. 건너뛸 수 있어요."}${me.jobId === "politician" ? ` 표가 ${left}개 남았어요.` : ""}</p><div class="kids-faces is-big">${rows}</div><div class="kids-actions">${kidsButton("ballot", "마피아가 아닌 것 같아요", { className: "kids-go is-soft", player: SKIP_BALLOT })}${mine.length ? kidsButton("finish", "한 표만 쓰고 끝내기", { className: "kids-plain" }) : ""}</div>`;
+    const rows = vote.draft.nominees.filter((id) => findPlayer(id)?.alive && id !== me.id && !used(id)).map((id) => kidsFace(findPlayer(id), "", "ballot")).join("");
+    return `<p class="kids-lead">${rows ? "마피아 같으면 얼굴을 누르세요." : mine.length ? "" : "내가 투표에 올랐어요. 건너뛸 수 있어요."}${me.jobId === "politician" ? ` 표가 ${left}개 남았어요.` : ""}</p><div class="kids-faces is-big">${rows}</div><div class="kids-actions">${used(SKIP_BALLOT) ? "" : kidsButton("ballot", "마피아가 아닌 것 같아요", { className: "kids-go is-soft", player: SKIP_BALLOT })}${mine.length ? kidsButton("finish", "한 표만 쓰고 끝내기", { className: "kids-plain" }) : ""}</div>`;
   }
   if (vote.status === "proposal") {
     const id = vote.draft?.nominees?.[0], waiting = `${vote.approvals.size}명 찬성 · ${voteThreshold()}명이 되면 시작해요`;
@@ -437,7 +469,7 @@ function kidsVoteSheet(game, me) {
   }
   const left = Math.max(0, (vote.maxAttempts || 2) - vote.attemptsUsed), rest = voteRestSeconds(game);
   if (!left) return '<p class="kids-empty">이제 투표를 할 수 없어요.</p>';
-  if (rest) return `<p class="kids-empty">${formatTimer(rest)} 뒤에 투표하자고 할 수 있어요.</p>`;
+  if (rest) return `<p class="kids-empty">조금 뒤에 투표하자고 할 수 있어요.<br>${kidsClock("rest", rest)}</p>`;
   return `<p class="kids-lead">누가 마피아 같아요? 얼굴을 누르면 투표하자고 말해요.</p><div class="kids-faces">${kidsPeople(game).filter(({ player }) => player.alive).map(({ player }) => kidsFace(player, "", "propose")).join("")}</div>`;
 }
 function kidsResultSheet(game) { return `<p class="kids-empty">${esc(game.voteState?.lastResult || "투표 결과를 기다리는 중입니다.")}</p>`; }
@@ -459,7 +491,7 @@ function kidsFacilitySheet(game) {
 }
 function kidsMenuSheet(game, me) {
   const wait = me.jobId === "stage_fighter" && game.nextMoveClientAt ? Math.max(0, secondsUntil(game.nextMoveClientAt)) : -1;
-  return `${wait < 0 ? "" : `<p class="kids-lead">다음 비급까지 ${formatTimer(wait)}</p>`}<div class="kids-actions">${skillMenuItems(game, me).map((item) => kidsButton("option", `${esc(item.title)}<small>${esc(item.detail)}</small>`, { className: "kids-go is-soft", option: item.option, key: item.key || "", disabled: item.disabled })).join("")}</div>`;
+  return `${wait < 0 ? "" : `<p class="kids-lead">다음 비급까지 ${kidsClock("scroll", wait) || "00:00"}</p>`}<div class="kids-actions">${skillMenuItems(game, me).map((item) => kidsButton("option", `${esc(item.title)}${kidsClock(`option-${item.option}`, item.disabled ? kidsWait(item.detail) : 0) || `<small>${esc(item.detail)}</small>`}`, { className: "kids-go is-soft", option: item.option, key: item.key || "", disabled: item.disabled })).join("")}</div>`;
 }
 function kidsPostsSheet(game) {
   return [...(game.socialFeed || [])].reverse().slice(0, 12).map((post) => `<article class="kids-clue"><h3>${esc(kidsPlace(post.location))} · ${kidsAgo(post.at)}</h3><p>${esc(post.text)}</p>${kidsButton("erase", "이 글 지우기", { post: post.id })}</article>`).join("") || '<p class="kids-empty">아직 글이 없어요.</p>';

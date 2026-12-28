@@ -156,7 +156,7 @@ async function toFile(request, env, url) {
   const page = url.pathname === "/index.html" && file.ok && request.method === "GET";
   const response = new Response(page ? localizePage(await file.text(), { country: request.cf?.country, lang: url.searchParams.get("lang") }) : file.body, file);
   if (page) for (const name of ["Content-Length", "ETag"]) response.headers.delete(name);
-  for (const [name, value] of Object.entries(securityHeaders(hashes))) response.headers.set(name, value);
+  for (const [name, value] of Object.entries(securityHeaders(hashes, url.pathname))) response.headers.set(name, value);
   response.headers.set("Cache-Control", file.ok && !url.pathname.endsWith(".html") && !isOtherVersion(html, url.searchParams.get("v")) ? "public, max-age=300" : "no-store");
   return response;
 }

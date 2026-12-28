@@ -251,8 +251,8 @@ function illusionTutorialUsed(game, id) {
 function usermonTutorialScene(game) {
   mafiaTutorialScene(game);
   game.collection = [
-    { key: "민준", number: 1, place: tutorialPlaceLabel(TUTORIAL_PLACE.도곡동), nickname: "민준" },
-    { key: "윤서", number: 2, place: tutorialPlaceLabel(TUTORIAL_PLACE.도곡동), nickname: "윤서" },
+    { key: "민준", place: tutorialPlaceLabel(TUTORIAL_PLACE.도곡동), nickname: "민준" },
+    { key: "윤서", place: tutorialPlaceLabel(TUTORIAL_PLACE.도곡동), nickname: "윤서" },
   ];
 }
 function usermonTutorialSummon(game, id) {
@@ -1203,7 +1203,7 @@ const TUTORIAL_JOBS = {
         say: "스킬 버튼을 눌러 목록을 열었습니다. 유저몬 마스터는 500m 안의 사람을 [모을] 수 있습니다.",
         ask: "근처의 사람을 모아 볼까요?",
         picks: [
-          { on: '#skillMenu [data-skill-option="collect"]', name: "가까운 사람 모으기", ok: true, after: (game) => { game.collection = [{ key: "first", number: 1, place: "강남구 도곡동 04-08", nickname: null }]; game.collectClientReadyAt = Date.now() + 90_000; }, result: "유저몬 1번이 생겼습니다. 시민에게는 이름 대신 번호와 모은 장소가 보입니다." },
+          { on: '#skillMenu [data-skill-option="collect"]', name: "가까운 사람 모으기", ok: true, after: (game) => { game.collection = [{ key: "first", place: "강남구 도곡동 04-08", nickname: "하린" }]; game.collectClientReadyAt = Date.now() + 90_000; }, result: "하린이 목록에 생겼습니다. 이름을 누르면 언제든 내 근처로 부를 수 있습니다." },
         ],
       },
       {

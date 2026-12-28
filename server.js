@@ -424,7 +424,7 @@ async function serveStatic(pathname, res, visitor = {}) {
     const file = await fs.readFile(fullPath);
     const type = MIME[path.extname(fullPath).toLowerCase()] || "application/octet-stream";
     res.setHeader("Content-Type", type);
-    res.setHeader("Cache-Control", path.basename(fullPath) === "index.html" ? "no-store" : "public, max-age=300");
+    res.setHeader("Cache-Control", path.extname(fullPath) === ".html" ? "no-store" : "public, max-age=300");
     res.writeHead(200);
     res.end(decoded === "/index.html" ? localizePage(file.toString("utf8"), visitor) : file);
   } catch {

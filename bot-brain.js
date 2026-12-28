@@ -129,6 +129,9 @@ const LINES = Object.freeze({
   thanks: { c: ["ㅇㅇ", "ㄱㅊ", "뭘"], p: ["네네", "아니에요", "뭘요"] },
   laugh: { c: ["ㅋㅋㅋ", "ㅋㅋㅋㅋ", "ㅋㅋ"], p: ["ㅋㅋㅋ", "ㅎㅎ", "ㅋㅋ"] },
   called: { c: ["응?", "왜", "ㅇ?", "나?"], p: ["네?", "저요?", "왜요?"] },
+  // 게임과 상관없는 말을 들었을 때
+  offTopic: { c: ["뭔 소리야", "마피아나 찾자", "그럴 시간에 단서나 보자", "나한테 왜 그래", "일단 살아남고 보자"], p: ["무슨 말씀이세요", "마피아부터 찾아요", "우리 단서부터 봐요", "저한테 왜 그러세요", "일단 살아남고 봐요"] },
+  private: { c: ["그걸 왜 물어봄", "안 알려줌", "그런 건 말 못 해"], p: ["그건 비밀이에요", "그런 건 못 알려드려요", "게임에서 그런 걸 왜 물어보세요"] },
   calm: { c: ["진정해", "왜 화냄", "ㄴㄴ 싸우지 마"], p: ["진정하세요", "싸우지 말아요", "에이 왜 그러세요"] },
   ack: { c: ["ㅇㅎ", "오", "음", "그런가", "그럴 수도"], p: ["아하", "오", "음…", "그런가요", "그럴 수도요"] },
   why: { c: ["그냥 기록 보니까", "제일 가까웠잖아", "감이지 뭐"], p: ["기록 보니까요", "제일 가까웠거든요", "느낌이 좀 그래요"] },
@@ -456,12 +459,17 @@ function calledInForeign(value, player, players) {
     && !players.some((other) => other !== player && foreignCalls(String(other.nickname || ""))?.short.includes(word)));
 }
 const COMMON_PREFIX = new Set(["지도", "전력", "정류", "동네", "조용", "작은", "택시", "새벽", "비상", "보도", "한표", "종이", "나는", "마피", "시민"]);
+// 확성기야, 산책아처럼 이름의 한 부분으로 부른 말. 그 말이 이름에 들어 있는 사람이 한 명뿐일 때만 그 사람으로 본다.
+function calledByPart(value, players) {
+  return [...value.matchAll(/(?:^|[\s,.!?~])([가-힣A-Za-z0-9]{2,}?)(?:아|야|님|씨)(?=[\s,.!?~ㅋㅎ]|$)/g)].map(([, part]) => players.filter((player) => String(player.nickname || "").includes(part)))
+    .filter((found) => found.length === 1).map(([player]) => player);
+}
 function mentionedPlayers(text, players) {
-  const value = String(text || "");
+  const value = String(text || ""), called = calledByPart(value, players);
   return players.filter((player) => {
     const name = String(player.nickname || "");
     if (name.length < 2) return false;
-    if (value.includes(name)) return true;
+    if (value.includes(name) || called.includes(player)) return true;
     if (!/[가-힣]/.test(value) && calledInForeign(value, player, players)) return true;
     const characters = Array.from(name);
     if (characters.length < 4) return false;
@@ -477,7 +485,8 @@ function understand(text) {
   if (/^[ㅋㅎ]+$/.test(value)) return "laugh";
   if (/^(ㅎㅇ|하이|안녕|반가|방가)/.test(value)) return "greet";
   if (/고마|감사|ㄱㅅ|땡큐/.test(value)) return "thanks";
-  if (/바보|멍청|꺼져|트롤|ㅅㅂ|ㅂㅅ|시발|닥쳐/.test(value)) return "insult";
+  if (/바보|멍청|꺼져|트롤|ㅅㅂ|ㅂㅅ|ㅈㄴ|[시씨][발바]|병신|새끼|존나|미친 ?놈|묘비|닥[쳐치]/.test(value)) return "insult";
+  if (/전번|(전화|폰|핸드폰) ?번호|주소|계좌|본명|실명|카톡|인스타|몇 ?살|나이가/.test(value)) return "private";
   if (/어떻게 (해|하|찾|이기|플레이)|뭐 ?(해야|하면)|하는 ?(법|방법)|처음(이|인|해)|방법|규칙/.test(value)) return "howto";
   if (/(누구|누가|누굴|누군).*(의심|마피아|범인|수상|같|찍|투표)|(의심|수상).*(누구|사람|있)|(마피아|범인).*(누구|누굴)|누구 ?같/.test(value)) return "askSuspect";
   if (/^(왜|왜요|이유|근거|어째서)([?？]|$|\s)/.test(value)) return "askWhy";

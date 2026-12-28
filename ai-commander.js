@@ -436,8 +436,13 @@ function createCommander(world, model, { study = 0 } = {}) {
 
   /* ---------- 투표 ---------- */
 
+  // 한 명만 더 암살당하면 지는 때에는 확률이 낮아도 가장 의심스러운 사람을 고른다. 마피아 수만큼 위에서부터 센다.
+  function standsOut(game, beliefs, id) {
+    const found = game.players.filter((player) => !player.alive && game.revealedMafiaIds.has(player.id)).length;
+    return beliefs.slice(0, Math.max(1, game.mafiaIds.length - found)).some((belief) => belief.player.id === id);
+  }
   function voteOrders(room, now) {
-    const game = room.game, vote = game.voteState;
+    const game = room.game, vote = game.voteState, desperate = world.isLastStand(game);
     let changed = false;
     if (vote.status === "proposal") {
       const accusedId = vote.draft?.accusedId || vote.draft?.nominees?.[0], openedAt = vote.proposalEndsAt - world.PROPOSAL_MS;
@@ -445,7 +450,7 @@ function createCommander(world, model, { study = 0 } = {}) {
         if (!bot.isBot || !bot.alive || vote.approvals.has(bot.id) || bot.id === accusedId || !bot.botNextApprovalAt || now < openedAt + 2_500 + BotBrain.hash(bot.id) % 5_500) continue;
         // 시민 봇은 제안이 열려 있는 동안 새 기록이 나오면 마음을 바꾼다. 마피아 봇은 한 번만 정한다.
         if (bot.role === "mafia") bot.botNextApprovalAt = 0;
-        const yes = bot.role === "mafia" ? gamePlayerOf(game, accusedId)?.role === "citizen" && Math.random() < genes.mafia.approve : chanceOf(think(game, bot, now), accusedId) >= genes.citizen.approve;
+        const yes = bot.role === "mafia" ? gamePlayerOf(game, accusedId)?.role === "citizen" && Math.random() < genes.mafia.approve : desperate ? standsOut(game, think(game, bot, now), accusedId) : chanceOf(think(game, bot, now), accusedId) >= genes.citizen.approve;
         if (!yes) continue;
         vote.approvals.add(bot.id);
         changed = true;
@@ -458,11 +463,11 @@ function createCommander(world, model, { study = 0 } = {}) {
         // 마피아 봇은 표가 어디로 가는지 보고 나중에 던진다.
         if (now < vote.startedAt + (bot.role === "mafia" ? 26_000 : 6_000 + BotBrain.hash(`${bot.id}${vote.startedAt}`) % 14_000)) continue;
         bot.botNextBallotAt = 0;
-        const beliefs = think(game, bot, now).filter((belief) => vote.draft.nominees.includes(belief.player.id));
+        const everyone = think(game, bot, now), beliefs = everyone.filter((belief) => vote.draft.nominees.includes(belief.player.id));
         const best = bot.role === "mafia"
           ? beliefs.filter((belief) => belief.player.role === "citizen").map((belief) => ({ ...belief, chance: (counts.get(belief.player.id) || 0) * 2 + belief.chance + .5 })).sort((first, second) => second.chance - first.chance)[0]
           : beliefs[0];
-        const choice = best && best.chance >= (bot.role === "mafia" ? 0 : genes.citizen.ballot) ? best.player.id : world.SKIP_BALLOT;
+        const choice = best && (desperate && bot.role === "citizen" ? standsOut(game, everyone, best.player.id) : best.chance >= (bot.role === "mafia" ? 0 : genes.citizen.ballot)) ? best.player.id : world.SKIP_BALLOT;
         vote.ballots.set(bot.id, { choices: Array(bot.jobId === "politician" ? 2 : 1).fill(choice), done: true });
         changed = true;
         world.resolveVote(room);
@@ -478,7 +483,7 @@ function createCommander(world, model, { study = 0 } = {}) {
     const last = vote.attemptsUsed === vote.maxAttempts - 1;
     const target = bot.role === "mafia" ? beliefs.find((belief) => belief.player.role === "citizen") : beliefs[0];
     const needed = bot.role === "mafia" ? genes.mafia.blame : last ? genes.citizen.lastVote : genes.citizen.vote;
-    if (!target || target.chance < needed) return false;
+    if (!target || (target.chance < needed && !(bot.role === "citizen" && world.isLastStand(game)))) return false;
     mindOf(bot).proposeAt = now + 120_000;
     world.openVoteProposal(game, bot, target.player, `의심 ${percent(target.chance)}%`, true, now);
     say(room, bot, `투표|${target.player.nickname} ${percent(target.chance)}%`, now, { urgent: true });

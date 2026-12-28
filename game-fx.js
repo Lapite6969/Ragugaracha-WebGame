@@ -55,7 +55,7 @@ function gameEffects(previous, next) {
   const glow = (tone, more = {}) => { FX.ring(spot.x, spot.y, { color: tone, size: 130, width: 4, life: 800 }); FX.burst(spot.x, spot.y, { color: tone, count: 26, power: 320, ...more }); };
 
   // 죽음과 되살아남
-  const killed = me.role === "mafia" && later(next.assassinationReadyAt, previous.assassinationReadyAt);
+  const killed = me.role === "mafia" && (later(next.assassinationReadyAt, previous.assassinationReadyAt) || later(next.bystanderKillReadyAt, previous.bystanderKillReadyAt));
   if (was?.alive && !me.alive) { playSfx("dead"); FX.lose(); }
   else if (killed) { playSfx("slash"); FX.wash("#d00024", { alpha: .6, life: 900 }); FX.burst(spot.x, spot.y, { color: "#ff2d4d", count: 44, power: 520, sparks: .75 }); FX.beam("#ff8a9a", { alpha: .4, size: 120, life: 420 }); }
   if (was && !was.alive && me.alive) FX.wash("#ffe9a0", { alpha: .5, life: 1_600 });

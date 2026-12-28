@@ -16,13 +16,26 @@ const CONTENT_SECURITY_POLICY = {
   "form-action": "'self'",
 };
 
+// 결제 페이지(pay.html)에서만 토스페이먼츠를 허용한다. 게임 화면의 규칙은 느슨해지지 않는다.
+const TOSS = "https://*.tosspayments.com https://*.toss.im";
+const PAYMENT_POLICY = {
+  ...CONTENT_SECURITY_POLICY,
+  "img-src": `'self' data: ${TOSS}`,
+  "style-src": "'self' 'unsafe-inline'",
+  "script-src": `'self' ${TOSS}`,
+  "connect-src": `'self' ${TOSS}`,
+  "frame-src": TOSS,
+  "form-action": `'self' ${TOSS}`,
+};
+const PAYMENT_PAGE = "/pay.html";
+
 // index.html 안에 직접 적은 스크립트(Google 태그)의 내용. 이것만 실행을 허용하려고 해시를 만든다.
 function inlineScripts(html) {
   return [...html.replace(/\r\n/g, "\n").matchAll(/<script>([\s\S]*?)<\/script>/g)].map(([, body]) => body);
 }
 
-function securityHeaders(scriptHashes = []) {
-  const policy = Object.entries(CONTENT_SECURITY_POLICY).map(([name, value]) =>
+function securityHeaders(scriptHashes = [], page = "") {
+  const policy = Object.entries({ [PAYMENT_PAGE]: PAYMENT_POLICY }[page] || CONTENT_SECURITY_POLICY).map(([name, value]) =>
     `${name} ${value}${name === "script-src" ? scriptHashes.map((hash) => ` 'sha256-${hash}'`).join("") : ""}`);
   return {
     "X-Content-Type-Options": "nosniff",

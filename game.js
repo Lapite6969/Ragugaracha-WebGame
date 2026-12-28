@@ -1635,16 +1635,25 @@ function placePhoneAppWindow(app, view) {
   const desiredWidth = phoneScreen ? width - 54 : Math.min(smallScreen ? 520 : 820, width * (smallScreen ? .54 : width <= 1200 ? .55 : .58));
   const maxWindowHeight = Math.max(160, workspaceHeight - 8);
   const desiredHeight = phoneScreen ? Math.min(620, workspaceHeight - 66) : Math.min(smallScreen ? 470 : 560, maxWindowHeight, height * (smallScreen ? .72 : .68));
-  const windowWidth = own.width ? Math.min(width - 16, own.width) : Math.max(Math.min(300, width - 16), Math.min(width - (smallScreen ? 16 : 500), desiredWidth));
-  const windowHeight = Math.max(Math.min(220, maxWindowHeight), Math.min(maxWindowHeight, own.height || desiredHeight));
+  let windowWidth = own.width ? Math.min(width - 16, own.width) : Math.max(Math.min(300, width - 16), Math.min(width - (smallScreen ? 16 : 500), desiredWidth));
+  let windowHeight = Math.max(Math.min(220, maxWindowHeight), Math.min(maxWindowHeight, own.height || desiredHeight));
   app.dataset.windowOrder ||= String(Math.max(0, visibleCount - 1) % 5);
   const cascade = Number(app.dataset.windowOrder) * (smallScreen ? 17 : 38);
-  const left = own.left !== undefined ? Math.max(0, Math.min(width - windowWidth, own.left)) : smallScreen
+  let left = own.left !== undefined ? Math.max(0, Math.min(width - windowWidth, own.left)) : smallScreen
     ? Math.max(8, Math.min(width - windowWidth - 8, phoneScreen ? width : (width - windowWidth) / 2 + cascade))
     : Math.max(205, Math.min((width - windowWidth - 360) / 2 + cascade, width - windowWidth - 300));
   const top = own.top !== undefined ? Math.max(0, Math.min(workspaceHeight - windowHeight, own.top)) : smallScreen
     ? Math.max(0, Math.min(58 + cascade, workspaceHeight - windowHeight - 8))
     : Math.max(0, Math.min(156 + cascade, workspaceHeight - windowHeight - 8));
+  // 빠른 행동을 닫지 않고 창이 비켜서 열린다. 옆에 자리가 없는 휴대폰에서는 빠른 행동 바로 위까지만 열린다.
+  const panel = state.tutorialMode ? null : $("gameActionPanel")?.getBoundingClientRect();
+  if (panel?.width && parentBounds) {
+    const side = panel.left - parentBounds.left - 8, above = panel.top - parentBounds.top - 8;
+    if (left + windowWidth > side && top + windowHeight > above) {
+      if (side >= 300) { windowWidth = Math.min(windowWidth, side); left = Math.min(left, side - windowWidth); }
+      else if (above - top >= 260) windowHeight = above - top;
+    }
+  }
   app.style.inset = "auto";
   app.style.transform = "none";
   app.style.left = `${left}px`;
@@ -1692,6 +1701,7 @@ function focusPhoneAppWindow(view) {
   }
   const wasHidden = app.classList.contains("hidden");
   app.classList.remove("hidden");
+  if (wasHidden) delete app.dataset.windowPlaced;
   placePhoneAppWindow(app, view);
   if (wasHidden && ["garage", "restaurant", "church"].includes(view)) {
     const body = app.querySelector(".facility-app-body");
@@ -1699,7 +1709,6 @@ function focusPhoneAppWindow(view) {
   }
   raisePhoneAppWindow(view);
   document.body.classList.add("game-app-open");
-  if (wasHidden && !state.tutorialMode) hideQuickActionsOverApp();
   if (view === "garage") initializeGaragePuzzle();
   if (view === "restaurant") initializeRestaurantPuzzle();
   if (view === "church") {
@@ -2022,6 +2031,11 @@ async function runAssistantUiAction(assistantAction) {
       const clicked = await pressAssistantControl(button);
       return clicked && state.assistantUiExecution === null;
     }
+    if (action === "vote.finish") {
+      if (!await assistantOpenApp("vote")) return false;
+      const clicked = await pressAssistantControl(document.querySelector("#voteAppBody [data-vote-finish]"));
+      return clicked && state.assistantUiExecution === null;
+    }
     if (action === "social.delete") {
       if (!await assistantStartSkill("social-delete")) return false;
       const search = $("socialSearchInput");
@@ -2115,7 +2129,6 @@ function closePhoneAppWindow(app) {
     if (state.game) state.game.currentApp = "home";
     $("phoneAppName").textContent = "바탕 화면";
     document.body.classList.remove("game-app-open");
-    if (state.quickActionsAutoHidden) setQuickActionsOpen(true);
     renderAppWindowTaskbar();
     updateRelevantAppIcons();
   }
@@ -2134,7 +2147,6 @@ function togglePhoneAppWindow(view) {
 }
 function setQuickActionsOpen(open) {
   state.quickActionsOpen = Boolean(open);
-  state.quickActionsAutoHidden = false;
   const panel = $("gameActionPanel");
   const canShow = Boolean(state.game && !state.game.ended && currentPlayer());
   const hidden = !canShow || !state.quickActionsOpen;
@@ -2143,25 +2155,23 @@ function setQuickActionsOpen(open) {
   renderAppWindowTaskbar();
 }
 function quickActionsOverlap(app) {
-  const box = app?.getBoundingClientRect();
-  const panel = $("gameActionPanel")?.getBoundingClientRect();
-  return Boolean(box?.width && panel?.width && box.right > panel.left && box.left < panel.right && box.bottom > panel.top && box.top < panel.bottom);
+  const panel = $("gameActionPanel")?.getBoundingClientRect(), frame = app?.offsetParent?.getBoundingClientRect();
+  if (!panel?.width || !frame) return false;
+  // 창이 움직이는 도중에 재지 않게, 정해 둔 자리와 크기로 셈한다.
+  const [left, top, width, height] = ["left", "top", "width", "height"].map((key) => parseFloat(app.style[key]) || 0);
+  return frame.left + left + width > panel.left && frame.left + left < panel.right && frame.top + top + height > panel.top && frame.top + top < panel.bottom;
 }
-// 빠른 행동은 다른 창과 겹쳐 보이지 않는다. 빠른 행동을 열면 겹치는 창을 닫는다.
+// 창 뒤에 가려져 있을 때 누르면 닫지 않고 다시 보이게 한다.
 function toggleQuickActions() {
   if (!state.game || state.game.ended) return;
-  setQuickActionsOpen(!state.quickActionsOpen);
-  if (!state.quickActionsOpen) return;
-  for (const { id } of Object.values(GAME_APP_WINDOWS)) if (quickActionsOverlap($(id))) closePhoneAppWindow($(id));
-}
-// 창을 열면 겹치는 빠른 행동을 닫고, 창을 모두 닫으면 다시 연다. 바로 닫으면 뒤이은 클릭이 아래 창에 들어가서 잠시 뒤에 닫는다.
-function hideQuickActionsOverApp() {
-  setTimeout(() => {
-    if (quickActionsOverlap($(GAME_APP_WINDOWS[state.game?.currentApp]?.id || ""))) {
-      setQuickActionsOpen(false);
-      state.quickActionsAutoHidden = true;
-    }
-  }, 350);
+  const windows = Object.entries(GAME_APP_WINDOWS).map(([view, { id }]) => [$(id), view]).filter(([app]) => !app.classList.contains("hidden"));
+  const covered = state.quickActionsOpen && windows.some(([app]) => quickActionsOverlap(app));
+  setQuickActionsOpen(covered || !state.quickActionsOpen);
+  for (const [app, view] of windows) {
+    delete app.dataset.windowPlaced;
+    placePhoneAppWindow(app, view);
+    if (quickActionsOverlap(app)) closePhoneAppWindow(app);
+  }
 }
 function ensureGameAppWindows() {
   const exitButton = $("exitGameButton");
@@ -2359,7 +2369,7 @@ function renderPlayersApp() {
         && Math.hypot(Number(game.world.transit.destination.x) - Number(target.x), Number(game.world.transit.destination.y) - Number(target.y)) <= 3;
       const witnessLabel = target.kind === "blood" ? "혈흔 목격 행인" : "암살 목격 행인";
       const approachButton = closeEnough ? "" : `<button class="secondary-button bystander-approach-button" type="button" data-bystander-approach data-target-x="${Number(target.x)}" data-target-y="${Number(target.y)}" ${!canAssassinate || transitPaused || onRouteToTarget ? "disabled" : ""}>${onRouteToTarget ? "행인 위치로 이동 중" : transitPaused ? "운행 중단" : "버스로 접근"}</button>`;
-      return `<article class="mafia-bystander-row"><div><b>${witnessLabel}</b><small>${esc(target.location)} · ${target.distance}m</small></div><div class="player-app-actions">${approachButton}<button class="mafia-assassinate-button" type="button" data-assassinate-target="${esc(target.id)}" ${!canAssassinate || assassinationCooldown > 0 || !closeEnough ? "disabled" : ""}>${assassinationCooldown ? `쿨타임 ${formatTimer(assassinationCooldown)}` : closeEnough ? "암살하기" : "20m 밖"}</button></div></article>`;
+      return `<article class="mafia-bystander-row"><div><b>${witnessLabel}</b><small>${esc(target.location)} · ${target.distance}m</small></div><div class="player-app-actions">${approachButton}<button class="mafia-assassinate-button" type="button" data-assassinate-target="${esc(target.id)}" ${!canAssassinate || !closeEnough ? "disabled" : ""}>${closeEnough ? "암살하기" : "20m 밖"}</button></div></article>`;
     }).join("");
   } else $("mafiaBystanderList").innerHTML = "";
   $("openBlockedFromPlayers").classList.toggle("hidden", detailMode);
@@ -2698,7 +2708,7 @@ function recommendedGameActions(game, me) {
     const closeWitness = (game.mafiaBystanders || []).some((target) => Number(target.distance) <= 20);
     const teleportReady = Number(game.teleportReadyAt || game.teleportClientReadyAt || 0) <= now;
     const assassinationReady = Number(game.assassinationReadyAt || game.assassinationClientReadyAt || 0) <= now;
-    if (closeWitness && assassinationReady) add("\uC778\uADFC \uBAA9\uACA9 \uD589\uC778\uC744 \uC554\uC0B4\uD558\uC138\uC694.");
+    if (closeWitness) add("\uC778\uADFC \uBAA9\uACA9 \uD589\uC778\uC744 \uC554\uC0B4\uD558\uC138\uC694.");
     else if (closeCitizen && assassinationReady) add("\uAC00\uAE4C\uC6B4 \uC2DC\uBBFC\uC744 \uC554\uC0B4\uD558\uC138\uC694.");
     else if (!closeCitizen && !closeWitness && teleportReady) add("\uC2DC\uBBFC \uC704\uCE58\uB85C \uC21C\uAC04\uC774\uB3D9\uD558\uC138\uC694.");
     if (state.appUnread.social) add("\uC0C8 SNS \uC81C\uBCF4\uB97C \uD655\uC778\uD558\uC138\uC694.");
@@ -4169,7 +4179,7 @@ function skillMenuItems(game, me) {
     const near = peopleNearMe(game, 500), collectWait = wait(game.collectClientReadyAt), summonWait = wait(game.summonClientReadyAt);
     return [
       { option: "collect", title: "가까운 사람 모으기", detail: collectWait || (near ? "500m 안의 사람을 모읍니다" : "500m 안에 아무도 없습니다"), disabled: Boolean(collectWait || !near) },
-      ...(game.collection || []).map((item) => ({ option: "summon", key: item.key, title: item.nickname || `유저몬 ${item.number}번`, detail: summonWait || `${LANG.t(item.place)} · 곁으로 부르기`, disabled: Boolean(summonWait) })),
+      ...(game.collection || []).map((item) => ({ option: "summon", key: item.key, title: item.nickname || "유저몬", detail: summonWait || `${LANG.t(item.place)} · 곁으로 부르기`, disabled: Boolean(summonWait) })),
     ];
   }
   if (me.jobId === "stage_fighter") return Object.entries(JOB_ACTIONS.stage_fighter.options).map(([id, spec]) => {
@@ -4796,9 +4806,9 @@ const RULE_QUESTIONS = [
   ["사건이 나면 무엇부터 하나요?", ["[SNS]를 엽니다. 행인이 쓴 글에 사건이 난 시각과 장소가 있습니다.", "[참가자]에서 그때 그곳에 있던 사람을 찾습니다. 위치는 저절로 기록됩니다.", "500m 안에 있는 사람은 지도에 지금 위치가 보입니다. 누구인지는 나오지 않습니다."], "alarm"],
   ["투표는 어떻게 하나요?", ["[투표]에서 한 사람을 지목하고 이유를 적어 제안합니다.", "살아 있는 사람 5명 중 2명꼴로 찬성하면 투표가 열립니다. 몇 명이 필요한지는 투표 창에 나옵니다.", "살아 있는 사람의 절반이 넘는 표를 받으면 탈락합니다. 그 사람이 마피아였다면 모두에게 알려 줍니다.", "투표 기회는 한 판에 마피아 1명당 2번입니다. 탈락한 사람이 없으면 기회는 줄지 않습니다.", "한 번 제안한 사람은 5분 뒤에 다시 제안할 수 있습니다."], "vote"],
   ["다른 곳으로 어떻게 가나요?", ["[지도]에서 가고 싶은 곳을 누르고 [이동]을 누르면 버스가 출발합니다.", "멀수록 오래 걸립니다. 걸리는 시간은 출발하기 전에 보입니다.", "가는 동안에는 지도 아래에 남은 시간이 나옵니다."], "bus"],
-  ["마피아는 무엇을 할 수 있나요?", ["모두의 위치를 실시간으로 보고, 버스도 조금 더 빠릅니다. 대신 500m 안의 시민에게는 자신이 빨간 핀으로 보입니다. 이름은 보이지 않습니다.", "20m 안에 있는 시민을 암살합니다. 버스를 타고 지나가는 시민도 암살할 수 있습니다.", "다른 참가자 곁으로 순간이동합니다. 6분마다 한 번 쓸 수 있습니다."], "knife"],
+  ["마피아는 무엇을 할 수 있나요?", ["모두의 위치를 실시간으로 보고, 버스도 조금 더 빠릅니다. 대신 500m 안의 시민에게는 자신이 빨간 핀으로 보입니다. 이름은 보이지 않습니다.", "20m 안에 있는 시민을 암살합니다. 버스를 타고 지나가는 시민도 암살할 수 있습니다. 한 번 암살하면 1분을 기다려야 합니다.", "다른 참가자 곁으로 순간이동합니다. 6분마다 한 번 쓸 수 있습니다."], "knife"],
   ["마피아는 왜 들키나요?", ["가까이 있던 사람이 암살을 보면 SNS에 글이 올라갑니다. 행인은 글이 올라오기 전에 막을 수 있고, 행인을 암살한 일은 목격되지 않습니다.", "암살할 때마다 옷에 피가 쌓입니다. 많이 묻을수록 눈에 잘 띄니 화장실에서 씻으세요.", "암살한 뒤 첫 채팅은 정해진 글자 수로만 보낼 수 있습니다."], "eye"],
-  ["시설에서는 무엇을 하나요?", ["전력 관리소: 마피아가 정전을 일으킵니다. 정전 동안 시민은 멀리 있는 사람을 볼 수 없습니다. 시민은 여기서 고칠 수 있습니다.", "상수도 관리소: 시민이 물을 끊습니다. 그동안 마피아는 피를 씻지 못합니다.", "정비소: 시민이 타이어를 갈 때마다 버스가 조금씩 빨라집니다.", "식당: 시민이 순두부를 먹으면, 자신을 암살한 마피아에게 피가 더 많이 묻습니다.", "교회: 시민이 기도하면 자신의 위치가 더 자주 기록됩니다."], "place"],
+  ["시설에서는 무엇을 하나요?", ["전력 관리소: 마피아가 정전을 일으킵니다. 정전 동안 시민은 멀리 있는 사람을 볼 수 없습니다. 시민은 여기서 고칠 수 있습니다.", "상수도 관리소: 시민이 물을 끊습니다. 그동안 마피아는 피를 씻지 못합니다.", "정비소: 시민이 타이어를 갈 때마다 버스가 조금씩 빨라집니다.", "식당: 시민이 순두부를 먹으면, 자신을 암살한 마피아에게 피가 더 많이 묻습니다.", "교회: 시민이 기도하면 자신의 위치가 더 자주 기록됩니다.", "해킹, 수리, 물 끊기, 씻기는 끝나기 전에 자리를 떠나면 취소됩니다."], "place"],
   ["직업은 어떻게 얻나요?", ["8개는 처음부터 고를 수 있습니다. 나머지는 [직업 도감]에 적힌 미션을 끝내면 얻습니다.", "직업을 [랜덤]으로 두면 아직 얻지 못한 직업도 나올 수 있습니다.", "[직업 도감]에서 모든 직업의 모습과 능력을 볼 수 있습니다."], "job"],
   ["랭킹전은 무엇인가요?", ["[빠른 매치]를 누르면 12명이 모여 30분 동안 합니다. 마피아는 2명이고, 자리가 남으면 티어에 맞는 봇이 들어옵니다.", "시작하기 전에 돌아가며 직업을 하나씩 금지하고, 각자 직업과 시작 위치를 고릅니다. 한 직업은 한 명만 할 수 있고, 누가 골랐는지는 보이지 않습니다.", "이기면 점수가 오릅니다. 골드부터는 지면 점수가 깎이고, 티어가 높을수록 많이 깎입니다.", "티어는 브론즈, 실버, 골드, 플래티넘, 다이아, 마스터 순서입니다.", "살아 있을 때 나가면 진 것보다 점수가 더 깎입니다."], "trophy"],
   ["AUTO 모드는 무엇인가요?", ["켜져 있으면 채팅을 뺀 나머지 조작을 AI가 대신합니다. 처음에는 켜져 있고, [설정]에서 끌 수 있습니다.", "식당, 정비소, 교회에서 직접 조작하는 동안에는 AI가 멈춥니다.", "게임 중에는 화면 맨 아래의 [AUTO 모드]를 눌러 켜고 끕니다. 그 판에만 적용됩니다.", "랭킹전에서는 브론즈 티어만 쓸 수 있습니다."], "auto"],
