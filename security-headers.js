@@ -7,8 +7,8 @@ const CONTENT_SECURITY_POLICY = {
   "media-src": "'self'",
   "font-src": "'self'",
   "style-src": "'self' https://accounts.google.com/gsi/style",
-  "script-src": "'self' https://accounts.google.com/gsi/client https://www.googletagmanager.com",
-  "connect-src": "'self' stun: ws://localhost:* ws://127.0.0.1:* wss://ragugaracha.app wss://*.ragugaracha.app wss://ragugaracha.kro.kr wss://*.ragugaracha.kro.kr wss://*.onrender.com https://accounts.google.com/gsi/ https://*.google-analytics.com https://analytics.google.com https://*.analytics.google.com https://*.googletagmanager.com https://*.g.doubleclick.net https://www.google.com",
+  "script-src": "'self' https://accounts.google.com/gsi/client https://www.googletagmanager.com https://cdn.portone.io",
+  "connect-src": "'self' stun: ws://localhost:* ws://127.0.0.1:* wss://ragugaracha.app wss://*.ragugaracha.app wss://ragugaracha.kro.kr wss://*.ragugaracha.kro.kr wss://*.onrender.com https://accounts.google.com/gsi/ https://api.portone.io https://*.google-analytics.com https://analytics.google.com https://*.analytics.google.com https://*.googletagmanager.com https://*.g.doubleclick.net https://www.google.com",
   "frame-src": "https://accounts.google.com/gsi/",
   "object-src": "'none'",
   "base-uri": "'none'",
@@ -16,10 +16,10 @@ const CONTENT_SECURITY_POLICY = {
   "form-action": "'self'",
 };
 
-// 결제 페이지에서만 KCP 결제창으로 이동하는 form을 허용한다.
+// 결제 페이지에서는 포트원 SDK를 사용한다.
 const PAYMENT_POLICY = {
   ...CONTENT_SECURITY_POLICY,
-  "form-action": "'self' https://*.kcp.co.kr",
+  "form-action": "'self'",
 };
 const PAYMENT_PAGE = "/pay.html";
 

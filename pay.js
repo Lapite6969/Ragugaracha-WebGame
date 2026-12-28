@@ -39,6 +39,7 @@ async function beginDraw(event) {
   button.disabled = true;
   button.textContent = "결제창을 여는 중입니다.";
   try {
+    if (!window.PortOne?.requestPayment) throw new Error("포트원 결제창을 불러오지 못했습니다. 잠시 뒤 다시 시도해 주세요.");
     const response = await fetch("/api/shop/order", {
       method: "POST",
       credentials: "same-origin",
@@ -47,21 +48,11 @@ async function beginDraw(event) {
     });
     const order = await response.json();
     if (!response.ok) throw new Error(order.error || "주문을 만들지 못했습니다.");
-    const payUrl = new URL(order.payUrl);
-    if (payUrl.protocol !== "https:" || !payUrl.hostname.endsWith(".kcp.co.kr")) throw new Error("KCP 결제창 주소를 확인하지 못했습니다.");
-    const form = document.createElement("form");
-    form.method = "post";
-    form.action = payUrl.href;
-    form.acceptCharset = "UTF-8";
-    for (const [name, value] of Object.entries(order.fields || {})) {
-      const input = document.createElement("input");
-      input.type = "hidden";
-      input.name = name;
-      input.value = String(value);
-      form.append(input);
-    }
-    document.body.append(form);
-    form.submit();
+    if (order.orderId !== order.payment?.paymentId || !order.payment?.storeId || !order.payment?.channelKey) throw new Error("주문 정보를 확인하지 못했습니다.");
+    const result = await window.PortOne.requestPayment(order.payment);
+    if (!result) return;
+    if (result.code) throw new Error(result.message || "결제가 완료되지 않았습니다.");
+    await showVerifiedReward(result.paymentId || order.orderId);
   } catch (error) {
     button.disabled = false;
     button.textContent = "뽑기 · 5,000원";
@@ -76,15 +67,19 @@ async function beginDraw(event) {
   }
 }
 
-async function waitForResult(id) {
-  for (let attempt = 0; attempt < 8; attempt += 1) {
-    const response = await fetch(`/api/shop/result?order=${encodeURIComponent(id)}`, { credentials: "same-origin", cache: "no-store" });
-    const body = await response.json();
-    if (!response.ok) throw new Error(body.error || "결제 결과를 확인하지 못했습니다.");
-    if (["paid", "failed"].includes(body.status)) return body;
-    await new Promise((resolve) => setTimeout(resolve, 1_000));
-  }
-  return { status: "confirming" };
+async function showVerifiedReward(paymentId) {
+  const response = await fetch("/api/shop/complete", {
+    method: "POST",
+    credentials: "same-origin",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ paymentId }),
+  });
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error || "결제 결과를 확인하지 못했습니다.");
+  if (result.status !== "paid" || !result.frame) throw new Error("결제 결과를 확인하지 못했습니다.");
+  const updated = await getShop();
+  renderShop(updated);
+  showReward(result.frame, updated.account?.stage || 1);
 }
 
 function showReward(frameId, stage) {
@@ -109,23 +104,18 @@ async function showOrder() {
   }
 
   const paymentStatus = params.get("payment");
-  if (!orderId || !paymentStatus) {
-    if (paymentStatus === "failed") renderShop(shop, "결제가 완료되지 않았습니다.");
-    else renderShop(shop);
+  const paymentId = params.get("paymentId");
+  const paymentError = params.get("code");
+  if (paymentError) {
+    renderShop(shop, params.get("message") || "결제가 완료되지 않았습니다.");
     return;
   }
-
-  renderShop(shop, paymentStatus === "failed" ? "결제가 완료되지 않았습니다." : "결제 결과를 확인하고 있습니다.");
-  if (paymentStatus === "failed") return;
+  if (paymentStatus === "failed") { renderShop(shop, "결제가 완료되지 않았습니다."); return; }
+  if (!paymentId) { renderShop(shop); return; }
+  if (orderId && orderId !== paymentId) { renderShop(shop, "주문 정보를 확인할 수 없습니다."); return; }
+  renderShop(shop, "결제 결과를 확인하고 있습니다.");
   try {
-    const result = await waitForResult(orderId);
-    if (result.status !== "paid" || !result.frame) {
-      renderShop(shop, result.status === "failed" ? "결제가 완료되지 않았습니다." : "결제 확인이 진행 중입니다. 잠시 뒤 새로고침해 주세요.");
-      return;
-    }
-    const updated = await getShop();
-    renderShop(updated);
-    showReward(result.frame, updated.account?.stage || 1);
+    await showVerifiedReward(paymentId);
   } catch (error) {
     renderShop(shop, error.message || "결제 결과를 확인하지 못했습니다.");
   }

@@ -24,16 +24,16 @@
    - `CONSENT_HASH_SECRET`: Render에서 쓰고 있을 때만 같은 값으로 넣습니다.
 4. Google Cloud Console의 OAuth 클라이언트에서 승인된 JavaScript 원본에 `https://ragugaracha.app`을 추가합니다.
 
-KCP 결제 연결:
+포트원 V2 결제 연결:
 
-1. Supabase SQL Editor에서 `kcp-frame-shop.sql`을 한 번 실행합니다.
-2. Worker의 **Settings → Variables and Secrets**에 다음 값을 설정합니다.
-   - `KCP_MODE`: 테스트는 `test`, 운영은 `live`
-   - `KCP_SITE_CD`
-   - `KCP_SERVICE_CERT`
-   - `KCP_PRIVATE_KEY`
-   - `KCP_PRIVATE_KEY_PASSWORD`
-3. 테스트 승인 확인 전에는 `KCP_MODE=test`를 유지합니다.
+1. 포트원 전자결제 신청이 승인된 뒤, 포트원 관리자 콘솔에서 결제대행사 채널을 연결하고 테스트 또는 운영 채널의 `Store ID`와 `채널 키`를 확인합니다.
+2. Supabase SQL Editor에서 `portone-frame-shop.sql`을 실행합니다. 기존 KCP용 상점 테이블이 이미 있다면 이 파일을 실행해 포트원 주문 확인 함수를 추가합니다.
+3. Worker의 **Settings → Variables and Secrets**에 다음 값을 설정합니다. `PORTONE_API_SECRET`은 Secret으로 저장합니다.
+   - `PORTONE_MODE`: 테스트 채널은 `test`, 운영 채널은 `live`
+   - `PORTONE_STORE_ID`: 포트원 Store ID
+   - `PORTONE_CHANNEL_KEY`: 연결한 결제대행사 채널 키
+   - `PORTONE_API_SECRET`: 포트원 V2 API Secret
+4. 테스트 결제 승인 확인 전에는 `PORTONE_MODE=test`와 테스트 채널 키를 사용합니다.
 
 알아 둘 점:
 

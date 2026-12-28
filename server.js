@@ -343,11 +343,10 @@ const shop = createShop({
   accounts,
   supabaseUrl: SUPABASE_URL,
   supabaseKey: SUPABASE_SECRET_KEY,
-  mode: process.env.KCP_MODE,
-  siteCode: process.env.KCP_SITE_CD,
-  certificate: process.env.KCP_SERVICE_CERT,
-  privateKey: process.env.KCP_PRIVATE_KEY,
-  privateKeyPassword: process.env.KCP_PRIVATE_KEY_PASSWORD,
+  mode: process.env.PORTONE_MODE,
+  storeId: process.env.PORTONE_STORE_ID,
+  channelKey: process.env.PORTONE_CHANNEL_KEY,
+  apiSecret: process.env.PORTONE_API_SECRET,
   publicOrigin: process.env.PUBLIC_ORIGIN || "https://ragugaracha.app",
 });
 // 마스터 티어 랭킹전의 AI. 함께 올린 ai-model.json에서 시작해 실제 판이 끝날 때마다 조금씩 배운다.
@@ -380,43 +379,13 @@ async function handleShop(req, res, action, url) {
       sendJson(res, 200, await shop.result(account, url.searchParams.get("order")));
       return;
     }
-    if (action === "fail" && ["GET", "POST"].includes(req.method)) {
-      const id = url.searchParams.get("order") || url.searchParams.get("ordr_idxx") || "";
-      await shop.fail(id);
-      res.writeHead(303, { Location: `/pay.html?payment=failed${/^frame-[a-f0-9]{32}$/.test(id) ? `&order=${encodeURIComponent(id)}` : ""}`, "Cache-Control": "no-store" });
-      res.end();
-      return;
-    }
-    if (req.method === "POST" && action === "return") {
-      const chunks = [];
-      let size = 0;
-      for await (const chunk of req) {
-        size += chunk.length;
-        if (size > 32 * 1024) throw Object.assign(new Error("결제 결과가 너무 큽니다."), { status: 413 });
-        chunks.push(chunk);
-      }
-      const body = new TextDecoder("euc-kr").decode(Buffer.concat(chunks));
-      const input = Object.fromEntries(new URLSearchParams(body));
-      let result;
-      try { result = await shop.completeCallback(input); }
-      catch (error) {
-        if (/^frame-[a-f0-9]{32}$/.test(String(input.ordr_idxx || ""))) {
-          res.writeHead(303, { Location: `/pay.html?payment=pending&order=${encodeURIComponent(input.ordr_idxx)}`, "Cache-Control": "no-store" });
-          res.end();
-          return;
-        }
-        throw error;
-      }
-      res.writeHead(303, { Location: `/pay.html?payment=${result.paid ? "success" : "failed"}&order=${encodeURIComponent(result.orderId)}`, "Cache-Control": "no-store" });
-      res.end();
-      return;
-    }
     if (req.method !== "POST") { sendJson(res, 405, { error: "method not allowed" }); return; }
     if (!validOrigin(req)) { sendJson(res, 403, { error: "요청 출처가 올바르지 않습니다." }); return; }
     if (!String(req.headers["content-type"] || "").toLowerCase().startsWith("application/json")) { sendJson(res, 415, { error: "JSON 요청이 필요합니다." }); return; }
     if (!account) { sendJson(res, 401, { error: "Google 계정을 연결하면 이용할 수 있습니다." }); return; }
     const input = await readJson(req) || {};
     if (action === "order") { sendJson(res, 200, await shop.order(account)); return; }
+    if (action === "complete") { sendJson(res, 200, await shop.complete(account, String(input.paymentId || ""))); return; }
     if (action !== "frame") { sendJson(res, 404, { error: "요청을 찾을 수 없습니다." }); return; }
     await accounts.setFrame(account, input.frame ?? null);
     sendJson(res, 200, { ok: true });
@@ -540,7 +509,7 @@ const server = http.createServer(async (req, res) => {
     catch { sendJson(res, 503, { error: "store unavailable" }); }
     return;
   }
-  const shopAction = { "/api/shop": "status", "/api/shop/frame": "frame", "/api/shop/order": "order", "/api/shop/result": "result", "/api/shop/return": "return", "/api/shop/fail": "fail" }[url.pathname];
+  const shopAction = { "/api/shop": "status", "/api/shop/frame": "frame", "/api/shop/order": "order", "/api/shop/complete": "complete", "/api/shop/result": "result" }[url.pathname];
   if (shopAction) { await handleShop(req, res, shopAction, url); return; }
   if (req.method === "GET" && url.pathname === "/api/auth/config") {
     sendJson(res, 200, { enabled: Boolean(GOOGLE_CLIENT_ID), clientId: GOOGLE_CLIENT_ID || null });

@@ -14,13 +14,7 @@ create table if not exists public.profile_frame_orders (
   amount integer not null check (amount = 5000),
   frame text not null check (frame in ('window', 'brick', 'vine', 'gear', 'star', 'wave', 'chain', 'roach')),
   status text not null default 'ready' check (status in ('ready', 'confirming', 'paid', 'failed')),
-  trace_no text,
-  approval_key text,
-  pay_url text,
   tno text unique,
-  enc_data text,
-  enc_info text,
-  tran_cd text,
   created_at timestamptz not null default now(),
   paid_at timestamptz
 );
@@ -87,7 +81,7 @@ begin
 end;
 $$;
 
-create or replace function public.begin_profile_frame_order(p_order_id text, p_enc_data text, p_enc_info text, p_tran_cd text)
+create or replace function public.begin_portone_frame_order(p_order_id text, p_tno text)
 returns jsonb
 language plpgsql
 security definer
@@ -96,15 +90,20 @@ as $$
 declare
   saved public.profile_frame_orders%rowtype;
 begin
-  update public.profile_frame_orders
-  set status = 'confirming', enc_data = p_enc_data, enc_info = p_enc_info, tran_cd = p_tran_cd
-  where order_id = p_order_id and status in ('ready', 'confirming')
-  returning * into saved;
-  if found then return to_jsonb(saved); end if;
-
-  select * into saved from public.profile_frame_orders where order_id = p_order_id;
-  if found then return to_jsonb(saved); end if;
-  return null;
+  if p_tno is null or length(p_tno) = 0 then return null; end if;
+  select * into saved from public.profile_frame_orders where order_id = p_order_id for update;
+  if not found then return null; end if;
+  if saved.status = 'ready' then
+    update public.profile_frame_orders set status = 'confirming', tno = p_tno
+    where order_id = p_order_id returning * into saved;
+  elsif saved.status = 'confirming' and saved.tno = p_tno then
+    null;
+  elsif saved.status = 'paid' and saved.tno = p_tno then
+    null;
+  else
+    return null;
+  end if;
+  return to_jsonb(saved);
 end;
 $$;
 
@@ -120,7 +119,7 @@ begin
   select * into saved from public.profile_frame_orders where order_id = p_order_id for update;
   if not found then raise exception using errcode = 'P0001', message = 'profile frame order not found'; end if;
   if saved.status = 'paid' then return jsonb_build_object('frame', saved.frame); end if;
-  if saved.status <> 'confirming' or p_tno is null or length(p_tno) = 0 then
+  if saved.status <> 'confirming' or saved.tno is distinct from p_tno then
     raise exception using errcode = 'P0001', message = 'profile frame order is not confirming';
   end if;
 
@@ -129,7 +128,7 @@ begin
   values (saved.account_id, saved.frame, saved.order_id);
   update public.game_accounts set frame = saved.frame where account_id = saved.account_id;
   update public.profile_frame_orders
-  set status = 'paid', tno = p_tno, paid_at = now(), approval_key = null, pay_url = null, enc_data = null, enc_info = null, tran_cd = null
+  set status = 'paid', paid_at = now()
   where order_id = saved.order_id;
   return jsonb_build_object('frame', saved.frame);
 end;
@@ -142,7 +141,7 @@ security definer
 set search_path = public
 as $$
 begin
-  update public.profile_frame_orders set status = 'failed', approval_key = null, pay_url = null, enc_data = null, enc_info = null, tran_cd = null
+  update public.profile_frame_orders set status = 'failed'
   where order_id = p_order_id and status in ('ready', 'confirming');
   return found;
 end;
@@ -158,12 +157,12 @@ as $$
 $$;
 
 revoke all on function public.create_profile_frame_order(text, text, integer) from public, anon, authenticated;
-revoke all on function public.begin_profile_frame_order(text, text, text, text) from public, anon, authenticated;
+revoke all on function public.begin_portone_frame_order(text, text) from public, anon, authenticated;
 revoke all on function public.complete_profile_frame_order(text, text) from public, anon, authenticated;
 revoke all on function public.fail_profile_frame_order(text) from public, anon, authenticated;
 revoke all on function public.profile_frame_shop_ready() from public, anon, authenticated;
 grant execute on function public.create_profile_frame_order(text, text, integer) to service_role;
-grant execute on function public.begin_profile_frame_order(text, text, text, text) to service_role;
+grant execute on function public.begin_portone_frame_order(text, text) to service_role;
 grant execute on function public.complete_profile_frame_order(text, text) to service_role;
 grant execute on function public.fail_profile_frame_order(text) to service_role;
 grant execute on function public.profile_frame_shop_ready() to service_role;
