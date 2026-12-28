@@ -5,11 +5,12 @@
   const closeButton = document.getElementById("businessInfoDialogClose");
   if (!dialog || !title || !body || !closeButton) return;
 
-  document.querySelectorAll("[data-business-topic]").forEach((button) => {
-    button.addEventListener("click", () => {
-      const template = document.getElementById(`businessTopic-${button.dataset.businessTopic}`);
+  document.querySelectorAll("[data-business-topic]").forEach((link) => {
+    link.addEventListener("click", (event) => {
+      event.preventDefault();
+      const template = document.getElementById(`businessTopic-${link.dataset.businessTopic}`);
       if (!template) return;
-      title.textContent = button.textContent.trim();
+      title.textContent = link.textContent.trim();
       body.replaceChildren(template.content.cloneNode(true));
       dialog.showModal();
       closeButton.focus({ preventScroll: true });

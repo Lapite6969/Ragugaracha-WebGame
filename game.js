@@ -5015,7 +5015,7 @@ function renderFrameShop() {
     : stage < 7 ? `다음 단계까지 ${(stagePoints[stage] - account.points).toLocaleString()}P`
       : stage < 10 ? `다음 단계는 순위 ${FRAME_STAGE_GOALS[stage + 1]}` : "가장 높은 단계입니다.";
   const drawButton = !account ? '<button type="button" class="frame-draw-button" data-frame-login>Google 계정 연결</button>'
-    : '<button type="button" class="frame-draw-button" disabled>뽑기 준비 중</button>';
+    : '<button type="button" class="frame-draw-button" data-frame-draw>뽑기 · 5,000원</button>';
   root.innerHTML = `<div class="frame-shop-head"><span class="frame-shop-big">${picture(pick)}</span><div><b>${account ? `내 프로필 ${stage}단계` : "프로필 테두리"}</b><span>${goal}</span>${drawButton}</div></div>
     ${owned.length ? `<div class="frame-shop-list">${owned.map((id) => `<button type="button" data-frame-pick="${id}" aria-pressed="${id === pick}">${picture(id)}<b>${PROFILE_FRAMES[id].name}</b>${id === account.frame ? "<i>사용 중</i>" : ""}</button>`).join("")}</div>` : ""}
     ${owned.includes(pick) ? `<button type="button" class="frame-use-button" data-frame-use="${pick === account.frame ? "" : pick}">${pick === account.frame ? "테두리 빼기" : "이 테두리 쓰기"}</button>` : ""}
@@ -5026,6 +5026,7 @@ async function handleFrameShopClick(event) {
   if (!button || !frameShop) return;
   if (button.dataset.framePick) { frameShop.pick = button.dataset.framePick; renderFrameShop(); return; }
   if (button.hasAttribute("data-frame-login")) { openGoogleConnectModal(); return; }
+  if (button.hasAttribute("data-frame-draw")) { location.assign("/pay.html"); return; }
   if (button.dataset.frameUse === undefined) return;
   const frame = button.dataset.frameUse || null;
   button.disabled = true;
