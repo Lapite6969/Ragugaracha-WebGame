@@ -26,6 +26,9 @@ const RACER_TRANSIT_STEP_MS = 10_000;
 const MAFIA_TRANSIT_BONUS_MS = 4_000;
 const TRANSIT_PAUSE_MS = 60_000;
 const LOCATION_SAMPLE_INTERVAL_MS = 90_000;
+const LOCATION_LIVE_RANGE = 250;
+const LOCATION_MIN_SAMPLE_INTERVAL_MS = 30_000;
+const LOCATION_MAX_SAMPLE_INTERVAL_MS = 180_000;
 const TELEPORT_COOLDOWN_MS = 360_000;
 // 사람을 암살한 뒤 다음 사람까지 기다리는 시간. 목격한 행인을 막는 일은 따로 센다.
 const ASSASSINATION_COOLDOWN_MS = 60_000;
@@ -175,6 +178,25 @@ function nextTransitMoveAt(game, player, now = Date.now()) {
   return Math.max(now + interval, Number(game.transitPausedUntil || 0) + interval);
 }
 function distanceBetween(first, second) { return Math.hypot(Number(first?.x) - Number(second?.x), Number(first?.y) - Number(second?.y)); }
+function locationSnapshotBaseIntervalMs(players, player) {
+  const nearestDistance = (players || []).reduce((nearest, other) => {
+    if (other === player || !other.alive) return nearest;
+    return Math.min(nearest, distanceBetween(player.position, other.position));
+  }, Infinity);
+  const maxDistance = Math.hypot(WORLD_SIZE, WORLD_SIZE);
+  const startDistance = LOCATION_LIVE_RANGE + 1;
+  const progress = Number.isFinite(nearestDistance)
+    ? Math.max(0, Math.min(1, (nearestDistance - startDistance) / (maxDistance - startDistance)))
+    : 1;
+  return Math.round(LOCATION_MIN_SAMPLE_INTERVAL_MS
+    + (LOCATION_MAX_SAMPLE_INTERVAL_MS - LOCATION_MIN_SAMPLE_INTERVAL_MS) * progress);
+}
+function locationSnapshotIntervalMs(players, player) {
+  const baseInterval = locationSnapshotBaseIntervalMs(players, player);
+  const savedInterval = Number(player?.locationSampleIntervalMs || LOCATION_SAMPLE_INTERVAL_MS);
+  const churchReduction = Math.max(0, LOCATION_SAMPLE_INTERVAL_MS - savedInterval);
+  return Math.max(LOCATION_MIN_SAMPLE_INTERVAL_MS, baseInterval - churchReduction);
+}
 function expectedSquaredVisionRadius(minimum, maximum) {
   let total = 0;
   for (let radius = minimum; radius <= maximum; radius += 1) total += radius * radius;
@@ -826,14 +848,14 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     const game = room.game;
     const own = game?.players.find((player) => player.id === viewerId);
     const viewerPosition = own?.position || { x: 3000, y: 3000 };
-    // 정전이면 살아 있는 시민은 500m 밖 위치와 기록을 볼 수 없다. 화면이 아니라 서버에서 가린다.
+    // 정전이면 살아 있는 시민은 250m 밖 위치와 기록을 볼 수 없다. 화면이 아니라 서버에서 가린다.
     const inBlackout = Boolean(game && !game.ended && own?.alive && own.role === "citizen" && Number(game.powerActiveUntil || 0) > Date.now());
     const canSeePlayerLocation = (player) => player.id === viewerId || Boolean(game?.ended || (own && !inBlackout));
     // 시민에게는 가까운 사람의 이름을 숨긴다. 시민만 이름이 보이면 이름 없는 빨간 핀이 누구인지 바로 드러난다.
     const seesEveryone = Boolean(game && (game.ended || own?.role === "mafia"));
     // 탈락한 사람은 주변을 느끼지 못한다. 그렇지 않으면 죽은 자리에서 마피아를 실시간으로 볼 수 있다.
-    const isNearViewer = (player) => Boolean(own?.alive) && distanceBetween(viewerPosition, player.position) <= NEARBY_RANGE;
-    // 갇힌 사람과 감시하는 칸에 있는 사람은 모두에게 실시간으로 보인다. 감시 중이라도 500m 안은 이름 없는 핀으로 남긴다.
+    const isNearViewer = (player) => Boolean(own?.alive) && distanceBetween(viewerPosition, player.position) <= LOCATION_LIVE_RANGE;
+    // 갇힌 사람과 감시하는 칸에 있는 사람은 모두에게 실시간으로 보인다. 감시 중이라도 250m 안은 이름 없는 핀으로 남긴다.
     const isShownLive = (player) => player.alive && !game.ended && (isJailed(player)
       || (!inBlackout && isWatched(game, player) && !isNearViewer(player)));
     const isUnseen = (player) => player.id !== viewerId && !game.ended && (isHidden(player) || (own?.role !== "mafia" && isCloaked(game, player)));
@@ -1039,7 +1061,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
         lastMovedAt: isRealtime ? player.lastMovedAt : snapshotAt,
       };
     }).filter(Boolean);
-    // 500m 안의 살아 있는 사람. 누구인지는 알리지 않고 마피아인지만 구분한다. 버스를 탄 시민은 버스로 보인다.
+    // 실시간 범위 안의 살아 있는 사람. 누구인지는 알리지 않고 마피아인지만 구분한다. 버스를 탄 시민은 버스로 보인다.
     const nearbyPings = seesEveryone || !own ? [] : game.players
       .filter((player) => player.alive && player.id !== viewerId && isNearViewer(player) && !isUnseen(player) && !isJailed(player, now) && (player.role === "mafia" || !player.transit))
       .map((player) => ({
@@ -1099,7 +1121,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       myBloodRisk: own?.role === "mafia" ? Math.round(Number(own.bloodRisk) || 0) : 0,
       upgrades: own?.role === "citizen" ? {
         tires: Number(own.tireChanges || 0), stepMs: transitInterval(own), baseStepMs: transitInterval({ jobId: own.jobId }),
-        soup: Number(own.soupBloodBonus || 0), recordMs: Number(own.locationSampleIntervalMs || LOCATION_SAMPLE_INTERVAL_MS), baseRecordMs: LOCATION_SAMPLE_INTERVAL_MS,
+        soup: Number(own.soupBloodBonus || 0), recordMs: locationSnapshotIntervalMs(game.players, own), baseRecordMs: locationSnapshotBaseIntervalMs(game.players, own),
       } : null,
       assassinationTargets,
       messages: visibleMessages,
@@ -1135,9 +1157,9 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       const cellY = Math.max(0, Math.min(11, Math.floor(Number(target.position.y) / 500)));
       const locationCell = `${cellX}:${cellY}`;
       const watchesCurrentCell = subscription.cells.some((cell) => cell.x === cellX && cell.y === cellY);
-      // 500m 안에 온 사람은 이름 없는 핀으로만 보이므로 알림도 울리지 않는다.
+      // 실시간으로 보이는 범위 안에서는 이름 없는 핀으로만 보이므로 알림도 울리지 않는다.
       const hiddenNearby = !game.ended && viewer?.role === "citizen" && target.id !== viewerId && target.alive
-        && distanceBetween(viewer.position, target.position) <= NEARBY_RANGE;
+        && distanceBetween(viewer.position, target.position) <= LOCATION_LIVE_RANGE;
       if (target.alive && watchesCurrentCell && !hiddenNearby && subscription.lastLocationCell !== locationCell) {
         addAlert({
           kind: "location", targetId: target.id, nickname: presentNickname(target), cellX, cellY,
@@ -1465,7 +1487,10 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       ...(member.isBot ? { skill: botSkill(room) } : {}),
       };
     });
-    for (const player of players) player.positionHistory.push({ at: now, position: { ...player.position } });
+    for (const player of players) {
+      player.positionHistory.push({ at: now, position: { ...player.position } });
+      player.nextLocationSnapshotAt = now + locationSnapshotIntervalMs(players, player);
+    }
     const mafiaCount = Math.min(maxMafiaCount(players.length), Math.max(1, room.mafiaCount || 1));
     const mafias = shuffle(players).slice(0, mafiaCount);
     const mafiaIds = mafias.map((mafia) => mafia.id);
@@ -4458,7 +4483,8 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
             tally(game, player, "pray", completedCycles);
             const interval = Math.max(1_000, Number(player.locationSampleIntervalMs || LOCATION_SAMPLE_INTERVAL_MS) - 5_000 * completedCycles);
             player.locationSampleIntervalMs = interval;
-            player.nextLocationSnapshotAt = Math.min(Number(player.nextLocationSnapshotAt || now + interval), now + interval);
+            const nextInterval = locationSnapshotIntervalMs(game.players, player);
+            player.nextLocationSnapshotAt = Math.min(Number(player.nextLocationSnapshotAt || now + nextInterval), now + nextInterval);
             player.prayerRewardCycles = elapsedCycles;
             player.prayerLastRewardAt = Number(player.prayerHoldStartedAt) + elapsedCycles * 30_000;
             changed = true;
@@ -4471,8 +4497,9 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
         }
       }
       if (!player.alive) continue;
-      const interval = Math.max(1_000, Number(player.locationSampleIntervalMs || LOCATION_SAMPLE_INTERVAL_MS));
+      const interval = locationSnapshotIntervalMs(game.players, player);
       if (!player.nextLocationSnapshotAt) player.nextLocationSnapshotAt = now + interval;
+      else player.nextLocationSnapshotAt = Math.min(Number(player.nextLocationSnapshotAt), now + interval);
       if (now < player.nextLocationSnapshotAt) continue;
       // 닌자가 숨은 동안과 마피아 감시자가 가린 칸에 있는 동안의 위치는 기록에도 남지 않는다.
       if (isHidden(player, now) || isCloaked(game, player, now)) { player.nextLocationSnapshotAt = now + interval; continue; }
