@@ -19,8 +19,9 @@ const CONTENT_SECURITY_POLICY = {
 // 결제 페이지에서는 포트원 SDK를 사용한다.
 const PAYMENT_POLICY = {
   ...CONTENT_SECURITY_POLICY,
+  "script-src": `${CONTENT_SECURITY_POLICY["script-src"]} https://kcp.co.kr https://*.kcp.co.kr`,
   "frame-src": `${CONTENT_SECURITY_POLICY["frame-src"]} https://checkout-service.prod.iamport.co https://checkout.portone.io https://kcp.co.kr https://*.kcp.co.kr`,
-  "connect-src": `${CONTENT_SECURITY_POLICY["connect-src"]} https://checkout-service.prod.iamport.co https://payment-bridge.prod.iamport.co https://tx-gateway-service.prod.iamport.co`,
+  "connect-src": `${CONTENT_SECURITY_POLICY["connect-src"]} https://checkout-service.prod.iamport.co https://payment-bridge.prod.iamport.co https://tx-gateway-service.prod.iamport.co https://kcp.co.kr https://*.kcp.co.kr`,
   "form-action": "'self' https://checkout-service.prod.iamport.co https://checkout.portone.io https://kcp.co.kr https://*.kcp.co.kr",
 };
 const PAYMENT_PAGE = "/pay.html";
