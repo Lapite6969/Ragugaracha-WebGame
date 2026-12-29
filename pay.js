@@ -5,6 +5,23 @@ const params = new URLSearchParams(location.search);
 const orderId = params.get("order") || "";
 const escapeText = (text) => String(text ?? "").replace(/[&<>"']/g, (letter) => `&#${letter.charCodeAt(0)};`);
 
+window.addEventListener("securitypolicyviolation", (event) => {
+  const blocked = String(event.blockedURI || "unknown");
+  let blockedHost = blocked;
+  try { blockedHost = new URL(blocked).host || blocked; } catch {}
+  const diagnostic = `CSP 차단: ${event.violatedDirective || "unknown"} · ${blockedHost}`;
+  console.warn("Payment CSP violation", { directive: event.violatedDirective, blockedHost, documentPath: location.pathname });
+  let status = document.getElementById("paymentStatus");
+  if (!status) {
+    status = document.createElement("p");
+    status.id = "paymentStatus";
+    status.setAttribute("role", "status");
+    status.setAttribute("aria-live", "polite");
+    payBody.prepend(status);
+  }
+  status.textContent = diagnostic;
+});
+
 function frameSample(id, stage) {
   return `<span class="frame-sample has-frame">${profileFrameMarkup({ id, stage })}</span>`;
 }
@@ -51,7 +68,13 @@ async function beginDraw(event) {
     if (order.orderId !== order.payment?.paymentId || !order.payment?.storeId || !order.payment?.channelKey) throw new Error("주문 정보를 확인하지 못했습니다.");
     const result = await window.PortOne.requestPayment(order.payment);
     if (!result) return;
-    if (result.code) throw new Error(result.message || "결제가 완료되지 않았습니다.");
+    if (result.code) {
+      const error = new Error(result.message || "결제가 완료되지 않았습니다.");
+      error.code = result.code;
+      error.pgCode = result.pgCode;
+      error.pgMessage = result.pgMessage;
+      throw error;
+    }
     await showVerifiedReward(result.paymentId || order.orderId);
   } catch (error) {
     button.disabled = false;
@@ -63,7 +86,12 @@ async function beginDraw(event) {
       status.setAttribute("role", "status");
       payBody.insertBefore(status, button);
     }
-    status.textContent = error.message || "결제를 시작하지 못했습니다.";
+    status.textContent = [
+      error.message || "결제를 시작하지 못했습니다.",
+      error.code && `code=${error.code}`,
+      error.pgCode && `pgCode=${error.pgCode}`,
+      error.pgMessage && `pgMessage=${String(error.pgMessage).slice(0, 180)}`,
+    ].filter(Boolean).join(" · ");
   }
 }
 
