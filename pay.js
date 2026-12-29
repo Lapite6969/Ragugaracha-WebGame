@@ -17,8 +17,9 @@ window.addEventListener("securitypolicyviolation", (event) => {
     status.id = "paymentStatus";
     status.setAttribute("role", "status");
     status.setAttribute("aria-live", "polite");
-    payBody.prepend(status);
   }
+  status.classList.add("pay-diagnostic");
+  document.body.append(status);
   status.textContent = diagnostic;
 });
 
