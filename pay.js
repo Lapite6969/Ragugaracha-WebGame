@@ -70,6 +70,10 @@ async function beginDraw(event) {
     const result = await window.PortOne.requestPayment(order.payment);
     if (!result) return;
     if (result.code) {
+      if (result.code === "PAYMENT_ALREADY_PAID") {
+        await showVerifiedReward(order.orderId);
+        return;
+      }
       const error = new Error(result.message || "결제가 완료되지 않았습니다.");
       error.code = result.code;
       error.pgCode = result.pgCode;
