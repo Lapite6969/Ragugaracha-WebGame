@@ -20,7 +20,7 @@ const CONTENT_SECURITY_POLICY = {
 const PAYMENT_POLICY = {
   ...CONTENT_SECURITY_POLICY,
   "script-src": `${CONTENT_SECURITY_POLICY["script-src"]} https://kcp.co.kr https://*.kcp.co.kr`,
-  "frame-src": `${CONTENT_SECURITY_POLICY["frame-src"]} https://checkout-service.prod.iamport.co https://checkout.portone.io https://kcp.co.kr https://*.kcp.co.kr`,
+  "frame-src": `${CONTENT_SECURITY_POLICY["frame-src"]} https://checkout-service.prod.iamport.co https://checkout.portone.io https://kcp.co.kr https://*.kcp.co.kr https://payment-gateway-sandbox.tosspayments.com https://payment-gateway.tosspayments.com`,
   "connect-src": `${CONTENT_SECURITY_POLICY["connect-src"]} https://checkout-service.prod.iamport.co https://payment-bridge.prod.iamport.co https://tx-gateway-service.prod.iamport.co https://kcp.co.kr https://*.kcp.co.kr`,
   "form-action": "'self' https://checkout-service.prod.iamport.co https://checkout.portone.io https://kcp.co.kr https://*.kcp.co.kr",
 };
