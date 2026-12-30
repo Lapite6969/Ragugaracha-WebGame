@@ -27,7 +27,7 @@
   const bossesOf = (world) => (BOSSES[world] || []).map((stage) => `boss-${world}-${stage}`);
   const bossSale = () => BOSS_OPEN;
   // 자기 이야기가 따로 있는 주인공. 첫 번째 사람의 이야기가 그 테마의 기본 이야기다. 여기 없는 테마는 이야기 하나를 모두가 함께 쓴다.
-  const STORIES = Object.freeze({ classic: ["mio", "haru"], horror: ["sayo", "ren"], pink: ["momo"], pirate: ["nagi", "shiori"] });
+  const STORIES = Object.freeze({ classic: ["mio", "haru"], horror: ["sayo", "ren"], pink: ["momo", "yume"], pirate: ["nagi", "shiori"] });
   const FREE = "classic"; // 처음부터 누구나 쓰는 테마. 첫 이야기에서 게임을 배우므로 이야기도 무료다.
   const FREE_STORY = `${FREE}-${STORIES[FREE][0]}`; // 누구나 보는 이야기. 같은 테마라도 다른 주인공의 이야기는 그 캐릭터를 사야 열린다.
   // 캐릭터를 사면 그 테마의 화면, 이야기, 음악이 함께 열린다. 의상과 보스를 산 사람도 같다.

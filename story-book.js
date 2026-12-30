@@ -37,7 +37,8 @@ async function playPart(number, from = 0, skip = false) {
   let beats;
   try { beats = (await bookText(world))[number - 1]; } catch { toast("이야기를 불러오지 못했습니다. 잠시 뒤 다시 눌러 주세요."); return; }
   if (!alive()) return;
-  if (from >= beats.length) from = 0;
+  // 실전이 마지막 자리면, 이긴 뒤에는 남은 것이 없다. 그때는 다음 자리로 넘어간다.
+  if (from > beats.length) from = 0;
   // 이어서 할 때도 그때의 보스와 쪽의 제목을 기억한다.
   story.stage = [...beats.slice(0, from)].reverse().find((beat) => ["b", "f"].includes(beat[0]))?.[1] || 0;
   // 이름표는 이야기에서 바뀐다. 어디서 이어 보든 그 자리까지의 이름을 다시 찾는다.

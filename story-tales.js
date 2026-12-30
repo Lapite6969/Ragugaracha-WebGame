@@ -96,6 +96,23 @@
         {"t": "까만 솜사탕의 실|The Thread of Black Cotton Candy|黒いわたあめの糸", "s": [20], "f": [20], "m": [[20, 20]]},
         {"t": "답장|The Reply|お返事", "m": [[21, 0]]},
       ] },
+      yume: { v: "f82b0487", rev: 2, title: "첫 번째 팬|Her First Fan|はじめてのファン", lead: "온 마을이 유메를 안다. 그런데 유메에게 답장한 사람은, 한 명도 없다.|The whole town knows Yume. Yet not one person has ever written her back.|町じゅうがユメを知っている。なのに、ユメに返事をくれた人は一人もいない。", people: {"sora": {"cast": "소라", "name": "소라|Sora|ソラ"}}, list: [
+        {"t": "앙코르가 끝난 뒤|After the Encore|アンコールのあと", "s": [1]},
+        {"t": "답장은 창가 선반에|Leave Your Reply on the Shelf|お返事は窓ぎわの棚に", "s": [9, 22], "f": [22]},
+        {"t": "나한테 온 첫 번째 답장|The First Reply I Ever Got|私に来た、最初の返事"},
+        {"t": "세상에서 제일 짧은 말|Such a Little Word|世界でいちばん短い言葉", "s": [10], "f": [10]},
+        {"t": "맡아 둔 자리|The Seat She Saved|取っておいた席"},
+        {"t": "수업 시간에는 오지 않는 답장|No Replies During Class|授業中は来ない返事", "s": [11]},
+        {"t": "너는 누구야|Who Are You?|あなたは誰？"},
+        {"t": "팔꿈치에 적힌 것|What Was Written on His Elbow|ひじに書いてあったこと"},
+        {"t": "도장이 없는 편지|A Letter With No Stamp|はんこのない手紙", "s": [12], "f": [12], "m": [[12, 12]]},
+        {"t": "삼백한 번째 편지|Letter Number Three Hundred and One|三百一通目の手紙", "s": [13]},
+        {"t": "빈자리 세 개|Three Empty Seats|空いた席が三つ"},
+        {"t": "내가 코튼이야|I Am Cotton|私がコットンだよ", "s": [24], "f": [24]},
+        {"t": "십 분 걸린 한 글자|The Word That Took Ten Minutes|十分かかった、ひと言"},
+        {"t": "방울 소리|The Bell|鈴の音", "s": [20], "f": [20], "m": [[20, 20]]},
+        {"t": "받는 사람, 나비 선생님|To Miss Nabi|ナビ先生へ", "m": [[21, 0]]},
+      ] },
     },
     cyber: {
       all: { v: "05d7876d", rev: 1, title: "제로 접속: 널|Zero Access: NULL|ゼロ接続：ヌル", lead: "이야기를 따라가며 게임을 익힙니다.|Follow the story and learn the game.|物語を追いながらゲームを覚えます。", people: {}, list: [

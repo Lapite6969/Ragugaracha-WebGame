@@ -216,6 +216,7 @@
         14: ["팁토|Tiptoe|ティプトー", "꼭꼭 숨겨 줄게. 찾으러 올 사람은 없지만.|I'll hide you well. Not that anyone will come looking.|ちゃんと隠してあげる。探しに来る人は、いないけど。", "…들켰다. 들켰다! 나, 들켰어!|...Found. I've been found! Someone found me!|…見つかった。見つかった！私、見つかった！"],
         18: ["팝|Pop|ポップ", "셋 셀 때까지 나만 봐! 하나, 둘…|Look only at me till I count to three! One, two...|三つ数えるまで私だけ見て！いち、に…", "…봤지? 지금, 다 같이 봤지?|...You looked, right? Just now, all of you looked?|…見たよね？今、みんなで見たよね？"],
         20: ["코튼|Cotton|コットン", "읽었으면 대답해. 대답할 때까지, 아무 데도 못 가.|If you read it, answer. Until you do, you're not going anywhere.|読んだなら答えて。答えるまで、どこにも行かせない。", "…실이, 다 풀렸네. 이제 다들 가겠지.|...The thread has all come loose. Now everyone will leave.|…糸が、全部ほどけちゃった。もう、みんな行くんでしょ。"],
+        24: ["답장하러 온 고양이|The Cat Who Came to Reply|返事をしに来た猫", "도망쳐 봐라! 답장할 때까지 쫓아간다!|Go on, run! I will chase you until I have replied!|逃げてみなよ！お返事するまで追いかける！", "…찾았다. 늦어서, 미안.|...Found you. Sorry I am late.|…見つけた。遅くなって、ごめん。"],
       },
     },
     cyber: {

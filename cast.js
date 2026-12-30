@@ -390,7 +390,7 @@
   const ROUTES = { ...Object.fromEntries(Object.entries(HEROES).map(([world, three]) => [world, Object.fromEntries(three.map((hero) => [hero.id, [hero, ...three.filter((one) => one !== hero).sort((one) => one.type === (hero.type === "kind" ? "bold" : "kind") ? -1 : 1)].map((one) => one.id)]))])),
     classic: { mio: ["mio", "yuzu", "shiro"], haru: ["haru", "shiro", "mio"] },
     horror: { sayo: ["sayo", "shizu", "ren"], ren: ["ren", "sayo", "shizu"] },
-    pink: { momo: ["momo", "sora", "kurumi"] },
+    pink: { momo: ["momo", "sora", "kurumi"], yume: ["yume", "momo", "kurumi"] },
     pirate: { nagi: ["nagi", "shiori", "hanabi"], shiori: ["shiori", "nagi", "hanabi"] },
   };
   const crewOf = (world, role, hero) => {
