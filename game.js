@@ -2491,6 +2491,23 @@ const plainPlace = (location) => String(location || "").replace(/^강남구 /, "
 const dongName = (location) => plainPlace(location).replace(/ \d\d-\d\d$/, "");
 const locationCell = (location) => { const [, x, y] = /(\d\d)-(\d\d)$/.exec(location || "") || []; return x ? { x: x - 1, y: y - 1 } : null; };
 const clockLabel = (at) => new Date(at).toLocaleTimeString(LANG.locale, { hour: "2-digit", minute: "2-digit" });
+// 영어처럼 직업 이름이 길면 얼굴 그림을 가리거나 판자 밖으로 나간다. 들어갈 때까지 글자를 줄인다.
+let badgeKey = "";
+function fitRoleBadge(text) {
+  const key = [text, uiStyle(), LANG.code, innerWidth].join("|");
+  if (key === badgeKey) return;
+  badgeKey = key;
+  // 글이 다른 언어로 바뀐 다음에 잰다.
+  requestAnimationFrame(() => {
+    const badge = $("phoneRoleBadge"), head = badge.parentElement, picture = $("phoneJobPicture").offsetWidth;
+    // 크기가 바뀌는 움직임이 있으면 바뀌기 전의 폭이 재어진다.
+    badge.style.setProperty("transition", "none", "important");
+    badge.style.removeProperty("font-size");
+    const box = getComputedStyle(head), room = head.clientWidth - parseFloat(box.paddingLeft) - parseFloat(box.paddingRight) - (picture ? picture + (parseFloat(box.columnGap) || 0) : 0);
+    if (!head.clientWidth) { badgeKey = ""; return; }
+    if (badge.offsetWidth > room + 1) badge.style.setProperty("font-size", `${Math.max(12, Math.floor(parseFloat(getComputedStyle(badge).fontSize) * room / badge.offsetWidth))}px`, "important");
+  });
+}
 // 서버가 적은 시각이 얼마나 지났는지. 기기의 시계가 틀려도 맞게 센다.
 function agoLabel(at) {
   const minutes = Math.floor(Math.max(0, Date.now() + Number(state.game?.clockGap || 0) - Number(at)) / 60_000);
@@ -3728,6 +3745,7 @@ function renderGame() {
   $("phoneRoleBadge").textContent = `${mafia ? "마피아" : "시민"} · ${jobName}`;
   $("phoneRoleBadge").classList.toggle("role-mafia", mafia);
   $("phoneRoleBadge").classList.toggle("role-citizen", !mafia);
+  fitRoleBadge(`${mafia}${jobName}`);
   JOB_ART.paint?.($("phoneJobPicture"), me.jobId);
   $("gameRoomCode").textContent = state.room?.id || "B-0000";
   $("gameTimer").textContent = formatTimer(game.seconds);
@@ -6551,6 +6569,7 @@ function setupEvents() {
   bindPointerFirstAction($("openMessenger"), "button", () => "app:chat", () => togglePhoneAppWindow("chat"));
   for (const button of document.querySelectorAll("[data-chat-report]")) button.addEventListener("click", openChatReport);
   for (const link of document.querySelectorAll("[data-policy]")) link.href = `./privacy.html#${LANG.code}`;
+  document.querySelector("[data-about]").href = LANG.code === "ko" ? "./about.html" : `./about-${LANG.code}.html`;
   $("chatMicToggle").addEventListener("click", () => { void window.VoiceChat?.toggle(); });
   document.querySelectorAll("[data-phone-home]").forEach((button) => bindPointerFirstAction(button, "button",
     () => `app-home:${button.closest(".phone-app")?.id || "window"}`, () => closePhoneAppWindow(button.closest(".phone-app"))));

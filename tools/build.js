@@ -3,6 +3,7 @@
 // 화면 파일을 올리기 전에 한 번 돌린다: node tools/build.js   (맞는지만 볼 때: node tools/build.js --check)
 // 1) themes.css 하나를 스타일마다 한 파일(themes-<스타일>.css)로 나눈다. 고른 스타일의 파일만 받으면 된다.
 // 2) HTML에 적힌 파일 주소의 ?v= 를 파일 내용의 지문으로 바꾼다. 내용이 바뀌면 주소도 바뀌므로 브라우저가 1년 동안 저장해도 안전하다.
+// 3) 한국어 소개 페이지(about.html)에서 영어와 일본어 페이지를 만든다.
 const crypto = require("node:crypto"), fs = require("node:fs"), path = require("node:path");
 
 const ROOT = path.join(__dirname, "..");
@@ -116,7 +117,28 @@ function build({ write = true } = {}) {
     html = html.replace(/(<meta name="files" content=")[^"]*"/, (_, head) => `${head}${LATER.map(mark).join(" ")}"`);
     save(page, html);
   }
+  for (const [code, at] of [["en", 0], ["ja", 1]]) save(`about-${code}.html`, aboutPage(read("about.html"), code, at));
   return changed;
+}
+
+/* ---------- 소개 페이지의 다른 언어 ---------- */
+
+function aboutPage(html, code, at) {
+  const words = require("./about-words.js"), translate = require("../lang.js").createTranslator(require("../lang-words.js"), code);
+  const say = (text) => {
+    if (!/[가-힣]/.test(text)) return text;
+    const out = words[text.trim()]?.[at] ?? translate(text.trim());
+    if (/[가-힣]/.test(out.replace(/라꾸까라차/g, ""))) throw new Error(`소개 페이지에 ${code} 번역이 없습니다: ${text.trim()} (tools/about-words.js)`);
+    return text.replace(text.trim(), () => out);
+  };
+  const [head, body] = html.split(/(?=<body)/);
+  const texts = (part) => part.replace(/(?<=>)[^<>]+(?=<)/g, say).replace(/(?<=(?:content|alt)=")[^"]*(?=")/g, say);
+  const keep = [];
+  return (texts(head.replace(/<!--[\s\S]*?-->\s*/g, "")) + texts(body.replace(/<nav class="langs">[\s\S]*?<\/nav>/, (nav) => { keep.push(nav); return "<nav></nav>"; })).replace("<nav></nav>", () => keep[0].replace(/ aria-current="page"/, "").replace(`hreflang="${code}"`, `hreflang="${code}" aria-current="page"`)))
+    .replace('<html lang="ko"', `<html lang="${code}"`)
+    .replace(/(rel="canonical" href="|property="og:url" content=")[^"]*/g, (_, start) => `${start}https://ragugaracha.app/about-${code}.html`)
+    .replace("/about-game.webp", `/about-game-${code}.webp`)
+    .replace(/href="\.\/(#world-[a-z]+)?"/g, (_, world) => `href="./?lang=${code}${world || ""}"`);
 }
 
 module.exports = { STYLES, LATER, blocks, build, fits, styleSheet };

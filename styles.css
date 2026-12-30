@@ -2550,7 +2550,7 @@ body.game-immersive #gameScreen {
 .map-player-pin circle { fill: #fff7e7; stroke: #641d18; stroke-width: 1.5; }
 .map-social-pin { overflow: visible; pointer-events: none; }
 .map-social-pin path { fill: #7a2ea0; stroke: #fff; stroke-width: 2; }
-.map-social-pin text { text-anchor: middle; }
+.map-social-pin text:not([text-anchor]) { text-anchor: middle; }
 .map-social-pin .map-social-mark { fill: none; stroke-width: 3; stroke-linecap: round; }
 .map-social-pin text { fill: #111; font: 700 9px var(--sans); paint-order: stroke; stroke: #fff; stroke-width: 5px; stroke-linejoin: round; }
 .map-own-pin path { fill: #000080; stroke: #fff; stroke-width: 2; }
@@ -5575,6 +5575,9 @@ body.game-immersive #phoneHome .phone-home-heading {
 /* 상태 창 오른쪽 빈 곳에 내 직업 캐릭터를 보여 준다. 그리기 전에는 일반인 그림이 보인다. */
 body.game-immersive #phoneHome .phone-home-heading { display: grid !important; grid-template-columns: minmax(0, 1fr) auto; align-content: center; column-gap: 12px; text-align: left; }
 body.game-immersive .phone-home-heading > :not(.phone-job-picture) { grid-column: 1; justify-self: start; }
+/* 영어와 일본어, 그리고 휴대폰에서는 직업 이름이 얼굴 그림에 가리지 않게 칸을 글에 맞춰 넓힌다. */
+@media (max-width: 760px) { html:is(:not([data-ui-style]), [data-ui-style="classic"]) body.game-immersive #phoneHome .phone-home-heading { grid-template-columns: max-content auto; width: max-content; max-width: calc(100% - 16px); } }
+html:is(:not([data-ui-style]), [data-ui-style="classic"]):is(:lang(en), :lang(ja)) body.game-immersive #phoneHome .phone-home-heading { grid-template-columns: max-content auto; width: max-content; max-width: calc(100% - 16px); }
 body.game-immersive .phone-job-picture { grid-column: 2; grid-row: 1 / 4; align-self: center; width: 72px; height: 72px; border: 2px inset #eee; background: url("./assets/job-civilian.svg") center / 100% 100%; image-rendering: pixelated; }
 
 /* Lobby: keep the participant roster and launch controls in reach. */
@@ -6559,7 +6562,8 @@ body.game-immersive .phone-home-heading .phone-role-badge { padding: 5px 10px; f
 .map-incident-pin.is-blood .map-incident-base { fill: #c25a14; }
 .map-incident-pin path { fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; }
 .map-incident-pin.is-blood path { fill: #fff; stroke: none; }
-.map-incident-pin text { fill: #8c0f18; font: 400 15px var(--sans); text-anchor: middle; paint-order: stroke; stroke: #fff; stroke-width: 5px; stroke-linejoin: round; }
+.map-incident-pin text { fill: #8c0f18; font: 400 15px var(--sans); paint-order: stroke; stroke: #fff; stroke-width: 5px; stroke-linejoin: round; }
+.map-incident-pin text:not([text-anchor]) { text-anchor: middle; }
 .map-incident-pin.is-blood text { fill: #93400c; }
 /* 지도 글자: 크기는 applyMapCamera()가 창 크기에 맞춘다. */
 body.game-immersive #mapApp :is(.map-player-pin, .map-vehicle-marker, .map-facility-marker, .map-route-pin, .map-social-pin, .map-watch-pin, .map-nearby-pin, .map-incident-pin, .map-herb-pin, .map-illusion-pin, .map-job-cell, .map-recorded-player-pin) text:not(.map-facility-symbol, .map-social-mark),
