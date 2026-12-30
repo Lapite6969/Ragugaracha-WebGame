@@ -323,7 +323,7 @@
     return made.get(key);
   }
   // 그림이 있는 보스. 없는 보스는 예전 그림을 그대로 쓴다. (studio/draw/bossart.py 가 고친다)
-  const BOSSES = new Set([/*보스 시작*/"classic-4", "horror-4", "pink-4", "pirate-20",/*보스 끝*/]);
+  const BOSSES = new Set([/*보스 시작*/"classic-4", "horror-4", "pink-4", "pirate-20", "pirate-4",/*보스 끝*/]);
   const boss = (world, stage, small = false) => BOSSES.has(`${world}-${stage}`) ? `./assets/boss/${small ? "face/" : ""}${world}-${stage}.webp` : `./assets/themes/${world}-${stage}.svg`;
   const api = { HEROES, ART, IDS, BOSSES, boss, draw, face, extra, heroOf, byName, painting, portrait, live, moods: Object.keys(BROWS) };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
