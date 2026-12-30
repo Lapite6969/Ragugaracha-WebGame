@@ -145,3 +145,24 @@ test("서버가 부르는 파일은 모두 컨테이너에 담긴다", () => {
   const copied = read("cloudflare/Dockerfile").match(/^COPY server\.js .*$/m)[0].split(/\s+/), sent = read(".dockerignore").split(/\r?\n/);
   for (const name of seen) assert.ok(copied.includes(name) && sent.includes(`!${name}`), name);
 });
+
+test("보스는 한 명에 59,000원이고 묶음에 들지 않으며, 사면 그 스타일의 보스 테마곡이 열린다", async (t) => {
+  assert.equal(SKINS.PRICE.boss, 59_000);
+  for (const world of Object.keys(SKINS.WORLDS)) {
+    assert.ok(!SKINS.contains(`set-${world}`).some((id) => id.startsWith("boss-")) && !SKINS.contains("all-all").some((id) => id.startsWith("boss-")));
+    for (const id of SKINS.bossesOf(world)) {
+      for (const size of ["", "face"]) assert.ok(fs.existsSync(path.join(__dirname, SKINS.fileOf(SKINS.pictureOf(id), size))), id);
+      assert.ok(CAST.BOSSES.has(SKINS.pictureOf(id)), id);
+    }
+  }
+  const [id] = Object.keys(SKINS.WORLDS).flatMap(SKINS.bossesOf);
+  if (!id) return; // 아직 팔지 않는다
+  const { shop, progress, pay } = await setup(t), order = await shop.order(ME, id, EMAIL);
+  assert.equal(order.payment.totalAmount, 59_000);
+  pay(order);
+  assert.deepEqual((await shop.complete(ME, order.orderId)).gives, [id]);
+  await shop.use(ME, "who", id);
+  const { owned, use } = await progress.looks(ME);
+  assert.equal(use.who, id);
+  assert.deepEqual(Object.keys(SKINS.WORLDS).filter((world) => SKINS.hasSong(world, owned)), [SKINS.worldOf(id)]);
+});

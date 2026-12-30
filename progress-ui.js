@@ -298,7 +298,7 @@ function applyProgress(data) {
   progressUi.data = data;
   if (location.hash === "#skins" && state.screen === "homeScreen") { history.replaceState(null, "", location.pathname); void showSkinStore("mine"); }
   if (data.skin !== document.documentElement.dataset.skin) applySkin(data.skin);
-  if (JSON.stringify(before?.looks) !== JSON.stringify(data.looks)) updateProfileUI();
+  if (JSON.stringify(before?.looks) !== JSON.stringify(data.looks)) { updateProfileUI(); MUSIC.follow(); }
   const opened = before ? Object.keys(data.jobs).filter((id) => data.jobs[id].open && before.jobs[id] && !before.jobs[id].open) : [];
   // 선택권으로 연 직업은 보고 있는 창에서 바로 나타난다.
   if (opened.includes(jobPicker.openedId)) { playSfx("fanfare"); FX.win(JOB_ART.color(jobPicker.openedId)); }

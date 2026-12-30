@@ -19,7 +19,9 @@ const MUSIC = (() => {
   const SKIP = 0.12;
   let context = null, out = null, playing = null, scene = "", wanted = "", asked = 0;
   const files = new Map();
-  const choice = () => { try { return localStorage.getItem(KEY) || "auto"; } catch { return "auto"; } };
+  // 보스 테마곡은 그 스타일의 보스를 산 사람만 배경음악으로 고를 수 있다. 보스전에서는 누구에게나 나온다.
+  const isLocked = (id) => { const looks = typeof progressUi === "object" ? progressUi.data?.looks : null; return Boolean(BOSS_SONGS[id] && looks?.bossSale && !looks.owned.some((item) => item.startsWith(`boss-${id.slice(0, -5)}-`))); };
+  const choice = () => { try { const picked = localStorage.getItem(KEY) || "auto"; return isLocked(picked) ? "auto" : picked; } catch { return "auto"; } };
   const level = () => Math.max(0, Math.min(1, volume.music / 100)) ** 1.6 * (window.VoiceChat?.live ? 0.35 : 1);
   function nameNow() {
     if (scene) return volume.music ? scene : "";
@@ -87,6 +89,8 @@ const MUSIC = (() => {
     } else if (context.state !== "running" && !document.hidden) void context.resume();
   }
   function choose(id) {
+    // 게임 중에는 상점이 화면을 가리므로 안내만 한다.
+    if (isLocked(id)) { if (state.game && !state.game.ended) toast("보스를 사면 들을 수 있습니다. 상점은 게임이 끝난 뒤에 열어 주세요."); else void showSkinStore(id.slice(0, -5), "boss"); return; }
     try { localStorage.setItem(KEY, id); } catch { /* 저장하지 못해도 이번에는 바뀐다. */ }
     wake();
     void update(0.7);
@@ -101,11 +105,11 @@ const MUSIC = (() => {
     if (!list) return;
     const now = choice(), tile = (id, label, more = "") => `<button type="button" data-music="${id}" aria-pressed="${now === id}">${label}${more}</button>`;
     setMarkup(list, `${tile("auto", "<b>화면 스타일에 맞춤</b>")}${Object.entries(SONGS).map(([id, name]) => tile(id, `<b>${name}</b>`)).join("")}${tile("off", "<b>끄기</b>")}
-      <details class="music-bosses"${BOSS_SONGS[now] ? " open" : ""}><summary>보스 테마곡 고르기</summary>${Object.entries(BOSS_SONGS).map(([id, name]) => tile(id, `<b>${name}</b>`)).join("")}</details>`);
+      <details class="music-bosses"${BOSS_SONGS[now] ? " open" : ""}><summary>보스 테마곡 고르기</summary>${Object.keys(BOSS_SONGS).some(isLocked) ? "<p>보스를 사면 그 스타일의 곡을 고를 수 있습니다.</p>" : ""}<div>${Object.entries(BOSS_SONGS).map(([id, name]) => tile(id, `<b${isLocked(id) ? ' class="is-locked"' : ""}>${name}</b>`)).join("")}</div></details>`);
   }
   for (const type of ["pointerup", "touchend", "keydown"]) document.addEventListener(type, wake, { passive: true, capture: true });
   document.addEventListener("visibilitychange", () => { if (context) void (document.hidden ? context.suspend() : context.resume()); });
   document.addEventListener("uistylechange", () => void update());
   document.addEventListener("screenchange", follow);
-  return Object.freeze({ choose, setScene, follow, duck, render, update, SONGS, get name() { return playing?.name || ""; }, get context() { return context; } });
+  return Object.freeze({ choose, setScene, follow, duck, render, update, SONGS, BOSS_SONGS, get name() { return playing?.name || ""; }, get context() { return context; } });
 })();

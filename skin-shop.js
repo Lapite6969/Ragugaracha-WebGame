@@ -4,6 +4,7 @@
 const crypto = require("node:crypto");
 const SKINS = require("./skins.js");
 const CAST = require("./cast.js");
+const STORY = require("./story-words.js");
 const { createPortoneClient } = require("./shop.js");
 
 const ORDER_ID = /^skin-[a-f0-9]{32}$/;
@@ -14,10 +15,12 @@ const REFUND_EVERY_MS = 10 * 60_000;
 
 const problem = (status, message, diagnostic) => Object.assign(new Error(message), { status, ...(diagnostic ? { diagnostic } : {}) });
 const personName = (picture) => { const [world, id] = picture.split("-"); return CAST.heroOf(world, id)?.name[0] || picture; };
+const bossName = (picture, lang = "ko") => { const [world, stage] = picture.split("-"); return STORY.at(STORY.WORLDS[world].boss[stage][0], lang); };
 function titleOf(id) {
   const kind = SKINS.kindOf(id), world = SKINS.WORLDS[SKINS.worldOf(id)];
   if (kind === "all") return "모든 스킨";
   if (kind === "who") return `${personName(SKINS.pictureOf(id))} 캐릭터`;
+  if (kind === "boss") return `${bossName(SKINS.pictureOf(id))} 보스 스킨과 브금`;
   if (kind === "dress") return `${personName(SKINS.pictureOf(id))} 전용 의상`;
   return `${world} ${SKINS.KINDS[kind]}`;
 }
@@ -87,7 +90,7 @@ function createSkinShop({ progress, durable = false, mode = "", storeId = "", ch
     const looks = account ? await progress.looks(account) : null, owned = looks?.owned || [];
     return {
       open: isOpen(), test: config.mode === "test", restored,
-      items: SKINS.items().map((id) => { const { price, full } = SKINS.quote(id, owned); return { id, title: titleOf(id), price, full }; }),
+      items: SKINS.items().map((id) => { const { price, full } = SKINS.quote(id, owned); return { id, title: titleOf(id), price, full, ...(SKINS.kindOf(id) === "boss" ? { names: ["ko", "en", "ja"].map((lang) => bossName(SKINS.pictureOf(id), lang)) } : {}) }; }),
       account: looks ? { owned, use: looks.use } : null,
     };
   }

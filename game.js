@@ -400,7 +400,9 @@ function bossPicture(name, small = true) {
 }
 // frame이 있으면 테두리를 함께 그린다. color는 둘레에 플레이어 색이 정해져 있지 않은 곳(채팅)에서만 넣는다.
 // look: 산 스킨으로 바꾼 모습 { plate: 스타일, who: "스타일-캐릭터", fx: 스타일 }. 서버가 이름 옆에 함께 보낸다.
-const skinFace = (look) => /^[a-z]+-[a-z0-9-]+$/.test(look?.who || "") ? `./assets/cast/face/${look.who}.webp` : "";
+// 숫자로 끝나는 것은 보스라서 폴더가 다르다(assets/boss).
+const skinFile = (who, size) => !/^[a-z]+-[a-z0-9-]+$/.test(who || "") ? "" : /^[a-z]+-\d+$/.test(who) ? `./assets/boss/${size === "face" ? "face/" : ""}${who}.webp` : `./assets/cast/${size}/${who}.webp`;
+const skinFace = (look) => skinFile(look?.who, "face");
 function myLook() {
   const use = typeof progressUi === "object" ? progressUi.data?.looks?.use : null;
   return use ? { plate: use.plate?.slice(6) || null, who: use.who?.split("-").slice(1).join("-") || null, fx: use.fx?.slice(3) || null } : null;
@@ -1241,7 +1243,7 @@ async function showGameCutin(kind, detail, after, resultSound = "win", job = new
   portrait.classList.toggle("hidden", !boss);
   if (boss) portrait.src = bossPicture(state.game?.players.find((player) => player.id === boss.id)?.nickname, false);
   const crew = winners.filter((player) => skinFace(player.look)).slice(0, 4);
-  $("cutinCrew").innerHTML = crew.map((player) => `<figure class="cutin-one"><img src="./assets/cast/m/${player.look.who}.webp" alt="" /><figcaption>${nameMark(player.nickname, player.look)}</figcaption></figure>`).join("");
+  $("cutinCrew").innerHTML = crew.map((player) => `<figure class="cutin-one"><img src="${skinFile(player.look.who, "m")}" alt="" /><figcaption>${nameMark(player.nickname, player.look)}</figcaption></figure>`).join("");
   overlay.classList.toggle("has-crew", crew.length > 0);
   paint(still ? 1 : 0);
   overlay.classList.toggle("is-still", still);
@@ -5558,11 +5560,11 @@ async function showFrameShop() {
 }
 // 스킨 상점은 처음 열 때만 파일을 받는다. world 에 "mine" 을 넣으면 가진 스킨부터 보인다.
 let skinStoreReady = null;
-async function showSkinStore(world = "") {
+async function showSkinStore(world = "", pick = "") {
   $("profileMenu").classList.add("hidden");
   $("profileButton").setAttribute("aria-expanded", "false");
   skinStoreReady ||= ["skins.js", "skin-store.js"].reduce((before, name) => before.then(() => new Promise((done, fail) => { document.head.append(Object.assign(document.createElement("script"), { src: fileUrl(name), onload: done, onerror: fail })); })), Promise.resolve());
-  try { await skinStoreReady; await openSkinStore(world); }
+  try { await skinStoreReady; await openSkinStore(world, pick); }
   catch { skinStoreReady = null; toast("상점을 열지 못했습니다. 잠시 뒤 다시 열어 주세요."); }
 }
 // 상점을 여는 동안 결제 화면이 쓸 파일을 미리 받아 둔다.

@@ -6226,7 +6226,7 @@ body.game-immersive .map-bus-paused { fill: #b00000 !important; text-anchor: mid
 .music-list button[aria-pressed="true"]::before { content: "♪ "; }
 .music-bosses { display: grid; gap: 5px; grid-column: 1 / -1; }
 .music-bosses > summary { min-height: 34px; padding: 6px 12px; font: 16px var(--sans); cursor: pointer; }
-.music-bosses[open] { grid-template-columns: 1fr 1fr; } .music-bosses[open] > summary { grid-column: 1 / -1; } .music-bosses[open] > button { width: 100%; }
+.music-bosses > div { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; } .music-bosses > p { margin: 2px 2px 8px; font-size: 14px; line-height: 1.4; } .music-bosses .is-locked { opacity: .55; }
 .music-list b { font-weight: 400; } .music-list button[aria-pressed="true"] b { font-weight: 700; }
 .volume-panel .music-more { width: calc(100% - 20px); min-height: 40px; margin: 0 10px 10px; font-size: 15px; }
 .sound-settings label { display: flex; justify-content: space-between; gap: 10px; margin: 16px 0 4px; font: 700 17px var(--sans); }

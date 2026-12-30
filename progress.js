@@ -386,7 +386,7 @@ function createProgress({ store, now = () => Date.now() }) {
       tickets: data.tickets,
       jobs: Object.fromEntries(Object.entries(JOB_MISSIONS).map(([jobId, item]) => [jobId, { text: item.text, need: item.need, count: Math.min(item.need, data.counts[item.event] || 0), open: data.jobs.includes(jobId) }])),
       skins: Object.entries(SKINS).map(([skin, name]) => ({ id: skin, name, open: skin === "classic" || data.skins.includes(skin) })), skin: data.skin,
-      looks: { owned: looksIn(data).owned, use: looksIn(data).use },
+      looks: { owned: looksIn(data).owned, use: looksIn(data).use, bossSale: SKIN_SHOP.bossSale() },
     };
   }
 

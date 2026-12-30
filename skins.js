@@ -6,18 +6,24 @@
   const WORLDS = Object.freeze({ classic: "클래식", horror: "호러", pink: "핑크핑크", cyber: "사이버펑크", dungeon: "던전", pirate: "해적", space: "우주", dev: "개발자" });
   // 스타일마다 고를 수 있는 캐릭터(assets/cast 의 그림 이름)
   const PEOPLE = Object.freeze({
-    classic: ["classic-hanbyeol", "classic-seoyun"], horror: ["horror-lea", "horror-eve", "horror-mori"], pink: ["pink-mochi", "pink-latte", "pink-pudding"],
+    classic: ["classic-hanbyeol", "classic-seoyun", "classic-yuna"], horror: ["horror-lea", "horror-eve", "horror-mori"], pink: ["pink-mochi", "pink-latte", "pink-pudding"],
     cyber: ["cyber-neon", "cyber-arc", "cyber-yuki"], dungeon: ["dungeon-ria", "dungeon-serena", "dungeon-miel"], pirate: ["pirate-marie", "pirate-coral", "pirate-isla"],
     space: ["space-nova", "space-luna", "space-stella"], dev: ["dev-pi", "dev-ruby", "dev-lint"],
   });
   // 스킨으로만 볼 수 있는 의상. 그림이 완성된 것만 적는다.
   const DRESSES = Object.freeze({/*의상 시작*//*의상 끝*/});
-  const PRICE = Object.freeze({ plate: 3_000, who: 5_900, fx: 9_900, dress: 14_900, all: 100_000 });
-  const KINDS = Object.freeze({ plate: "이름표", who: "캐릭터", fx: "연출", dress: "전용 의상", set: "묶음", all: "전체 소장" });
+  // 보스. 한 명마다 모습과 그 스타일의 보스 테마곡을 함께 준다. 묶음이나 전체 소장에는 들지 않고 따로만 판다.
+  const BOSSES = Object.freeze({/*보스 시작*//*보스 끝*/});
+  const PRICE = Object.freeze({ plate: 3_000, who: 5_900, fx: 9_900, dress: 14_900, boss: 59_000, all: 100_000 });
+  const KINDS = Object.freeze({ plate: "이름표", who: "캐릭터", fx: "연출", dress: "전용 의상", boss: "보스", set: "묶음", all: "전체 소장" });
 
   const worldOf = (id) => String(id).split("-")[1];
   const pictureOf = (id) => String(id).split("-").slice(1).join("-");
   const partsOf = (world) => [`plate-${world}`, ...PEOPLE[world].map((person) => `who-${person}`), `fx-${world}`, ...(DRESSES[world] || []).map((dress) => `dress-${dress}`)];
+  const bossesOf = (world) => (BOSSES[world] || []).map((stage) => `boss-${world}-${stage}`);
+  const bossSale = () => Object.keys(BOSSES).length > 0;
+  // 이 스타일의 보스를 한 명이라도 가지고 있으면 그 보스 테마곡을 배경음악으로 고를 수 있다.
+  const hasSong = (world, owned = []) => owned.some((id) => id.startsWith(`boss-${world}-`));
   const singles = () => Object.keys(WORLDS).flatMap(partsOf);
   // 물건 하나를 사면 받는 낱개들. 없는 물건이면 빈 배열이다.
   function contains(id) {
@@ -25,7 +31,7 @@
     const world = worldOf(id);
     if (!Object.hasOwn(WORLDS, world)) return [];
     if (id === `set-${world}`) return partsOf(world);
-    return partsOf(world).includes(id) ? [id] : [];
+    return [...partsOf(world), ...bossesOf(world)].includes(id) ? [id] : [];
   }
   const kindOf = (id) => String(id).split("-")[0];
   const worthOf = (ids) => ids.reduce((sum, id) => sum + PRICE[kindOf(id)], 0);
@@ -39,11 +45,13 @@
     const share = whole * worthOf(left) / worthOf(parts);
     return { price: Math.max(PRICE.plate, Math.round(share / 100) * 100), full: worthOf(left), left };
   }
-  const items = () => ["all-all", ...Object.keys(WORLDS).flatMap((world) => [`set-${world}`, ...partsOf(world)])];
-  // 한 번에 하나씩 쓰는 자리. 의상은 캐릭터 자리에 들어간다.
-  const SLOTS = Object.freeze({ plate: "plate", fx: "fx", who: "who", dress: "who" });
+  const items = () => ["all-all", ...Object.keys(WORLDS).flatMap((world) => [`set-${world}`, ...partsOf(world), ...bossesOf(world)])];
+  // 한 번에 하나씩 쓰는 자리. 의상과 보스는 캐릭터 자리에 들어간다.
+  const SLOTS = Object.freeze({ plate: "plate", fx: "fx", who: "who", dress: "who", boss: "who" });
+  // 그림이 있는 자리. 보스와 캐릭터는 폴더가 다르다. size: ""(보통) · "m"(작은 전신) · "face"(얼굴)
+  const fileOf = (picture, size = "") => /^[a-z]+-\d+$/.test(picture) ? `./assets/boss/${size === "face" ? "face/" : ""}${picture}.webp` : `./assets/cast/${size ? `${size}/` : ""}${picture}.webp`;
 
-  const api = { WORLDS, PEOPLE, DRESSES, PRICE, KINDS, SLOTS, items, contains, partsOf, quote, kindOf, worldOf, pictureOf, worthOf };
+  const api = { WORLDS, PEOPLE, DRESSES, BOSSES, PRICE, KINDS, SLOTS, items, contains, partsOf, bossesOf, bossSale, hasSong, fileOf, quote, kindOf, worldOf, pictureOf, worthOf };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.SKINS = api;
 }(typeof globalThis === "undefined" ? this : globalThis));

@@ -89,15 +89,15 @@ function frameSample(id, stage) {
 }
 
 const skinPictures = (id) => {
-  const parts = SKINS.contains(id), people = parts.filter((part) => ["who", "dress"].includes(SKINS.kindOf(part)));
-  if (people.length) return people.slice(0, 8).map((part) => `<img src="./assets/cast/m/${escapeText(SKINS.pictureOf(part))}.webp" alt="" />`).join("");
+  const parts = SKINS.contains(id), people = parts.filter((part) => ["who", "dress", "boss"].includes(SKINS.kindOf(part)));
+  if (people.length) return people.slice(0, 8).map((part) => `<img src="${escapeText(SKINS.fileOf(SKINS.pictureOf(part), "m"))}" alt="" />`).join("");
   return SKINS.kindOf(id) === "plate" ? `<mark class="name-plate" data-plate="${escapeText(SKINS.worldOf(id))}">${escapeText(SKINS.WORLDS[SKINS.worldOf(id)])}</mark>` : `<img src="./assets/cast/m/${escapeText(SKINS.PEOPLE[SKINS.worldOf(id)]?.[0] || "pink-mochi")}.webp" alt="" />`;
 };
 // 묶음에 든 것을 결제 전에 모두 적는다.
 function skinInside(shop) {
   const owned = shop.account?.owned || [], parts = SKINS.contains(skinItem).filter((part) => !owned.includes(part));
   const count = (kind) => parts.filter((part) => SKINS.kindOf(part) === kind).length;
-  return [["who", "캐릭터", "명"], ["dress", "전용 의상", "벌"], ["plate", "이름표", "개"], ["fx", "연출", "개"]].filter(([kind]) => count(kind)).map(([kind, name, unit]) => `${name} ${count(kind)}${unit}`).join(", ");
+  return [["who", "캐릭터", "명"], ["dress", "전용 의상", "벌"], ["boss", "보스 스킨과 그 스타일의 보스 테마곡", ""], ["plate", "이름표", "개"], ["fx", "연출", "개"]].filter(([kind]) => count(kind)).map(([kind, name, unit]) => unit ? `${name} ${count(kind)}${unit}` : name).join(", ");
 }
 function renderSkin(shop, message = "") {
   const product = shop.items.find((item) => item.id === skinItem), back = '<a class="pay-link" href="/#skins">상점으로 돌아가기</a>';

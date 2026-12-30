@@ -202,6 +202,7 @@
     "pink-latte": { size: [1248, 1824], face: [294, 142, 660], box: [450, 495, 360, 240], moods: [] },
     "extra-coco": { size: [1248, 1824], face: [315, 60, 675], box: [480, 390, 360, 255], moods: [] },
     "extra-lena": { size: [1248, 1824], face: [368, 90, 675], box: [555, 435, 345, 225], moods: [] },
+    "classic-yuna": { size: [1248, 1824], face: [262, 45, 690], box: [412, 382, 368, 255], moods: [] },
   /*그림 끝*/};
   const ART_FOLDER = "./assets/cast/";
   // 휴대폰과 보통 모니터에는 작은 그림(assets/cast/m)이면 충분하다. 받는 양이 절반이다.
