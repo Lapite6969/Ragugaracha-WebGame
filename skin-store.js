@@ -19,28 +19,58 @@ function skinAbout(id) {
   if (kind === "all") return `${LANG.t(`여덟 스타일의 스킨 ${parts.length}개 전부`)}${bossWorld() ? ` · ${LANG.t("보스는 따로")}` : ""}`;
   if (kind === "boss") return `${LANG.t("보스 스킨")} + ${LANG.t("배경음악")} "${LANG.t(MUSIC.BOSS_SONGS[`${SKINS.worldOf(id)}-boss`])}"`;
   if (kind === "set") return LANG.t(`캐릭터 ${parts.filter((part) => SKINS.kindOf(part) === "who").length}명, 이름표, 연출`);
-  return LANG.t({ who: "모두에게 보이는 내 얼굴과 승리 장면", dress: "여기서만 얻는 옷", plate: "모두에게 보이는 내 이름의 바탕", fx: "능력과 암살, 시작과 끝의 화면 효과" }[kind]);
+  if (kind === "who" && storyOfItem(id)) return LANG.t("이야기 + 테마 + 음악 + 내 모습");
+  return LANG.t({ who: "내 얼굴과 승리 장면 + 보스 테마곡", dress: "여기서만 얻는 옷", plate: "모두에게 보이는 내 이름의 바탕", fx: "능력과 암살, 시작과 끝의 화면 효과" }[kind]);
 }
 
-// 상점은 보스부터 보여 준다. 지금 스타일에 보스 그림이 있으면 그 스타일로, 없으면 보스가 있는 첫 스타일로 연다.
-const bossWorld = () => [uiStyle(), ...Object.keys(SKINS.WORLDS)].find((world) => SKINS.WORLDS[world] && SKINS.bossesOf(world).length) || "";
-// pick 이 "boss" 이면 그 스타일의 첫 보스를 고른 채로 연다.
+// 캐릭터를 사면 열리는 이야기. 사기 전에 무슨 이야기인지 알 수 있게 첫머리만 적는다. [제목, 소개]
+const STORY_TASTE = Object.freeze({
+  "pirate-nagi": ["폭풍 선장의 항해 일지|The Log of Captain Storm|嵐の船長の航海日誌", "허풍쟁이 선장과 거짓말을 고쳐 주는 항해사. 지어낸 이름 하나가 온 바다를 속인다.|A bragging captain and the first mate who corrects every lie. One made-up name fools the whole sea.|ほら吹き船長と、うそを直す航海士。でっち上げた名前ひとつが、海じゅうをだます。"],
+  "pirate-shiori": ["보내지 않은 보고서|The Report I Never Sent|送らなかった報告書", "시오리는 선장의 거짓말을 고쳐 주는 항해사다. 그리고 블랙코트의 첩자다.|Shiori is the first mate who corrects the captain's lies. She is also Blackcoat's spy.|シオリは、船長のうそを直す航海士。そして、ブラックコートのスパイだ。"],
+  horror: ["손에 흙이 묻어 있었다|There was dirt on my hands|手に土がついていた", "촛불이 꺼진 사이 한 사람이 사라졌다. 문은 잠겼고, 모두가 나를 본다.|Someone vanished while the candles were out. The door is locked, and all eyes are on me.|ろうそくが消えた間に、一人消えた。扉は閉ざされ、全員が私を見ている。"],
+  pink: ["내 볼에 왜 크림이?|Why is there cream on my cheek?|ほっぺにクリーム？", "생일 케이크와 왕관이 사라졌다냥! 부스러기를 따라가면 진짜 도둑이 나온다냥!|The birthday cake and crown are gone, meow! Follow the crumbs to the real thief, meow!|誕生日ケーキと冠が消えたにゃ！かけらをたどれば本当の泥棒がいるにゃ！"],
+  cyber: ["10분 뒤, 나는 지워진다|In ten minutes, I get erased|10分後、私は消される", "도시의 모든 화면이 나를 범인이라고 한다. 지워지기 전에 내 이름을 되찾아야 한다.|Every screen in the city calls me the culprit. I have to win my name back before I'm wiped.|街じゅうの画面が私を犯人だと言う。消される前に、名前を取り戻す。"],
+  dungeon: ["내 얼굴을 한 괴물|A monster with my face|私の顔をした怪物", "동료가 쓰러진 자리에서 나를 봤다고 한다. 하지만 그건 내가 아니었다.|They say they saw me where our friend fell. But that wasn't me.|仲間が倒れた場所で私を見たという。でも、それは私じゃない。"],
+  space: ["산소가 5분 남았다|Five minutes of air left|酸素はあと5分", "함선이 나를 위험하다고 표시했다. 승무원은 여덟, 심장 소리는 아홉.|The ship marked me as a danger. Eight crew members, nine heartbeats.|艦が私を危険と表示した。乗員は8人、心拍は9つ。"],
+  dev: ["로그에 남은 내 이름|My name is in the log|ログに残った私の名前", "내 계정이 서버를 멈췄다. 아침까지 진짜 범인을 못 찾으면 내 자리는 없다.|My account took the server down. If I can't find who did it by morning, I'm out.|私のアカウントがサーバーを止めた。朝までに犯人を見つけないと、席がなくなる。"],
+});
+// 이 물건을 사면 열리는 이야기의 주인공. 기본 테마의 이야기는 처음부터 무료라 없다.
+function storyOfItem(id) {
+  const world = SKINS.worldOf(id), hero = SKINS.pictureOf(id).split("-")[1], own = SKINS.STORIES[world] || [];
+  if (world === SKINS.FREE || !SKINS.WORLDS[world] || !["who", "dress", "set"].includes(SKINS.kindOf(id))) return null;
+  return { world, hero: own.length && !own.includes(hero) ? own[0] : hero, taste: STORY_TASTE[`${world}-${hero}`] || STORY_TASTE[world] || STORY_TASTE[`${world}-${own[0]}`] };
+}
+const storeSay = (text) => text.split("|")[Math.max(0, ["ko", "en", "ja"].indexOf(LANG.code))];
+
+// 상점은 보스부터 보여 준다. 다른 테마를 쓰고 있으면 그 테마로, 기본 테마면 아직 사지 않은 테마로 연다.
+const bossWorld = () => [uiStyle() === SKINS.FREE ? "" : uiStyle(), ...["pirate", ...Object.keys(SKINS.WORLDS)].filter((world) => !SKINS.hasTheme(world, myThings())), ...Object.keys(SKINS.WORLDS)].find((world) => SKINS.WORLDS[world] && SKINS.bossesOf(world).length) || "";
+// 보스는 이야기에서 그 보스전을 이긴 사람만 살 수 있다.
+const bossBeaten = (id) => { const [world, stage] = SKINS.pictureOf(id).split("-"); return Object.entries(globalThis.STORY_BOOKS?.[world] || {}).some(([way, book]) => storyOwn(world, way).done.some((number) => book.list[number - 1]?.f?.includes(Number(stage)))); };
+// pick 이 "boss" 나 "who" 이면 그 테마의 첫 보스나 첫 캐릭터를 고른 채로 연다.
 async function openSkinStore(world = "", pick = "") {
   countStep("shop_open");
   skinStore.world = world || bossWorld() || (uiStyle() === "pink" ? "pirate" : "pink");
-  skinStore.pick = pick === "boss" ? SKINS.bossesOf(skinStore.world)[0] || "" : pick;
+  skinStore.pick = pick === "boss" ? SKINS.bossesOf(skinStore.world)[0] || "" : pick === "who" ? SKINS.partsOf(skinStore.world).find((id) => SKINS.kindOf(id) === "who") : pick;
   if (!skinStore.host) {
     const host = skinStore.host = document.createElement("div");
     host.id = "skinStore";
     host.attachShadow({ mode: "open" }).innerHTML = `<link rel="stylesheet" href="${document.querySelector('link[href*="frames.css"]').href}" /><link rel="stylesheet" href="${fileUrl("skin-store.css")}" /><div class="shade" part="shade"></div>`;
     host.shadowRoot.addEventListener("click", skinStoreClick);
+    // 상점의 꾸밈이 늦게 오면 자리가 바뀌므로 다시 맞춘다.
+    host.shadowRoot.querySelector('link[href*="skin-store"]').addEventListener("load", () => { if (skinStore.pick) showPicked(); });
     host.addEventListener("keydown", (event) => { if (event.key === "Escape") closeSkinStore(); });
     document.body.append(host);
   }
   skinStore.host.hidden = false;
   renderSkinStore();
   await loadSkinData();
-  if (pick) skinStore.host.shadowRoot.querySelector('.row[aria-pressed="true"]')?.scrollIntoView({ block: "center" });
+  if (pick) showPicked();
+}
+// 고른 물건과 테마가 목록 밖에 숨지 않게 한다.
+function showPicked() {
+  const root = skinStore.host.shadowRoot, row = root.querySelector('.row[aria-pressed="true"]'), tab = root.querySelector('nav [aria-pressed="true"]');
+  if (row) { const list = root.querySelector(".list"); list.scrollTop += row.getBoundingClientRect().top - list.getBoundingClientRect().top - (list.clientHeight - row.offsetHeight) / 2; }
+  if (tab) tab.parentElement.scrollLeft = tab.offsetLeft - tab.parentElement.offsetLeft - 40;
 }
 async function loadSkinData() {
   try {
@@ -50,6 +80,8 @@ async function loadSkinData() {
   } catch { skinStore.data = { open: false, items: [], account: null, failed: true }; }
   renderSkinStore();
   if (skinStore.data.account) warmPayment();
+  // 보스전을 이겼는지는 이야기의 목차로 안다.
+  if (SKINS.bossSale() && !globalThis.STORY_BOOKS) loadStory().then(renderSkinStore).catch(() => {});
 }
 function closeSkinStore() {
   if (skinStore.host) skinStore.host.hidden = true;
@@ -85,14 +117,15 @@ function renderSkinStore() {
     : !own ? ["login", LANG.t(data.failed ? "다시 불러오기" : "Google 계정 연결"), false]
       : has ? ["use", LANG.t(using ? "빼기" : "쓰기"), false]
         : !price ? ["", LANG.t("가지고 있음"), true]
+          : kind === "boss" && !bossBeaten(pick) ? ["", LANG.t("보스전을 이기면 살 수 있습니다"), true]
           : data.open ? ["buy", LANG.t(`${skinPrice(price)}에 사기`), false] : ["", LANG.t("지금은 결제할 수 없습니다"), true];
   const shade = skinStore.host.shadowRoot.querySelector(".shade");
-  const top = shade.querySelector(".list")?.scrollTop || 0;
+  const top = shade.querySelector(".list")?.scrollTop || 0, tale = storyOfItem(pick);
   shade.innerHTML = `<section class="store" role="dialog" aria-modal="true" aria-label="${LANG.t("스킨 상점")}" data-world="${world}">
     <header><h2>${LANG.t("스킨 상점")}</h2><nav>${[...(mine.length ? [["mine", "내 스킨"]] : []), ...Object.entries(SKINS.WORLDS)].map(([id, name]) => `<button type="button" data-world-pick="${id}" aria-pressed="${id === skinStore.world}">${LANG.t(name)}</button>`).join("")}</nav><button type="button" class="close" data-close aria-label="${LANG.t("닫기")}">×</button></header>
-    <div class="stage" data-world="${world}"><div class="people is-${shown.length > 3 ? "crowd" : shown.length > 1 ? "trio" : "one"}">${shown.map((id) => `<img src="${SKINS.fileOf(id, "m")}" alt="" />`).join("")}</div><mark class="name-plate" data-plate="${plate}">${esc(userNickname() === "게스트" ? LANG.t("게스트") : userNickname())}</mark></div>
+    <div class="stage" data-world="${world}"><div class="people is-${shown.length > 3 ? "crowd" : shown.length > 1 ? "trio" : "one"}">${shown.map((id) => `<img src="${SKINS.fileOf(id, "m")}" alt="" />`).join("")}</div>${tale ? `<button type="button" class="shot" data-shot aria-label="${LANG.t("테마 화면 크게 보기")}"><img src="./assets/themes/shot-${world}.webp" alt="" /><span>${LANG.t("이 테마의 화면")}</span></button><div class="taste"><b>${esc(storeSay(tale.taste[0]))}</b><p>${esc(storeSay(tale.taste[1]))}</p></div>` : ""}<mark class="name-plate" data-plate="${plate}">${esc(userNickname() === "게스트" ? LANG.t("게스트") : userNickname())}</mark></div>
     <div class="side"><ul class="list">${(isMine ? parts : [...SKINS.bossesOf(skinStore.world), set, ...parts, "all-all"]).map(row).join("")}<li><button type="button" class="row is-frame" data-frames><i class="mark is-frame" aria-hidden="true"></i><span><b>${LANG.t("프로필 테두리")}</b><small>${LANG.t("뽑기 5,000원 · 나올 확률은 모두 같습니다")}</small></span></button></li></ul>
-      <button type="button" class="act" data-act="${act[0]}" ${act[2] ? "disabled" : ""}>${act[1]}</button>
+      <div class="acts">${tale && kind !== "set" && has ? `<button type="button" class="act" data-act="story">${LANG.t("이야기 보기")}</button>` : ""}<button type="button" class="act${tale && kind !== "set" && has ? " is-second" : ""}" data-act="${act[0]}" ${act[2] ? "disabled" : ""}>${act[1]}</button></div>
       <p>${LANG.t("모습만 바뀌고 능력은 그대로입니다.")} <button type="button" class="link" data-refund>${LANG.t("환불 규정")}</button></p></div></section>`;
   shade.querySelector(".list").scrollTop = top;
 }
@@ -103,6 +136,7 @@ async function skinStoreClick(event) {
   const { pick, worldPick, act } = button.dataset;
   if (button.hasAttribute("data-close")) { closeSkinStore(); return; }
   if (button.hasAttribute("data-refund")) { closeSkinStore(); showRefundRules(); return; }
+  if (button.hasAttribute("data-shot")) { button.classList.toggle("is-big"); return; }
   if (button.hasAttribute("data-frames")) { closeSkinStore(); void showFrameShop(); return; }
   if (worldPick) { Object.assign(skinStore, { world: worldPick, pick: "" }); THEME_FX.wear(""); renderSkinStore(); return; }
   if (pick) {
@@ -114,6 +148,7 @@ async function skinStoreClick(event) {
   }
   if (act === "login") { if (skinStore.data?.failed) { skinStore.data = null; renderSkinStore(); void loadSkinData(); } else { closeSkinStore(); openGoogleConnectModal(); } return; }
   if (act === "buy") { location.assign(`/pay.html?item=${encodeURIComponent(skinStore.pick)}`); return; }
+  if (act === "story") { const tale = storyOfItem(skinStore.pick); closeSkinStore(); setUiStyle(tale.world); storyChoose(tale.hero, tale.world); void openStoryMode(); return; }
   if (act !== "use") return;
   const id = skinStore.pick, slot = SKINS.SLOTS[SKINS.kindOf(id)];
   button.disabled = true;
@@ -121,6 +156,8 @@ async function skinStoreClick(event) {
     const response = await fetch("/api/skins/use", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slot, id: skinInUse(id) ? null : id }) }), body = await response.json();
     if (!response.ok) throw new Error(body.error);
     skinStore.data.account.use = body.use;
+    // 캐릭터를 쓰면 그 테마로 함께 바뀐다. 뺄 때는 테마를 그대로 둔다.
+    if (slot === "who" && body.use.who === id) setUiStyle(SKINS.worldOf(id));
   } catch (error) { toast(error.message || "스킨을 바꾸지 못했습니다."); }
   renderSkinStore();
 }

@@ -881,6 +881,11 @@ html[data-ui-style][data-ui-style] .promo[data-kind="boss"] .promo-art::after { 
 html[data-ui-style][data-ui-style] .promo-boss { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important; object-fit: cover !important; object-position: 50% 20% !important; }
 html[data-ui-style][data-ui-style] .promo[data-kind="boss"] .promo-copy { padding: 32px 14px 12px !important; }
 html[data-ui-style][data-ui-style] .promo[data-kind="boss"] .promo-dots { top: 4px !important; right: 6px !important; }
+@media (min-width: 900px) and (max-height: 760px) {
+html[data-ui-style="space"][data-ui-style] body.game-immersive:not(.tutorial-active) .game-action-panel.game-action-panel { height: auto !important; max-height: calc(100% - 120px) !important; }
+html[data-ui-style="space"][data-ui-style] body.game-immersive:not(.tutorial-active) .game-action-panel.game-action-panel .game-action-panel-body { grid-template-columns: minmax(0, 1fr) !important; grid-template-rows: none !important; grid-template-areas: "task" "why" "clock" "go" "news" !important; gap: 7px !important; }
+html[data-ui-style="space"][data-ui-style] body.game-immersive #phoneHome .phone-home-heading.phone-home-heading { inset: auto 16px 7px auto !important; width: 300px !important; height: 84px !important; }
+}
 }
 @keyframes pro-cut { from { opacity: 0; letter-spacing: .2em; filter: blur(8px); } }
 @keyframes lock-on { 0%, 100% { scale: 1; opacity: .85; } 50% { scale: 1.05 1.1; opacity: .5; } }

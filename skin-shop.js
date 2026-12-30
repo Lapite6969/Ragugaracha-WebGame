@@ -18,6 +18,8 @@ const personName = (picture) => { const [world, id] = picture.split("-"); return
 const bossName = (picture, lang = "ko") => { const [world, stage] = picture.split("-"); return STORY.at(STORY.WORLDS[world].boss[stage][0], lang); };
 // 메인 화면의 상점 배너에 쓰는 보스들. 그림이 있는 것만 나온다.
 const bossCards = () => Object.keys(SKINS.WORLDS).flatMap(SKINS.bossesOf).map((id) => ({ id, names: ["ko", "en", "ja"].map((lang) => bossName(SKINS.pictureOf(id), lang)) }));
+// 이야기가 사람마다 따로 있는 테마에서, 이 캐릭터를 사면 누구의 이야기가 열리는지. 결제 전에 정확히 적는다.
+const storyOf = (id) => { const world = SKINS.worldOf(id), hero = SKINS.kindOf(id) === "who" && (SKINS.STORIES[world] || []).find((one) => SKINS.hasStory(world, one, [id])); return hero ? personName(`${world}-${hero}`) : ""; };
 function titleOf(id) {
   const kind = SKINS.kindOf(id), world = SKINS.WORLDS[SKINS.worldOf(id)];
   if (kind === "all") return "모든 스킨";
@@ -92,7 +94,7 @@ function createSkinShop({ progress, durable = false, mode = "", storeId = "", ch
     const looks = account ? await progress.looks(account) : null, owned = looks?.owned || [];
     return {
       open: isOpen(), test: config.mode === "test", restored,
-      items: SKINS.items().map((id) => { const isBoss = SKINS.kindOf(id) === "boss", soon = isBoss && !SKINS.bossSale(), { price, full } = soon ? { price: SKINS.PRICE.boss, full: SKINS.PRICE.boss } : SKINS.quote(id, owned); return { id, title: titleOf(id), price, full, ...(soon ? { soon } : {}), ...(isBoss ? { names: ["ko", "en", "ja"].map((lang) => bossName(SKINS.pictureOf(id), lang)) } : {}) }; }),
+      items: SKINS.items().map((id) => { const isBoss = SKINS.kindOf(id) === "boss", soon = isBoss && !SKINS.bossSale(), { price, full } = soon ? { price: SKINS.PRICE.boss, full: SKINS.PRICE.boss } : SKINS.quote(id, owned); return { id, title: titleOf(id), price, full, ...(soon ? { soon } : {}), ...(storyOf(id) ? { story: storyOf(id) } : {}), ...(isBoss ? { names: ["ko", "en", "ja"].map((lang) => bossName(SKINS.pictureOf(id), lang)) } : {}) }; }),
       account: looks ? { owned, use: looks.use } : null,
     };
   }

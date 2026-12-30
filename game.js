@@ -5570,7 +5570,7 @@ let skinStoreReady = null;
 async function showSkinStore(world = "", pick = "") {
   $("profileMenu").classList.add("hidden");
   $("profileButton").setAttribute("aria-expanded", "false");
-  skinStoreReady ||= ["skins.js", "skin-store.js"].reduce((before, name) => before.then(() => new Promise((done, fail) => { document.head.append(Object.assign(document.createElement("script"), { src: fileUrl(name), onload: done, onerror: fail })); })), Promise.resolve());
+  skinStoreReady ||= new Promise((done, fail) => { document.head.append(Object.assign(document.createElement("script"), { src: fileUrl("skin-store.js"), onload: done, onerror: fail })); });
   try { await skinStoreReady; await openSkinStore(world, pick); }
   catch { skinStoreReady = null; toast("상점을 열지 못했습니다. 잠시 뒤 다시 열어 주세요."); }
 }
@@ -6903,7 +6903,6 @@ loadGoogleAuthState();
 renderRoomList();
 initializeOnlinePlay();
 setupLeavePrompt();
-askUiStyleOnce();
 window.VoiceChat?.setVolume(volume.voice / 100);
 renderVolumePanel();
 updateClock();

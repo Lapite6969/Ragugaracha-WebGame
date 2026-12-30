@@ -67,32 +67,31 @@
     </script>
     <link rel="icon" href="./assets/site-icon.svg?v=roach-20261222" type="image/svg+xml" />
     <!-- 필요할 때 받는 파일과 파일마다의 지문. tools/build.js 가 적는다. -->
-    <meta name="files" content="lang-words.js?v=2e2208f4ce worlds.js?v=b27ff2cd28 world-sounds.js?v=4f06ee9f6d theme-home.js?v=0be0f25cf7 story-words.js?v=c98fd3015c story-tales.js?v=c6487f0129 story-book.js?v=c222f2a179 first-case.js?v=6345a5988f welcome.js?v=359902ce9d welcome.css?v=7df5c74986 first-case.css?v=5b71c58c4f story.css?v=fdda6bd2fe movie.js?v=c6d7f1e3bc film.js?v=5058c9f9d7 movie-words.js?v=20550741bd skins.js?v=03ec1e32a8 skin-store.js?v=33d495b70a skin-store.css?v=8035617259 pay.js?v=b18889b7c6 pay.css?v=00b5e4e0a0 themes-classic.css?v=16e40be507 themes-horror.css?v=6b030bce94 themes-pink.css?v=0afb33f67b themes-cyber.css?v=cfb2da7a6a themes-dungeon.css?v=f709e4ee36 themes-pirate.css?v=884ada585b themes-space.css?v=9bd246ab84 themes-dev.css?v=378b5ac386" />
+    <meta name="files" content="lang-words.js?v=7a98e8dd85 worlds.js?v=b27ff2cd28 world-sounds.js?v=4f06ee9f6d theme-home.js?v=0be0f25cf7 story-words.js?v=c98fd3015c story-tales.js?v=c6487f0129 story-book.js?v=fe040e7d10 first-case.js?v=6345a5988f first-case.css?v=5b71c58c4f story.css?v=ed205dc78a movie.js?v=c6d7f1e3bc film.js?v=5058c9f9d7 movie-words.js?v=20550741bd skin-store.js?v=5777d79315 skin-store.css?v=ee464078a9 pay.js?v=f1db7a5211 pay.css?v=00b5e4e0a0 themes-classic.css?v=16e40be507 themes-horror.css?v=6b030bce94 themes-pink.css?v=0afb33f67b themes-cyber.css?v=cfb2da7a6a themes-dungeon.css?v=f709e4ee36 themes-pirate.css?v=884ada585b themes-space.css?v=9ae1aea85c themes-dev.css?v=378b5ac386" />
     <script>
       // 고른 스타일의 꾸밈 파일과 글꼴을 가장 먼저 부탁해 둔다. 입히는 일은 themes.js 가 한다.
       (function () {
         var fonts = { horror: [], pink: ["theme-jua"], cyber: ["theme-dohyeon"], dungeon: ["theme-songmyung"], pirate: ["theme-hahmlet"], space: ["theme-gugi"], dev: ["theme-coding"] };
         var style = ""; try { style = localStorage.getItem("blockout_ui_style"); } catch (error) { /* 저장소를 막은 브라우저 */ }
-        var invited = /[?&]room=/.test(location.search); if (!style && invited) style = (/[?&]style=([a-z]+)/.exec(location.search) || [])[1];
-        var files = document.querySelector('meta[name="files"]').content.split(" "), first = !style && !invited;
+        var files = document.querySelector('meta[name="files"]').content.split(" ");
         if (!fonts[style]) style = "classic";
         function ask(href, as) { document.write('<link rel="preload" href="./' + href + '" as="' + as + '"' + (as === "font" ? ' type="font/woff2" crossorigin' : "") + ">"); }
-        (first ? ["welcome.js", "welcome.css"] : style === "classic" ? [] : ["worlds.js", "theme-home.js", "world-sounds.js"]).concat("themes-" + style + ".css").reverse().forEach(function (name) {
+        (style === "classic" ? [] : ["worlds.js", "theme-home.js", "world-sounds.js"]).concat("themes-" + style + ".css").reverse().forEach(function (name) {
           ask(files.find(function (file) { return file.indexOf(name + "?") === 0; }) || name, name.slice(-3) === ".js" ? "script" : "style");
         });
         (style === "classic" ? ["neodgm"] : ["ui-pretendard-Medium", "ui-pretendard-Bold"].concat(fonts[style])).forEach(function (font) { ask("assets/fonts/" + font + ".woff2", "font"); });
         // 첫 화면에서 가장 큰 그림(대표 캐릭터). 주소를 고르는 규칙은 cast.js 의 whole 과 같다.
-        var hero = { horror: "lea", pink: "mochi", cyber: "neon", dungeon: "ria", pirate: "marie", space: "nova", dev: "pi" }[style];
+        var hero = { horror: "lea", pink: "mochi", cyber: "neon", dungeon: "ria", pirate: "nagi", space: "nova", dev: "pi" }[style];
         try { hero = (JSON.parse(localStorage.getItem("blockout_story") || "{}")[style] || {}).hero || hero; } catch (error) { /* 처음 온 사람 */ }
-        if (hero && !first && /^[a-z]+$/.test(hero)) ask("assets/cast/" + (innerWidth < 900 || innerHeight * (devicePixelRatio || 1) <= 1000 ? "m/" : "") + style + "-" + hero + ".webp", "image");
+        if (hero && /^[a-z]+$/.test(hero)) ask("assets/cast/" + (innerWidth < 900 || innerHeight * (devicePixelRatio || 1) <= 1000 ? "m/" : "") + style + "-" + hero + ".webp", "image");
       })();
     </script>
     <script src="./lang.js?v=b346907696"></script>
-    <link rel="stylesheet" href="./styles.css?v=1f70844c3c" />
+    <link rel="stylesheet" href="./styles.css?v=80b32d9df6" />
     <link rel="stylesheet" href="./frames.css?v=53041697e1" />
     <link rel="stylesheet" href="./progress.css?v=4e98fcd7f3" />
     <link rel="stylesheet" href="./fx.css?v=aaff643dbd" />
-    <script src="./themes.js?v=0692b7954b"></script>
+    <script src="./themes.js?v=7bf5bee36c"></script>
   </head>
   <body class="home-active">
     <section class="match-panel hidden" id="matchPanel" aria-label="매칭 중">
@@ -519,17 +518,18 @@
     <script src="./tutorial.js?v=e18cf5dab3" defer></script>
     <script src="./cast.js?v=b2a4a7e7c3" defer></script>
     <script src="./cast-live.js?v=954b0d89db" defer></script>
-    <script src="./story-mode.js?v=05558b6e04" defer></script>
+    <script src="./story-mode.js?v=5aadd6d753" defer></script>
     <script src="./theme-fx.js?v=2509285ee7" defer></script>
     <script src="./fx.js?v=68f3b4cd3c" defer></script>
     <script src="./scene-worlds.js?v=aedfda059e" defer></script><script src="./scene-live.js?v=69f77c18ff" defer></script><script src="./theme-live.js?v=3d9e622212" defer></script>
-    <script src="./music.js?v=f17c9105af" defer></script>
+    <script src="./skins.js?v=60616289fe" defer></script>
+    <script src="./music.js?v=9e880c5d29" defer></script>
     <script src="./sound.js?v=b54e5d4d64" defer></script>
     <script src="./game-fx.js?v=c9eb181831" defer></script>
     <script src="./job-art.js?v=d747ac0530" defer></script>
-    <script src="./progress-ui.js?v=5b3075a0d8" defer></script>
+    <script src="./progress-ui.js?v=c7ea2eff62" defer></script>
     <script src="./ranked-prep.js?v=c0214c09a9" defer></script>
-    <script src="./game.js?v=797308f37b" defer></script>
+    <script src="./game.js?v=71e9678993" defer></script>
     <script src="./business-info.js?v=a9e3080f0d" defer></script>
   </body>
 </html>

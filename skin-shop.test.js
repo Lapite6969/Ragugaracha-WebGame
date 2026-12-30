@@ -174,3 +174,24 @@ test("보스는 한 명에 59,000원이고 묶음에 들지 않으며, 사면 �
   assert.equal(use.who, id);
   assert.deepEqual(Object.keys(SKINS.WORLDS).filter((world) => SKINS.hasSong(world, owned)), [SKINS.worldOf(id)]);
 });
+
+test("캐릭터를 사면 그 테마의 화면과 이야기, 음악이 열리고, 기본 테마의 첫 이야기는 무료다", () => {
+  assert.equal(SKINS.PRICE.who, 5_000);
+  const worlds = Object.keys(SKINS.WORLDS), open = (rule, owned) => worlds.filter((world) => rule(world, owned));
+  assert.deepEqual([open(SKINS.hasTheme, []), open(SKINS.hasSong, [])], [["classic"], []]);
+  assert.ok(Object.keys(CAST.ROUTES.classic).some((hero) => SKINS.hasStory("classic", hero, [])));
+  for (const world of worlds.filter((one) => one !== "classic")) {
+    for (const hero of Object.keys(CAST.ROUTES[world])) assert.ok(!SKINS.hasStory(world, hero, ["plate-pink", `plate-${world}`, `fx-${world}`]), "이름표나 연출로는 열리지 않는다");
+    for (const id of SKINS.partsOf(world).filter((one) => SKINS.kindOf(one) === "who")) {
+      assert.deepEqual([open(SKINS.hasTheme, [id]), open(SKINS.hasSong, [id])], [["classic", world], [world]]);
+      assert.ok(Object.keys(CAST.ROUTES[world]).some((hero) => SKINS.hasStory(world, hero, [id])), `${id}: 읽을 이야기가 있다`);
+    }
+  }
+  // 이야기가 따로 있는 주인공은 자기 이야기만 연다.
+  for (const [world, heroes] of Object.entries(SKINS.STORIES)) for (const hero of heroes) {
+    assert.ok(SKINS.PEOPLE[world].includes(`${world}-${hero}`) && Object.hasOwn(CAST.ROUTES[world], hero), hero);
+    assert.deepEqual(heroes.filter((one) => SKINS.hasStory(world, one, [`who-${world}-${hero}`])), [hero]);
+  }
+  // 파는 이야기가 화면 파일로 새어 나가지 않는다.
+  assert.deepEqual(fs.readFileSync(path.join(__dirname, ".assetsignore"), "utf8").split(/\r?\n/).filter((line) => line.includes("assets/story")), ["!/assets/story/classic-*.json"]);
+});

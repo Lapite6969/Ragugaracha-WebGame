@@ -7,7 +7,7 @@
   // 스타일마다 고를 수 있는 캐릭터(assets/cast 의 그림 이름)
   const PEOPLE = Object.freeze({
     classic: ["classic-hanbyeol", "classic-seoyun", "classic-yuna"], horror: ["horror-lea", "horror-eve", "horror-mori"], pink: ["pink-mochi", "pink-latte", "pink-pudding"],
-    cyber: ["cyber-neon", "cyber-arc", "cyber-yuki"], dungeon: ["dungeon-ria", "dungeon-serena", "dungeon-miel"], pirate: ["pirate-marie", "pirate-coral", "pirate-isla"],
+    cyber: ["cyber-neon", "cyber-arc", "cyber-yuki"], dungeon: ["dungeon-ria", "dungeon-serena", "dungeon-miel"], pirate: ["pirate-nagi", "pirate-shiori", "pirate-marie", "pirate-coral", "pirate-isla"],
     space: ["space-nova", "space-luna", "space-stella"], dev: ["dev-pi", "dev-ruby", "dev-lint"],
   });
   // 스킨으로만 볼 수 있는 의상. 그림이 완성된 것만 적는다.
@@ -17,16 +17,29 @@
   const BOSSES = Object.freeze({/*보스 시작*/classic: ["4"], horror: ["4"], pink: ["4"], pirate: ["20", "4"],/*보스 끝*/});
   // 보스 그림이 모두 끝나면 true 로 바꾼다. 그전에는 상점에 "곧 나옵니다"로 보이기만 하고 살 수 없다.
   const BOSS_OPEN = false;
-  const PRICE = Object.freeze({ plate: 3_000, who: 5_900, fx: 9_900, dress: 14_900, boss: 59_000, all: 100_000 });
+  const PRICE = Object.freeze({ plate: 3_000, who: 5_000, fx: 9_900, dress: 14_900, boss: 59_000, all: 100_000 });
   const KINDS = Object.freeze({ plate: "이름표", who: "캐릭터", fx: "연출", dress: "전용 의상", boss: "보스", set: "묶음", all: "전체 소장" });
 
+  const kindOf = (id) => String(id).split("-")[0];
   const worldOf = (id) => String(id).split("-")[1];
   const pictureOf = (id) => String(id).split("-").slice(1).join("-");
   const partsOf = (world) => [`plate-${world}`, ...PEOPLE[world].map((person) => `who-${person}`), `fx-${world}`, ...(DRESSES[world] || []).map((dress) => `dress-${dress}`)];
   const bossesOf = (world) => (BOSSES[world] || []).map((stage) => `boss-${world}-${stage}`);
   const bossSale = () => BOSS_OPEN;
-  // 이 스타일의 보스를 한 명이라도 가지고 있으면 그 보스 테마곡을 배경음악으로 고를 수 있다.
-  const hasSong = (world, owned = []) => owned.some((id) => id.startsWith(`boss-${world}-`));
+  // 자기 이야기가 따로 있는 주인공. 첫 번째 사람의 이야기가 그 테마의 기본 이야기다. 여기 없는 테마는 이야기 하나를 모두가 함께 쓴다.
+  const STORIES = Object.freeze({ pirate: ["nagi", "shiori"] });
+  const FREE = "classic"; // 처음부터 누구나 쓰는 테마. 첫 이야기에서 게임을 배우므로 이야기도 무료다.
+  // 캐릭터를 사면 그 테마의 화면, 이야기, 음악이 함께 열린다. 의상과 보스를 산 사람도 같다.
+  const peopleOf = (world, owned) => owned.filter((id) => ["who", "dress", "boss"].includes(kindOf(id)) && worldOf(id) === world).map((id) => pictureOf(id).split("-")[1]);
+  const hasTheme = (world, owned = []) => world === FREE || peopleOf(world, owned).length > 0;
+  const hasSong = (world, owned = []) => peopleOf(world, owned).length > 0;
+  function hasStory(world, hero, owned = []) {
+    const own = STORIES[world] || [];
+    if (!own.includes(hero)) return hasTheme(world, owned);
+    if (world === FREE && hero === own[0]) return true;
+    const mine = peopleOf(world, owned);
+    return mine.includes(hero) || (hero === own[0] && mine.some((id) => !own.includes(id)));
+  }
   const singles = () => Object.keys(WORLDS).flatMap(partsOf);
   // 물건 하나를 사면 받는 낱개들. 없는 물건이면 빈 배열이다.
   function contains(id) {
@@ -36,7 +49,6 @@
     if (id === `set-${world}`) return partsOf(world);
     return [...partsOf(world), ...(BOSS_OPEN ? bossesOf(world) : [])].includes(id) ? [id] : [];
   }
-  const kindOf = (id) => String(id).split("-")[0];
   const worthOf = (ids) => ids.reduce((sum, id) => sum + PRICE[kindOf(id)], 0);
   // 묶음에 이미 가진 것이 있으면 그만큼 값을 뺀다. 다 가졌으면 0이다. full 은 따로 살 때의 값.
   function quote(id, owned = []) {
@@ -54,7 +66,7 @@
   // 그림이 있는 자리. 보스와 캐릭터는 폴더가 다르다. size: ""(보통) · "m"(작은 전신) · "face"(얼굴)
   const fileOf = (picture, size = "") => /^[a-z]+-\d+$/.test(picture) ? `./assets/boss/${size === "face" ? "face/" : ""}${picture}.webp` : `./assets/cast/${size ? `${size}/` : ""}${picture}.webp`;
 
-  const api = { WORLDS, PEOPLE, DRESSES, BOSSES, PRICE, KINDS, SLOTS, items, contains, partsOf, bossesOf, bossSale, hasSong, fileOf, quote, kindOf, worldOf, pictureOf, worthOf };
+  const api = { WORLDS, PEOPLE, DRESSES, BOSSES, PRICE, KINDS, SLOTS, items, contains, partsOf, bossesOf, bossSale, STORIES, FREE, hasTheme, hasStory, hasSong, fileOf, quote, kindOf, worldOf, pictureOf, worthOf };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.SKINS = api;
 }(typeof globalThis === "undefined" ? this : globalThis));

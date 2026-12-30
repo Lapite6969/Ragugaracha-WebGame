@@ -6018,7 +6018,6 @@ body.game-immersive #churchApp .church-prayer-progress {
 .tutorial-active:not(.tutorial-actions) #gameActionPanel { display: none !important; }
 /* 배우는 동안에는 지금 쓸 것만 보인다. 누를 곳이 창 아래로 밀려나지 않는다. */
 body.tutorial-active #playersApp :is(#mafiaTargetPanel:has(.map-empty), #playersListHeading, #openBlockedFromPlayers, #openAlertsFromPlayers), body.tutorial-active #voteAppBody:has(.tutorial-target) :is(.vote-intro, .vote-chat-box, .vote-hint) { display: none !important; }
-html.is-welcome { background: #0d131d; } html.is-welcome body > :not(.world-pick) { visibility: hidden; }
 .sr-only { position: absolute !important; width: 1px !important; height: 1px !important; margin: -1px !important; overflow: hidden !important; clip-path: inset(50%) !important; white-space: nowrap !important; }
 .tutorial-hand { position: fixed; z-index: 10010; width: 46px; height: 50px; fill: #fff; stroke: #14181f; stroke-width: 3; stroke-linejoin: round; pointer-events: none; filter: drop-shadow(0 4px 5px rgba(0, 0, 0, .45)); transition: left .25s, top .25s; animation: hand-tap .8s ease-in-out infinite alternate; } @keyframes hand-tap { from { transform: translate(8px, 14px); } to { transform: translate(0, 2px) scale(.94); } }
 body:not(.tutorial-active) .tutorial-hand, body.story-talking .tutorial-hand { display: none; }
@@ -6226,7 +6225,7 @@ body.game-immersive .map-bus-paused { fill: #b00000 !important; text-anchor: mid
 .music-list button[aria-pressed="true"]::before { content: "♪ "; }
 .music-bosses { display: grid; gap: 5px; grid-column: 1 / -1; }
 .music-bosses > summary { min-height: 34px; padding: 6px 12px; font: 16px var(--sans); cursor: pointer; }
-.music-bosses > div { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; } .music-bosses > p { margin: 2px 2px 8px; font-size: 14px; line-height: 1.4; } .music-bosses .is-locked { opacity: .55; }
+.music-bosses > div { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; } .music-bosses > p { margin: 2px 2px 8px; font-size: 14px; line-height: 1.4; } .music-list .is-locked { opacity: .55; }
 .music-list b { font-weight: 400; } .music-list button[aria-pressed="true"] b { font-weight: 700; }
 .volume-panel .music-more { width: calc(100% - 20px); min-height: 40px; margin: 0 10px 10px; font-size: 15px; }
 .sound-settings label { display: flex; justify-content: space-between; gap: 10px; margin: 16px 0 4px; font: 700 17px var(--sans); }
@@ -6692,3 +6691,6 @@ body.game-immersive #phoneParticipantCount#phoneParticipantCount > * { display: 
 .player-note { display: grid; gap: 2px; flex: 1 0 100%; margin: 6px 0 0; font-size: 14px; line-height: 1.45; }
 .player-note b { font-size: 13px; opacity: .72; }
 .result-mind { display: block; margin-top: 2px; font-size: 13px; opacity: .74; }
+/* 아직 사지 않은 테마와 음악, 주인공 */
+.style-price { display: block; padding: 1px 9px; background: #1c2431; color: #fff; font-size: 14px; line-height: 1.5; } .settings-note { margin: 14px 2px 0; font-size: 15px; line-height: 1.5; }
+.music-list > p { grid-column: 1 / -1; margin: 2px 2px 6px; font-size: 14px; line-height: 1.4; }

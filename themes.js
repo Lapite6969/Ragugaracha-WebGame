@@ -110,24 +110,12 @@ function setUiStyle(id) {
   showUiStyle(id);
   try { localStorage.setItem(UI_STYLE_KEY, wantedStyle); } catch { /* 저장하지 못해도 이번에는 바뀐다. */ }
 }
-// 초대 주소로 처음 온 친구에게는 초대한 사람의 스타일로 보여 준다. 저장하지는 않는다.
-const cameWith = new URLSearchParams(location.search);
-showUiStyle(readUiStyle() || (cameWith.has("room") && cameWith.get("style")) || "");
+// 처음 온 사람은 묻지 않고 기본 테마로 시작한다. 다른 테마는 상점에서 캐릭터를 사면 쓸 수 있다(progress-ui.js 의 pickTheme).
+showUiStyle(readUiStyle());
 
 // 고르기 전에 어떤 모습인지 보이도록, 작은 창 그림에 그 스타일의 색을 그대로 입힌다.
 function uiStyleTiles() {
   const now = uiStyle();
-  return `<div class="style-choices">${UI_STYLES.map(([id, name]) => `<button type="button" data-ui-style-choice="${id}" aria-pressed="${id === now}"><span class="style-sample" data-ui-style="${id}" aria-hidden="true"><i class="style-sample-window"><i></i><i></i><i></i></i></span><b>${name}</b></button>`).join("")}</div>`;
+  return `<div class="style-choices">${UI_STYLES.map(([id, name]) => `<button type="button" data-ui-style-choice="${id}" aria-pressed="${id === now}"><span class="style-sample" data-ui-style="${id}" aria-hidden="true"><i class="style-sample-window"><i></i><i></i><i></i></i></span><b>${name}</b>${hasTheme(id) ? "" : `<small class="style-price">${LANG.code === "ko" ? "" : "₩"}${SKINS.PRICE.who.toLocaleString()}${LANG.code === "ko" ? "원" : ""}</small>`}</button>`).join("")}</div>`;
 }
-function styleSettings() { return uiStyleTiles(); }
-
-/* ---------- 처음 온 사람에게 묻기 ---------- */
-
-// 이 브라우저에 고른 스타일이 없으면 첫 화면보다 먼저 세계를 고르게 한다(welcome.js).
-// 친구가 보낸 초대 주소로 온 사람은 바로 방에 들어가야 하므로 묻지 않는다. 검색 로봇에게도 묻지 않는다.
-const firstVisit = !readUiStyle() && !cameWith.has("room") && !/bot|crawl|spider|lighthouse|slurp|yeti|daum/i.test(navigator.userAgent);
-if (firstVisit) document.documentElement.classList.add("is-welcome");
-function askUiStyleOnce() {
-  if (!firstVisit) return;
-  document.head.append(Object.assign(document.createElement("script"), { src: fileUrl("welcome.js"), onerror: () => document.documentElement.classList.remove("is-welcome") }));
-}
+function styleSettings() { return `${uiStyleTiles()}<p class="settings-note">캐릭터를 사면 그 캐릭터의 이야기와 테마, 음악이 함께 열립니다.</p>`; }

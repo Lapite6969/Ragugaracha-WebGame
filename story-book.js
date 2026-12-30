@@ -12,7 +12,8 @@ const partOf = (number, world = story.world) => partsOf(world)[number - 1];
 const partCount = () => partsOf().length;
 async function bookText(world) {
   const key = `${world}-${bookKey(world)}-${LANG.code}`;
-  if (!bookTexts.has(key)) bookTexts.set(key, fetch(`./assets/story/${key}.json?v=${bookOf(world).v}`).then((answer) => { if (!answer.ok) throw new Error(String(answer.status)); return answer.json(); }).catch((error) => { bookTexts.delete(key); throw error; }));
+  // 무료 이야기는 파일로, 산 이야기는 서버가 산 사람에게만 준다.
+  if (!bookTexts.has(key)) bookTexts.set(key, fetch(`${SKINS.hasStory(world, storyRoute(world)) ? `./assets/story/${key}.json` : `./api/story/${key}`}?v=${bookOf(world).v}`).then((answer) => { if (!answer.ok) throw new Error(String(answer.status)); return answer.json(); }).catch((error) => { bookTexts.delete(key); throw error; }));
   return bookTexts.get(key);
 }
 

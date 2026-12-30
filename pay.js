@@ -93,6 +93,8 @@ const skinPictures = (id) => {
   if (people.length) return people.slice(0, 8).map((part) => `<img src="${escapeText(SKINS.fileOf(SKINS.pictureOf(part), "m"))}" alt="" />`).join("");
   return SKINS.kindOf(id) === "plate" ? `<mark class="name-plate" data-plate="${escapeText(SKINS.worldOf(id))}">${escapeText(SKINS.WORLDS[SKINS.worldOf(id)])}</mark>` : `<img src="./assets/cast/m/${escapeText(SKINS.PEOPLE[SKINS.worldOf(id)]?.[0] || "pink-mochi")}.webp" alt="" />`;
 };
+// 이 물건으로 열리는 테마. 기본 테마는 처음부터 무료라 뺀다.
+const opensTheme = (id) => Object.keys(SKINS.WORLDS).filter((world) => world !== SKINS.FREE && SKINS.hasTheme(world, SKINS.contains(id)));
 // 묶음에 든 것을 결제 전에 모두 적는다.
 function skinInside(shop) {
   const owned = shop.account?.owned || [], parts = SKINS.contains(skinItem).filter((part) => !owned.includes(part));
@@ -108,6 +110,7 @@ function renderSkin(shop, message = "") {
   payBody.innerHTML = `<div class="pay-skin${skinItem === "all-all" ? " is-all" : ""}" data-world="${skinItem === "all-all" ? "space" : escapeText(SKINS.worldOf(skinItem))}">${skinPictures(skinItem)}</div>
     <div class="pay-price"><span>${escapeText(product.title)}</span><span>${has ? "가지고 있음" : `${product.full > product.price ? `<s>${won(product.full)}</s> ` : ""}${won(product.price)}`}</span></div>
     ${has ? "" : `<p>받는 것: ${skinInside(shop)}. 결제하면 바로 받고, 서비스가 이어지는 동안 계속 씁니다.</p>`}
+    ${has || !opensTheme(skinItem).length ? "" : `<p>${opensTheme(skinItem).length > 1 ? "일곱 테마의" : `${product.story ? `${escapeText(product.story)}의 이야기와 ` : ""}${escapeText(SKINS.WORLDS[opensTheme(skinItem)[0]])} 테마의`} ${product.story ? "" : "이야기, "}화면, 음악이 함께 열립니다.</p>`}
     <p>모습만 바뀌고 능력에는 영향이 없습니다.</p>${note}
     <button type="button" class="is-main" id="drawFrame" ${has || !shop.open ? "disabled" : ""}>${has ? "이미 가지고 있습니다" : shop.open ? `${won(product.price)} 결제하기` : "지금은 결제할 수 없습니다"}</button>${back}`;
   document.getElementById("drawFrame").addEventListener("click", beginDraw);
@@ -128,6 +131,8 @@ function showSkinReward({ item, gives }, earlier = false) {
         const response = await fetch("/api/skins/use", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slot, id }) });
         if (!response.ok) throw new Error((await response.json()).error);
       }
+      const [world] = opensTheme(item);
+      if (world && picks.has("who")) try { localStorage.setItem("blockout_ui_style", world); } catch { /* 설정에서 고를 수 있다. */ }
     } catch { /* 쓰지 못했어도 스킨은 받았다. 내 스킨에서 다시 고를 수 있다. */ }
     location.assign("/#skins");
   });

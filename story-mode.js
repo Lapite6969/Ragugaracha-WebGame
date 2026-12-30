@@ -64,8 +64,8 @@ async function playMovie(number, stage = 0, judge = null) {
 
 function storySaves() { try { const saved = JSON.parse(storeRead("blockout_story", "{}")); return saved && typeof saved === "object" ? saved : {}; } catch { return {}; } }
 const bookKey = (world) => { const hero = storyRoute(world); return globalThis.STORY_BOOKS?.[world]?.[hero] ? hero : "all"; };
-// 지금 고른 주인공. 고른 적이 없으면 첫 번째 사람이다.
-const storyRoute = (world = story.world || uiStyle()) => { const picked = storySaves()[world]?.hero, routes = CAST.ROUTES[world]; return Object.hasOwn(routes, picked) ? picked : Object.keys(routes)[0]; };
+// 지금 고른 주인공. 고른 적이 없으면 산 이야기 가운데 첫 번째 사람이다.
+const storyRoute = (world = story.world || uiStyle()) => { const picked = storySaves()[world]?.hero, routes = CAST.ROUTES[world]; const open = Object.keys(routes).filter((id) => SKINS.hasStory(world, id, myThings())); return open.includes(picked) ? picked : open[0] || Object.keys(routes)[0]; };
 // 진행은 이야기마다 따로 저장한다. 한 스타일에 이야기가 하나뿐이면 all 이다.
 function storyOwn(world = uiStyle(), way = bookKey(world)) {
   const saved = storySaves()[world] || {}, own = saved.ways?.[way] || (way === "all" || way === Object.keys(CAST.ROUTES[world])[0] ? saved : {}), book = globalThis.STORY_BOOKS?.[world]?.[way], rev = own.rev || 1, done = Array.isArray(own.done) ? own.done : [], moved = book && book.rev !== rev;
@@ -157,7 +157,7 @@ function storyMapMarkup() {
   // 지난 장면은 단추를 늘어놓지 않고 영상의 재생 막대처럼 하나로 고른다.
   const reach = parts.findLastIndex((item, index) => storyOpen(index + 1)) + 1, seek = reach < 2 ? "" : `<input type="range" class="story-seek" min="1" max="${parts.length}" value="${picked}" style="--at:${(picked - 1) / (parts.length - 1)}; --reach:${(reach - 1) / (parts.length - 1)}" aria-label="장면 고르기" />`;
   // 주인공을 바꾸면 같은 사건이 다른 사람의 눈으로 펼쳐진다.
-  const routes = Object.keys(CAST.ROUTES[story.world]), people = routes.length < 2 ? "" : `<div class="story-routes" role="group" aria-label="주인공">${routes.map((id) => { const person = CAST.heroOf(story.world, id); return `<button type="button" data-story-hero="${id}" aria-pressed="${person === hero}"><img src="${CAST.portrait(person.name[0], story.world)}" alt="" width="52" height="52" /><b data-raw>${esc((person.alias || person.name)[storyLang()])}</b></button>`; }).join("")}</div>`;
+  const routes = Object.keys(CAST.ROUTES[story.world]), people = routes.length < 2 ? "" : `<div class="story-routes" role="group" aria-label="주인공">${routes.map((id) => { const person = CAST.heroOf(story.world, id); return `<button type="button" data-story-hero="${id}"${SKINS.hasStory(story.world, id, myThings()) ? "" : ' class="is-locked"'} aria-pressed="${person === hero}"><img src="${CAST.portrait(person.name[0], story.world)}" alt="" width="52" height="52" /><b data-raw>${esc((person.alias || person.name)[storyLang()])}</b></button>`; }).join("")}</div>`;
   return `<div class="story-cover" data-world="${story.world}">
       <div class="story-cover-art" aria-hidden="true">${CAST.draw(hero, { mood: "normal", world: story.world })}</div>
       <div class="story-cover-copy"><h2 data-raw>${storyText(bookOf().title)}</h2><p class="story-lead" data-raw>${storyText(bookOf().lead)}</p>
@@ -169,7 +169,8 @@ function storyMapMarkup() {
 function storyClick(event) {
   const go = event.target.closest("[data-story-go]")?.dataset.storyGo;
   const who = event.target.closest("[data-story-hero]")?.dataset.storyHero;
-  if (who) { storyChoose(who); story.part = 0; void openStoryMode().then(() => $("storyBody").querySelector(`[data-story-hero="${who}"]`)?.focus()); }
+  if (who && !SKINS.hasStory(story.world, who, myThings())) void showSkinStore(story.world, `who-${story.world}-${who}`);
+  else if (who) { storyChoose(who); story.part = 0; void openStoryMode().then(() => $("storyBody").querySelector(`[data-story-hero="${who}"]`)?.focus()); }
   else if (go === "play") void playStory(story.picked);
   else if (go === "movie") void (async () => { for (const [name, stage] of partOf(story.picked).m) if (!await playMovie(name, stage)) return; })();
 }

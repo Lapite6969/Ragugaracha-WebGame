@@ -21,6 +21,11 @@ nav button:hover { color: #fff; } nav button[aria-pressed="true"] { border-botto
 .people.is-crowd img { width: 34%; margin: 0 -11%; object-fit: contain; object-position: 50% 100%; } .people.is-crowd img:nth-child(even) { height: 86%; }
 @keyframes come { from { opacity: 0; translate: 0 26px; } }
 .stage > .name-plate { position: relative; z-index: 2; margin-bottom: 20px; padding: 8px 22px; font-size: 20px; }
+.taste { position: relative; z-index: 2; align-self: end; width: min(520px, 100% - 32px); padding: 0 4px 8px; color: #fff; text-align: center; text-shadow: 0 1px 6px #000, 0 0 2px #000; } .taste b { font-size: 23px; line-height: 1.3; } .taste p { margin: 4px 0 0; font-size: 15px; line-height: 1.5; word-break: keep-all; }
+.stage:has(.taste) { grid-template-rows: minmax(0, 1fr) auto; } .stage:has(.taste)::after { inset: 38% 0 0; background: linear-gradient(transparent, rgba(8, 9, 13, .94) 62%); }
+.shot { position: absolute; z-index: 3; top: 14px; left: 14px; width: 196px; padding: 0; border: 2px solid rgba(255, 255, 255, .7); background: #0c0e13; line-height: 0; } .shot img { width: 100%; height: auto; } .shot span { display: block; padding: 5px 8px; font-size: 13px; line-height: 1.3; text-align: left; }
+.stage:has(.shot) .people.is-one { left: 17%; }
+.shot.is-big { right: 14px; width: auto; }
 .side { display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--line); }
 .list { flex: 1 1 auto; min-height: 0; margin: 0; padding: 0; overflow-y: auto; list-style: none; scrollbar-width: thin; scrollbar-color: #525a6b transparent; }
 .row { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 7px 14px 7px 12px; border: 0; border-bottom: 1px solid rgba(255, 255, 255, .08); border-left: 4px solid transparent; background: none; text-align: left; }
@@ -33,11 +38,12 @@ nav button:hover { color: #fff; } nav button[aria-pressed="true"] { border-botto
 .mark.is-plate::before { inset: 15px 4px; background: var(--hot); } .mark.is-fx::before { inset: 9px; background: conic-gradient(var(--hot) 0 6%, transparent 6% 19%, var(--hot) 19% 25%, transparent 25% 44%, var(--hot) 44% 50%, transparent 50% 69%, var(--hot) 69% 75%, transparent 75% 94%, var(--hot) 94%); }
 .mark.is-set::before { inset: 9px 19px 9px 9px; background: var(--hot); box-shadow: 5px 0 0 -1px #2a2f3a, 10px 0 0 -1px var(--hot); } .mark.is-all::before { inset: 9px; background: repeating-linear-gradient(90deg, #ffc94d 0 5px, #ff6fae 5px 10px, #35e6ff 10px 15px, #5fe08a 15px 20px); }
 .mark.is-frame::before { inset: 9px; border: 4px double var(--hot); }
-.act { flex: none; min-height: 54px; margin: 12px 14px 0; border: 0; background: var(--hot); color: #15181f; font-size: 18px; font-weight: 700; } .act:hover { filter: brightness(1.08); } .act:disabled { background: #3a404c; color: #b9bfcc; cursor: default; }
+.acts { display: flex; flex: none; gap: 8px; margin: 12px 14px 0; } .act.is-second { flex: 0 1 34%; border: 2px solid var(--hot); background: none; color: #fff; }
+.act { flex: 1 1 auto; min-height: 54px; margin: 0; border: 0; background: var(--hot); color: #15181f; font-size: 18px; font-weight: 700; } .act:hover { filter: brightness(1.08); } .act:disabled { background: #3a404c; color: #b9bfcc; cursor: default; }
 .side > p { flex: none; margin: 0; padding: 8px 14px 10px; color: #aeb4c2; font-size: 13px; line-height: 1.5; } .link { padding: 0; border: 0; background: none; color: #cfd4df; text-decoration: underline; }
 @media (max-width: 760px) {
-  .shade { padding: 0; } .store { grid-template: auto minmax(180px, 38%) minmax(0, 1fr) / minmax(0, 1fr); width: 100%; height: 100%; border: 0; }
+  .shade { padding: 0; } .store { grid-template: auto minmax(180px, 43%) minmax(0, 1fr) / minmax(0, 1fr); width: 100%; height: 100%; border: 0; }
   header { flex-wrap: wrap; gap: 0 8px; padding: 0 6px 0 14px; } h2 { flex: 1 1 auto; } nav { order: 3; flex: 1 0 100%; } nav button { min-height: 44px; }
-  .side { border-top: 1px solid var(--line); border-left: 0; } .stage > .name-plate { margin-bottom: 10px; font-size: 17px; } /* 낮은 화면에서도 얼굴이 먼저 보이게 위에서부터 맞춘다. */ .people.is-one { inset: 8px 0 0; align-items: flex-start; } .people.is-one img { height: 165%; margin: 0; }
+  .side { border-top: 1px solid var(--line); border-left: 0; } .stage > .name-plate { margin-bottom: 10px; font-size: 17px; } .stage:has(.taste) > .name-plate { display: none; } .shot { width: 116px; } .shot span { display: none; } .taste b { font-size: 18px; } .taste p { font-size: 14px; } /* 낮은 화면에서도 얼굴이 먼저 보이게 위에서부터 맞춘다. */ .people.is-one { inset: 8px 0 0; align-items: flex-start; } .people.is-one img { height: 165%; margin: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .people img { animation: none; } }

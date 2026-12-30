@@ -15,6 +15,7 @@ const { createProgress, fileProgressStore, supabaseProgressStore } = require("./
 const { createAi, fileAiStore, supabaseAiStore } = require("./ai-commander.js");
 const { createShop } = require("./shop.js");
 const { createSkinShop } = require("./skin-shop.js");
+const SKINS = require("./skins.js");
 const { localizePage } = require("./page-language.js");
 const { inlineScripts, securityHeaders } = require("./security-headers.js");
 
@@ -67,7 +68,7 @@ const MIME = {
   ".txt": "text/plain; charset=utf-8",
   ".xml": "application/xml; charset=utf-8",
 };
-const PUBLIC_FILES = new Set(["/index.html", "/styles.css", "/game.js", "/profile-frames.js", "/skins.js", "/skin-store.js", "/skin-store.css", "/job-art.js", "/progress-ui.js", "/progress.css", "/frames.css", "/pay.css", "/themes-classic.css", "/themes-horror.css", "/themes-pink.css", "/themes-cyber.css", "/themes-dungeon.css", "/themes-pirate.css", "/themes-space.css", "/themes-dev.css", "/themes.js", "/worlds.js", "/world-sounds.js", "/theme-home.js", "/theme-fx.js", "/cast.js", "/cast-live.js", "/scene-worlds.js", "/scene-live.js", "/theme-live.js", "/story-mode.js", "/story-words.js", "/story-tales.js", "/story-book.js", "/first-case.js", "/welcome.js", "/welcome.css", "/first-case.css", "/story.css", "/movie.js", "/film.js", "/movie-words.js", "/music.js", "/business-info.js", "/ranked-prep.js", "/fx.js", "/sound.js", "/game-fx.js", "/fx.css", "/tutorial.js", "/online-client.js", "/voice-chat.js", "/lang.js", "/lang-words.js", "/about.html", "/privacy.html", "/pay.html", "/pay.js", "/about.css", "/robots.txt", "/sitemap.xml", "/google5cda92011db7db62.html"]);
+const PUBLIC_FILES = new Set(["/index.html", "/styles.css", "/game.js", "/profile-frames.js", "/skins.js", "/skin-store.js", "/skin-store.css", "/job-art.js", "/progress-ui.js", "/progress.css", "/frames.css", "/pay.css", "/themes-classic.css", "/themes-horror.css", "/themes-pink.css", "/themes-cyber.css", "/themes-dungeon.css", "/themes-pirate.css", "/themes-space.css", "/themes-dev.css", "/themes.js", "/worlds.js", "/world-sounds.js", "/theme-home.js", "/theme-fx.js", "/cast.js", "/cast-live.js", "/scene-worlds.js", "/scene-live.js", "/theme-live.js", "/story-mode.js", "/story-words.js", "/story-tales.js", "/story-book.js", "/first-case.js", "/first-case.css", "/story.css", "/movie.js", "/film.js", "/movie-words.js", "/music.js", "/business-info.js", "/ranked-prep.js", "/fx.js", "/sound.js", "/game-fx.js", "/fx.css", "/tutorial.js", "/online-client.js", "/voice-chat.js", "/lang.js", "/lang-words.js", "/about.html", "/privacy.html", "/pay.html", "/pay.js", "/about.css", "/robots.txt", "/sitemap.xml", "/google5cda92011db7db62.html"]);
 
 // 예전 주소로 첫 화면을 열면 새 주소로 넘긴다. 이미 열려 있는 화면의 연결과 파일은 그대로 받아 준다.
 const MOVED_HOSTS = new Map([["ragugaracha.kro.kr", "https://ragugaracha.app"], ["ragugaracha-webgame.onrender.com", "https://ragugaracha.app"]]);
@@ -450,13 +451,27 @@ async function pruneAudit() {
   await fs.rename(temporary, AUDIT_FILE);
 }
 
+// 산 이야기의 대본. 그 캐릭터를 산 계정에만 준다. 무료 이야기는 assets/story 에서 바로 나간다.
+async function serveStory(req, res, name) {
+  const [, world, hero, lang] = /^([a-z]+)-([a-z]+)-(ko|en|ja)$/.exec(name) || [], subject = currentGoogleSession(req)?.subject;
+  if (!world || !Object.hasOwn(SKINS.WORLDS, world)) { sendJson(res, 404, { error: "이야기를 찾을 수 없습니다." }); return; }
+  try {
+    const owned = subject ? (await progress.looks(accountId(subject))).owned : [];
+    if (!SKINS.hasStory(world, hero, owned)) { sendJson(res, 403, { error: "상점에서 캐릭터를 사면 볼 수 있습니다." }); return; }
+    const text = await fs.readFile(path.join(ROOT, "assets/story", `${world}-${hero}-${lang}.json`));
+    res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "private, max-age=31536000" });
+    res.end(text);
+  } catch (error) { sendJson(res, error.code === "ENOENT" ? 404 : 503, { error: "이야기를 불러오지 못했습니다." }); }
+}
+
 async function serveStatic(pathname, res, visitor = {}) {
   const requested = pathname === "/" ? "/index.html" : pathname;
   let decoded;
   try { decoded = decodeURIComponent(requested); } catch { res.writeHead(400); res.end("Bad request"); return; }
   if (/^\/(?:data(?:\/|$)|\.env(?:[./]|$))/i.test(decoded)) { res.writeHead(404); res.end("Not found"); return; }
   const isPublicAsset = /^\/assets\/(?:[a-z0-9_-]+\/){0,3}[a-z0-9_-]+\.(?:json|svg|webp|png|jpe?g|wav|ogg|mp3|woff2)$/i.test(decoded);
-  if (!PUBLIC_FILES.has(decoded) && !isPublicAsset) { res.writeHead(404); res.end("Not found"); return; }
+  const isSold = decoded.startsWith("/assets/story/") && !decoded.startsWith(`/assets/story/${SKINS.FREE}-`);
+  if (isSold || (!PUBLIC_FILES.has(decoded) && !isPublicAsset)) { res.writeHead(404); res.end("Not found"); return; }
   res.setHeader("Content-Security-Policy", securityHeaders(SECURITY_HASHES, decoded)["Content-Security-Policy"]);
   const fullPath = path.resolve(ROOT, `.${decoded}`);
   if (fullPath !== ROOT && !fullPath.startsWith(`${ROOT}${path.sep}`)) { res.writeHead(403); res.end("Forbidden"); return; }
@@ -493,6 +508,8 @@ const server = http.createServer(async (req, res) => {
     sendJson(res, 200, { ok: true, online: onlineMultiplayer.onlineCount(), saved: SUPABASE_CONSENT_ENABLED && accounts.isReady() && progress.isReady(), reports: SUPABASE_CONSENT_ENABLED && reports.isReady(), closing: Boolean(updateAt) });
     return;
   }
+
+  if (req.method === "GET" && url.pathname.startsWith("/api/story/")) { await serveStory(req, res, url.pathname.slice(11)); return; }
 
   if (req.method === "GET" && url.pathname === "/api/consent/status") {
     try {
