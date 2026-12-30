@@ -726,6 +726,7 @@ html[data-ui-style="dev"][data-ui-style] body.game-immersive .game-action-panel 
 html[data-ui-style="dev"][data-ui-style] body.game-immersive .game-action-panel #gameQuickActionButtons { grid-area: 1 / 4 / span 2 !important; }
 html[data-ui-style="dev"][data-ui-style] body.game-immersive .game-action-panel #gameIncidents { grid-area: 2 / 1 / auto / span 2 !important; }
 }
+html[data-ui-style][data-ui-style] body.game-immersive .phone-home-heading .phone-role-badge { white-space: nowrap !important; }
 }
 @keyframes pro-cut { from { opacity: 0; letter-spacing: .2em; filter: blur(8px); } }
 @keyframes hero-say { from { opacity: 0; transform: translateY(10px) scale(.96); } }

@@ -712,6 +712,7 @@ html[data-ui-style][data-ui-style] .promo[data-kind="boss"] .promo-art::after { 
 html[data-ui-style][data-ui-style] .promo-boss { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important; object-fit: cover !important; object-position: 50% 20% !important; }
 html[data-ui-style][data-ui-style] .promo[data-kind="boss"] .promo-copy { padding: 32px 14px 12px !important; }
 html[data-ui-style][data-ui-style] .promo[data-kind="boss"] .promo-dots { top: 4px !important; right: 6px !important; }
+html[data-ui-style][data-ui-style] body.game-immersive .phone-home-heading .phone-role-badge { white-space: nowrap !important; }
 }
 @keyframes st-bubble { from { margin-bottom: 0; } to { margin-bottom: 9px; } }
 @keyframes pro-cut { from { opacity: 0; letter-spacing: .2em; filter: blur(8px); } }

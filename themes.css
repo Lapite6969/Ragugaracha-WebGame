@@ -2028,6 +2028,13 @@ html[data-ui-style="space"][data-ui-style] body.game-immersive #phoneHome .phone
 html[data-ui-style="pirate"][data-ui-style] .prep-job b:lang(en) { font-family: "RaguSans", "Malgun Gothic", sans-serif !important; }
 /* 호러 휴대폰 첫 화면: 메뉴 글자가 인물의 손과 옷에 묻히지 않게 인물을 메뉴 위에서 어둠 속으로 사라지게 하고 글자를 밝게 한다 */
 @media (max-width: 760px) { html[data-ui-style="horror"][data-ui-style] .home-hero-art { -webkit-mask-image: linear-gradient(#000 39%, transparent 56%) !important; mask-image: linear-gradient(#000 39%, transparent 56%) !important; } html[data-ui-style="horror"][data-ui-style] #homeScreen #startMenuWindow .start-menu-button b { color: #d9d2c4 !important; text-shadow: 0 0 6px #000, 0 2px 3px #000 !important; } html[data-ui-style="horror"][data-ui-style] #homeScreen #startMenuWindow .start-menu-primary b { color: #fffaf0 !important; } }
+/* 호러 PC: 내 역할 표시가 창 밑에 깔리지 않게 비어 있는 오른쪽 위에 둔다 */
+@media (min-width: 761px) { html[data-ui-style="horror"][data-ui-style] body.game-immersive #phoneHome .phone-home-heading { inset: 34px 30px auto auto !important; min-width: 262px !important; } }
+/* 던전 PC: 역할 표시의 틀이 옆 창과 겹치지 않게 조금 좁힌다 */
+@media (min-width: 761px) and (max-width: 1500px) { html[data-ui-style="dungeon"][data-ui-style] body.game-immersive #phoneHome .phone-home-heading { width: 312px !important; min-width: 0 !important; } }
+/* 역할과 직업은 늘 한 줄. 길면 game.js 의 fitRoleBadge 가 글자를 줄인다 */
+html[data-ui-style][data-ui-style] body.game-immersive .phone-home-heading .phone-role-badge { white-space: nowrap !important; }
+@media (min-width: 761px) { html[data-ui-style="dungeon"][data-ui-style] body.game-immersive #phoneHome .phone-home-heading { padding-top: 24px !important; padding-bottom: 20px !important; } }
 
 @keyframes st-none { to { opacity: 1; } }
 
