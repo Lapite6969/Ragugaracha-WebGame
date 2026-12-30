@@ -824,6 +824,7 @@ html[data-ui-style][data-ui-style] #exitGameButton:is(:lang(en), :lang(ja)) { fo
 html[data-ui-style][data-ui-style] #homeScreen #startMenuWindow #rankButton:is(:lang(en), :lang(ja)) b { font-size: .82em !important; letter-spacing: -.04em !important; }
 }
 html:is([data-ui-style="horror"], [data-ui-style="dungeon"], [data-ui-style="space"], [data-ui-style="cyber"])[data-ui-style][data-ui-style] .talk-choices button { box-shadow: none !important; }
+html[data-ui-style="space"][data-ui-style] #gameIncidents#gameIncidents#gameIncidents button.is-twice { background: #b3202a !important; color: #fff !important; }
 @media (min-width: 900px) and (max-height: 760px) {
 html[data-ui-style="space"][data-ui-style] { --work-l: 16px !important; --work-t: 14px !important; --work-r: 330px !important; --work-b: 104px !important; --toast-b: 104px !important; }
 html[data-ui-style="space"][data-ui-style] body.game-immersive #phoneHome::after { height: 98px !important; }

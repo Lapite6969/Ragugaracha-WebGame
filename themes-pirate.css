@@ -858,6 +858,11 @@ html[data-ui-style="pirate"][data-ui-style] :is(.garage-scene, .restaurant-soup-
 html[data-ui-style="pirate"][data-ui-style] .church-prayer-game small, html[data-ui-style="pirate"][data-ui-style] .church-prayer-game p { color: #e9d8b2 !important; }
 html[data-ui-style="pirate"][data-ui-style] .church-prayer-progress { background: #0f0906 !important; }
 html[data-ui-style="pirate"][data-ui-style] :is(.facility-app-instruction, .facility-app-status, .facility-upgrade-summary, .facility-upgrades > *) { border: 0 solid transparent !important; border-image: none !important; background: none !important; box-shadow: none !important; }
+html[data-ui-style="pirate"][data-ui-style] #gameIncidents#gameIncidents#gameIncidents button.is-twice { background: #b3202a !important; color: #fff !important; }
+@media (min-width: 900px) and (max-height: 760px) {
+html[data-ui-style="pirate"][data-ui-style] body.game-immersive .game-action-panel { inset: 14px 14px auto auto !important; width: 296px !important; max-height: calc(calc(100 * var(--vh, 1vh)) - 208px) !important; }
+html[data-ui-style="pirate"][data-ui-style] body.game-immersive #gameClock { inset: auto 24px 46px auto !important; width: 80px !important; height: 136px !important; padding: 74px 0 0 !important; font-size: 20px !important; }
+}
 @media (min-width: 900px) and (max-height: 760px) {
 html[data-ui-style="pirate"][data-ui-style] { --work-l: 576px !important; --work-t: 14px !important; --work-r: 334px !important; --work-b: 8px !important; }
 }

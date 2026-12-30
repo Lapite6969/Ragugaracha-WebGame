@@ -30,6 +30,22 @@ const LINES = Object.freeze({
       c: ["{n} was over in {q} then", "logs say {n} was closest", "isn't it {n}? was in {q}", "i think it's {n}", "check where {n} was", "{n} is kinda sus"],
       p: ["{n} was around {q} then", "By the logs, {n} was closest", "{n} bothers me a bit", "Take a look at {n}'s log", "{n} was in {q}"],
     },
+    list: {
+      c: ["{n} is on the tip list", "one of three, {n} is sus", "tip is up, look for names that repeat"],
+      p: ["{n} is named in the tip", "It is one of the three. {n}, where were you?", "A tip came in. Look for a name that repeats"],
+    },
+    listTwice: {
+      c: ["{n} again, that's twice", "{n} is in both tips, vote", "the name that repeats is {n}"],
+      p: ["{n} is in the tips twice", "The repeated name is {n}. Let's vote", "{n} is named again"],
+    },
+    suspectList: {
+      c: ["{n} is on the tip", "of the three i'd say {n}"],
+      p: ["{n} was named in the tip", "Of the three names, {n} bothers me"],
+    },
+    suspectListTwice: {
+      c: ["{n} keeps showing up in tips", "every tip has {n}"],
+      p: ["{n} is in every tip", "The name that repeats is {n}"],
+    },
     suspectPin: {
       c: ["{n} was in {q} when the mafia showed up in {p}", "{n} was closest when the red pin popped up", "that mafia just now, isn't it {n}?", "{n} you were in {q} right? close to the red pin"],
       p: ["{n} was around {q} when the Mafia showed up in {p}", "{n} was closest when the red pin appeared", "I think the Mafia who came close was {n}", "{n}, you were in {q}, right? That's close to the red pin"],
@@ -150,6 +166,22 @@ const LINES = Object.freeze({
     suspectNear: {
       c: ["{n} あのとき {q} のほうだったよ", "記録だと {n} が一番近い", "{n} じゃない？ {q} だったし", "{n} あやしいと思う", "{n} どこにいたか見てみて", "{n} ちょっとあやしい"],
       p: ["{n}さん、あのとき{q}のほうでしたよ", "記録では{n}さんが一番近いです", "私は{n}さんが少し気になります", "{n}さんの記録、見てみてください", "{n}さん、{q}にいましたよね"],
+    },
+    list: {
+      c: ["情報に {n} の名前あるね", "三人のうち一人だって、{n} あやしい", "情報きた、重なる名前さがして"],
+      p: ["情報に{n}さんの名前があります", "三人のうち一人だそうです。{n}さん、どこにいましたか？", "情報が来ました。重なる名前をさがしましょう"],
+    },
+    listTwice: {
+      c: ["{n} また出た、二回目", "{n} 両方の情報に出てる、投票しよう", "重なってる名前 {n} だよ"],
+      p: ["{n}さんが情報に二回出ました", "重なる名前は{n}さんです。投票しましょう", "{n}さんの名前がまたあります"],
+    },
+    suspectList: {
+      c: ["情報に {n} 出てたよ", "三人の中なら {n} だと思う"],
+      p: ["情報に{n}さんの名前がありました", "三人の中では{n}さんが気になります"],
+    },
+    suspectListTwice: {
+      c: ["{n} ずっと情報に出てる", "情報のたびに {n} がいる"],
+      p: ["{n}さんが情報のたびに出ています", "重なる名前が{n}さんです"],
     },
     suspectPin: {
       c: ["{p} にマフィア出たとき {n} は {q} にいた", "赤いピン出たとき一番近いの {n} だよ", "さっき来たマフィア {n} じゃない？", "{n} あのとき {q} だったよね？赤いピンと近い"],
@@ -278,11 +310,13 @@ const REASONS = Object.freeze({
   en: {
     suspectKnown: "They were the Mafia who ran out of time at tic-tac-toe", suspectJump: "A bus cannot get from {a} to {b} that fast",
     suspectSeen: "I saw {n} in {p} myself", suspectAgain: "{n} was close every time something happened",
+    suspectListTwice: "{n} was named in more than one tip", suspectList: "{n} was named in the tip",
     suspectPin: "{n} was in {q} when the red pin showed up in {p}", other: "{n} was in {q} when it happened",
   },
   ja: {
     suspectKnown: "三目並べの時間切れで暗殺されたマフィアでした", suspectJump: "バスでは{a}から{b}までそんなに早く行けません",
     suspectSeen: "{p}で{n}さんを直接見ました", suspectAgain: "事件のたびに{n}さんが近くにいました",
+    suspectListTwice: "情報に{n}さんの名前が重なって出ました", suspectList: "情報に{n}さんの名前がありました",
     suspectPin: "{p}に赤いピンが出たとき、{n}さんは{q}にいました", other: "事件のとき、{n}さんは{q}にいました",
   },
 });

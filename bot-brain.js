@@ -50,6 +50,22 @@ const LINES = Object.freeze({
     c: ["{n} 그때 {q} 쪽이던데", "기록 보니까 {n:이/가} 제일 가까움", "{n} 아님? {q:이었/였}는데", "난 {n} 의심됨", "{n} 어디 있었는지 봐봐", "{n:이/가} 좀 수상한데"],
     p: ["{n}님 그때 {q} 쪽이었어요", "기록상으론 {n}님이 제일 가까워요", "저는 {n}님이 좀 걸려요", "{n}님 기록 한번 보세요", "{n}님 {q}에 계셨던데요"],
   },
+  list: {
+    c: ["제보에 {n} 이름 있네", "셋 중 하나래 {n:이/가} 수상함", "제보 떴다 이름 겹치는지 봐봐"],
+    p: ["제보에 {n}님 이름이 있어요", "셋 중 한 명이래요. {n}님 어디 계셨어요?", "제보 왔어요. 겹치는 이름을 찾아봐요"],
+  },
+  listTwice: {
+    c: ["{n} 또 나왔다 두 번째임", "{n} 제보에 두 번 나옴 투표 가자", "이름 겹치는 게 {n}인데"],
+    p: ["{n}님이 제보에 두 번 나왔어요", "겹치는 이름이 {n}님이에요. 투표해요", "{n}님 이름이 또 있어요"],
+  },
+  suspectList: {
+    c: ["{n} 제보에 나왔음", "제보 셋 중에 {n:이/가} 제일 수상함"],
+    p: ["제보에 {n}님 이름이 있었어요", "제보에 나온 셋 중에 {n}님이 걸려요"],
+  },
+  suspectListTwice: {
+    c: ["{n} 제보에 계속 나오는데", "제보마다 {n} 있음"],
+    p: ["{n}님이 제보마다 나와요", "제보에 겹치는 이름이 {n}님이에요"],
+  },
   suspectPin: {
     c: ["{p}에 마피아 떴을 때 {n:이/가} {q:이었/였}음", "마피아 핀 뜰 때 제일 가까운 게 {n}인데", "방금 온 마피아 {n} 아님?", "{n} 그때 {q:이었/였}지? 마피아 핀이랑 가깝네"],
     p: ["{p}에 마피아 떴을 때 {n}님이 {q} 쪽이었어요", "마피아 핀 뜰 때 {n}님이 제일 가까웠어요", "방금 다가온 마피아 {n}님 같아요", "{n}님 그때 {q:이었/였}죠? 마피아 핀이랑 가까워요"],
@@ -252,6 +268,8 @@ function reasonIn({ kind, slots }) {
   const ko = kind === "suspectKnown" ? "틱택토 시간을 넘겨 암살된 마피아였어요"
     : kind === "suspectJump" ? `버스로는 ${slots.a}에서 ${slots.b}까지 그렇게 빨리 못 가요`
       : kind === "suspectSeen" ? `${slots.p}에서 ${josa(name, "을/를")} 직접 봤어요`
+        : kind === "suspectListTwice" ? `제보에 ${name}님 이름이 겹쳐 나왔어요`
+        : kind === "suspectList" ? `제보에 ${name}님 이름이 있었어요`
         : kind === "suspectAgain" ? `사건이 날 때마다 ${josa(name, "이/가")} 가까이 있었어요`
           : kind === "suspectPin" ? `${slots.p}에 마피아 핀이 떴을 때 ${josa(name, "이/가")} ${slots.q}에 있었어요`
             : `사건 때 ${josa(name, "이/가")} ${slots.q}에 있었어요`;
@@ -317,6 +335,16 @@ function incidentsOf(game, now, maxAge = 600_000) {
     else incidents.push({ id: post.id, at: Number(post.seenAt || post.at), x: post.x, y: post.y, kind: post.kind, count: 1, location: post.location || "" });
   }
   return incidents;
+}
+// 제보에 적힌 이름. 셋 중 한 명이 마피아이므로 이름이 겹칠수록 의심이 커지고, 한 번도 안 나온 사람은 조금 믿는다.
+function tipWeights(game, candidates) {
+  const tips = game.tips || [];
+  if (!tips.length) return [];
+  const one = game.players.filter((player) => player.alive && player.role === "mafia").length === 1;
+  return candidates.map((player) => {
+    const times = tips.filter((tip) => tip.people.includes(player.id)).length;
+    return { player, times, value: times * 0.75 - (tips.length - times) * (one ? 0.6 : 0.2) };
+  });
 }
 function recordNear(player, at, limit = 110_000) {
   let best = null;
@@ -422,6 +450,11 @@ function suspicions(game, bot, now = Date.now()) {
         entry.reasons.push({ kind: entry.near >= 2 ? "suspectAgain" : "suspectNear", value: value + (entry.near >= 2 ? 0.1 : 0), incident, record: item.record });
       }
     }
+  }
+  for (const { player, value, times } of tipWeights(game, candidates)) {
+    const entry = board.get(player.id), scale = publicView ? 1 : 0.6 + voice.sharp * 0.5;
+    entry.score += value * scale;
+    if (times) entry.reasons.push({ kind: times > 1 ? "suspectListTwice" : "suspectList", value: value * scale });
   }
   for (const entry of board.values()) {
     const history = entry.player.positionHistory || [];
@@ -532,5 +565,5 @@ module.exports = {
   rememberMafiaPin, guessMafiaPin, readPosts,
   CALL_NAMES, VOICES, LINES, EXACT_LINES, LIVE_RANGE,
   voiceOf, josa, fill, line, lineIn, reasonIn, spokenIn, exactLine, typingMs, readingMs, hash, distance,
-  incidentsOf, recordNear, remember, nudge, learnMafia, suspicions, mentionedPlayers, understand,
+  incidentsOf, tipWeights, recordNear, remember, nudge, learnMafia, suspicions, mentionedPlayers, understand,
 };

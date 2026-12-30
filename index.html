@@ -63,7 +63,7 @@
     </script>
     <link rel="icon" href="./assets/site-icon.svg?v=roach-20261222" type="image/svg+xml" />
     <!-- 필요할 때 받는 파일과 파일마다의 지문. tools/build.js 가 적는다. -->
-    <meta name="files" content="lang-words.js?v=47f2703d70 worlds.js?v=1b13ead91a world-sounds.js?v=46ed98db7b theme-home.js?v=378d7fab73 story-words.js?v=0b1c16ac8a story-tales.js?v=bd35702569 first-case.js?v=4babf86025 welcome.js?v=40246cd484 welcome.css?v=6d3276ec50 first-case.css?v=5b71c58c4f story.css?v=c3b1149dbc movie.js?v=34d6e53c4b movie-words.js?v=65d0410604 pay.js?v=c25e96b84b pay.css?v=3b2684a636 themes-classic.css?v=5f4db08d34 themes-horror.css?v=f82aba02dc themes-pink.css?v=4fb875a832 themes-cyber.css?v=177ce69c8b themes-dungeon.css?v=192a16141c themes-pirate.css?v=ad71e474c9 themes-space.css?v=8de96f75a8 themes-dev.css?v=2d9368e813" />
+    <meta name="files" content="lang-words.js?v=531cde95c7 worlds.js?v=1b13ead91a world-sounds.js?v=46ed98db7b theme-home.js?v=378d7fab73 story-words.js?v=0b1c16ac8a story-tales.js?v=bd35702569 first-case.js?v=4babf86025 welcome.js?v=40246cd484 welcome.css?v=6d3276ec50 first-case.css?v=5b71c58c4f story.css?v=c3b1149dbc movie.js?v=34d6e53c4b movie-words.js?v=65d0410604 pay.js?v=c25e96b84b pay.css?v=3b2684a636 themes-classic.css?v=5f4db08d34 themes-horror.css?v=dd3cca6992 themes-pink.css?v=81c0ff94b6 themes-cyber.css?v=b6b310cb7f themes-dungeon.css?v=958b904b7b themes-pirate.css?v=cc9365e8c0 themes-space.css?v=4d6a941fc7 themes-dev.css?v=331e769515" />
     <script>
       // 고른 스타일의 꾸밈 파일과 글꼴을 가장 먼저 부탁해 둔다. 입히는 일은 themes.js 가 한다.
       (function () {
@@ -83,7 +83,7 @@
       })();
     </script>
     <script src="./lang.js?v=a3df62f485"></script>
-    <link rel="stylesheet" href="./styles.css?v=da13cdd322" />
+    <link rel="stylesheet" href="./styles.css?v=b2717bcc60" />
     <link rel="stylesheet" href="./frames.css?v=54feda3d9a" />
     <link rel="stylesheet" href="./progress.css?v=1fadd8ae08" />
     <link rel="stylesheet" href="./fx.css?v=aaff643dbd" />
@@ -366,6 +366,7 @@
                 <div class="window-titlebar action-panel-titlebar"><span><i class="window-app-glyph" aria-hidden="true">▣</i> 빠른 행동</span><button class="action-panel-rules" id="openRulesFromPanel" type="button" aria-label="규칙" title="규칙">?</button><button class="action-panel-close" id="closeGameActionPanel" type="button" aria-label="빠른 행동 닫기">×</button></div>
                 <div class="game-action-panel-body">
                 <button type="button" id="gameTaskLine" class="game-task-line hidden" aria-controls="gameActionPicker"></button>
+                <p id="gameTaskWhy" class="game-task-why hidden"></p>
                 <div id="gameActionClocks" class="game-action-clocks"></div>
                 <div id="gameQuickActionButtons" class="game-quick-action-buttons"></div>
                 <section id="gameIncidents" class="game-incidents hidden" aria-label="최근 사건"></section>
@@ -526,7 +527,7 @@
     <script src="./kids.js?v=7da8f92d06" defer></script>
     <script src="./progress-ui.js?v=32923e6654" defer></script>
     <script src="./ranked-prep.js?v=a06d2bbc9e" defer></script>
-    <script src="./game.js?v=35d7b507f7" defer></script>
+    <script src="./game.js?v=366bfd31bd" defer></script>
     <script src="./business-info.js?v=a9e3080f0d" defer></script>
   </body>
 </html>

@@ -795,6 +795,7 @@ html[data-ui-style="cyber"][data-ui-style] #homeScreen .privacy-note { width: 56
 html[data-ui-style="cyber"][data-ui-style] #homeScreen #startMenuWindow .start-menu-button:nth-of-type(n) { min-height: 0 !important; font-size: 18px !important; }
 html[data-ui-style="cyber"][data-ui-style] #homeScreen #startMenuWindow #onlineMatchButton:nth-of-type(n) { font-size: 28px !important; }
 }
+html[data-ui-style="cyber"][data-ui-style] #gameIncidents#gameIncidents#gameIncidents button.is-twice { background: #b3202a !important; color: #fff !important; }
 @media (max-width: 899px) {
 html[data-ui-style="cyber"][data-ui-style]:not(.scene-on) { --st-desk: url("./assets/scene/m/cyber-bg.webp?v=4") !important; }
 }

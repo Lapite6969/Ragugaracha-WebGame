@@ -788,6 +788,10 @@ html:is([data-ui-style="horror"], [data-ui-style="dungeon"], [data-ui-style="spa
 html[data-ui-style="dungeon"][data-ui-style] .home-tagline { display: none !important; }
 html[data-ui-style="dungeon"][data-ui-style] .home-hero-say { translate: 0 -66px !important; }
 }
+@media (min-width: 900px) and (max-height: 760px) {
+html[data-ui-style="dungeon"][data-ui-style] body.game-immersive .game-action-panel { max-height: calc(calc(100 * var(--vh, calc(1 * var(--vh, 1vh)))) - 176px) !important; }
+}
+html[data-ui-style="dungeon"][data-ui-style] #gameIncidents#gameIncidents#gameIncidents button.is-twice { background: #b3202a !important; color: #fff !important; }
 }
 @keyframes pro-cut { from { opacity: 0; letter-spacing: .2em; filter: blur(8px); } }
 @keyframes ember { 0%, 100% { filter: brightness(.86) drop-shadow(0 12px 14px rgba(0, 0, 0, .8)); } 38% { filter: brightness(1.22) drop-shadow(0 0 26px rgba(255, 88, 16, .6)); } 52% { filter: brightness(1.04) drop-shadow(0 0 16px rgba(255, 88, 16, .4)); } 66% { filter: brightness(1.28) drop-shadow(0 0 30px rgba(255, 88, 16, .65)); } }
