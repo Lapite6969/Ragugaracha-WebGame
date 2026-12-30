@@ -460,6 +460,73 @@
       17: "맵 편집 권한임. 시설을 원하는 곳으로 옮길 수 있음. 두 번뿐임.|Map edit rights. You can move a facility anywhere. Only twice.|マップ編集の権限です。施設を好きな場所へ移せます。2回だけ。",
     },
   };
+  // 보스가 바라는 것. 왜 보스가 되었는지가 이 한 줄에서 나오고, 기술도 여기서 나온다. 전체 표는 studio 의 BOSS_WHY.md
+  const WANTS = {
+    classic: {
+      4: "모두가 멈춘 도시. 그러면 아무도 다시는 치이지 않는다.|A city where everyone stops, so no one is ever hit again.|みんなが止まった街。それなら、もう誰もはねられない。",
+      8: "아무도 나를 볼 수 없는 밤.|A night when no one can see me.|誰も私を見ることのできない夜。",
+      12: "끝나지 않는 사건. 끝나면 그 이름을 잊게 되니까.|A case that never ends. If it ends, I will forget that name.|終わらない事件。終われば、あの名前を忘れてしまうから。",
+      14: "따뜻한 누군가의 자리.|Somebody else's warm place.|あたたかい、誰かの居場所。",
+      18: "모두가 와 주는 생일.|A birthday that everyone comes to.|みんなが来てくれる誕生日。",
+      20: "누가 나에게 이름을 물어봐 주는 것.|For someone to ask me my name.|誰かが私の名前を聞いてくれること。",
+    },
+    horror: {
+      4: "그 밤에 두고 온 마지막 손님을 태우는 것.|To carry the last guest I left behind that night.|あの夜、置いてきた最後の客を乗せること。",
+      8: "다시는 꺼지지 않는 불.|A flame that never goes out again.|二度と消えない火。",
+      12: "아무도 나가지 않는 집. 안에 있으면 안전하니까.|A house no one leaves. Inside, everyone is safe.|誰も出ていかない家。中にいれば安全だから。",
+      14: "눈을 감아도 사라지지 않는 사람.|Someone who stays even when I close my eyes.|目を閉じても、消えない人。",
+      18: "빈자리 하나 없는 객석.|A full house, without one empty seat.|空席ひとつない客席。",
+      20: "누가 한 번만 대답해 주는 것.|For someone to answer me, just once.|誰かが一度だけ、返事をしてくれること。",
+    },
+    pink: {
+      4: "다시는 놓지 않는 포옹.|A hug that never lets go.|もう二度と離さない抱っこ。",
+      8: "아침이 오지 않는 꿈.|A dream where morning never comes.|朝の来ない夢。",
+      12: "거짓말이 하나도 없는 사랑.|A love without a single lie.|うそがひとつもない恋。",
+      14: "누가 나를 찾아 주는 것.|For someone to come and find me.|誰かが私を見つけてくれること。",
+      18: "나를 보고 놀라는 얼굴.|Faces that light up in surprise at me.|私を見て、びっくりする顔。",
+      20: "답장 하나.|One reply.|返事をひとつ。",
+    },
+    cyber: {
+      4: "아무도 떠나지 못하는 길.|A road no one can leave by.|誰も出ていけない道。",
+      8: "이 도시의 빛 전부. 그날 하나가 모자랐다.|All the light in this city. That day, one was missing.|この街の光ぜんぶ。あの日、ひとつ足りなかった。",
+      12: "“잘했어.” 그 한마디.|“Good job.” Just those words.|「よくやった」のひと言。",
+      14: "지워지기 30초 전. 그 손을 잡으러 간다.|Thirty seconds before the erasure. I am going back to hold that hand.|消される30秒前。あの手を取りに行く。",
+      18: "살아 있다는 느낌. 마지막 1초에만 온다.|The feeling of being alive. It only comes in the last second.|生きている感じ。最後の1秒にだけ来る。",
+      20: "하루에 세 시간이 아니라, 하루 전부.|Not three hours a day. The whole day.|一日に三時間じゃなくて、一日ぜんぶ。",
+    },
+    dungeon: {
+      4: "이번에는 끝까지 닫혀 있는 문.|A gate that stays shut this time.|今度こそ、最後まで閉じている門。",
+      8: "끝나지 않는 연주회.|A concert that never ends.|終わらない演奏会。",
+      12: "거짓이 한 줄도 없는 세상. 태워서라도.|A world without one lie, even if I must burn it.|うそのない世界。焼いてでも。",
+      14: "내 것이 아닌 인생. 누구 것이든 좋다.|A life that is not mine. Anyone's will do.|自分のものじゃない人生。誰のでもいい。",
+      18: "부러지지 않는 단 한 자루.|One blade that never breaks.|決して折れない一振り。",
+      20: "아무도 실망시키지 않는 얼굴.|A face that never disappoints anyone.|誰もがっかりさせない顔。",
+    },
+    pirate: {
+      4: "나를 두고 떠나지 않는 배.|A ship that never leaves without me.|私を置いていかない船。",
+      8: "불빛을 보고 와 주는 손님.|A guest who comes because they saw my light.|明かりを見て、来てくれるお客さん。",
+      12: "무서운 이야기 하나로 조용해지는 바다.|A sea kept quiet by one frightening story.|怖い話ひとつで静かになる海。",
+      14: "이 노래를 그만 부르는 것.|To stop singing this song.|この歌を、もう歌わないこと。",
+      18: "둘이서 보던 불꽃을 한 번만 더.|Just once more, the fireworks we watched together.|ふたりで見た花火を、もう一度だけ。",
+      20: "하다 만 이야기를 끝까지 들려주는 것.|To finish the story I left untold.|途中でやめた話を、最後まで聞かせること。",
+    },
+    space: {
+      4: "멈추지 않는 것. 멈추면 그날이 따라잡는다.|To never stop. If I stop, that day catches up.|止まらないこと。止まれば、あの日に追いつかれる。",
+      8: "별이 하나도 없는 하늘. 그러면 잃을 별도 없다.|A sky with no stars, so there are none to lose.|星がひとつもない空。なら、失う星もない。",
+      12: "달아나는 것이 없는 하늘.|A sky where nothing runs away.|何も逃げていかない空。",
+      14: "누가 내 숨소리를 알아채 주는 것.|For someone to notice my breathing.|誰かが、私の息の音に気づいてくれること。",
+      18: "아무도 식지 않게, 다 함께 빛이 되는 것.|To become light together, so no one ever goes cold.|誰も冷えないように、みんなで光になること。",
+      20: "한 번만 더. 모두가 살아 있는 아침.|Once more. A morning when everyone is alive.|もう一度だけ。みんなが生きている朝。",
+    },
+    dev: {
+      4: "상대가 먼저 놓아주는 것.|For the other one to let go first.|相手が先に手を離すこと。",
+      8: "아무 잘못도 하지 않은 어제.|Yesterday, before I did anything wrong.|何も間違えていない、昨日。",
+      12: "틀린 것이 하나도 없는 세상.|A world with nothing wrong in it.|間違いがひとつもない世界。",
+      14: "“네가 진짜야.” 그 말.|The words “You are the real one.”|「君が本物だよ」という言葉。",
+      18: "맡은 일을 내려놓을 곳.|A place to put all this work down.|抱えた仕事を、下ろせる場所。",
+      20: "내가 응원하는 사람이 영원히 빛나는 것.|For the one I cheer for to shine forever.|私の推しが、永遠に輝くこと。",
+    },
+  };
   // 보스마다 하나뿐인 기술: [원리, 이름, 하는 일]. 한 세계의 여섯은 원리가 모두 다르다. 원리는 online-multiplayer.js 의 BOSS_ARTS 가 맡는다.
   // 기술을 쓰면 그 순간 모두의 자리가 한 번 기록된다. HOLES 는 원리마다 하나씩 있는 빈틈으로, 기록에서 어떤 사람을 찾으면 되는지 알려 준다.
   const ARTS = {
@@ -636,7 +703,7 @@
   const SITES = { 4: "garage", 8: "power", 12: "water", 14: "church", 18: "restaurant" };
   const CHAPTERS = {citizen: [["단서", 2], ["기록", 1], ["대화", 2], ["피하기", 1], ["투표", 2]], mafia: [["암살", 2], ["목격자", 1], ["피 씻기", 1], ["대답", 1], ["투표", 1]]};
   const at = (text, lang = "ko") => { const values = String(text || "").split("|"); return values[Math.max(0, ["ko", "en", "ja"].indexOf(lang))] || values[0]; };
-  const api = { STAGES, ASKS, AFTER, TYPES, HELLO, DONE, WORLDS, JOBS, jobAt, JOB_TALES, PHASES, ARTS, HOLES, ADVICE, CHAPTERS, PLACES, SITES, PETS, at };
+  const api = { STAGES, ASKS, AFTER, TYPES, HELLO, DONE, WORLDS, JOBS, jobAt, JOB_TALES, PHASES, ARTS, WANTS, HOLES, ADVICE, CHAPTERS, PLACES, SITES, PETS, at };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.STORY = api;
 }(typeof globalThis === "undefined" ? this : globalThis));

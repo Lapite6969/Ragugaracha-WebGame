@@ -8,7 +8,14 @@
 const { createTranslator } = require("./lang.js");
 const LANG_WORDS = require("./lang-words.js");
 const BotWords = require("./bot-words.js");
-const { CHARACTERS } = require("./bot-engine.js");
+const { CHARACTERS, PLAY } = require("./bot-engine.js");
+const BotMind = require("./bot-mind.js");
+// 티어 한 단계만큼의 실력. TIERS 에서 마스터와 처음을 뺀 수로 나눈다.
+const TIER_STEP = 1 / (require("./progress.js").TIERS.length - 2);
+// 지금 마음의 상태까지 더한 실력. 빠져들면 한 단계 위, 무너지거나 가라앉으면 한 단계 아래.
+function skillOf(bot, now = Date.now()) {
+  return bot?.skill === undefined ? undefined : Math.max(0, Math.min(1, bot.skill + BotMind.shift(bot, now) * TIER_STEP));
+}
 
 const FOREIGN = Object.freeze({ en: createTranslator(LANG_WORDS, "en"), ja: createTranslator(LANG_WORDS, "ja") });
 const VOICES = Object.freeze({
@@ -182,10 +189,24 @@ function voiceOf(bot) {
   const base = own ? { ...mind, ...own, sharp: Math.max(0, Math.min(1, mind.sharp + own.eye)), nerve: Math.max(0.3, Math.min(1, mind.nerve + own.nerves)) } : mind;
   const seed = hash(String(bot?.id || "")) % 100 / 100;
   // 랭킹전 봇은 티어에 맞춘 실력(skill)만큼 기록을 꼼꼼히 본다.
-  const sharp = bot?.skill === undefined ? base.sharp : Math.min(1, 0.15 + base.sharp * 0.35 + bot.skill * 0.6);
+  const skill = skillOf(bot), sharp = skill === undefined ? base.sharp : Math.min(1, 0.15 + base.sharp * 0.35 + skill * 0.6);
   return { ...base, sharp, msPerChar: base.msPerChar * (0.85 + seed * 0.35), laugh: base.laugh * (0.6 + seed * 0.8) };
 }
 
+// 캐릭터의 마음에서 나온 게임 방식. 실력이 높은 봇일수록 마음보다 기록을 따른다.
+const PLAIN = Object.freeze({ obsess: "", view: "", snap: "", pace: 1, near: 0, crowd: 0, hold: 0 });
+function playOf(bot) {
+  const own = PLAY[bot?.castId];
+  if (!own) return PLAIN;
+  const ease = bot.skill === undefined ? 1 : 1 - bot.skill * 0.6;
+  return { ...own, pace: 1 + (own.pace - 1) * ease, near: own.near * ease, crowd: own.crowd * ease, hold: own.hold * ease };
+}
+// 집착하는 시스템에서 나온 단서를 먼저 입에 올린다. 단서의 점수는 바꾸지 않는다.
+const LEAN = Object.freeze({ record: ["suspectJump"], bus: ["suspectJump"], clock: ["suspectAgain"], blood: ["suspectNear", "suspectAgain"], scene: ["suspectNear", "suspectAgain"], tip: ["suspectNear"], power: ["suspectPin"], person: ["suspectSeen"], chat: ["suspectSeen"] });
+function leaning(bot, ranked) {
+  const kinds = LEAN[playOf(bot).obsess];
+  return kinds ? [...ranked].sort((a, b) => b.score * (kinds.includes(b.why?.kind) ? 1.12 : 1) - a.score * (kinds.includes(a.why?.kind) ? 1.12 : 1)) : ranked;
+}
 function hash(text) {
   let value = 2166136261;
   for (const character of String(text)) value = Math.imul(value ^ character.charCodeAt(0), 16777619);
@@ -244,6 +265,17 @@ function withHabit(words, voice, random = Math.random) {
     if (lead) said[lang] = `${lead[at]}${lang === "ja" ? "" : " "}${said[lang]}`;
   });
   return said;
+}
+// 첫인상과 속마음의 격차. 처음에는 첫인상대로 말하다가, 사람이 쓰러질수록 그 사람만의 마음이 새어 나온다. 같은 말은 한 판에 한 번만 한다.
+// 봇의 역할은 보지 않는다. 역할에 따라 달라지면 이 말이 정체를 알려 주는 단서가 되어 버린다.
+function quirkIn(bot, intent, fallen = 0, random = Math.random) {
+  const line = BotWords.QUIRKS[bot?.castId]?.[intent];
+  // 무너지고 돌아오는 말은 늘 하고, 빠져들거나 가라앉은 말은 한 판에 한 번만 한다.
+  const forced = intent === "snap" || intent === "calm" || ["focus", "low"].includes(intent) && !bot.quirksSaid?.includes(intent);
+  if (!line || !forced && (bot.quirksSaid?.includes(intent) || random() >= Math.min(0.7, 0.1 + fallen * 0.2))) return null;
+  (bot.quirksSaid ||= []).push(intent);
+  const [ko, en, ja] = line.split("|");
+  return { ko, en, ja };
 }
 function line(...args) { return lineIn(...args).ko; }
 // 이름·장소·시설·직업을 보는 사람의 언어로 바꾼다. 영어로 시설을 말할 때는 the를 붙인다.
@@ -405,7 +437,7 @@ function suspicions(game, bot, now = Date.now()) {
   const publicView = bot.id === "public";
   for (const incident of incidents) {
     const ownPin = incident.kind === "pin" && (bot.brain?.pins || []).some((pin) => pin.id === incident.id);
-    if (!publicView && !ownPin && luck(incident.id) > 0.45 + voice.sharp * 0.4) continue;
+    if (!publicView && !ownPin && luck(incident.id) > 0.45 + voice.sharp * 0.4 + BotMind.patternOf(bot).gather) continue;
     const age = Math.max(0.4, 1 - (now - incident.at) / 900_000);
     const weight = (incident.kind === "witness" ? 1.7 : incident.kind === "pin" ? (ownPin ? OWN_PIN_WEIGHT : PIN_WEIGHT) : 1.15) * age;
     const closeness = candidates.map((player) => {
@@ -457,9 +489,10 @@ function suspicions(game, bot, now = Date.now()) {
     // 처음부터 괜히 미덥지 않은 사람도 있다.
     if (incidents.length && !publicView) entry.score += (luck(`${game.startedAt}:${entry.player.id}`) - 0.5) * 0.7;
     // 실력이 낮을수록 엉뚱한 사람을 의심하고, 옆 사람 말에 함께 휩쓸린다.
-    if (bot.skill !== undefined) {
+    const skill = skillOf(bot, now);
+    if (skill !== undefined) {
       const mistake = (key) => hash(`${key}:${entry.player.id}:${Math.floor(now / 200_000)}:착각`) % 1000 / 1000 - 0.5;
-      entry.score += (mistake(bot.id) * 1.6 + mistake(game.startedAt) * 1.4) * (1 - bot.skill);
+      entry.score += (mistake(bot.id) * 1.6 + mistake(game.startedAt) * 1.4) * (1 - skill);
     }
     entry.why = entry.reasons.sort((a, b) => b.value - a.value)[0] || null;
   }
@@ -472,7 +505,7 @@ function suspicions(game, bot, now = Date.now()) {
 const CALL_NAMES = Object.freeze({
   "해솔": ["솔이", "Sol"], "이담": ["담담"], "다온": ["온이"], "로완": ["로로"], "오딜리": ["딜리", "Odi"], "네티": ["티티"],
   "묘미": ["묘묘", "Myo-chan"], "라비타": ["비타", "라비"], "포멜": ["멜멜", "Pome"], "지안": ["지앙"], "미르": ["미르링"], "루체": ["체체"],
-  "에델린": ["에델", "델린", "Edel"], "윌로": ["윌윌"], "아넬": ["넬넬"], "베로나": ["베로", "로나", "Vero"], "셀린": ["셀셀"], "베키": ["벡키"],
+  "에델린": ["에델", "델린", "Edel"], "윌로": ["윌윌"], "아넬": ["넬넬"], "나기": ["나깅"], "시오리": ["시오", "Shio"], "하나비": ["하나빙", "Hana"],
   "카시아": ["카시", "시아", "Cass"], "디오네": ["디오"], "라이라": ["라잉", "ライラン"], "모카": ["모캉"], "에이다": ["에다"], "헬렌": ["렌렌"],
   "피코": ["피콩"], "클라라": ["클라"], "팔레": ["레레"], "헤디": ["디디"], "메이벨": ["메벨", "벨벨"],
 });
@@ -546,7 +579,7 @@ function understand(text) {
   return "other";
 }
 
-module.exports = {
+module.exports = { quirkIn, playOf, leaning, skillOf,
   rememberMafiaPin, guessMafiaPin, readPosts,
   CALL_NAMES, VOICES, LINES, EXACT_LINES, LIVE_RANGE,
   voiceOf, josa, fill, line, lineIn, reasonIn, spokenIn, exactLine, typingMs, readingMs, hash, distance,

@@ -31,9 +31,9 @@ const CHARACTERS = Object.freeze({
   "dungeon-ria": { label: "정의로운 기사", polite: false, talk: 0.75, msPerChar: 100, laugh: 0.06, typo: 0.02, eye: 0, nerves: -0.02, open: ["맹세코,|I swear,|誓って、", "나를 따라와,|Follow me,|ついてきて、"], close: ["!|!|！"], habit: 0.45, favorite: "garage" },
   "dungeon-serena": { label: "책 읽는 마법사", polite: false, talk: 0.28, msPerChar: 165, laugh: 0, typo: 0, eye: 0.04, nerves: 0, open: ["흥미롭네.|Interesting.|興味深いね。"], close: [".|.|。"], habit: 0.5, favorite: "church" },
   "dungeon-miel": { label: "기도하는 사제", polite: true, talk: 0.75, msPerChar: 115, laugh: 0.1, typo: 0.01, eye: 0, nerves: 0.02, open: ["빛이 함께하길.|May light be with you.|光とともに。"], close: ["~|~|〜"], habit: 0.4, favorite: "church" },
-  "pirate-marie": { label: "호탕한 선장", polite: false, talk: 0.85, msPerChar: 95, laugh: 0.4, typo: 0.05, eye: 0, nerves: -0.03, open: ["하하,|Haha,|ははっ、", "자, 다들,|All right, everyone,|さあ、みんな、"], close: ["!|!|！"], habit: 0.5, favorite: "restaurant" },
-  "pirate-coral": { label: "과묵한 항해사", polite: true, talk: 0.36, msPerChar: 145, laugh: 0, typo: 0, eye: 0.03, nerves: 0, open: ["바람이 바뀌었네요.|The wind has changed.|風が変わりましたね。"], close: [".|.|。"], habit: 0.5, favorite: "church" },
-  "pirate-isla": { label: "꼼꼼한 갑판원", polite: true, talk: 0.75, msPerChar: 110, laugh: 0.15, typo: 0.02, eye: 0, nerves: 0, open: ["네네,|Right, right,|はいはい、"], close: ["!|!|！"], habit: 0.45, favorite: "restaurant" },
+  "pirate-nagi": { label: "큰소리치는 선장", polite: false, talk: 0.85, msPerChar: 95, laugh: 0.4, typo: 0.05, eye: 0, nerves: -0.03, open: ["하하,|Haha,|ははっ、", "자, 다들,|All right, everyone,|さあ、みんな、"], close: ["!|!|！"], habit: 0.5, favorite: "restaurant" },
+  "pirate-shiori": { label: "편지 쓰는 항해사", polite: true, talk: 0.4, msPerChar: 140, laugh: 0, typo: 0, eye: 0.03, nerves: 0.02, open: ["항해 일지에는,|The logbook says,|航海日誌では、", "저기,|Um,|あの、"], close: [".|.|。"], habit: 0.5, favorite: "church" },
+  "pirate-hanabi": { label: "불꽃놀이 화약수", polite: false, talk: 0.9, msPerChar: 85, laugh: 0.35, typo: 0.06, eye: 0, nerves: -0.02, open: ["펑,|Boom,|どーん、", "있잖아,|Hey,|ねえ、"], close: ["!|!|！"], habit: 0.45, favorite: "garage" },
   "space-nova": { label: "덤벙대는 조종사", polite: false, talk: 0.8, msPerChar: 80, laugh: 0.3, typo: 0.1, eye: -0.02, nerves: -0.02, open: ["앗,|Oops,|あっ、", "출발,|Lift off,|発進、"], close: ["!|!|！"], habit: 0.5, favorite: "garage" },
   "space-luna": { label: "졸린 관제사", polite: true, talk: 0.4, msPerChar: 155, laugh: 0, typo: 0.02, eye: 0.02, nerves: 0.02, open: ["하암…|Yawn…|ふぁ…"], close: ["…|…|…"], habit: 0.55, favorite: "church" },
   "space-stella": { label: "방송하는 별", polite: false, talk: 0.95, msPerChar: 85, laugh: 0.4, typo: 0.05, eye: 0, nerves: 0, open: ["여러분,|Everyone,|みんな、"], close: ["☆|☆|☆", "~|~|〜"], habit: 0.55, favorite: "restaurant" },
@@ -47,6 +47,40 @@ const CHARACTERS = Object.freeze({
   "extra-karin": { label: "수다쟁이 이웃", polite: false, talk: 0.95, msPerChar: 85, laugh: 0.35, typo: 0.05, eye: 0, nerves: 0, open: ["있잖아,|You know,|ねえねえ、"], close: ["~|~|〜"], habit: 0.55, favorite: "restaurant" },
 });
 
+// 캐릭터의 마음에서 나온 게임 방식. 역할(시민·마피아)과 상관없이 똑같이 쓴다.
+//  obsess 집착하는 게임 시스템 · view 마피아를 보는 눈 · snap 무너졌을 때의 모양(freeze 얼어붙음, rush 뛰쳐나감, cling 매달림, isolate 숨음, repeat 되풀이, silent 말을 잃음)
+//  pace 쉬는 시간의 배수(작을수록 가만있지 못함) · near 사람 곁에 있으려는 마음(음수면 피함) · crowd 다수를 따르는 마음(음수면 거스름) · hold 능력을 쓰기 전에 망설이는 초
+const PLAY = Object.freeze({
+  "classic-seoyun": { obsess: "record", view: "pattern", snap: "repeat", pace: 1.2, near: 0, crowd: -0.1, hold: 12 },
+  "horror-eve": { obsess: "church", view: "mirror", snap: "silent", pace: 1.7, near: -0.4, crowd: 0, hold: 15 },
+  "space-stella": { obsess: "chat", view: "rival", snap: "cling", pace: 0.8, near: 0.7, crowd: 0.25, hold: 0 },
+  "cyber-arc": { obsess: "clock", view: "pattern", snap: "freeze", pace: 1, near: -0.2, crowd: -0.15, hold: 0 },
+  "extra-lena": { obsess: "bus", view: "breaker", snap: "repeat", pace: 1, near: 0, crowd: 0.05, hold: 8 },
+  "dev-lint": { obsess: "restaurant", view: "pity", snap: "cling", pace: 0.9, near: 0.8, crowd: 0.1, hold: 4 },
+  "cyber-neon": { obsess: "power", view: "hunter", snap: "rush", pace: 0.4, near: 0, crowd: 0.05, hold: 0 },
+  "dev-ruby": { obsess: "vote", view: "pattern", snap: "silent", pace: 1.3, near: -0.1, crowd: -0.2, hold: 18 },
+  "dungeon-ria": { obsess: "scene", view: "hunter", snap: "rush", pace: 0.7, near: 0.3, crowd: 0, hold: 0 },
+  "classic-yuna": { obsess: "person", view: "pity", snap: "silent", pace: 1.1, near: 0.5, crowd: 0.2, hold: 6 },
+  "classic-hanbyeol": { obsess: "blood", view: "hunter", snap: "rush", pace: 0.5, near: 0, crowd: -0.1, hold: 0 },
+  "space-luna": { obsess: "clock", view: "denial", snap: "freeze", pace: 1.8, near: 0, crowd: 0.1, hold: 18 },
+  "pink-mochi": { obsess: "restaurant", view: "denial", snap: "repeat", pace: 0.7, near: 0.5, crowd: 0.15, hold: 0 },
+  "dungeon-serena": { obsess: "record", view: "personal", snap: "isolate", pace: 1.5, near: -0.3, crowd: -0.15, hold: 12 },
+  "dungeon-miel": { obsess: "church", view: "pity", snap: "repeat", pace: 1.2, near: 0.4, crowd: 0.15, hold: 6 },
+  "pink-latte": { obsess: "person", view: "personal", snap: "isolate", pace: 0.9, near: -0.5, crowd: -0.1, hold: 4 },
+  "pink-pudding": { obsess: "person", view: "fear", snap: "cling", pace: 0.8, near: 1, crowd: 0.25, hold: 0 },
+  "horror-mori": { obsess: "power", view: "fear", snap: "freeze", pace: 1.4, near: 0.7, crowd: 0.2, hold: 12 },
+  "dev-pi": { obsess: "record", view: "bug", snap: "repeat", pace: 0.5, near: 0.1, crowd: 0.05, hold: 0 },
+  "extra-mina": { obsess: "scene", view: "mirror", snap: "silent", pace: 1.4, near: -0.2, crowd: 0, hold: 10 },
+  "pirate-shiori": { obsess: "record", view: "pity", snap: "repeat", pace: 1.2, near: -0.2, crowd: -0.1, hold: 8 },
+  "pirate-nagi": { obsess: "power", view: "rival", snap: "isolate", pace: 0.7, near: 0.3, crowd: 0, hold: 0 },
+  "pirate-hanabi": { obsess: "person", view: "breaker", snap: "rush", pace: 0.6, near: 0.8, crowd: 0.1, hold: 0 },
+  "space-nova": { obsess: "bus", view: "fear", snap: "rush", pace: 0.4, near: 0, crowd: 0, hold: 0 },
+  "cyber-yuki": { obsess: "garage", view: "fear", snap: "isolate", pace: 1.3, near: -0.4, crowd: 0.3, hold: 12 },
+  "extra-eri": { obsess: "tip", view: "pattern", snap: "repeat", pace: 0.8, near: 0, crowd: -0.25, hold: 0 },
+  "extra-karin": { obsess: "chat", view: "denial", snap: "cling", pace: 0.8, near: 0.9, crowd: 0.2, hold: 0 },
+  "horror-lea": { obsess: "scene", view: "personal", snap: "rush", pace: 0.7, near: 0.4, crowd: 0, hold: 0 },
+  "extra-coco": { obsess: "restaurant", view: "mirror", snap: "repeat", pace: 0.7, near: 0.3, crowd: 0.3, hold: 0 },
+});
 // 봇은 모두 이야기에 나오는 캐릭터다. castId 는 cast.js 의 "스타일-캐릭터"이고, 성격은 그 캐릭터의 성격에 맞춘다.
 const catalog = Object.freeze([
   ["이담", "observer", "civilian", "classic-seoyun"],
@@ -69,10 +103,10 @@ const catalog = Object.freeze([
   ["네티", "cautious", "herbalist", "horror-mori"],
   ["모카", "playful", "civilian", "dev-pi"],
   ["팔레", "quiet", "civilian", "extra-mina"],
-  ["셀린", "observer", "civilian", "pirate-coral"],
-  ["베로나", "curious", "warden", "pirate-marie"],
+  ["시오리", "observer", "civilian", "pirate-shiori"],
+  ["나기", "curious", "warden", "pirate-nagi"],
   ["카시아", "bold", "racer", "space-nova"],
-  ["베키", "helper", "architect", "pirate-isla"],
+  ["하나비", "helper", "architect", "pirate-hanabi"],
   ["루체", "cautious", "civilian", "cyber-yuki"],
   ["헤디", "skeptic", "civilian", "extra-eri"],
   ["메이벨", "social", "civilian", "extra-karin"],
@@ -187,6 +221,6 @@ function facilityRequestFromText(text) {
 }
 
 module.exports = {
-  catalog, CHARACTERS, personalities, FACILITY_IDS, ticTacToeWinner, ticTacToeMove, chooseFacilityPlan, shouldRequestFacilityHelp,
+  catalog, CHARACTERS, PLAY, personalities, FACILITY_IDS, ticTacToeWinner, ticTacToeMove, chooseFacilityPlan, shouldRequestFacilityHelp,
   acceptsFacilityRequest, facilityRequestFromText,
 };

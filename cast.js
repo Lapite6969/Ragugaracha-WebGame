@@ -206,9 +206,14 @@
     "extra-mina": { size: [1248, 1824], face: [352, 38, 720], box: [492, 450, 360, 255], moods: [] },
     "extra-eri": { size: [1248, 1824], face: [368, 72, 608], box: [488, 382, 300, 225], moods: [] },
     "extra-karin": { size: [1248, 1824], face: [338, 68, 645], box: [495, 360, 322, 225], moods: [] },
-    "pirate-nagi": { size: [1248, 1824], face: [292, 292, 645], box: [495, 555, 330, 300], moods: [] },
-    "pirate-shiori": { size: [1248, 1824], face: [318, 333, 585], box: [495, 510, 240, 210], moods: [] },
-    "pirate-hanabi": { size: [1248, 1824], face: [248, 548, 660], box: [465, 818, 315, 270], moods: [] },
+    "pirate-nagi": { size: [1248, 1824], face: [488, 8, 615], box: [630, 255, 285, 255], moods: [] },
+    "pirate-nagi-happy": { size: [1248, 1824], face: [495, 30, 600], box: [660, 255, 278, 248], moods: [] },
+    "pirate-nagi-worry": { size: [1248, 1824], face: [375, 195, 645], box: [495, 450, 285, 255], moods: [] },
+    "pirate-shiori": { size: [1248, 1824], face: [142, 90, 495], box: [278, 278, 158, 172], moods: [] },
+    "pirate-shiori-happy": { size: [1248, 1824], face: [142, 90, 495], box: [188, 248, 225, 180], moods: [] },
+    "pirate-shiori-worry": { size: [1248, 1824], face: [382, 405, 600], box: [525, 600, 308, 248], moods: [] },
+    "pirate-hanabi": { size: [1248, 1824], face: [442, 300, 600], box: [548, 555, 285, 285], moods: [] },
+    "pirate-hanabi-worry": { size: [1248, 1824], face: [352, 428, 525], box: [480, 660, 278, 188], moods: [] },
   /*그림 끝*/};
   const ART_FOLDER = "./assets/cast/";
   // 휴대폰과 보통 모니터에는 작은 그림(assets/cast/m)이면 충분하다. 받는 양이 절반이다.
@@ -216,7 +221,9 @@
   // 비슷한 표정은 같은 그림을 쓴다.
   const LIKE = { smile: "happy", sad: "worry", think: "worry", shy: "happy", firm: "firm", surprise: "surprise" };
   const moodArt = (art, mood) => art.moods.includes(mood) ? mood : art.moods.includes(LIKE[mood]) ? LIKE[mood] : "";
-  const artOf = (world, who) => { const id = `${world}-${who?.id}`; return ART[id] ? { id, ...ART[id] } : null; };
+  // 감정이 크게 바뀌면 얼굴만이 아니라 그림 전체가 바뀐다. 아이디 뒤에 감정을 붙인 그림이 있으면 그것을 쓴다(예: pirate-nagi-worry).
+  const POSES = { worry: ["worry"], sad: ["worry"], firm: ["firm"], surprise: ["surprise", "firm"], smile: ["happy"], happy: ["happy"], shy: ["shy", "happy"], think: ["think"], inner: ["inner"] };
+  const artOf = (world, who, mood = "normal") => { const base = `${world}-${who?.id}`, id = (POSES[mood] || []).map((pose) => `${base}-${pose}`).find((one) => ART[one]) || base; return ART[id] ? { id, ...ART[id] } : null; };
   function painted(art, mood, crop, label) {
     const [w, h] = art.size, [fx, fy, fs] = art.face, part = moodArt(art, mood);
     const box = crop === "face" ? [fx, fy, fs, fs] : crop === "bust" ? [fx - fs * 0.35, fy - fs * 0.25, fs * 1.7, fs * 2.1] : [0, 0, w, h];
@@ -226,15 +233,17 @@
   function live(world, who) {
     const art = artOf(world, who);
     if (!art) return null;
+    const poses = {};
+    for (const mood of Object.keys(POSES)) { const one = artOf(world, who, mood), [x, y, s] = one.face, [wide, high] = one.size; if (one.id !== art.id) poses[mood] = { url: whole(one.id), face: [(x + s / 2) / wide, (y + s / 2) / high, s / 2 / wide, s / 2 / high] }; }
     const [w, h] = art.size, [fx, fy, fs] = art.face, part = (name) => art.moods.includes(name) ? `${ART_FOLDER}${art.id}-${name}.webp` : "";
     return {
       url: whole(art.id), ratio: w / h, face: [(fx + fs / 2) / w, (fy + fs / 2) / h, fs / 2 / w, fs / 2 / h], box: [art.box[0] / w, art.box[1] / h, art.box[2] / w, art.box[3] / h],
       closed: part("closed"), talk: part("talk"), closedMoods: ["happy", "shy"], moods: Object.fromEntries(Object.keys(BROWS).map((mood) => [mood, part(moodArt(art, mood))]).filter(([, url]) => url)),
-      still: (mood) => painted(art, mood, "full", ""),
+      poses, still: (mood) => painted(artOf(world, who, mood), mood, "full", ""),
     };
   }
   function draw(who, { mood = "normal", crop = "full", label = "", world = "" } = {}) {
-    const art = artOf(world, who);
+    const art = artOf(world, who, mood);
     if (art) return painted(art, mood, crop, label);
     // 그림이 오기 전의 새 인물은 어두운 실루엣으로 선다.
     if (!who.outfit) return `<svg class="cast-art" xmlns="http://www.w3.org/2000/svg" viewBox="${crop === "face" ? "84 60 232 232" : crop === "bust" ? "30 -40 340 420" : "0 -40 400 600"}" ${label ? `role="img" aria-label="${label}"` : 'aria-hidden="true"'}><path fill="#4a5068" d="M200 96c44 0 70 34 70 80 0 34-14 62-34 78v24c60 14 98 48 104 110l22 172H38l22-172c6-62 44-96 104-110v-24c-20-16-34-44-34-78 0-46 26-80 70-80z"/></svg>`;
@@ -376,10 +385,53 @@
   // 온라인 대전에서는 다른 세계의 캐릭터도 만나므로 이름만으로 찾는다. 뒤의 다섯은 주인공이 아닌 이웃이다.
   const NEIGHBORS = { 피코: "extra-coco", 클라라: "extra-lena", 팔레: "extra-mina", 헤디: "extra-eri", 메이벨: "extra-karin" };
   const IDS = new Map([...Object.entries(CREW).flatMap(([world, people]) => people.map((one) => [one.name[0], `${world}-${one.id}`])), ...Object.entries(HEROES).flatMap(([world, heroes]) => heroes.map((hero) => [hero.name[0], `${world}-${hero.id}`])), ...Object.entries(NEIGHBORS)]);
+  // 봇으로 만나는 인물의 소개. habit 은 게임하는 버릇(참가자 창), mind 는 속마음(게임이 끝난 뒤). bot-engine.js 의 PLAY, bot-mind.js 와 뜻이 같아야 한다.
+  const NOTES = {
+    "classic-seoyun": { habit: ["확실해질 때까지 같은 기록을 다시 본다", "Rereads the same records until certain", "確信できるまで同じ記録を見直す"], mind: ["확인을 멈추지 못한다", "Cannot stop checking", "確認をやめられない"] },
+    "horror-eve": { habit: ["교회에 혼자 머물고, 무슨 일에도 잘 놀라지 않는다", "Stays alone in the church, hardly ever startled", "教会に一人でいて、何があってもあまり驚かない"], mind: ["자기를 멀리서 보는 느낌이 든다", "Feels like watching herself from far away", "自分を遠くから見ている感じがする"] },
+    "space-stella": { habit: ["사람 많은 곳으로 가고, 말을 걸어 주면 힘이 난다", "Goes where people are, and lights up when spoken to", "人の多い所へ行き、話しかけられると元気になる"], mind: ["보는 사람이 없으면 사라질 것 같다", "Feels she would vanish with no one watching", "見る人がいないと消えてしまいそう"] },
+    "cyber-arc": { habit: ["사건 사이의 시간을 재고, 여럿의 의견에 흔들리지 않는다", "Times the gaps between cases, unmoved by the crowd", "事件の間隔を測り、多数の意見に流されない"], mind: ["자기 감정의 이름을 모른다", "Doesn't know the names of his own feelings", "自分の感情の名前を知らない"] },
+    "extra-lena": { habit: ["정비소를 정해진 시간에 돌고, 앞뒤가 맞는 말만 믿는다", "Rounds the garage on schedule, trusts only what adds up", "整備所を決まった時間に回り、つじつまの合う話だけ信じる"], mind: ["정해진 대로가 아니면 숨이 막힌다", "Can't breathe when things go off plan", "決まりどおりでないと息が詰まる"] },
+    "dev-lint": { habit: ["식당을 드나들며 사람들 곁을 챙긴다", "In and out of the diner, looking after everyone", "食堂に出入りしながらみんなの世話をする"], mind: ["남을 챙기느라 자기를 잊는다", "Forgets herself while caring for others", "人の世話ばかりで自分を忘れる"] },
+    "cyber-neon": { habit: ["가만있지 못하고, 전기가 끊기면 제일 먼저 뛰어간다", "Can't sit still, first to run when the power goes", "じっとしていられず、停電すると真っ先に走る"], mind: ["생각보다 손이 먼저 나간다", "Hands move before the thought does", "考えるより先に手が出る"] },
+    "dev-ruby": { habit: ["투표를 가장 늦게 정하고, 틀리면 더 신중해진다", "Last to decide a vote, and warier after a mistake", "投票を決めるのが一番遅く、外すとさらに慎重になる"], mind: ["하나라도 틀리면 전부 틀린 것 같다", "One mistake feels like everything is wrong", "一つ間違えると全部間違いに思える"] },
+    "dungeon-ria": { habit: ["사건이 난 곳으로 달려가고, 마피아가 와도 버틴다", "Runs to the scene, and stands her ground against the mafia", "事件の場所へ走り、マフィアが来ても踏みとどまる"], mind: ["모두를 구하지 못하면 자기를 용서하지 못한다", "Can't forgive herself unless everyone is saved", "全員を救えないと自分を許せない"] },
+    "classic-yuna": { habit: ["말없이 곁에 있어 주고, 여럿의 의견을 따른다", "Stays quietly beside people and goes with the group", "黙ってそばにいて、みんなの意見に合わせる"], mind: ["남의 말만 듣다 자기 말을 잃었다", "Listened to others until her own words were gone", "人の話ばかり聞いて自分の言葉をなくした"] },
+    "classic-hanbyeol": { habit: ["핏자국을 쫓아다니고, 틀려도 금방 또 의심한다", "Chases bloodstains, and soon suspects again even when wrong", "血の跡を追い、外してもすぐまた疑う"], mind: ["사건이 끝나기 전에는 잠들지 못한다", "Can't sleep until the case is closed", "事件が終わるまで眠れない"] },
+    "space-luna": { habit: ["오래 멈춰 있다가 느릿하게 움직인다", "Stays still for long, then drifts along slowly", "長く止まっていて、ゆっくり動く"], mind: ["꿈과 지금이 자주 섞인다", "Dreams and the present often blur", "夢と今がよく混ざる"] },
+    "pink-mochi": { habit: ["속상한 일이 생기면 식당으로 가서 더 크게 웃는다", "When upset, goes to the diner and laughs louder", "つらいことがあると食堂へ行って、もっと大きく笑う"], mind: ["슬플수록 더 크게 웃는다", "Laughs louder the sadder she gets", "悲しいほど大きく笑う"] },
+    "dungeon-serena": { habit: ["모두의 기록을 외우고, 혼자 있으려 한다", "Memorises everyone's records and keeps to herself", "全員の記録を覚え、一人でいようとする"], mind: ["아무것도 잊지 못한다", "Cannot forget anything", "何も忘れられない"] },
+    "dungeon-miel": { habit: ["교회에서 기도하고, 누가 다치면 자기 탓을 한다", "Prays in the church, blames herself when someone is hurt", "教会で祈り、誰かが傷つくと自分を責める"], mind: ["좋은 일은 신의 덕, 나쁜 일은 내 탓이라 여긴다", "Good things are God's doing, bad things are her fault", "良いことは神のおかげ、悪いことは自分のせいだと思う"] },
+    "pink-latte": { habit: ["가까이 가면 피하고, 의심받으면 크게 흔들린다", "Pulls away when you get close, badly shaken when accused", "近づくと離れ、疑われると大きく揺れる"], mind: ["가까워지면 먼저 밀어낸다", "Pushes people away before they get close", "近づくと先に突き放す"] },
+    "pink-pudding": { habit: ["늘 누군가를 따라다니고, 혼자 남으면 무너진다", "Always follows someone, falls apart when left alone", "いつも誰かについて行き、一人になると崩れる"], mind: ["혼자 남으면 숨이 가빠진다", "Gets short of breath when left alone", "一人になると息が苦しくなる"] },
+    "horror-mori": { habit: ["전력 관리소의 불을 지키고, 마피아를 가장 먼저 알아챈다", "Guards the lights, first to sense the mafia", "発電所の明かりを守り、マフィアに一番早く気づく"], mind: ["갑자기 숨이 막히는 때가 있다", "Sometimes her breath suddenly stops", "急に息が詰まることがある"] },
+    "dev-pi": { habit: ["맞힐수록 더 몰아붙이고, 한 번 막히면 크게 꺾인다", "Pushes harder with every hit, crashes hard when stopped", "当たるほど攻め、一度止まると大きく折れる"], mind: ["다 타 버렸는데 멈추지 못한다", "Burnt out, yet can't stop", "燃え尽きたのに止まれない"] },
+    "extra-mina": { habit: ["본 것을 잘 기억하지만 거의 말하지 않는다", "Remembers what she sees but hardly speaks", "見たものはよく覚えるが、ほとんど話さない"], mind: ["말이 목에서 멈춘다", "Words stop in her throat", "言葉がのどで止まる"] },
+    "pirate-shiori": { habit: ["기록을 하나도 빠뜨리지 않고, 틀린 투표를 오래 후회한다", "Misses no record, and regrets a wrong vote for long", "記録を一つも漏らさず、外した投票を長く悔やむ"], mind: ["지난 잘못을 매일 밤 다시 쓴다", "Rewrites old mistakes every night", "過去の過ちを毎晩書き直す"] },
+    "pirate-nagi": { habit: ["큰소리치며 앞장서지만, 불이 꺼지면 등불부터 찾는다", "Talks big and leads, but looks for a lamp when it's dark", "大口をたたいて先頭に立つが、暗くなるとまず灯りを探す"], mind: ["진짜 나를 알면 다들 떠날 것 같다", "Fears everyone would leave if they knew the real him", "本当の自分を知られたらみんな離れていく気がする"] },
+    "pirate-hanabi": { habit: ["조용하면 못 견디고, 헤어질 때 꼭 ‘또 봐’를 말하게 한다", "Can't bear silence, always makes you say 'see you'", "静かだと耐えられず、別れ際に必ず「またね」と言わせる"], mind: ["조용하면 버려진 것 같다", "Silence feels like being abandoned", "静かだと捨てられた気がする"] },
+    "space-nova": { habit: ["쉬지 않고 돌아다니고, 남이 모는 버스를 무서워한다", "Never rests, and fears a bus driven by someone else", "休まず動き回り、人が運転するバスを怖がる"], mind: ["멈추면 사고 난 날이 떠오른다", "Stopping brings back the day of the crash", "止まると事故の日を思い出す"] },
+    "cyber-yuki": { habit: ["정비소에 숨어 있고, 여럿이 가리키면 따라간다", "Hides in the garage, follows when the crowd points", "整備所に隠れていて、みんなが指すと従う"], mind: ["어제 한 말을 밤새 되짚는다", "Goes over yesterday's words all night", "昨日言ったことを一晩中思い返す"] },
+    "extra-eri": { habit: ["단서 하나로 결론을 내리고, 남의 말은 잘 안 듣는다", "Decides on one clue and rarely listens", "手がかり一つで結論を出し、人の話はあまり聞かない"], mind: ["우연에서도 줄거리를 찾는다", "Finds a plot even in coincidence", "偶然にも筋書きを見つける"] },
+    "extra-karin": { habit: ["말이 끊기면 불안해하고, 위험을 크게 본다", "Uneasy when talk stops, sees danger as bigger than it is", "話が途切れると不安になり、危険を大きく見る"], mind: ["조용해지면 나쁜 일이 떠오른다", "Bad things come to mind when it's quiet", "静かになると悪いことが浮かぶ"] },
+    "horror-lea": { habit: ["위험한 곳에 먼저 들어가고, 마피아가 와도 도망치지 않는다", "First into danger, won't run from the mafia", "危ない場所に先に入り、マフィアが来ても逃げない"], mind: ["혼자 살아남은 일을 갚으려 한다", "Trying to repay being the only survivor", "一人だけ生き残ったことを償おうとする"] },
+    "extra-coco": { habit: ["잘 나서지 않고, 자기 의견을 농담처럼 말한다", "Rarely steps up, and says her opinion like a joke", "あまり前に出ず、自分の意見を冗談みたいに言う"], mind: ["거절당할까 봐 먼저 자기를 깎는다", "Puts herself down before others can", "断られる前に自分を下げる"] },
+  };
+  const WORLD_OF = {
+    classic: ["기본 이야기의 인물", "From the Classic story", "基本の物語の人物"], horror: ["잔혹한 호러 이야기의 인물", "From the Horror story", "ホラーの物語の人物"], pink: ["핑크핑크 이야기의 인물", "From the Pink Pink story", "ピンクピンクの物語の人物"],
+    cyber: ["사이버펑크 이야기의 인물", "From the Cyberpunk story", "サイバーパンクの物語の人物"], dungeon: ["던전 판타지 이야기의 인물", "From the Dungeon story", "ダンジョンの物語の人物"], pirate: ["해적 모험 이야기의 인물", "From the Pirate story", "海賊の物語の人物"],
+    space: ["우주선 이야기의 인물", "From the Spaceship story", "宇宙船の物語の人物"], dev: ["개발자 터미널 이야기의 인물", "From the Dev Terminal story", "開発者の物語の人物"], extra: ["강남구 이웃", "A Gangnam neighbor", "江南区の隣人"],
+  };
+  // 이름으로 찾은 봇의 소개. lang 은 ko·en·ja.
+  function note(name, lang = "ko") {
+    const id = IDS.get(name), own = NOTES[id], at = Math.max(0, ["ko", "en", "ja"].indexOf(lang));
+    return own ? { world: id.split("-")[0], from: WORLD_OF[id.split("-")[0]][at], habit: own.habit[at], mind: own.mind[at] } : null;
+  }
   // 새 그림이 있는 사람이면 그 그림을 가리킨다. live 에 그대로 넘길 수 있다.
   const painting = (name) => { const id = IDS.get(name); return ART[id] ? { world: id.split("-")[0], id: id.split("-")[1] } : null; };
   function portrait(name, world = "classic", mood = "normal") {
-    const id = IDS.get(name), art = ART[id];
+    const id = IDS.get(name), art = ART[id], pose = (POSES[mood] || []).map((one) => `${id}-${one}`).find((one) => ART[one]);
+    if (pose) return `${ART_FOLDER}face/${pose}.webp`;
     if (art) { const part = moodArt(art, mood); return `${ART_FOLDER}face/${id}${part && ["happy", "worry", "firm"].includes(part) ? `-${part}` : ""}.webp`; }
     const key = `${world}/${mood}/${name}`;
     if (!made.has(key)) made.set(key, URL.createObjectURL(new Blob([draw(byName(name, world) || extra(name, world), { mood, crop: "face" })], { type: "image/svg+xml" })));
@@ -388,7 +440,7 @@
   // 그림이 있는 보스. 없는 보스는 예전 그림을 그대로 쓴다. (studio/draw/bossart.py 가 고친다)
   const BOSSES = new Set([/*보스 시작*/"classic-4", "horror-4", "pink-4", "pirate-20", "pirate-4",/*보스 끝*/]);
   const boss = (world, stage, small = false) => BOSSES.has(`${world}-${stage}`) ? `./assets/boss/${small ? "face/" : ""}${world}-${stage}.webp` : `./assets/themes/${world}-${stage}.svg`;
-  const api = { HEROES, CREW, ROUTES, crewOf, ART, IDS, BOSSES, boss, draw, face, extra, heroOf, byName, painting, portrait, live, moods: Object.keys(BROWS) };
+  const api = { HEROES, CREW, ROUTES, crewOf, ART, IDS, BOSSES, boss, draw, face, extra, heroOf, byName, painting, portrait, note, NOTES, live, moods: Object.keys(BROWS) };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.CAST = api;
 }(typeof globalThis === "undefined" ? this : globalThis));

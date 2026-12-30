@@ -1802,6 +1802,17 @@ test("스토리 실전에서 주인공은 두 번 다시 일어나고, 세 번�
   internals.rooms.delete(again.id);
 });
 
+test("보스 48명은 저마다 바라는 것이 하나씩 있고, 세 언어로 적혀 있으며 서로 겹치지 않는다", () => {
+  const STORY = require("./story-words.js"), wants = [];
+  for (const [world, arts] of Object.entries(STORY.ARTS)) for (const number of Object.keys(arts)) {
+    const words = STORY.WANTS[world]?.[number]?.split("|") || [];
+    assert.equal(words.filter((text) => text.trim()).length, 3, `${world}-${number}`);
+    assert.ok(!/[가-힣]/.test(words[1] + words[2]), `${world}-${number}`);
+    wants.push(words[0]);
+  }
+  assert.equal(new Set(wants).size, wants.length);
+});
+
 test("보스 48명의 고유 기술은 모두 쓸 수 있고, 빈틈의 설명이 실제 기록과 늘 맞는다", () => {
   const STORY = require("./story-words.js"), { internals } = makeHarness();
   const far = (one, two) => Math.hypot(one.x - two.x, one.y - two.y), cell = (point) => `${Math.floor(point.x / 500)}:${Math.floor(point.y / 500)}`;
@@ -1881,4 +1892,59 @@ test("봇은 사람이 말한 근거를 기록과 맞춰 보고, 사실이면 �
   const truth = ask(near);
   assert.ok(truth.yes > truth.no, "기록과 맞는 말이면 따라 찍는다");
   assert.ok(rest.length > 0);
+});
+
+test("봇마다 하나뿐인 마음의 특징이 세 언어로 있고, 사람이 쓰러질수록 드러나며, 역할로는 달라지지 않는다", () => {
+  const { QUIRKS } = require("./bot-words.js"), { quirkIn } = require("./bot-brain.js"), { catalog } = require("./bot-engine.js");
+  assert.equal(new Set(catalog.map((bot) => require("./cast.js").note(bot.nickname).mind)).size, catalog.length);
+  for (const { castId } of catalog) for (const intent of ["quiet", "blackout", "voteWrong"]) {
+    const words = QUIRKS[castId][intent].split("|");
+    assert.equal(words.length, 3, castId);
+    for (const text of words) assert.ok(text.length > 3 && text.length < 90, `${castId}: ${text}`);
+  }
+  const castId = catalog[0].castId, always = () => 0, shy = () => 0.3;
+  assert.equal(quirkIn({ castId }, "quiet", 0, shy), null);
+  assert.ok(quirkIn({ castId }, "quiet", 2, shy).ja);
+  assert.deepEqual(quirkIn({ castId, role: "mafia" }, "quiet", 1, always), quirkIn({ castId, role: "citizen" }, "quiet", 1, always));
+  const bot = { castId };
+  assert.ok(quirkIn(bot, "quiet", 1, always));
+  assert.equal(quirkIn(bot, "quiet", 1, always), null);
+  assert.equal(quirkIn(bot, "suspectSeen", 5, always), null);
+});
+
+test("봇은 저마다 이야기의 인물이고, 게임 버릇·속마음·마음의 특징이 모두 다르게 있다", () => {
+  const CAST = require("./cast.js"), BotMind = require("./bot-mind.js"), { QUIRKS } = require("./bot-words.js"), { catalog, PLAY } = require("./bot-engine.js");
+  const ways = new Set();
+  for (const bot of catalog) {
+    const [world, id] = bot.castId.split("-");
+    assert.equal(CAST.IDS.get(bot.nickname), bot.castId, bot.nickname);
+    if (world !== "extra") assert.ok(CAST.heroOf(world, id), bot.castId);
+    for (const lang of ["ko", "en", "ja"]) { const note = CAST.note(bot.nickname, lang); assert.ok(note.from && note.habit && note.mind, `${bot.castId} ${lang}`); }
+    assert.ok(BotMind.PATTERNS[BotMind.OF[bot.castId]], bot.castId);
+    for (const intent of ["early", "focus", "low", "snap", "calm"]) assert.equal(QUIRKS[bot.castId][intent].split("|").length, 3, `${bot.castId} ${intent}`);
+    ways.add(JSON.stringify([BotMind.OF[bot.castId], PLAY[bot.castId]]));
+  }
+  assert.equal(ways.size, catalog.length);
+});
+
+test("봇이 빠져들면 티어 한 단계 위, 가라앉거나 무너지면 한 단계 아래의 판단을 한다", () => {
+  const BotMind = require("./bot-mind.js"), { TIERS } = require("./progress.js"), step = 1 / (TIERS.length - 2), now = 1_000_000;
+  const bot = { castId: "cyber-neon", skill: step * 2 };
+  assert.equal(BotBrain.skillOf(bot, now), bot.skill);
+  const mind = BotMind.open(bot, now);
+  mind.goal = { kind: "place" };
+  let entered = 0;
+  for (let second = 0; second < 60 && !entered; second += 1) { mind.drive = 0.7; if (BotMind.pass(bot, now + second * 1000, 1) === "focus") entered = second; }
+  assert.ok(entered > 0 && Math.abs(BotBrain.skillOf(bot, now + entered * 1000 + 1) - step * 3) < 1e-9);
+  Object.assign(mind, { focusUntil: 0, low: 0.8 });
+  assert.ok(Math.abs(BotBrain.skillOf(bot, now) - step) < 1e-9);
+  // 우울한 사람은 같은 일에도 덜 들뜨고 더 오래 쉰다.
+  const sad = { castId: "extra-coco" }, wild = { castId: "dev-pi" };
+  for (const one of [sad, wild]) { BotMind.open(one, now); BotMind.cheer(one, 0.2); BotMind.hurt(one, 0.4); }
+  assert.ok(wild.mind.drive > sad.mind.drive && BotMind.restless(sad) > BotMind.restless(wild));
+  // 확인을 되풀이하는 사람은 볼수록 확신이 줄고, 성급한 사람은 적은 확신으로도 나선다.
+  const checker = { castId: "classic-seoyun" }, leaper = { castId: "extra-eri" };
+  for (const one of [checker, leaper]) { BotMind.open(one, now); one.mind.drive = 0.5; }
+  const before = BotMind.caution(checker); checker.mind.looks = 6;
+  assert.ok(BotMind.caution(checker) > before && BotMind.caution(leaper) < 0);
 });

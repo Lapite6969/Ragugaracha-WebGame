@@ -39,7 +39,7 @@ if(air.a>0.){c.rgb=mix(c.rgb,c.rgb*air.rgb*1.45,air.a);float e=c.a*(1.-texture2D
   function wake() { if (!frame && alive.size && !document.hidden) frame = requestAnimationFrame(loop); }
   document.addEventListener("visibilitychange", wake);
 
-  // art: { url, face:[x,y,w,h], box:[x,y,w,h], closed, moods:{이름:주소}, talk, still(표정) }
+  // art: { url, face:[x,y,w,h], box:[x,y,w,h], closed, moods:{이름:주소}, talk, poses:{감정:{url, face}}, still(표정) }
   function mount(holder, art, mood = "normal") {
     holder.innerHTML = art.still(mood);
     const image = holder.firstElementChild;
@@ -79,8 +79,12 @@ if(air.a>0.){c.rgb=mix(c.rgb,c.rgb*air.rgb*1.45,air.a);float e=c.a*(1.-texture2D
     let base = null, ready = false, blinkAt = 1.5 + Math.random() * 3, open = 0, turn = 0;
     // 표정은 얼굴 조각만 바꿔 원래 그림 위에 얹는다. 눈 감은 조각과 말하는 조각도 같은 자리를 쓴다.
     async function dress(next) {
-      const now = ++turn, [whole, face, closed, talk] = await Promise.all([picture(art.url), art.moods?.[next] ? picture(art.moods[next]) : null, art.closed ? picture(art.closed) : null, art.talk ? picture(art.talk) : null]);
+      const pose = art.poses?.[next], url = pose?.url || art.url, changed = self.url && self.url !== url;
+      const now = ++turn, [whole, face, closed, talk] = await Promise.all([picture(url), art.moods?.[next] ? picture(art.moods[next]) : null, art.closed ? picture(art.closed) : null, art.talk ? picture(art.talk) : null]);
       if (now !== turn) return;
+      self.url = url;
+      gl.uniform4f(at.face, ...(pose || art).face);
+      if (changed) canvas.animate([{ opacity: .25, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: 260, easing: "ease-out" });
       base ||= document.createElement("canvas");
       base.width = whole.naturalWidth;
       base.height = whole.naturalHeight;
@@ -116,7 +120,7 @@ if(air.a>0.){c.rgb=mix(c.rgb,c.rgb*air.rgb*1.45,air.a);float e=c.a*(1.-texture2D
       gl.uniform4f(at.rim, ...(self.rim || [0, 0, 0, 0]));
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     };
-    void dress(mood).then(() => { alive.add(self); wake(); }).catch(() => {});
+    void dress(mood).then(() => { alive.add(self); wake(); for (const pose of Object.values(art.poses || {})) void picture(pose.url).catch(() => {}); }).catch(() => {});
     return self;
   }
   // 마우스나 손가락 쪽으로 고개를 조금 돌린다.

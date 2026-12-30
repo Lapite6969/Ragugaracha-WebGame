@@ -415,6 +415,8 @@ function avatarMarkup(name, picture = null, className = "post-avatar", frame = n
   const border = profileFrameMarkup(frame);
   return '<span class="' + className + (border ? ' has-frame"' + (color ? ' data-ui-color="--player-color:' + color + '"' : "") : '"') + '>' + (skin ? '<img class="cast-face-icon" src="' + skin + '" alt="" />' : safePicture ? '<img src="' + esc(safePicture) + '" alt="" referrerpolicy="no-referrer" />' : '<img class="cast-face-icon" src="' + (bossPicture(name) || CAST.portrait(String(name || "게스트"), uiStyle())) + '" alt="" />') + border + '</span>';
 }
+// 봇의 소개. 사칭하는 사람도 똑같이 보이도록, 지금 보이는 이름의 주인이 봇인지를 본다.
+function botNote(name) { return state.room?.members?.some((member) => member.isBot && member.nickname === name) ? CAST.note(name, LANG.code) : null; }
 function durationLabel(minutes) { return minutes === 60 ? "1시간" : `${minutes}분`; }
 function userNickname() { return state.nickname || "게스트"; }
 function currentPlayer() { return state.game?.players.find((player) => player.id === state.userId); }
@@ -2613,7 +2615,8 @@ function renderPlayersApp() {
       ? `<div class="player-location-tools">${locationVisibilityButton}</div>`
       : "";
     const playerColor = playerUiColor(player.id, state.room?.members || game.players);
-    if (detailMode) return `<button type="button" class="player-detail-back" data-player-list-back>← 참가자 목록</button><article data-row="${esc(player.id)}" class="game-player-app-row player-detail-card ${player.alive ? "alive" : "dead"}" data-ui-color="--player-color:${playerColor}">${avatarMarkup(player.nickname, player.avatarUrl, "player-app-avatar", player.frame, "", player.look)}<div class="player-app-copy"><b>${nameMark(player.nickname, player.look)}${self ? " · 나" : ""}</b><small>${condition}</small>${locationLine}</div><div class="player-detail-actions">${utilityButtons}${actionButtons}${blockControl}</div>${historyDetails}</article>`;
+    const note = detailMode ? botNote(player.nickname) : null, noteLine = note ? `<p class="player-note"><b>${esc(note.from)}</b>${esc(note.habit)}</p>` : "";
+    if (detailMode) return `<button type="button" class="player-detail-back" data-player-list-back>← 참가자 목록</button><article data-row="${esc(player.id)}" class="game-player-app-row player-detail-card ${player.alive ? "alive" : "dead"}" data-ui-color="--player-color:${playerColor}">${avatarMarkup(player.nickname, player.avatarUrl, "player-app-avatar", player.frame, "", player.look)}<div class="player-app-copy"><b>${nameMark(player.nickname, player.look)}${self ? " · 나" : ""}</b><small>${condition}</small>${locationLine}${noteLine}</div><div class="player-detail-actions">${utilityButtons}${actionButtons}${blockControl}</div>${historyDetails}</article>`;
     // 목록에는 지금 쓸 버튼만 둔다. 지도에서 숨기기와 차단은 이름을 누르면 나온다.
     const profileActions = actionButtons ? `<div class="player-list-actions">${actionButtons}</div>` : "";
     return `<article data-row="${esc(player.id)}" class="game-player-app-row ${player.alive ? "alive" : "dead"}" data-ui-color="--player-color:${playerColor}">${avatarMarkup(player.nickname, player.avatarUrl, "player-app-avatar", player.frame, "", player.look)}<div class="player-app-copy"><button type="button" class="game-player-name" data-open-player-detail="${esc(player.id)}">${nameMark(player.nickname, player.look)}${self ? " · 나" : ""}</button><small>${condition}</small>${locationLine}</div>${profileActions}</article>`;
@@ -5714,7 +5717,7 @@ function showOnlineGameEnd(game) {
     const itemWon = (item.role === "mafia" && game.outcome === "mafia") || (item.role === "citizen" && game.outcome === "citizen");
     const earned = itemWon ? (game.outcome === "mafia" ? 100 : 20) : 0;
     const role = item.role === "mafia" ? "\uB9C8\uD53C\uC544" : "\uC2DC\uBBFC";
-    return "<div class=\"modal-choice result-score-row\"><span>" + String(index + 1).padStart(2, "0") + " \u00B7 " + esc(item.nickname) + " \u00B7 " + role + "</span><strong>+" + earned + " \u00B7 " + Number(item.score || 0).toLocaleString() + " P</strong></div>";
+    return "<div class=\"modal-choice result-score-row\"><span>" + String(index + 1).padStart(2, "0") + " \u00B7 " + esc(item.nickname) + " \u00B7 " + role + (item.isBot && CAST.note(item.nickname) ? "<small class=\"result-mind\">" + esc(CAST.note(item.nickname, LANG.code).mind) + "</small>" : "") + "</span><strong>+" + earned + " \u00B7 " + Number(item.score || 0).toLocaleString() + " P</strong></div>";
   }).join("");
   const title = game.outcome === "mafia" ? "\uB9C8\uD53C\uC544 \uD300 \uC2B9\uB9AC" : game.outcome === "citizen" ? "\uC2DC\uBBFC \uD300 \uC2B9\uB9AC" : "\uBB34\uC2B9\uBD80 \u00B7 \uAC8C\uC784 \uC885\uB8CC";
   // 승리 연출이 나오는 사이에 방이 없어졌으면(서버 재시작 등) 결과만 보여 주고 방 목록에 남는다.

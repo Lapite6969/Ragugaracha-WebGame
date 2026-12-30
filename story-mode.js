@@ -227,7 +227,7 @@ function showFightCard(number) {
   showStoryCard(`<div class="story-versus${boss ? " is-boss" : ""}">${boss ? `<img src="${storyPicture(number)}" alt="" />` : ""}
     <div><small>${boss ? "보스전" : "실전"}${STORY.SITES[number] ? `<span data-raw> · ${storyText(PLACE_NAMES[STORY.SITES[number]])}</span>` : ""}</small><h2 data-raw>${boss ? storyText(boss[0]) : storyText(stage.title)}</h2>
     <p class="story-tier">${tierImage(stage.tier)}<span>상대 실력 <b>${STORY_TIERS[stage.tier]}</b></span></p>
-    <dl>${boss ? `${bossArtRow(number, stage)}` : ""}<dt>이기려면</dt><dd>${stage.mafia ? "들키지 않고 시민 수를 마피아 수만큼 줄이기" : `마피아 ${[16, 20].includes(number) ? 2 : 1}명을 투표로 내보내기`}</dd><dt>이렇게 해 보세요</dt><dd data-raw>${storyText(stage.goal)}</dd>${storyJob(number) === "civilian" ? "" : `<dt>내 직업</dt><dd><b>${esc(jobLabel(storyJob(number)))}</b> · ${esc(TUTORIAL_JOBS[storyJob(number)].about)}</dd>`}</dl></div></div>`,
+    <dl>${boss && STORY.WANTS[story.world][number] ? `<dt>바라는 것</dt><dd data-raw>${storyText(STORY.WANTS[story.world][number])}</dd>` : ""}${boss ? `${bossArtRow(number, stage)}` : ""}<dt>이기려면</dt><dd>${stage.mafia ? "들키지 않고 시민 수를 마피아 수만큼 줄이기" : `마피아 ${[16, 20].includes(number) ? 2 : 1}명을 투표로 내보내기`}</dd><dt>이렇게 해 보세요</dt><dd data-raw>${storyText(stage.goal)}</dd>${storyJob(number) === "civilian" ? "" : `<dt>내 직업</dt><dd><b>${esc(jobLabel(storyJob(number)))}</b> · ${esc(TUTORIAL_JOBS[storyJob(number)].about)}</dd>`}</dl></div></div>`,
   [["map", "지도로"], ["fight", "시작하기", true]]);
 }
 async function startStoryFight(number) {
@@ -344,12 +344,14 @@ function clearSceneTimers() { clearInterval(story.scene?.timer); clearTimeout(st
 function talkName(who) {
   if (who === "guide") return storyText(storyTale().guide);
   if (who === "boss") return storyText(storyBoss(story.stage)[0]);
-  if (who.startsWith("x:")) { const other = bookOf().people[who.slice(2)]; return other.cast ? esc(LANG.t(other.cast)) : storyText(other.name); }
+  if (who.startsWith("x:")) { const other = bookOf().people[who.slice(2)]; return story.names[who.slice(2)] ? storyText(story.names[who.slice(2)]) : other.name ? storyText(other.name) : esc(LANG.t(other.cast)); }
   const person = CAST.heroOf(story.world, who);
   return person ? `${esc(storyName(person))}${who === storyHero().id ? ` <small>${["나", "Me", "わたし"][storyLang()]}</small>` : ""}` : "";
 }
 // 완성된 그림이 있으면 살아 움직이게 세우고, 없으면 도형 그림을 놓는다.
 const talkers = new Map();
+// 남에게 말할 때는 첫인상의 얼굴, 속마음에서는 아무도 모르는 얼굴. 그 격차는 플레이어만 본다.
+const talkMood = (person, line) => line.think && CAST.live(story.world, person)?.poses.inner ? "inner" : line.mood || "normal";
 function showTalker(element, person, mood) {
   talkers.get(element.id)?.stop();
   talkers.delete(element.id);
@@ -374,13 +376,13 @@ function sceneNext() {
   const mine = line.who === storyHero().id, tale = line.who === "story", other = line.who.startsWith("x:") ? bookOf().people[line.who.slice(2)] : null, person = other ? CAST.painting(other.cast) : CAST.heroOf(story.world, line.who), left = $("talkLeft"), right = $("talkRight");
   if (!mine && !tale && scene.right !== line.who) {
     scene.right = line.who;
-    if (person) showTalker(right, person, line.mood || "normal");
+    if (person) showTalker(right, person, talkMood(person, line));
     else if (other) { talkers.get(right.id)?.stop(); talkers.delete(right.id); right.innerHTML = ""; }
     else { talkers.get(right.id)?.stop(); talkers.delete(right.id); right.innerHTML = `<img src="${storyPicture(line.who === "boss" ? story.stage : "guide")}" alt="" />`; }
     right.className = `talk-person is-right is-${person ? "person" : other ? "unseen" : line.who}`;
     void right.offsetWidth;
   }
-  if (person) setTalkFace(mine ? left : right, person, line.mood || "normal");
+  if (person) setTalkFace(mine ? left : right, person, talkMood(person, line));
   left.classList.remove("is-away");
   left.classList.toggle("is-on", mine);
   right.classList.toggle("is-on", !mine && !tale);

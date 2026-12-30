@@ -125,7 +125,7 @@
       ] },
     },
     pirate: {
-      nagi: { v: "1df5ffd5", rev: 2, title: "폭풍 선장의 항해 일지|The Log of Captain Storm|嵐の船長の航海日誌", lead: "허풍쟁이 선장과 거짓말을 고쳐 주는 항해사. 지어낸 이름 하나가 온 바다를 속인다.|A bragging captain, and a first mate who corrects every lie. One made-up name fools the whole sea.|ほら吹きの船長と、うそを直す航海士。作った名前ひとつが、海中をだます。", people: {"keeper": {"name": "술집 주인|Barkeep|酒場の主人"}, "sailor": {"name": "늙은 선원|Old Sailor|年寄りの船乗り"}, "fakeA": {"name": "가짜 폭풍 선장|Fake Captain Storm|偽の嵐の船長"}, "fakeB": {"name": "또 다른 폭풍 선장|Another Captain Storm|もう一人の嵐の船長"}, "seller": {"name": "경매인|Auctioneer|競り人"}, "storm": {"name": "늙은 선장|Old Captain|年老いた船長"}, "glove": {"name": "검은 장갑|Black Glove|黒い手袋"}, "mira": {"name": "시즈쿠|Shizuku|シズク"}}, list: [
+      nagi: { v: "81c06538", rev: 2, title: "폭풍 선장의 항해 일지|The Log of Captain Storm|嵐の船長の航海日誌", lead: "허풍쟁이 선장과 거짓말을 고쳐 주는 항해사. 지어낸 이름 하나가 온 바다를 속인다.|A bragging captain, and a first mate who corrects every lie. One made-up name fools the whole sea.|ほら吹きの船長と、うそを直す航海士。作った名前ひとつが、海中をだます。", people: {"keeper": {"name": "술집 주인|Barkeep|酒場の主人"}, "sailor": {"name": "늙은 선원|Old Sailor|年寄りの船乗り"}, "fakeA": {"name": "가짜 폭풍 선장|Fake Captain Storm|偽の嵐の船長"}, "fakeB": {"name": "또 다른 폭풍 선장|Another Captain Storm|もう一人の嵐の船長"}, "seller": {"name": "경매인|Auctioneer|競り人"}, "storm": {"name": "늙은 선장|Old Captain|年老いた船長"}, "glove": {"name": "검은 장갑|Black Glove|黒い手袋"}, "mira": {"name": "시즈쿠|Shizuku|シズク"}}, list: [
         {"t": "널빤지 위의 신참|The Rookie on the Plank|板の上の新入り", "s": [1], "m": [[1, 0]]},
         {"t": "상어 열두 마리|Twelve Sharks|サメ十二匹", "s": [2], "f": [2]},
         {"t": "폭풍 선장이 셋|Three Captain Storms|嵐の船長が三人", "s": [3]},
@@ -145,7 +145,7 @@
         {"t": "폭풍 선장의 은퇴|Captain Storm Retires|嵐の船長の引退", "s": [19]},
         {"t": "명부에 없는 이름|The Name Not on the Roster|名簿にない名前", "s": [20], "f": [20], "m": [[20, 20], [21, 0]]},
       ] },
-      shiori: { v: "ad6b7db2", rev: 2, title: "보내지 않은 보고서|The Report I Never Sent|送らなかった報告書", lead: "시오리는 선장의 거짓말을 고쳐 주는 항해사다. 그리고 블랙코트의 첩자다.|Shiori is the first mate who corrects the captain's lies. She is also Blackcoat's spy.|シオリは、船長のうそを直す航海士。そして、ブラックコートの密偵。", people: {"keeper": {"name": "술집 주인|Innkeeper|酒場の主人"}, "spy": {"name": "잡힌 선원|Caught Sailor|捕まった船員"}, "glove": {"name": "검은 장갑|Black Gloves|黒い手袋"}, "spark": {"name": "그을린 아가씨|Sooty Girl|すすけた娘"}, "mira": {"name": "시즈쿠|Shizuku|シズク"}, "storm": {"name": "늙은 선장|Old Captain|年老いた船長"}}, list: [
+      shiori: { v: "b5a31307", rev: 2, title: "보내지 않은 보고서|The Report I Never Sent|送らなかった報告書", lead: "시오리는 선장의 거짓말을 고쳐 주는 항해사다. 그리고 블랙코트의 첩자다.|Shiori is the first mate who corrects the captain's lies. She is also Blackcoat's spy.|シオリは、船長のうそを直す航海士。そして、ブラックコートの密偵。", people: {"keeper": {"name": "술집 주인|Innkeeper|酒場の主人"}, "spy": {"name": "잡힌 선원|Caught Sailor|捕まった船員"}, "glove": {"name": "검은 장갑|Black Gloves|黒い手袋"}, "spark": {"name": "그을린 아가씨|Sooty Girl|すすけた娘"}, "mira": {"name": "시즈쿠|Shizuku|シズク"}, "storm": {"name": "늙은 선장|Old Captain|年老いた船長"}}, list: [
         {"t": "열한 번째 배|The Eleventh Ship|十一番目の船", "s": [1]},
         {"t": "바람은 불지 않았다|There Was No Wind|風は吹いていなかった", "s": [2], "f": [2]},
         {"t": "보이지 않는 사람이 되는 법|How to Go Unnoticed|見えない人になる方法", "s": [9, 22], "f": [22]},

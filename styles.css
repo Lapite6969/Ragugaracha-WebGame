@@ -6688,3 +6688,7 @@ body.game-immersive #phoneParticipantCount#phoneParticipantCount > * { display: 
 #modalBackdrop > .modal-card { display: flex !important; flex-direction: column; overflow: hidden !important; }
 #modalBackdrop > .modal-card > * { flex: 0 0 auto; }
 #modalBackdrop > .modal-card > .modal-body { flex: 0 1 auto; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-gutter: stable; }
+/* 봇의 소개: 어느 이야기의 누구이고 어떻게 게임하는지(참가자 상세), 게임이 끝난 뒤의 속마음(결과 창) */
+.player-note { display: grid; gap: 2px; flex: 1 0 100%; margin: 6px 0 0; font-size: 14px; line-height: 1.45; }
+.player-note b { font-size: 13px; opacity: .72; }
+.result-mind { display: block; margin-top: 2px; font-size: 13px; opacity: .74; }
