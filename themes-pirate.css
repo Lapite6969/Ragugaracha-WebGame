@@ -917,6 +917,7 @@ html[data-ui-style="pirate"][data-ui-style] .action-panel-titlebar.action-panel-
 html[data-ui-style="pirate"][data-ui-style] .action-panel-titlebar.action-panel-titlebar > span { font-size: 19px !important; white-space: nowrap !important; }
 html[data-ui-style="pirate"][data-ui-style] .action-panel-titlebar.action-panel-titlebar > #openRulesFromPanel.action-panel-rules { right: 46px !important; left: auto !important; }
 }
+html[data-ui-style="pirate"][data-ui-style] .prep-job b:lang(en) { font-family: "RaguSans", "Malgun Gothic", sans-serif !important; }
 }
 @keyframes pro-cut { from { opacity: 0; letter-spacing: .2em; filter: blur(8px); } }
 @keyframes hero-say { from { opacity: 0; transform: translateY(10px) scale(.96); } }

@@ -131,7 +131,6 @@ const LANG_WORDS = [
   ["바탕 화면","Desktop","ホーム"],
   ["취소","Cancel","キャンセル"],
   ["근처 목격 행인 0명","0 witnesses nearby","近くの目撃者 0人"],
-  ["채팅 차단 관리","Manage blocked players","チャットのブロック管理"],
   ["지도에서 칸 고르기","Pick tiles on the map","地図でマスを選ぶ"],
   ["관심 칸을 지도에서 선택하세요. 선택한 칸은 노란색으로 표시됩니다.","Pick the tiles you want to watch on the map. Picked tiles turn yellow.","気になるマスを地図で選んでください。選んだマスは黄色になります。"],
   ["선택 완료","Done","選択完了"],

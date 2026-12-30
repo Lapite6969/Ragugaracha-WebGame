@@ -6490,6 +6490,10 @@ button, summary, label, [role="button"] { touch-action: manipulation; }
   .desktop-taskbar .taskbar-notice { display: none; }
   html:not([lang="ko"]) .action-panel-titlebar > span { font-size: 14px; letter-spacing: -.07em; }
   html:not([lang="ko"]) .action-panel-titlebar .window-app-glyph { display: none; }
+  html:is(:not([data-ui-style]), [data-ui-style="classic"]):lang(en) body.game-immersive .action-panel-titlebar { padding-left: 5px; }
+  html:is(:not([data-ui-style]), [data-ui-style="classic"]):lang(en) body .action-panel-titlebar > span { font-size: 15px !important; }
+  /* 오른쪽 아래의 창 크기 손잡이를 피한다. */
+  #playersApp #openBlockedFromPlayers { padding-right: 30px !important; }
 }
 @media (max-width: 340px) { html:not([lang="ko"]) .desktop-taskbar .taskbar-credits { flex: 0 1 58px !important; } }
 /* 휴대폰을 가로로 돌리면 높이가 모자라니, 창이 화면을 다 쓰게 한다. */

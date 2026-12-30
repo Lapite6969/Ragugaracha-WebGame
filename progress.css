@@ -199,6 +199,8 @@ progress::-moz-progress-bar { background: repeating-linear-gradient(90deg, var(-
 .job-card.is-locked img, .mission-job.is-locked img { filter: grayscale(1) brightness(.72); }
 .job-card.is-chosen img { filter: none !important; }
 .job-card b { font-size: 16px; line-height: 1.2; word-break: keep-all; }
+/* 영어 직업 이름이 낱말 가운데서 꺾이지 않게 한다. */
+.job-card b:lang(en) { font-size: 13px !important; letter-spacing: -.03em; overflow-wrap: normal; }
 /* 점 글꼴을 억지로 굵게 하면 '저격수'가 '사격수'처럼 뭉개진다. 직업 이름은 글꼴 그대로 그린다. */
 .promo-copy b, .job-stage-name, .job-card b, .mission-job b, .lobby-job-picker b, .prep-job b, .prep-ban i, .prep-mine b { font-synthesis: none; }
 .job-card i { position: absolute; top: 4px; left: 4px; padding: 1px 5px; background: #0b5a1e; color: #fff; font: 700 11px/1.4 var(--sans); }
@@ -325,6 +327,8 @@ html.prep-open { overflow: hidden; }
 .prep-job { position: relative; display: grid; justify-items: center; gap: 3px; min-width: 0; padding: 5px 2px; border: 2px outset rgba(255, 255, 255, .5); background: rgba(255, 255, 255, .13); color: #fff; font-family: var(--sans); cursor: pointer; }
 .prep-job img { width: clamp(40px, calc(7.4 * var(--dvh, 1dvh)), 64px); height: auto; aspect-ratio: 1; border: 1px solid rgba(255, 255, 255, .5); image-rendering: pixelated; }
 .prep-job b { font-size: 14px; line-height: 1.2; word-break: keep-all; }
+.prep-job b:lang(en) { font-size: 12.5px !important; letter-spacing: -.03em; overflow-wrap: normal; }
+.prep-ban i:lang(en) { hyphens: auto; letter-spacing: -.03em; }
 .prep-job:not(:disabled):hover, .prep-job:focus-visible { background: rgba(255, 207, 77, .35); box-shadow: 0 0 18px rgba(255, 207, 77, .6); }
 .prep-job.is-chosen { border-color: #ff4b5c; background: rgba(255, 60, 84, .5); box-shadow: 0 0 22px rgba(255, 60, 84, .9); }
 .prep-job:disabled { cursor: default; }
@@ -388,6 +392,10 @@ html.prep-open { overflow: hidden; }
   .prep-ban.is-set::after { width: 28px; }
   .prep-side:is(.is-left, .is-right) .prep-ban.is-set::after { left: 14px; top: 14px; }
   .prep-jobs { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+  .prep-jobs:lang(en) { grid-template-columns: repeat(3, minmax(0, 1fr)); } .prep-job b:lang(en) { font-size: 11px !important; }
+  .prep-side:is(.is-left, .is-right) .prep-ban i:lang(en) { font-size: 9px; }
+  /* 작은 지도에서는 읽을 수 없는 동네 이름을 뺀다. 고른 동네는 아래에 크게 나온다. */
+  .prep-map .map-dong-label { display: none; }
   .prep-job img { width: 34px; height: 34px; } .prep-job b { font-size: 11px; } .prep-job.is-banned::after { top: 20px; width: 34px; }
   .prep-story { max-height: calc(17 * var(--dvh, 1dvh)); margin-top: 5px; padding: 5px 7px; overflow-y: auto; font-size: 12px; line-height: 1.4; }
   .prep-actions { grid-template-columns: 1fr; gap: 5px; margin-top: 5px; } .prep-actions button { min-height: 42px; }

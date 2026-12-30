@@ -1295,7 +1295,7 @@ const GAME_APP_WINDOWS = Object.freeze({
   players: { id: "playersApp", label: "참가자" }, map: { id: "mapApp", label: "강남 지도" },
   chat: { id: "chatApp", label: "전체 채팅" }, social: { id: "socialApp", label: "SNS" },
   subscriptions: { id: "subscriptionApp", label: "알림 설정" },
-  blocked: { id: "blockedApp", label: "채팅 차단 관리" },
+  blocked: { id: "blockedApp", label: "차단 관리" },
   profile: { id: "phoneProfileApp", label: "내 프로필" }, vote: { id: "voteApp", label: "투표 채팅" },
   voteResult: { id: "voteResultApp", label: "투표 결과" }, rules: { id: "rulesApp", label: "게임 규칙" },
   garage: { id: "garageApp", label: "정비소" }, restaurant: { id: "restaurantApp", label: "식당" }, church: { id: "churchApp", label: "교회" },
@@ -6096,6 +6096,8 @@ function resetToRoomList() {
   state.onlineStartCutinPending = false;
   stopOnlineTicker();
   stopAnnouncements();
+  // 끝난 게임의 소식이 첫 화면 아래 줄에 남지 않게 한다.
+  $("taskbarNotice").textContent = "";
   // 이미 메인 메뉴로 나와 있으면 그대로 둔다.
   if (["gameScreen", "lobbyScreen"].includes(state.screen)) showScreen(ranked ? "rankScreen" : "roomsScreen");
   renderRoomList();
