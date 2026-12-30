@@ -45,7 +45,7 @@ async function playMovie(number, judge = null) {
     MUSIC.setScene([11, 21].includes(number) ? `${world}-love` : number === 1 || number === 14 ? world : `${world}-act`);
     const ids = { h: hero.id, f: friend.id, a: other.id };
     return await MOVIE_SET.play({
-      world, number: judge ? (MERCY[world] === number ? "mercy" : "judge") : number, lines, still: FX.still, label: LANG.t("스토리 무비"), skip: LANG.t("건너뛰기"),
+      world, number: judge ? (MERCY[world] === number ? "mercy" : "judge") : number, stage: number, lines, still: FX.still, label: LANG.t("스토리 무비"), skip: LANG.t("건너뛰기"),
       title: number === 1 ? say(MOVIE_WORDS[world].title) : "", end: number === 21 ? ["끝", "The End", "おわり"][storyLang()] : "",
       people: { h: hero, f: friend, a: other, s: judge && (CAST.byName(judge.name, world) || CAST.extra(judge.name, world)) }, pictures: { b: boss && storyPicture(number), g: number === 20 && storyPicture("guide") },
       names: { h: name(hero), f: name(friend), a: name(other), b: say(boss), g: say(guide) },

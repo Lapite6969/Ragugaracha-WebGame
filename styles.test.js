@@ -17,10 +17,10 @@ test("무비는 스타일마다 열 편이고, 모든 줄에 세 언어와 화�
     assert.equal(MOVIES[style].title.split("|").length, 3);
     assert.deepEqual(Object.keys(MOVIES[style]).filter((key) => /^\d+$/.test(key)).map(Number), Object.keys(MOVIE_SET.SCRIPT).filter((key) => /^\d+$/.test(key)).map(Number));
     assert.equal(MOVIES[style].judge.split("|").length, 3);
-    assert.ok(MOVIE_SET.planOf("judge", [["n"], ["n"], ["b"]]).every((shot) => typeof shot.act === "function"));
+    assert.ok([4, 8, 14, 16, 18, 20].flatMap((stage) => MOVIE_SET.planOf("judge", [["n"], ["n"], ["b"]], style, stage)).every((shot) => typeof shot.act === "function"));
     for (const [number, lines] of Object.entries(MOVIES[style])) {
       if (!/^\d+$/.test(number)) continue;
-      const shots = MOVIE_SET.planOf(Number(number), lines);
+      const shots = MOVIE_SET.planOf(Number(number), lines, style);
       // 대사보다 움직이는 장면이 더 많다. 맺음 장면(21)만 예외다.
       if (Number(number) !== 21) assert.ok(shots.length > lines.length, `${style} ${number}`);
       for (const shot of shots) assert.ok(shot.mood in MOVIE_SET.MOODS && shot.secs > 0 && typeof shot.act === "function", `${style} ${number}`);
