@@ -57,6 +57,10 @@ p { margin: 0 0 10px; }
 .play:active { border-style: inset; }
 .play:focus-visible { outline: 2px dotted #000080; outline-offset: 3px; }
 .shot { display: block; width: 100%; height: auto; margin-top: 24px; border: 2px inset #eee; }
+.worlds { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
+.worlds a { padding: 4px 4px 8px; border: 2px outset #eee; background: #c0c0c0; color: #111; font: 18px/1.5 "NeoDunggeunmo", sans-serif; text-align: center; text-decoration: none; }
+.worlds a:hover { background: #d4d4d4; } .worlds a:focus-visible { outline: 2px dotted #000080; outline-offset: 2px; }
+.worlds img { display: block; width: 100%; height: auto; margin-bottom: 5px; }
 ol { margin: 0; padding-left: 24px; }
 li { margin-bottom: 6px; }
 li b { margin-right: 6px; color: #000080; }

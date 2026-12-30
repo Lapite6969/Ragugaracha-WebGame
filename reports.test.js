@@ -157,6 +157,24 @@ test("신고 표가 없으면 준비되지 않은 것으로 알리고, 표가 �
   assert.deepEqual(calls.slice(1).sort(), ["GET game_limits", "GET game_reports"]);
 });
 
+test("같은 이름으로 들어오면 숫자를 붙이고, 사람이 모자라면 봇을 채워 바로 시작한다", async (t) => {
+  const { hooks, join, say, roomOf } = await setup(t);
+  const host = join("방장"), friend = join("친구"), third = join("셋째");
+  assert.equal(say(host, { type: "room.create", name: "방" }), "");
+  const roomId = roomOf(host).room.id;
+  for (const socket of [friend, third]) { say(socket, { type: "profile.update", nickname: "졸린 수달" }); assert.equal(say(socket, { type: "room.join", roomId }), ""); }
+  const names = () => roomOf(host).room.members.map((member) => member.nickname);
+  assert.deepEqual(names().slice(1), ["졸린 수달", "졸린 수달 2"]);
+  say(friend, { type: "profile.update", nickname: names()[0] });
+  assert.equal(new Set(names()).size, 3, "이름을 바꿔도 겹치지 않는다");
+  assert.equal(say(third, { type: "room.leave" }), "");
+  assert.match(say(host, { type: "game.start" }), /3명/);
+  assert.match(say(friend, { type: "game.start", fill: true }), /방장/);
+  assert.equal(say(host, { type: "game.start", fill: true }), "");
+  assert.equal(hooks.isPlaying(), true);
+  assert.equal(roomOf(host).game.players.length, 7);
+});
+
 test("업데이트를 알리면 하던 게임은 이어지고, 새 게임은 막힌다", async (t) => {
   const { hooks, join, say, roomOf, gather } = await setup(t);
   const [host] = gather("방장", "친구", "이웃");

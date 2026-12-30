@@ -149,7 +149,7 @@ async function toFile(request, env, url) {
   const [file, { html, hashes }] = await Promise.all([env.ASSETS.fetch(new Request(url, request)), loadFirstPage(env, url)]);
   // 첫 화면에는 접속한 나라를 적어 보낸다. 화면이 그것을 보고 언어를 정한다.
   const page = url.pathname === "/index.html" && file.ok && request.method === "GET";
-  const response = new Response(page ? localizePage(await file.text(), { country: request.cf?.country, lang: url.searchParams.get("lang") }) : file.body, file);
+  const response = new Response(page ? localizePage(await file.text(), { country: request.cf?.country, lang: url.searchParams.get("lang"), style: url.searchParams.get("style"), room: url.searchParams.get("room") }) : file.body, file);
   if (page) for (const name of ["Content-Length", "ETag"]) response.headers.delete(name);
   for (const [name, value] of Object.entries(securityHeaders(hashes, url.pathname))) response.headers.set(name, value);
   response.headers.set("Cache-Control", file.ok ? cacheRule(html, url.pathname, url.searchParams.get("v")) : "no-store");

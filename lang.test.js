@@ -123,6 +123,24 @@ test("첫 화면에 접속한 나라를 적고, 주소로 고른 언어의 제�
   assert.doesNotMatch([...page.matchAll(/<meta (?:name|property)="(?:og:|twitter:)?(?:title|description)" content="([^"]*)"/g)].map((found) => found[1]).join(" ").replace(/라꾸까라차/g, ""), KOREAN);
 });
 
+test("초대 주소와 스타일 주소를 붙이면 그에 맞는 글과 그림이 보인다", () => {
+  const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8"), card = (visitor) => { const page = localizePage(html, visitor), read = (name) => new RegExp(`<meta property="og:${name}" content="([^"]*)"`).exec(page)[1]; return [read("title"), read("image")]; };
+  const styles = [...fs.readFileSync(path.join(__dirname, "themes.js"), "utf8").split("const UI_STYLES")[1].split("]);")[0].matchAll(/\["([a-z]+)"/g)].map((found) => found[1]);
+  assert.equal(styles.length, 8);
+  const titles = new Set(styles.map((style) => {
+    const [title, image] = card({ style });
+    assert.ok(fs.existsSync(path.join(__dirname, new URL(image).pathname)), image);
+    assert.ok(image.endsWith(`/${style}.jpg`));
+    assert.doesNotMatch(card({ style, lang: "en" })[0].replace(/라꾸까라차/g, ""), KOREAN);
+    return title;
+  }));
+  assert.equal(titles.size, 8);
+  assert.match(card({ room: "B-1234", style: "pirate" })[0], /초대/);
+  assert.match(card({ room: "B-1234", style: "pirate" })[1], /pirate\.jpg$/);
+  assert.deepEqual(card({ style: '"><script>' }), card({}));
+  assert.deepEqual(card({ style: "constructor" }), card({}));
+});
+
 test("검색엔진에 다른 표기를 알려 주고, 소개 페이지는 게임에 있는 직업 설명과 같다", () => {
   const read = (file) => fs.readFileSync(path.join(__dirname, file), "utf8");
   const home = read("index.html"), about = read("about.html");

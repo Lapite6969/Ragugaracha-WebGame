@@ -20,6 +20,7 @@ const SESSION_COOKIE = "raku_play";
 const SESSION_LIFETIME = 30 * 24 * 60 * 60 * 1000;
 const MAX_FRAME_BYTES = 3 * 1024 * 1024;
 const MAX_PLAYERS = 30;
+const START_PLAYERS = 7;
 const SKIP_BALLOT = "__skip__";
 const WORLD_SIZE = 6000;
 const TRANSIT_STEP_METERS = 1000;
@@ -744,6 +745,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       hostId: "", members, bannedPlayerIds: new Set(), voiceEnabled: new Set(), secret: false, passwordFailures: new Map(), chat: [], game: null, createdAt: now,
     };
     rooms.set(id, room);
+    for (const member of members.values()) member.nickname = nameIn(room, member.nickname, member.id);
     const average = players.reduce((sum, session) => sum + progress.mmr(progressKey(session)), 0) / players.length;
     room.botLevel = TIERS.indexOf(tierOf(average));
     while (room.members.size < RANKED_PLAYERS) seatBot(room, true);
@@ -1321,6 +1323,13 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     return true;
   }
 
+  // 한 방에 같은 이름이 둘이면 누구를 말하는지 알 수 없으므로, 나중에 온 사람 이름 뒤에 숫자를 붙인다.
+  function nameIn(room, nickname, ownId) {
+    const taken = new Set([...(room?.members.values() || [])].filter((member) => member.id !== ownId).map((member) => member.nickname));
+    let name = nickname;
+    for (let number = 2; taken.has(name); number += 1) name = `${Array.from(nickname).slice(0, 15).join("")} ${number}`;
+    return name;
+  }
   function makeMember(session) {
     return { id: session.playerId, nickname: session.nickname, avatarUrl: session.avatarUrl || null, connected: true, jobId: "civilian", controlMode: "beginner", rankingKey: session.rankingKey || session.playerId };
   }
@@ -4960,7 +4969,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       }
       room.passwordFailures.delete(session.playerId);
     }
-    const member = { ...makeMember(session), lastIp: session.ip };
+    const member = { ...makeMember(session), nickname: nameIn(room, session.nickname, session.playerId), lastIp: session.ip };
     matchQueue.delete(session.playerId);
     room.members.set(member.id, member);
     room.mafiaCount = Math.min(maxMafiaCount(room.maxPlayers || MAX_PLAYERS), Math.max(1, room.mafiaCount || 1));
@@ -5128,14 +5137,14 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
           const player = room.game && gamePlayer(room.game, session.playerId);
           if (member) {
             if (!gameInProgress) {
-              member.nickname = nickname;
+              member.nickname = nameIn(room, nickname, member.id);
               member.avatarUrl = session.avatarUrl;
             }
             member.rankingKey = session.rankingKey || session.playerId;
           }
           if (player) {
             if (!gameInProgress) {
-              player.nickname = nickname;
+              player.nickname = nameIn(room, nickname, player.id);
               player.avatarUrl = session.avatarUrl;
             }
             player.rankingKey = session.rankingKey || session.playerId;
@@ -5320,6 +5329,8 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
         requireHost(socket, room);
         requireOpen(session);
         if (room.game && !room.game.ended) actionError("게임이 이미 진행 중입니다.");
+        // 사람이 모자라면 봇을 넣어 한 판에 알맞은 인원으로 바로 시작한다.
+        if (input.fill === true) while (room.members.size < Math.min(room.maxPlayers || MAX_PLAYERS, Math.max(START_PLAYERS, (room.mafiaCount || 1) * 5))) addBot(room);
         if (room.members.size < 3) actionError("게임을 시작하려면 참가자가 3명 이상 필요합니다. 봇도 추가할 수 있습니다.");
         newGame(room);
       } else if (input.type === "game.assistant.hold") {

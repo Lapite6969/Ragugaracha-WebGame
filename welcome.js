@@ -55,6 +55,7 @@
       else if (button.matches(".back")) { cover.hidden = true; pick.hidden = false; pick.querySelector(`[data-w="${id}"]`).focus({ preventScroll: true }); }
       else {
         setUiStyle(id);
+        countStep("style_pick", { style: id, next: button.matches(".look") ? "home" : "story" });
         if (button.matches(".look")) { close(); return; }
         button.disabled = true;
         button.textContent = at(WORDS.wait);
@@ -72,7 +73,9 @@
   pick.addEventListener("pointerover", () => void loadStory().catch(() => {}), { once: true });
   // 꾸밈이 다 온 다음에 보여 준다.
   host.hidden = true;
-  const show = () => { host.hidden = false; pick.querySelector(".world").focus({ preventScroll: true }); };
+  // ?style=pirate 처럼 스타일이 적힌 주소로 왔으면 그 세계를 바로 펼쳐 보인다.
+  const asked = new URLSearchParams(location.search).get("style") || "";
+  const show = () => { host.hidden = false; if (Object.hasOwn(HOOKS, asked)) open(asked); else pick.querySelector(".world").focus({ preventScroll: true }); };
   for (const event of ["load", "error"]) root.querySelector("link").addEventListener(event, show, { once: true });
   document.body.append(host);
 }());

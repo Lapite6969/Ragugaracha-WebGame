@@ -28,7 +28,10 @@
     <meta property="og:url" content="https://ragugaracha.app/" />
     <meta property="og:title" content="라꾸까라차 — 온라인 마피아 게임" />
     <meta property="og:description" content="강남의 지도 위에서 펼쳐지는 실시간 추격전. 마피아의 흔적을 좇고 시민과 함께 범인을 찾아보세요." />
-    <meta name="twitter:card" content="summary" />
+    <meta property="og:image" content="https://ragugaracha.app/assets/share/all.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="라꾸까라차 — 온라인 마피아 게임" />
     <meta name="twitter:description" content="강남의 지도 위에서 펼쳐지는 실시간 추격전. 마피아의 흔적을 좇고 시민과 함께 범인을 찾아보세요." />
     <!-- 검색엔진에 알려 주는 게임 이름. 다르게 적어 검색해도 이 게임인 줄 알게 한다. -->
@@ -48,6 +51,7 @@
             "@type": "VideoGame",
             "@id": "https://ragugaracha.app/#game",
             "url": "https://ragugaracha.app/",
+            "image": "https://ragugaracha.app/assets/share/all.jpg",
             "name": "라꾸까라차",
             "alternateName": ["라쿠카라챠", "라쿠카라차", "라꾸까라챠", "라꾸카라차", "Ragugaracha"],
             "description": "강남 지도 위에서 벌어지는 실시간 온라인 마피아 게임. 설치 없이 브라우저에서 친구나 봇과 함께 합니다.",
@@ -63,13 +67,14 @@
     </script>
     <link rel="icon" href="./assets/site-icon.svg?v=roach-20261222" type="image/svg+xml" />
     <!-- 필요할 때 받는 파일과 파일마다의 지문. tools/build.js 가 적는다. -->
-    <meta name="files" content="lang-words.js?v=c0c82ed05b worlds.js?v=1b13ead91a world-sounds.js?v=46ed98db7b theme-home.js?v=378d7fab73 story-words.js?v=0b1c16ac8a story-tales.js?v=bd35702569 first-case.js?v=4babf86025 welcome.js?v=40246cd484 welcome.css?v=6d3276ec50 first-case.css?v=5b71c58c4f story.css?v=0dfca6163e movie.js?v=cfa882c602 movie-words.js?v=65d0410604 skins.js?v=252d2aaa00 skin-store.js?v=3c5b83d818 skin-store.css?v=cd41158672 pay.js?v=fd69c627ca pay.css?v=00b5e4e0a0 themes-classic.css?v=5f4db08d34 themes-horror.css?v=d25e9a9263 themes-pink.css?v=4fb875a832 themes-cyber.css?v=177ce69c8b themes-dungeon.css?v=f019faf681 themes-pirate.css?v=ee94e2469e themes-space.css?v=8de96f75a8 themes-dev.css?v=2d9368e813" />
+    <meta name="files" content="lang-words.js?v=cde477166e worlds.js?v=1b13ead91a world-sounds.js?v=46ed98db7b theme-home.js?v=378d7fab73 story-words.js?v=0b1c16ac8a story-tales.js?v=bd35702569 first-case.js?v=4babf86025 welcome.js?v=2d842c35b6 welcome.css?v=6d3276ec50 first-case.css?v=5b71c58c4f story.css?v=0dfca6163e movie.js?v=cfa882c602 movie-words.js?v=65d0410604 skins.js?v=252d2aaa00 skin-store.js?v=d51f27710d skin-store.css?v=cd41158672 pay.js?v=fd69c627ca pay.css?v=00b5e4e0a0 themes-classic.css?v=5f4db08d34 themes-horror.css?v=d25e9a9263 themes-pink.css?v=4fb875a832 themes-cyber.css?v=177ce69c8b themes-dungeon.css?v=f019faf681 themes-pirate.css?v=ee94e2469e themes-space.css?v=8de96f75a8 themes-dev.css?v=2d9368e813" />
     <script>
       // 고른 스타일의 꾸밈 파일과 글꼴을 가장 먼저 부탁해 둔다. 입히는 일은 themes.js 가 한다.
       (function () {
         var fonts = { horror: [], pink: ["theme-jua"], cyber: ["theme-dohyeon"], dungeon: ["theme-songmyung"], pirate: ["theme-hahmlet"], space: ["theme-gugi"], dev: ["theme-coding"] };
         var style = ""; try { style = localStorage.getItem("blockout_ui_style"); } catch (error) { /* 저장소를 막은 브라우저 */ }
-        var files = document.querySelector('meta[name="files"]').content.split(" "), first = !style;
+        var invited = /[?&]room=/.test(location.search); if (!style && invited) style = (/[?&]style=([a-z]+)/.exec(location.search) || [])[1];
+        var files = document.querySelector('meta[name="files"]').content.split(" "), first = !style && !invited;
         if (!fonts[style]) style = "classic";
         function ask(href, as) { document.write('<link rel="preload" href="./' + href + '" as="' + as + '"' + (as === "font" ? ' type="font/woff2" crossorigin' : "") + ">"); }
         (first ? ["welcome.js", "welcome.css"] : style === "classic" ? [] : ["worlds.js", "theme-home.js", "world-sounds.js"]).concat("themes-" + style + ".css").reverse().forEach(function (name) {
@@ -83,12 +88,12 @@
       })();
     </script>
     <script src="./lang.js?v=a3df62f485"></script>
-    <link rel="stylesheet" href="./styles.css?v=e9651b70a2" />
+    <link rel="stylesheet" href="./styles.css?v=ee9114e573" />
     <link rel="stylesheet" href="./frames.css?v=53041697e1" />
     <link rel="stylesheet" href="./progress.css?v=1fadd8ae08" />
     <link rel="stylesheet" href="./fx.css?v=aaff643dbd" />
     <link rel="stylesheet" href="./kids.css?v=774dfd4b93" />
-    <script src="./themes.js?v=601baf33c7"></script>
+    <script src="./themes.js?v=0692b7954b"></script>
   </head>
   <body class="home-active">
     <section class="match-panel hidden" id="matchPanel" aria-label="매칭 중">
@@ -182,7 +187,7 @@
 
         <section id="lobbyScreen" class="screen hidden">
           <div class="window-titlebar"><span><i class="window-app-glyph" aria-hidden="true">▣</i> 대기실</span><button id="lobbyWindowClose" aria-label="방 나가기" title="방 나가기">×</button></div>
-          <div class="screen-heading lobby-title-row"><div><button class="back-link" id="leaveLobbyTop">← 방 목록</button><div class="eyebrow"><i></i> <span id="lobbyRoomTypeLabel">공개방</span> / <span id="roomCodeLabel">B-0000</span></div><h1 id="lobbyRoomName">공개방</h1><p>방장 <b id="lobbyHostName">게스트</b> <span class="separator">·</span> <span id="lobbyPlayerCount">1 / 30</span>명 <span class="separator">·</span> <span id="lobbyDurationDisplay">20분</span></p></div><div class="lobby-top-actions"><button class="quiet-button" id="copyInvite">초대 링크 복사 <span>↗</span></button></div></div>
+          <div class="screen-heading lobby-title-row"><div><button class="back-link" id="leaveLobbyTop">← 방 목록</button><div class="eyebrow"><i></i> <span id="lobbyRoomTypeLabel">공개방</span> / <span id="roomCodeLabel">B-0000</span></div><h1 id="lobbyRoomName">공개방</h1><p>방장 <b id="lobbyHostName">게스트</b> <span class="separator">·</span> <span id="lobbyPlayerCount">1 / 30</span>명 <span class="separator">·</span> <span id="lobbyDurationDisplay">20분</span></p></div><div class="lobby-top-actions"><button class="quiet-button" id="copyInvite">친구 초대 <span>↗</span></button></div></div>
           <div class="lobby-grid">
               <section class="panel lobby-players-panel">
                 <div class="panel-head"><div><h2>참가자</h2></div><div class="lobby-bot-slot" id="hostTools"><button class="secondary-button compact-button hidden" id="addBotButton" type="button">봇 추가 (0/29)</button></div></div>
@@ -190,13 +195,13 @@
                 <details class="lobby-advanced-settings" id="lobbyAdvancedSettings">
                   <summary>세부 설정</summary>
                   <div class="lobby-advanced-content">
+                    <div class="room-preset-slot" id="roomPresetSlot"></div>
                     <div class="duration-setting"><div><label for="gameDurationRange">게임 제한 시간</label><output id="gameDurationOutput" for="gameDurationRange">20분</output></div><input id="gameDurationRange" type="range" min="10" max="60" step="1" value="20" /><small>10분~1시간 · 기본 20분</small></div>
                     <div class="duration-setting mafia-setting"><div><label for="mafiaCountRange">마피아 수</label><output id="mafiaCountOutput" for="mafiaCountRange">1명</output></div><div class="mafia-count-controls"><button type="button" id="mafiaCountDown" aria-label="마피아 수 줄이기">−</button><input id="mafiaCountRange" type="range" min="1" max="5" step="1" value="1" /><button type="button" id="mafiaCountUp" aria-label="마피아 수 늘리기">＋</button></div><small id="mafiaCountHelp">지금 인원에서는 5명까지 둘 수 있습니다. 마피아가 늘면 투표 기회도 늘어납니다.</small></div>
                     <div class="room-job-ban-setting" id="roomJobBanSettings"><div><h3>직업 금지</h3><p>표시한 직업은 아무도 고를 수 없습니다.</p></div><div class="room-job-ban-list" id="roomJobBanList"></div></div>
                     <div class="host-tools host-more" id="hostMore"><label for="hostSelect">방장 넘기기 대상</label><select id="hostSelect"></select><button class="secondary-button compact-button" id="transferHost">방장 넘기기</button><button class="danger-outline-button compact-button hidden" id="disbandRoom">방 해산</button></div>
                   </div>
                 </details>
-                <div class="room-preset-slot" id="roomPresetSlot"></div>
               </section>
             <section class="panel lobby-chat-panel"><div class="panel-head"><div><h2>대기실 채팅</h2></div><button type="button" class="chat-report" data-chat-report>신고</button></div><div class="lobby-chat-feed" id="lobbyChatFeed" aria-live="polite"></div><form class="chat-compose" id="lobbyChatForm"><input id="lobbyChatInput" maxlength="160" placeholder="대기실에 메시지 보내기" autocomplete="off" /><button class="send-button" aria-label="보내기">↗</button></form></section>
           </div>
@@ -516,7 +521,7 @@
     <script src="./tutorial.js?v=1877c596a8" defer></script>
     <script src="./cast.js?v=3af07f5a38" defer></script>
     <script src="./cast-live.js?v=954a9fa9f0" defer></script>
-    <script src="./story-mode.js?v=a81a7aa2f1" defer></script>
+    <script src="./story-mode.js?v=fcb96c6709" defer></script>
     <script src="./theme-fx.js?v=cc3cf06f62" defer></script>
     <script src="./fx.js?v=68f3b4cd3c" defer></script>
     <script src="./scene-worlds.js?v=aedfda059e" defer></script><script src="./scene-live.js?v=a84f9535e6" defer></script><script src="./theme-live.js?v=e2ddd86699" defer></script>
@@ -527,7 +532,7 @@
     <script src="./kids.js?v=7da8f92d06" defer></script>
     <script src="./progress-ui.js?v=83e05bcf94" defer></script>
     <script src="./ranked-prep.js?v=c0214c09a9" defer></script>
-    <script src="./game.js?v=78882e17cd" defer></script>
+    <script src="./game.js?v=64809c478e" defer></script>
     <script src="./business-info.js?v=a9e3080f0d" defer></script>
   </body>
 </html>

@@ -105,10 +105,24 @@ let voiceQueueTail = Promise.resolve();
 let playingVoice = null;
 let lastTypingSfxAt = 0;
 
+// 처음 온 사람에게 지어 주는 이름. 모두 같은 이름이면 채팅에서 누구를 말하는지 알 수 없다. 프로필에서 바꿀 수 있다.
+const GUEST_WORDS = {
+  ko: ["졸린 씩씩한 배고픈 수줍은 재빠른 엉뚱한 느긋한 반짝이는 용감한 궁금한 신난 꼼꼼한 멋쟁이 새침한", "수달 참새 고슴도치 너구리 펭귄 다람쥐 고래 부엉이 햄스터 여우 토끼 거북이 판다 오리 알파카 돌고래"],
+  en: ["Sleepy Bold Hungry Shy Quick Silly Easygoing Sparkly Brave Curious Cheery Careful Dapper Witty", "Otter Sparrow Hedgehog Raccoon Penguin Squirrel Whale Owl Hamster Fox Rabbit Turtle Panda Duck Alpaca Dolphin"],
+  ja: ["ねむい 元気な はらぺこ 照れ屋の すばやい おかしな のんびり きらきら 勇敢な 気になる ごきげん まめな おしゃれ つんとした", "カワウソ スズメ ハリネズミ タヌキ ペンギン リス クジラ フクロウ ハムスター キツネ ウサギ カメ パンダ アヒル アルパカ イルカ"],
+};
+function nameGuest() {
+  const [first, last] = (GUEST_WORDS[LANG.code] || GUEST_WORDS.en).map((words) => words.split(" ")), pick = (words) => words[Math.floor(Math.random() * words.length)];
+  const name = `${pick(first)} ${pick(last)}`;
+  storeWrite("blockout_nickname", name);
+  storeWrite("blockout_nickname_given", name);
+  return name;
+}
+
 const state = {
   userId: storeRead("blockout_user_id", makeId("guest")),
   accountId: storeRead("blockout_account_id", storeRead("blockout_user_id", "guest")),
-  nickname: storeRead("blockout_nickname", "게스트"),
+  nickname: storeRead("blockout_nickname", "") || nameGuest(),
   screen: "homeScreen",
   room: null,
   game: null,
@@ -304,7 +318,8 @@ function renderRoomPresetControls(room, isHost) {
   const controls = $("roomPresetControls");
   const banSettings = $("roomJobBanSettings");
   if (!controls || !banSettings) return;
-  controls.classList.toggle("hidden", !isOnlineRoom() || room.gameActive);
+  // 방장이 아니면 누를 수 없는 것은 보이지 않게 한다.
+  controls.classList.toggle("hidden", !isHost || !isOnlineRoom() || room.gameActive);
   banSettings.classList.toggle("hidden", !isOnlineRoom());
   const presetSelect = $("roomPresetSelect");
   const previousValue = presetSelect.value;
@@ -698,6 +713,11 @@ function openModal({ title, body, kicker = "라꾸까라차 / 안내", confirmTe
   $("modalConfirm").focus({ preventScroll: true });
 }
 
+// 처음 온 사람이 어디까지 놀다 가는지 센다. 이름과 계정은 보내지 않고, 어린이 모드에서는 세지 않는다.
+function countStep(name, details = {}) {
+  if (typeof gtag !== "function" || kidsMode()) return;
+  gtag("event", name, { style: uiStyle(), ...details });
+}
 function audit(event, roomId = state.room?.id || null, nickname = userNickname()) {
   fetch("/api/audit", {
     method: "POST",
@@ -978,7 +998,7 @@ function renderLobby() {
   $("lobbyPlayerList").innerHTML = room.members.map((member) => {
     const canEditJob = member.id === state.userId || (isHost && member.isBot);
     const drawsAtStart = !room.gameActive && (room.randomJobs || member.randomJob);
-    const status = member.isBot ? `봇 · ${member.botStyle || "참가자"}` : member.connected === false ? "오프라인" : "온라인 플레이어";
+    const status = member.isBot ? `봇 · ${member.botStyle || "참가자"}` : member.connected === false ? "오프라인" : "";
     const jobControl = canEditJob
       ? `<div class="lobby-job-picker"><span>${member.id === state.userId ? "내 직업" : "봇 직업"}</span><button type="button" data-open-job-picker="${esc(member.id)}" aria-haspopup="dialog" ${canChooseJob(member, room) ? "" : "disabled"}><b>${drawsAtStart ? "랜덤" : jobLabel(member.jobId)}</b>${canChooseJob(member, room) ? "<small>바꾸기</small>" : ""}</button></div>`
       : '<span class="lobby-job-private">직업 선택 · 비공개</span>';
@@ -986,7 +1006,7 @@ function renderLobby() {
       ? `<button type="button" class="lobby-kick-button" data-kick-player="${esc(member.id)}">강퇴</button>`
       : "";
     const playerColor = playerUiColor(member.id, room.members);
-    return `<div class="lobby-player-row" data-ui-color="--player-color:${playerColor}">${avatarMarkup(member.nickname, member.avatarUrl, "avatar-block", member.frame, "", member.look)}<span class="lobby-person"><b>${nameMark(member.nickname, member.look)}${member.id === state.userId ? " · 나" : ""}</b><small>${esc(status)}</small></span>${jobControl}${member.id === room.hostId ? "<i class=\"host-chip\">방장</i>" : ""}${kickButton}</div>`;
+    return `<div class="lobby-player-row" data-ui-color="--player-color:${playerColor}">${avatarMarkup(member.nickname, member.avatarUrl, "avatar-block", member.frame, "", member.look)}<span class="lobby-person"><b>${nameMark(member.nickname, member.look)}${member.id === state.userId ? " · 나" : ""}</b>${status ? `<small>${esc(status)}</small>` : ""}</span>${jobControl}${member.id === room.hostId ? "<i class=\"host-chip\">방장</i>" : ""}${kickButton}</div>`;
   }).join("");
   applyUiColors($("lobbyPlayerList"));
   renderJobPicker();
@@ -1005,14 +1025,16 @@ function renderLobby() {
   $("disbandRoom").classList.toggle("hidden", !isHost);
   const minimumForMafiaCount = room.mafiaCount > 1 ? room.mafiaCount * 5 : 3;
   const missingPlayers = Math.max(0, minimumForMafiaCount - room.members.length);
-  $("startMatchButton").disabled = room.online && room.gameActive ? false : !isHost || missingPlayers > 0;
-  $("startMatchButton").textContent = room.online && room.gameActive ? "게임으로 돌아가기 →" : isHost ? "게임 시작 →" : "게임 시작 대기";
+  const rejoining = Boolean(room.online && room.gameActive);
+  $("startMatchButton").classList.toggle("hidden", !isHost && !rejoining);
+  $("startMatchButton").disabled = !rejoining && !isHost;
+  $("startMatchButton").textContent = rejoining ? "게임으로 돌아가기 →" : missingPlayers > 0 ? "봇과 함께 시작 →" : "게임 시작 →";
   $("startMatchRequirement").textContent = room.online && room.gameActive
     ? "진행 중인 게임으로 돌아갑니다."
     : missingPlayers > 0
-      ? `${missingPlayers}명이 더 필요합니다. 친구를 초대하거나 봇을 추가하세요.`
+      ? isHost ? "친구를 기다리거나, 모자란 자리를 봇으로 채워 바로 시작하세요." : `${missingPlayers}명이 더 오면 시작할 수 있습니다.`
       : isHost ? "시작 인원을 채웠습니다. 게임을 시작할 수 있습니다." : "방장이 게임을 시작할 때까지 기다려 주세요.";
-  $("startMatchButton").title = room.members.length < minimumForMafiaCount ? `마피아 ${room.mafiaCount}명 설정은 참가자 ${minimumForMafiaCount}명부터 시작할 수 있습니다.` : "";
+  $("startMatchButton").title = "";
   const lobbyChatFeed = $("lobbyChatFeed");
   const lobbyChatViewport = captureFeedViewport(lobbyChatFeed);
   lobbyChatFeed.innerHTML = room.chat.slice(-45).map((message) => `<div class="lobby-chat-message" data-feed-scroll-key="${esc(String(message.id || `${message.at || 0}-${message.nickname || ""}-${message.text || ""}`))}"><b>${esc(message.nickname)}</b><small>${new Date(message.at).toLocaleTimeString(LANG.locale, { hour: "2-digit", minute: "2-digit" })}</small><p${message.system ? "" : " data-raw data-talk"}>${esc(message.text)}</p></div>`).join("");
@@ -1056,12 +1078,18 @@ function leaveLobby() {
   openModal({ title: "대기실 나가기", body: "현재 대기실에서 나와 방 목록으로 돌아갈까요?", confirmText: "나가기", onConfirm: () => { audit("room.leave"); state.room = null; showScreen("roomsScreen"); renderRoomList(); } });
 }
 
+// 친구도 같은 스타일과 언어로 열리도록 주소에 적어 둔다. 휴대폰에서는 보낼 앱을 바로 고르고, 컴퓨터에서는 링크를 복사한다.
 async function copyInvite() {
   if (!state.room) return;
-  const invite = `${location.origin}${location.pathname}?room=${encodeURIComponent(state.room.id)}${state.room.secret ? "&secret=1" : ""}`;
+  const invite = `${location.origin}${location.pathname}?room=${encodeURIComponent(state.room.id)}${state.room.secret ? "&secret=1" : ""}&style=${uiStyle()}${LANG.code === "ko" ? "" : `&lang=${LANG.code}`}`;
+  countStep("invite_send");
+  if (navigator.share && matchMedia("(pointer: coarse)").matches) {
+    try { await navigator.share({ title: "라꾸까라차", text: LANG.t(state.lastResult || "마피아 게임 한 판 같이 해요! 누르면 바로 들어와요."), url: invite }); return; }
+    catch (error) { if (error.name === "AbortError") return; }
+  }
   try {
     await navigator.clipboard.writeText(invite);
-    toast("초대 링크를 복사했습니다.");
+    toast("초대 링크를 복사했습니다. 친구에게 붙여 넣으세요.");
   } catch {
     openModal({ title: "초대 링크", body: `<p>이 링크를 공유하면 같은 방을 찾을 수 있습니다.</p><input class="modal-input" value="${esc(invite)}" readonly aria-label="초대 링크" />`, confirmText: "닫기", hideCancel: true });
   }
@@ -1113,7 +1141,8 @@ function startMatch() {
     bannedJobs: [...(state.room.bannedJobs || [])],
     randomJobs: Boolean(state.room.randomJobs),
   });
-  if (!onlineSend("game.start")) state.onlineStartCutinPending = false;
+  // 사람이 모자라면 서버가 봇을 넣어 바로 시작한다.
+  if (!onlineSend("game.start", { fill: state.room.members.length < (state.room.mafiaCount > 1 ? state.room.mafiaCount * 5 : 3) })) state.onlineStartCutinPending = false;
 }
 
 let gameCutinQueue = Promise.resolve();
@@ -1259,8 +1288,8 @@ function updatePhoneAppWindowScale(app) {
   // Keep the 900×600 app design proportional and fit it to the tighter viewport dimension.
   const scale = Math.min(1.8, Math.max(.55, Math.min(app.clientWidth / 900, app.clientHeight / 600)));
   app.style.setProperty("--app-window-scale", scale.toFixed(2));
-  app.style.setProperty("--app-font-size", `${Math.max(12, 14 * scale).toFixed(1)}px`);
-  app.style.setProperty("--app-small-size", `${Math.max(10, 11 * scale).toFixed(1)}px`);
+  app.style.setProperty("--app-font-size", `${Math.max(14, 14 * scale).toFixed(1)}px`);
+  app.style.setProperty("--app-small-size", `${Math.max(13, 12 * scale).toFixed(1)}px`);
   app.style.setProperty("--app-title-size", `${Math.max(15, 20 * scale).toFixed(1)}px`);
   app.style.setProperty("--app-heading-size", `${Math.max(15, 18 * scale).toFixed(1)}px`);
   app.style.setProperty("--app-control-height", `${Math.max(32, 38 * scale).toFixed(1)}px`);
@@ -5072,8 +5101,13 @@ function endGame(winner, detail) {
   else showResult();
 }
 
+// 방 이름을 정하지 않아도 되도록 그 스타일에 어울리는 이름을 적어 둔다.
+const ROOM_NAMES = {
+  classic: "막차 뒤 모임|After the Last Bus|終バスのあと", horror: "산장의 밤|Night at the Lodge|山荘の夜", pink: "간식 시간|Snack Time|おやつの時間", cyber: "네온 골목|Neon Alley|ネオン横丁",
+  dungeon: "횃불 원정대|Torch Party|たいまつ遠征隊", pirate: "난파선 항구|Shipwreck Harbor|難破船の港", space: "긴급 회의실|Emergency Deck|緊急会議室", dev: "새벽 배포|Midnight Deploy|深夜デプロイ",
+};
 async function startNewRoomModal(values = {}) {
-  const initialName = values.name || "막차 뒤 모임";
+  const initialName = values.name || ROOM_NAMES[uiStyle()].split("|")[Math.max(0, ["ko", "en", "ja"].indexOf(LANG.code))];
   const isSecretInitially = Boolean(values.secret);
   openModal({
     title: "방 만들기",
@@ -5236,7 +5270,7 @@ async function applyGoogleProfile(user) {
     ? { name: user.name.slice(0, 80), email: String(user.email || "").slice(0, 254), picture: typeof user.picture === "string" && /^https:\/\/[a-z0-9.-]+\.googleusercontent\.com\//i.test(user.picture) ? user.picture : null }
     : null;
   if (window.OnlineGame?.connected) window.OnlineGame.updateProfile({ nickname: state.nickname, avatarUrl: state.googleProfile?.picture || null });
-  if (state.googleProfile && state.nickname === "게스트") setNickname(state.googleProfile.name);
+  if (state.googleProfile && [storeRead("blockout_nickname_given", ""), "게스트"].includes(state.nickname)) setNickname(state.googleProfile.name);
   if (state.room) {
     const member = state.room.members.find((item) => item.id === state.userId);
     if (member) member.avatarUrl = state.googleProfile?.picture || null;
@@ -5555,6 +5589,8 @@ function showOnlineGameEnd(game) {
     });
   };
   const tale = state.room?.story;
+  countStep("game_end", { kind: tale ? "story" : state.room?.ranked ? "ranked" : "room", won });
+  if (!tale) state.lastResult = !won ? "방금 한 판 졌어요. 이번엔 같이 이겨요!" : player.role === "mafia" ? "방금 마피아로 끝까지 안 들키고 이겼어요. 나를 잡아 볼래요?" : "방금 숨은 마피아를 찾아냈어요. 다음 판은 같이 해요!";
   // 보스를 이긴 스토리는 투표와 심판 장면이 바로 이어지므로 끝을 알리는 화면을 따로 띄우지 않는다.
   if (tale && won && tale.boss) { void storyFightEnd(game, tale.stage, tale.boss); return; }
   queueGameCutin("end", title, tale ? () => void storyFightEnd(game, tale.stage, tale.boss) : showResult, won ? "win" : "lose");
@@ -5790,6 +5826,7 @@ function applyOnlineSnapshot(snapshot) {
       startOnlineTicker();
       // 시작을 알리는 전체 화면은 하나만 나온다. 스토리는 상대 소개를 이미 보았으므로 바로 시작한다.
       const boss = nextGame.players.find((player) => player.id === state.room?.boss?.id);
+      countStep("game_start", { kind: state.room?.story ? "story" : state.room?.ranked ? "ranked" : "room", people: nextGame.players.filter((player) => !player.isBot).length });
       if (!boss && !state.room?.story) queueGameCutin("start", "게임이 시작되었습니다.", null, "start");
       if (boss && !state.room?.story) queueGameCutin("boss", `${boss.nickname} 등장. 어느 편인지는 아직 모릅니다.`, null, "start");
     } else {
@@ -5939,6 +5976,7 @@ function initializeOnlinePlay() {
     const inviteParams = new URLSearchParams(location.search);
     const invite = inviteParams.get("room");
     if (invite && !state.room && !progressUi.rejoinSince) {
+      countStep("invite_open");
       if (inviteParams.get("secret") === "1") promptSecretRoomPassword(invite);
       else window.OnlineGame.send("room.join", { roomId: invite });
     } else window.OnlineGame.send("rooms.list");

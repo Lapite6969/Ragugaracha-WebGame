@@ -5819,37 +5819,38 @@ body.game-immersive #gameQuestCard { display: none !important; }
 #lobbyScreen .window-titlebar button { width: clamp(25px, 2.7cqi, 30px); height: clamp(24px, 2.55cqi, 28px); }
 #lobbyScreen .screen-heading { gap: clamp(6px, .8cqi, 9px); margin-bottom: clamp(5px, .7cqi, 8px); }
 #lobbyScreen .screen-heading h1 { font-size: clamp(17px, 1.8cqi, 22px); }
-#lobbyScreen .screen-heading p { font-size: clamp(11px, 1.1cqi, 13px); }
+#lobbyScreen .screen-heading p { font-size: clamp(14px, 1.4cqi, 16px); }
 #lobbyScreen .lobby-grid { gap: clamp(5px, .65cqi, 7px); }
 #lobbyScreen .panel { padding: clamp(6px, .75cqi, 8px); }
 #lobbyScreen .panel-head { margin-bottom: clamp(4px, .5cqi, 6px); }
-#lobbyScreen .panel-head h2 { font-size: clamp(14px, 1.45cqi, 17px); }
+#lobbyScreen .panel-head h2 { font-size: clamp(16px, 1.6cqi, 19px); }
 #lobbyScreen .lobby-players-panel { gap: clamp(4px, .55cqi, 6px); }
 #lobbyScreen .lobby-player-list { min-height: clamp(58px, 6.5cqi, 70px); max-height: min(calc(34 * var(--vh, 1vh)), 30cqi, 290px); }
-#lobbyScreen .lobby-player-row { min-height: clamp(32px, 3.55cqi, 38px); gap: clamp(5px, .65cqi, 7px); padding-top: clamp(3px, .4cqi, 4px); padding-bottom: clamp(3px, .4cqi, 4px); }
-#lobbyScreen .lobby-player-row .avatar-block { width: clamp(30px, 3.35cqi, 36px); height: clamp(30px, 3.35cqi, 36px); font-size: clamp(12px, 1.35cqi, 15px); }
-#lobbyScreen .lobby-person b { font-size: clamp(12px, 1.25cqi, 14px) !important; }
-#lobbyScreen .lobby-person small { margin-top: clamp(2px, .3cqi, 3px); font-size: clamp(9px, .95cqi, 11px) !important; }
+#lobbyScreen .lobby-player-row { min-height: clamp(44px, 4.6cqi, 50px); gap: clamp(5px, .65cqi, 7px); padding-top: clamp(3px, .4cqi, 4px); padding-bottom: clamp(3px, .4cqi, 4px); }
+#lobbyScreen .lobby-player-row .avatar-block { width: clamp(36px, 4cqi, 42px); height: clamp(36px, 4cqi, 42px); font-size: clamp(12px, 1.35cqi, 15px); }
+#lobbyScreen .lobby-person b { font-size: clamp(16px, 1.55cqi, 18px) !important; } #lobbyScreen .lobby-player-row :is(.host-chip, .lobby-job-picker > span) { font-size: 13px !important; }
+#lobbyScreen .lobby-person small { margin-top: clamp(2px, .3cqi, 3px); font-size: clamp(13px, 1.2cqi, 14px) !important; }
 #lobbyScreen .lobby-job-picker { gap: clamp(3px, .4cqi, 4px); }
 #lobbyScreen .host-tools { gap: clamp(4px, .5cqi, 6px); margin-top: clamp(5px, .6cqi, 7px); padding: clamp(5px, .6cqi, 7px); }
-#lobbyScreen .host-tools label { font-size: clamp(9px, .95cqi, 11px); }
+#lobbyScreen .host-tools label { font-size: 14px; }
 #lobbyScreen .host-tools select,
-#lobbyScreen .host-tools button { min-height: clamp(27px, 2.9cqi, 32px); font-size: clamp(10px, 1.05cqi, 12px); }
-#lobbyScreen .lobby-advanced-settings > summary { padding: clamp(5px, .65cqi, 7px) clamp(7px, .8cqi, 9px); font-size: clamp(12px, 1.25cqi, 14px); }
+#lobbyScreen .host-tools button { min-height: clamp(32px, 3.2cqi, 36px); font-size: clamp(13px, 1.25cqi, 15px); }
+#lobbyScreen .lobby-advanced-settings > summary { padding: clamp(5px, .65cqi, 7px) clamp(7px, .8cqi, 9px); font-size: clamp(14px, 1.4cqi, 16px); }
 #lobbyScreen .lobby-advanced-content { gap: clamp(4px, .5cqi, 6px); padding: clamp(5px, .65cqi, 7px); }
-#lobbyScreen .room-preset-heading label { font-size: clamp(12px, 1.25cqi, 14px); }
+#lobbyScreen .room-preset-heading label { font-size: clamp(14px, 1.4cqi, 16px); }
 #lobbyScreen .room-preset-actions { gap: clamp(4px, .45cqi, 5px); margin-top: clamp(4px, .5cqi, 6px); }
 #lobbyScreen .room-preset-actions select,
-#lobbyScreen .room-preset-actions button { min-height: clamp(27px, 2.9cqi, 32px); font-size: clamp(10px, 1.05cqi, 12px); }
+#lobbyScreen .room-preset-actions button { min-height: clamp(32px, 3.2cqi, 36px); font-size: clamp(13px, 1.25cqi, 15px); }
 #lobbyScreen .lobby-chat-feed { min-height: clamp(110px, 13cqi, 140px); }
 #lobbyScreen .lobby-start-dock {
-  grid-template-columns: minmax(0, 1fr) minmax(clamp(116px, 16cqi, 150px), 22%);
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: clamp(6px, .8cqi, 9px);
   margin: clamp(5px, .6cqi, 7px) -12px -10px;
   padding: clamp(6px, .75cqi, 8px) clamp(9px, 1.2cqi, 12px);
 }
-#lobbyScreen .start-match-requirement { font-size: clamp(10px, 1.05cqi, 12px); }
-#lobbyScreen .start-match-button { min-height: clamp(34px, 3.6cqi, 40px); font-size: clamp(13px, 1.4cqi, 15px); }
+#lobbyScreen .start-match-requirement { font-size: clamp(14px, 1.45cqi, 17px); }
+#lobbyScreen .start-match-button { min-width: 168px; min-height: clamp(44px, 4.4cqi, 50px); font-size: clamp(17px, 1.7cqi, 20px); } #lobbyScreen .start-match-button.hidden { display: none; }
+#lobbyScreen .page-footer { display: none; }
 /* Keep desktop app shortcuts visibly available. */
 body.game-immersive #phoneHome .phone-app-icon {
   opacity: 1 !important;
@@ -6462,7 +6463,7 @@ button, summary, label, [role="button"] { touch-action: manipulation; }
   .action-panel-titlebar > span { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .action-panel-titlebar > button { flex: 0 0 auto; }
   .desktop-taskbar .taskbar-tray { font-size: 12px; }
-  #lobbyScreen :is(.lobby-person small, .start-match-requirement) { font-size: 12px !important; }
+  #lobbyScreen .lobby-person small { font-size: 13px !important; } #lobbyScreen .start-match-requirement { font-size: 15px !important; }
   #lobbyScreen .lobby-start-dock { bottom: -8px; }
 }
 /* 좁은 화면에서는 같은 글이 화면 아래 알림으로도 나온다. */
@@ -6624,3 +6625,7 @@ body.task-panel-open:not(.tutorial-active) #gameTaskbarNotice#gameTaskbarNotice 
 /* 봇 추가는 참가자 제목 옆에 있어 목록을 굴리지 않아도 보인다. */
 #lobbyScreen .lobby-players-panel > .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 #lobbyScreen .lobby-bot-slot button { min-height: 34px; padding: 4px 12px; font-size: 14px; white-space: nowrap; }
+/* 화면 어디에서도 13px 보다 작은 글씨를 쓰지 않는다. */
+#phoneProfileApp .phone-profile-card small, #phoneProfileStatus, #phoneProfileStatus small { font-size: 14px !important; } #gameQuickActionButtons b, #gameControlModeToggle .mode-button-label, #gameControlModeToggle .mode-button-state { font-size: 13px !important; }
+#promoCopy i, body #desktopClock#desktopClock span { font-size: 13px !important; }
+@media (max-width: 760px) { #lobbyScreen .start-match-requirement { font-size: 15px !important; } }

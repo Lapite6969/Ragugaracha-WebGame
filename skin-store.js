@@ -22,6 +22,7 @@ function skinAbout(id) {
 
 async function openSkinStore(world = "") {
   if (kidsMode()) return;
+  countStep("shop_open");
   skinStore.world = world || (uiStyle() === "pink" ? "pirate" : "pink");
   skinStore.pick = "";
   if (!skinStore.host) {

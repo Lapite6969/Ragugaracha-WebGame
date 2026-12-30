@@ -74,6 +74,7 @@ function storyKeep(change, world = uiStyle()) {
 }
 function storyFinish(number) {
   const { done } = storyOwn(story.world);
+  countStep("story_clear", { number });
   if (!done.includes(number)) storyKeep({ done: [...done, number] }, story.world);
 }
 // 다른 스타일에서 이미 끝낸 편은 배운 것이므로 여기서도 바로 열 수 있다.
@@ -210,7 +211,8 @@ async function playStory(number) {
   if (!storyOpen(number) || story.movie) return;
   story.world = uiStyle();
   story.stage = story.picked = number;
-  if (number === 1) { playOpening(); return; }
+  if (number === 1) { countStep("story_start", { number }); playOpening(); return; }
+  countStep("story_start", { number });
   const stage = storyStage(number), [, asker] = storyFriends(), learns = stage.lessons || [];
   const seen = number !== 11 && await playMovie(number);
   const lines = taleLines(number, 0);

@@ -551,7 +551,7 @@ const server = http.createServer(async (req, res) => {
     return;
   }
   if (req.method !== "GET" && req.method !== "HEAD") { sendJson(res, 405, { error: "method not allowed" }); return; }
-  await serveStatic(url.pathname, res, { country: String(req.headers["cf-ipcountry"] || "").toUpperCase(), lang: url.searchParams.get("lang") });
+  await serveStatic(url.pathname, res, { country: String(req.headers["cf-ipcountry"] || "").toUpperCase(), lang: url.searchParams.get("lang"), style: url.searchParams.get("style"), room: url.searchParams.get("room") });
 });
 
 async function startServer() {
