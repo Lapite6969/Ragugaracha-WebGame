@@ -254,6 +254,7 @@ html:not([data-fx="full"]) :is(.rank-result.is-up .tier-badge, .job-stage-name.i
 .promo-art { position: relative; display: grid; place-items: center; overflow: hidden; background: radial-gradient(circle at 50% 45%, var(--promo-color), #1a1f42 78%); }
 .promo-art canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 78%; image-rendering: pixelated; }
 .promo-art .hidden { display: none; }
+.promo-boss { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 18%; }
 .promo-art .skin-sample, .promo-art .job-ticket { width: 108px; height: 70px; box-shadow: 0 0 24px rgba(255, 255, 255, .55); }
 .promo-star { position: relative; color: #ffe27a; font-size: 74px; line-height: 1; text-shadow: 0 0 22px #ffb800, 0 0 5px #fff; }
 .promo-star small { position: absolute; inset: 0; display: grid; place-items: center; padding-top: 8px; color: #5e3b00; font: 700 22px var(--sans); text-shadow: none; }

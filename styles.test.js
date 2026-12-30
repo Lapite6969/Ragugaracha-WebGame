@@ -11,6 +11,14 @@ vm.runInContext(`${read("cast.js")}\n;globalThis.CAST ||= typeof CAST === "undef
 vm.runInContext(read("movie.js"), box);
 const { CAST, MOVIE_SET } = box;
 
+test("한 스타일의 무비에서는 같은 장면이 두 번 나오지 않는다", () => {
+  for (const style of STYLES) {
+    const seen = new Map(), add = (episode, rows) => { for (const [, scene] of rows) { assert.ok(!seen.has(scene), `${style} ${episode}: ${scene} 은 ${seen.get(scene)} 에 이미 나옴`); seen.set(scene, episode); } };
+    for (const number of Object.keys(MOVIE_SET.SCRIPT).filter((key) => /^\d+$/.test(key))) add(`${number}편`, MOVIE_SET.rowsOf(number, style, Number(number)));
+    for (const stage of MOVIE_SET.STAGES) add(`${stage}편 심판`, MOVIE_SET.rowsOf("judge", style, stage));
+  }
+});
+
 test("무비는 스타일마다 열 편이고, 모든 줄에 세 언어와 화면이 있다", () => {
   assert.deepEqual(Object.keys(MOVIES).sort(), [...STYLES].sort());
   for (const style of STYLES) {

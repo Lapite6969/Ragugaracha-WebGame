@@ -103,7 +103,7 @@ function renderSkin(shop, message = "") {
   const product = shop.items.find((item) => item.id === skinItem), back = '<a class="pay-link" href="/#skins">상점으로 돌아가기</a>';
   const note = message ? `<p id="paymentStatus" role="status" aria-live="polite">${escapeText(message)}</p>` : "";
   if (!shop.account) { payBody.innerHTML = `<p>Google 계정을 연결하면 스킨을 살 수 있습니다.</p><p>게임 화면에서 Google 계정을 연결해 주세요.</p>${note}${back}`; return; }
-  if (!product) { payBody.innerHTML = `${note || "<p>없는 스킨입니다.</p>"}${back}`; return; }
+  if (!product || product.soon) { payBody.innerHTML = `${note || `<p>${product ? "곧 나옵니다" : "없는 스킨입니다."}</p>`}${back}`; return; }
   const has = !product.price;
   payBody.innerHTML = `<div class="pay-skin${skinItem === "all-all" ? " is-all" : ""}" data-world="${skinItem === "all-all" ? "space" : escapeText(SKINS.worldOf(skinItem))}">${skinPictures(skinItem)}</div>
     <div class="pay-price"><span>${escapeText(product.title)}</span><span>${has ? "가지고 있음" : `${product.full > product.price ? `<s>${won(product.full)}</s> ` : ""}${won(product.price)}`}</span></div>

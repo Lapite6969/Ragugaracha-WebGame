@@ -6,6 +6,7 @@ const crypto = require("crypto");
 const fs = require("fs/promises");
 const path = require("path");
 const SKIN_SHOP = require("./skins.js");
+const BOSS_CARDS = require("./skin-shop.js").bossCards();
 
 // loss: 그 티어에서 진 편이 잃는 점수. 브론즈와 실버는 져도 깎이지 않는다.
 const TIERS = Object.freeze([
@@ -386,7 +387,7 @@ function createProgress({ store, now = () => Date.now() }) {
       tickets: data.tickets,
       jobs: Object.fromEntries(Object.entries(JOB_MISSIONS).map(([jobId, item]) => [jobId, { text: item.text, need: item.need, count: Math.min(item.need, data.counts[item.event] || 0), open: data.jobs.includes(jobId) }])),
       skins: Object.entries(SKINS).map(([skin, name]) => ({ id: skin, name, open: skin === "classic" || data.skins.includes(skin) })), skin: data.skin,
-      looks: { owned: looksIn(data).owned, use: looksIn(data).use, bossSale: SKIN_SHOP.bossSale() },
+      looks: { owned: looksIn(data).owned, use: looksIn(data).use, bossSale: SKIN_SHOP.bossSale(), bosses: BOSS_CARDS },
     };
   }
 

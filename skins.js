@@ -13,7 +13,10 @@
   // 스킨으로만 볼 수 있는 의상. 그림이 완성된 것만 적는다.
   const DRESSES = Object.freeze({/*의상 시작*//*의상 끝*/});
   // 보스. 한 명마다 모습과 그 스타일의 보스 테마곡을 함께 준다. 묶음이나 전체 소장에는 들지 않고 따로만 판다.
-  const BOSSES = Object.freeze({/*보스 시작*//*보스 끝*/});
+  // 그림이 완성된 것만 적는다. 마지막 편의 보스가 맨 앞이다. 상점은 이 순서대로 맨 위에 보여 준다.
+  const BOSSES = Object.freeze({/*보스 시작*/classic: ["4"], horror: ["4"], pink: ["4"], pirate: ["20"],/*보스 끝*/});
+  // 보스 그림이 모두 끝나면 true 로 바꾼다. 그전에는 상점에 "곧 나옵니다"로 보이기만 하고 살 수 없다.
+  const BOSS_OPEN = false;
   const PRICE = Object.freeze({ plate: 3_000, who: 5_900, fx: 9_900, dress: 14_900, boss: 59_000, all: 100_000 });
   const KINDS = Object.freeze({ plate: "이름표", who: "캐릭터", fx: "연출", dress: "전용 의상", boss: "보스", set: "묶음", all: "전체 소장" });
 
@@ -21,7 +24,7 @@
   const pictureOf = (id) => String(id).split("-").slice(1).join("-");
   const partsOf = (world) => [`plate-${world}`, ...PEOPLE[world].map((person) => `who-${person}`), `fx-${world}`, ...(DRESSES[world] || []).map((dress) => `dress-${dress}`)];
   const bossesOf = (world) => (BOSSES[world] || []).map((stage) => `boss-${world}-${stage}`);
-  const bossSale = () => Object.keys(BOSSES).length > 0;
+  const bossSale = () => BOSS_OPEN;
   // 이 스타일의 보스를 한 명이라도 가지고 있으면 그 보스 테마곡을 배경음악으로 고를 수 있다.
   const hasSong = (world, owned = []) => owned.some((id) => id.startsWith(`boss-${world}-`));
   const singles = () => Object.keys(WORLDS).flatMap(partsOf);
@@ -31,7 +34,7 @@
     const world = worldOf(id);
     if (!Object.hasOwn(WORLDS, world)) return [];
     if (id === `set-${world}`) return partsOf(world);
-    return [...partsOf(world), ...bossesOf(world)].includes(id) ? [id] : [];
+    return [...partsOf(world), ...(BOSS_OPEN ? bossesOf(world) : [])].includes(id) ? [id] : [];
   }
   const kindOf = (id) => String(id).split("-")[0];
   const worthOf = (ids) => ids.reduce((sum, id) => sum + PRICE[kindOf(id)], 0);

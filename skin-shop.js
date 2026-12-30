@@ -16,6 +16,8 @@ const REFUND_EVERY_MS = 10 * 60_000;
 const problem = (status, message, diagnostic) => Object.assign(new Error(message), { status, ...(diagnostic ? { diagnostic } : {}) });
 const personName = (picture) => { const [world, id] = picture.split("-"); return CAST.heroOf(world, id)?.name[0] || picture; };
 const bossName = (picture, lang = "ko") => { const [world, stage] = picture.split("-"); return STORY.at(STORY.WORLDS[world].boss[stage][0], lang); };
+// 메인 화면의 상점 배너에 쓰는 보스들. 그림이 있는 것만 나온다.
+const bossCards = () => Object.keys(SKINS.WORLDS).flatMap(SKINS.bossesOf).map((id) => ({ id, names: ["ko", "en", "ja"].map((lang) => bossName(SKINS.pictureOf(id), lang)) }));
 function titleOf(id) {
   const kind = SKINS.kindOf(id), world = SKINS.WORLDS[SKINS.worldOf(id)];
   if (kind === "all") return "모든 스킨";
@@ -90,7 +92,7 @@ function createSkinShop({ progress, durable = false, mode = "", storeId = "", ch
     const looks = account ? await progress.looks(account) : null, owned = looks?.owned || [];
     return {
       open: isOpen(), test: config.mode === "test", restored,
-      items: SKINS.items().map((id) => { const { price, full } = SKINS.quote(id, owned); return { id, title: titleOf(id), price, full, ...(SKINS.kindOf(id) === "boss" ? { names: ["ko", "en", "ja"].map((lang) => bossName(SKINS.pictureOf(id), lang)) } : {}) }; }),
+      items: SKINS.items().map((id) => { const isBoss = SKINS.kindOf(id) === "boss", soon = isBoss && !SKINS.bossSale(), { price, full } = soon ? { price: SKINS.PRICE.boss, full: SKINS.PRICE.boss } : SKINS.quote(id, owned); return { id, title: titleOf(id), price, full, ...(soon ? { soon } : {}), ...(isBoss ? { names: ["ko", "en", "ja"].map((lang) => bossName(SKINS.pictureOf(id), lang)) } : {}) }; }),
       account: looks ? { owned, use: looks.use } : null,
     };
   }
@@ -123,4 +125,4 @@ function createSkinShop({ progress, durable = false, mode = "", storeId = "", ch
   return { status, order, complete, use, isOpen };
 }
 
-module.exports = { createSkinShop, titleOf };
+module.exports = { bossCards, createSkinShop, titleOf };

@@ -74,6 +74,10 @@
   }
   // 색 판 위에 집중선과 점무늬를 얹은 바탕
   function field(one, two, { x = 0, y = 0, line = null, dots = null, inner = 430 } = {}) {
+    // 새로 그린 배경이 있으면 그 배경을 색으로 물들여 쓴다. 가운데는 one, 둘레는 two 에 가깝다.
+    if (painted(ART[TONES[MOODS[V.mood]]] ? TONES[MOODS[V.mood]] : "act", { zoom: 1.22 + (V.still ? 0 : Math.sin(V.t * 1.3) * .03), rot: V.still ? 0 : Math.sin(V.t * .9 + one.length) * .025, x: -x * .12, y: -y * .12 })) {
+      g.save(); g.globalCompositeOperation = "color"; cover(two === V.c.ink ? one : two, .55); g.restore(); const shade = g.createRadialGradient(x, y, 120, x, y, 1_250); shade.addColorStop(0, `${full(one)}30`); shade.addColorStop(1, `${full(two)}d0`); cover(shade); if (line) rays(line, { x, y, inner, a: .55 }); return;
+    }
     const paint = g.createRadialGradient(x, y, 40, x, y, 1_300); paint.addColorStop(0, one); paint.addColorStop(1, two); cover(paint);
     if (dots) halftone(dots);
     if (line) rays(line, { x, y, inner });
@@ -160,6 +164,7 @@
   const torch = (p, x, y, color) => { const l = p.createRadialGradient(x, y, 0, x, y, 190); l.addColorStop(0, `${color}cc`); l.addColorStop(1, `${color}00`); p.fillStyle = l; p.fillRect(x - 190, y - 190, 380, 380); p.fillStyle = "#fff3c4"; p.fill(new Path2D(`M${x - 13} ${y + 14}q-8-34 13-60 21 26 13 60z`)); p.fillStyle = "#2a1a10"; p.fillRect(x - 6, y + 14, 12, 64); };
   const lands = new Map();
   function land(tone = MOODS[V.mood], { x = 0, dim = 0, near = true } = {}) {
+    if (painted(["calm", "love", "act"][tone], { x: x * 60, zoom: 1.10, y: 10 })) { cover("#000", dim); return; }
     const paint = PAINT[V.world][tone], key = `${V.world}${tone}`;
     if (!lands.has(key)) lands.set(key, LAND[V.world].map((draw) => { const board = document.createElement("canvas"); board.width = W; board.height = H; draw(board.getContext("2d"), paint); return board; }));
     const sky = g.createLinearGradient(0, -V.Y, 0, V.Y * .6); [0, .55, 1].forEach((stop, i) => sky.addColorStop(stop, paint[i])); cover(sky);
@@ -170,9 +175,9 @@
 
   /* ---------- 인물 ---------- */
   // 그림 한 장에서 먹 실루엣, 색 실루엣, 흰 테두리를 만들어 두고 쓴다. 잘린 아랫단은 흐리게 지운다.
-  function sprite(image, ratio, face, plain) {
+  function sprite(image, ratio, face, plain, whole = false) {
     const tall = 1_000, wide = Math.round(tall * ratio), body = document.createElement("canvas"), pen = body.getContext("2d"), made = new Map(), pad = 14;
-    body.width = wide; body.height = tall; pen.drawImage(image, 0, 0, wide, tall); pen.globalCompositeOperation = "destination-out"; const fade = pen.createLinearGradient(0, tall * .88, 0, tall); fade.addColorStop(0, "#0000"); fade.addColorStop(1, "#000"); pen.fillStyle = fade; pen.fillRect(0, tall * .88, wide, tall * .12);
+    body.width = wide; body.height = tall; pen.drawImage(image, 0, 0, wide, tall); pen.globalCompositeOperation = "destination-out"; if (whole) pen.globalAlpha = 0; const fade = pen.createLinearGradient(0, tall * .88, 0, tall); fade.addColorStop(0, "#0000"); fade.addColorStop(1, "#000"); pen.fillStyle = fade; pen.fillRect(0, tall * .88, wide, tall * .12); pen.globalAlpha = 1;
     const small = (extra, draw) => { const board = document.createElement("canvas"); board.width = wide / 2 + extra * 2; board.height = tall / 2 + extra * 2; draw(board.getContext("2d"), board); return board; };
     const flat = (color) => { if (!made.has(color)) made.set(color, small(0, (p, b) => { p.drawImage(body, 0, 0, b.width, b.height); p.globalCompositeOperation = "source-in"; p.fillStyle = color; p.fillRect(0, 0, b.width, b.height); })); return made.get(color); };
     const edge = (color) => { const name = `edge${color}`; if (!made.has(name)) made.set(name, small(pad, (p) => { for (let i = 0; i < 16; i += 1) p.drawImage(flat(color), pad + Math.cos(i / 16 * TAU) * 5, pad + Math.sin(i / 16 * TAU) * 5); })); return made.get(name); };
@@ -188,6 +193,7 @@
   // size 는 얼굴(머리 전체)의 높이. o: flip 좌우, rot 기울기, sil 실루엣 색, edge 테두리 색, dim 어둡게, trail [옆, 아래, 색] 잔상
   function chr(name, x, y, size, o = {}) {
     const s = V.cast[name]; if (!s || o.a <= 0) return;
+    if (V.pose && wholeBody(name, x, y, size, o)) return;
     const h = size / (s.face[3] * 2), w = h * s.ratio, left = -s.face[0] * w, top = -s.face[1] * h;
     const beat = V.still ? 0 : Math.sin(V.t * 1.7 + s.seed) * size * .010;
     at(x + (o.shiver && !V.still ? Math.sin(V.t * 70) * o.shiver : 0), y + beat, () => {
@@ -203,7 +209,7 @@
   }
   // 그래픽카드로 휘어 그린다. 되면 true.
   function alive(s, name, x, y, size, left, top, w, h, o, shade) {
-    const way = o.flip ? -1 : 1, m = stir(name, x, y, size, o.rot || 0, way), light = lampAt(x, y, o.rot || 0, way), fast = clamp((m.fast - 3) / 8), blur = [m.smear[0] * size / w, m.smear[1] * size / h];
+    const way = o.flip ? -1 : 1, moved = stir(name, x, y, size, o.rot || 0, way), m = o.whole ? calmed(moved) : moved, light = lampAt(x, y, o.rot || 0, way), fast = clamp((m.fast - 3) / 8), blur = [m.smear[0] * size / w, m.smear[1] * size / h];
     if (o.trail && !V.still && !o.sil) { const v = V.mem[`잔상${name}`] ||= []; v.push([x, y, V.t]); while (v.length > 7) v.shift(); }
     const fill = o.sil || (o.wash ? o.wash[0] : V.c.ink), amount = o.sil ? 1 : o.wash ? o.wash[1] : o.dim || 0;
     return put3d(s, left, top, w, h, { ...m, wind: [m.wind[0] + (o.wind || 0) * way, m.wind[1]], bend: m.bend + (o.bend || 0), tilt: m.tilt + (o.nod || 0), yaw: m.yaw + (o.yaw || 0), smear: blur, time: V.still ? 0 : V.t, lamp: light.lamp, lampc: light.power ? V.c.soft : (o.edge && o.edge !== V.c.paper ? o.edge : V.rim), rim: (o.edge ? 1.5 : .9) + light.power * 1.4 + fast * .4, shade: Math.min(1, shade + light.power * .5), fill, amount, tone: o.tone || 0, ink: V.c.ink, lit: V.c.paper, line: o.sil ? 0 : o.edge ? .0058 : .0036 });
@@ -243,6 +249,56 @@
   // 맞부딪히는 순간: 두 색만 남긴 그림 한 장
   const impact = (time, draw, one = V.c.paper, two = V.c.ink) => { if (!V.still && V.t >= time && V.t < time + .1) { cover(one); draw(two); rays(two, { inner: 360, n: 90 }); } };
   const sx = (v) => v * V.S;
+  /* ---------- 새로 그린 그림 ---------- */
+  // 배경, 장면, 전신 자세. 파일과 이 표는 studio/draw 의 moviepics.py 가 만든다.
+  // 장면은 [너비, 높이]. 자세는 [너비, 높이, 머리 높이, 몸 가운데 x, 발 y, 손 x, 손 y, 무기 끝 x, 무기 끝 y] 이고 뒤의 여섯은 그림 크기에 대한 비율이다.
+  const PAINTED = {/*그림 시작*//*그림 끝*/};
+  const TONES = ["calm", "love", "act"];
+  let ART = {};
+  const full = (color) => color.length === 4 ? `#${[...color.slice(1)].map((one) => one + one).join("")}` : color;
+  // 화면을 가득 채워 그린다. 그림이 아직 없으면 false 를 돌려주어 예전 그림을 쓰게 한다.
+  function painted(name, { x = 0, y = 0, zoom = 1, rot = 0, a = 1 } = {}) {
+    const one = ART[name]; if (!one) return false;
+    const lean = 1 + Math.abs(rot) * 1.2, size = Math.max((V.X * 2 + 60) / one.width, (V.Y * 2 + 60) / one.height) * Math.max(1, zoom) * lean, w = one.width * size, h = one.height * size, sideX = Math.max(0, w / lean / 2 - V.X - 30), sideY = Math.max(0, h / lean / 2 - V.Y - 30);
+    at(clamp(x, -sideX, sideX), clamp(y, -sideY, sideY), () => g.drawImage(one, -w / 2, -h / 2, w, h), { rot, a }); return true;
+  }
+  // 자세 이름 → 그려 둔 네 자세 가운데 하나
+  const KIND = { stand: "ready", ready: "ready", crouch: "run", leap: "leap", windH: "leap", cutH: "strike", windS: "ready", cutS: "strike", up: "strike", thrust: "strike", guard: "ready", kick: "leap", fly: "leap", land: "run", skid: "ready", hurt: "ready", limp: "ready", knee: "ready", dive: "leap", hang: "leap", tuck: "leap", ride: "run", float: "leap", reach: "strike", run: "run", walk: "ready" };
+  const LEAN = { ready: .10, run: .55, strike: .70, leap: .15 };
+  // 온몸 그림 한 장으로 움직이는 인물. 자세가 바뀌면 그림을 바꾸고, 기울기와 늘어남은 관절 인형의 값을 그대로 따른다.
+  function posed(name, x, y, H, pose, o) {
+    const s = V.cast[name], kind = pose.kind || "ready", one = s && (ART[`${s.id}-${kind}`] || ART[`${s.id}-ready`]); if (!one) return null;
+    const [wide, tall, head, cx, foot, hx, hy, tx, ty] = one.mark, way = o.flip ? -1 : 1, scale = H * 1.12 / head, w = wide * scale, h = tall * scale, beat = V.still ? 0 : Math.sin(V.t * (kind === "run" ? 15 : 2)) * (kind === "run" ? .05 : .008);
+    const floor = y - (o.lift || 0) - (pose.hop || 0) * H, left = -cx * w, top = -foot * h, spin = (o.spin || 0) + (clamp((pose.lean - LEAN[kind]) * .45, -.5, .5) + (kind === "run" ? beat : 0)) * way, half = (foot - .5) * h, hipY = floor - half;
+    if ((o.a ?? 1) <= 0) return null;
+    // 몸 가운데를 축으로 돈다
+    at(x, hipY, () => {
+      const at0 = [left, top + half, w, h];
+      if (alive(one, `몸${name}`, x, hipY, H * 2.2, ...at0, { sil: o.sil, edge: o.rim, whole: true, wash: o.wash, dim: o.dim }, .35)) return;
+      g.drawImage(o.sil ? one.flat(o.sil) : one.body, ...at0);
+    }, { rot: spin, sx: way * (o.sx || 1), sy: (o.sy || 1) * (kind === "ready" ? 1 + beat : 1) });
+    const place = (px, py) => { const qx = (px * w + left) * way, qy = py * h + top + half; return [x + qx * Math.cos(spin) - qy * Math.sin(spin), hipY + qx * Math.sin(spin) + qy * Math.cos(spin)]; };
+    return { hand: place(hx, hy), tip: place(tx, ty), other: place(hx, hy), head: place(cx, .12), foot: [x, floor], hip: [x, hipY], fast: 0 };
+  }
+  // 상반신 그림을 쓰던 액션 장면에서 온몸 그림을 쓴다. V.pose 는 자세 이름 또는 { 사람: 자세 } 이다. 그림이 없으면 false.
+  function wholeBody(name, x, y, size, o) {
+    const kind = typeof V.pose === "string" ? V.pose : V.pose[name], one = kind && ART[`${V.cast[name].id}-${kind}`]; if (!one) return false;
+    const [, tall, head, , foot] = one.mark, H = size * .38, half = (foot - .5) * tall * H * 1.12 / head;
+    return Boolean(posed(name, x, y + size * .42 + half, H, { kind, lean: LEAN[kind], hop: 0 }, { ...o, spin: o.rot || 0, rim: o.edge }));
+  }
+  // 한 편에 나오는 그림만 불러온다
+  const NEEDS = { "open.0": "vanish", "open.1": "omen", trap: "trap", sweet: "love", near: "love", touch: "love", sit: "love", love: "love", fly: "love", item: "item", stopped: "item", past: "past", clue: "clue", deduce: "clue", countdown: "bomb", fate: "fate", dawn: "dawn", hope: "dawn" };
+  async function artOf(spec, rows) {
+    const world = spec.world, made = {}, take = async (key, name, url = `./assets/movie/${name}.webp`) => {
+      const mark = PAINTED[name]; if (!mark) return;
+      try { const picture = await image(url); made[key] = mark.length > 2 ? Object.assign(sprite(picture, mark[0] / mark[1], [mark[3], .46, 0, .20], false, true), { mark }) : picture; } catch { /* 없으면 예전 그림을 쓴다 */ }
+    };
+    const scenes = new Set(rows.flatMap((row) => [NEEDS[row], NEEDS[row.split(".")[0]]]).filter(Boolean));
+    await Promise.all([take("calm", `m-${world}-calm`, `./assets/scene/${world}-bg.webp`), take("love", `m-${world}-love`), take("act", `m-${world}-act`), ...[...scenes].map((name) => take(`s-${name}`, `s-${world}-${name}`)),
+      ...["h", "f", "a"].map((who) => spec.people[who]).filter(Boolean).flatMap(({ id }) => ["ready", "run", "strike", "leap"].map((kind) => take(`${id}-${kind}`, `p-${world}-${id}-${kind}`)))]);
+    return made;
+  }
+
 
   /* ---------- 이야기에 나오는 물건 ---------- */
   const MAN = "M0-205a24 24 0 1 1-.1 0zM-30-152Q0-168 30-152L42-66H27L21 0H4L0-60-4 0H-21L-27-66H-42z", KID = "M0-138a24 26 0 1 1-.1 0zM-26-118Q-34-150 0-150 34-150 26-118L20-96-20-96zM-16-88H16L34-26H14L12 0H3V-24H-3V0H-12L-14-26H-34z";
@@ -466,6 +522,7 @@ gl_FragColor=vec4(min(rgb,vec3(a)),a);}`;
     V.mem[key] = { x, y, t: V.t, wx, wy, ax, ay, out: out2 }; return out2;
   }
   // 장면의 빛. 터지는 순간에는 터진 쪽에서 센 빛이 온다.
+  const calmed = (m) => ({ ...m, wind: [m.wind[0] * .5, m.wind[1] * .4], bend: m.bend * .12, tilt: 0, yaw: m.yaw * .25 });
   const lampAt = (x, y, rot, way) => { const f = V.mem.flash, now = f && V.t >= f.t && V.t - f.t < .4 ? 1 - (V.t - f.t) / .4 : 0, [lx, ly] = now ? [f.x - x, f.y - y] : V.lamp, l = Math.hypot(lx, ly) || 1, c = Math.cos(-rot), s = Math.sin(-rot); return { lamp: [(lx / l * c - ly / l * s) * way, lx / l * s + ly / l * c], power: now }; };
   const flash = (x, y, time) => { if (V.t >= time && V.t < time + .1) V.mem.flash = { x, y, t: time }; };
   // 휘어진 그림을 제자리에 놓는다. (left, top) 은 그림 왼쪽 위, w·h 는 그림의 크기다.
@@ -490,10 +547,11 @@ gl_FragColor=vec4(min(rgb,vec3(a)),a);}`;
     run: (t) => { const p = t * 15, a = Math.sin(p), b = -a, c = Math.cos(p); return { lean: .48 + Math.abs(c) * .05, head: -.3, a: [b * 1.05 - .1, 1.35], b: [a * 1.05 - .1, 1.35], l: [a * 1.12 + .18, -(.30 + 1.45 * Math.max(0, c))], r: [b * 1.12 + .18, -(.30 + 1.45 * Math.max(0, -c))], w: .8, hop: Math.abs(c) * .22 }; },
     walk: (t) => { const p = t * 6, a = Math.sin(p), c = Math.cos(p); return { lean: .06, head: 0, a: [-a * .35, .25], b: [a * .35, .3], l: [a * .48, -(.08 + .55 * Math.max(0, c))], r: [-a * .48, -(.08 + .55 * Math.max(0, -c))], w: .4, hop: Math.abs(c) * .05 }; },
   };
+  for (const [name, one] of Object.entries(POSE)) { if (typeof one === "object") one.kind = KIND[name] || "ready"; else POSE[name] = (t) => ({ ...one(t), kind: KIND[name] || "run" }); }
   // 서서 내려다보는 보스. 숨 쉬듯 어깨가 오르내리고 손가락이 벌어진다.
   const LOOM = (t) => { const s = Math.sin(t * 1.8); return { lean: .10 + s * .02, head: .22, a: [1.05 + s * .08, .85], b: [-.75 - s * .08, -.55], l: [.26, -.14], r: [-.30, -.10], w: .5 }; };
   const poseNow = (one, t) => { const p = typeof one === "string" ? POSE[one] : one; return typeof p === "function" ? p(t) : p; };
-  const blend = (a, b, v) => ({ lean: mix(a.lean, b.lean, v), head: mix(a.head, b.head, v), w: mix(a.w || 0, b.w || 0, v), hop: mix(a.hop || 0, b.hop || 0, v), ...Object.fromEntries(["a", "b", "l", "r"].map((part) => [part, [mix(a[part][0], b[part][0], v), mix(a[part][1], b[part][1], v)]])) });
+  const blend = (a, b, v) => ({ kind: v < .45 ? a.kind : b.kind, lean: mix(a.lean, b.lean, v), head: mix(a.head, b.head, v), w: mix(a.w || 0, b.w || 0, v), hop: mix(a.hop || 0, b.hop || 0, v), ...Object.fromEntries(["a", "b", "l", "r"].map((part) => [part, [mix(a[part][0], b[part][0], v), mix(a[part][1], b[part][1], v)]])) });
   // moves: [[시각, 자세, 바뀌는 데 걸리는 시간], …]. 동작은 1초에 12장으로 끊고, 바뀌는 순간만 24장으로 그린다. 손으로 그린 만화영화의 박자다.
   function poseAt(moves, t) {
     let i = 0; while (i < moves.length - 1 && t >= moves[i + 1][0]) i += 1;
@@ -543,6 +601,7 @@ gl_FragColor=vec4(min(rgb,vec3(a)),a);}`;
   function shadeOf() { const one = SHADE[V.world], c = V.c, i = Math.max(0, [4, 8, 14, 16, 18, 20].indexOf(Number(V.num) || 20)); return { arms: one.arms * [1, 1.22, .95, 1.1, 1.05, 1.2][i], wide: one.wide * [1.12, .86, .92, 1, 1.2, 1.12][i], fire: V.world === "pink" ? c.hot : [c.hot, c.cool, mixHex(c.soft, "#ffffff", .1), c.hot, mixHex(c.main, "#ffffff", .25), mixHex(c.hot, c.main, .35)][i] }; }
   // 한 사람을 관절로 그린다. x 는 발이 닿는 가로 자리, y 는 땅의 높이, H 는 머리 크기다. lift 만큼 떠오른다.
   function body(name, x, y, H, pose, o = {}) {
+    const drawn = name !== "b" && posed(name, x, y, H, pose, o); if (drawn) return drawn;
     const boss = name === "b", s = V.cast[name], kind = boss ? { ...SHADE[V.world], ...shadeOf() } : null, fire = boss ? kind.fire : "", way = o.flip ? -1 : 1, T = (kind?.wide || 1), arm = (kind?.arms || 1) * H * 1.02, leg = (kind?.legs || 1) * H * 1.42, torso = H * (boss ? 1.9 : 1.62);
     if (o.a <= 0 || (!boss && !s)) return null;
     if (boss && o.sil && s && !s.plain) { const tall = H * 6.4; foe(x, y - (o.lift || 0) - tall * .46, tall, { sil: o.sil, flip: o.flip, rot: pose.lean * .34 * way + (o.spin || 0) }); return null; } // 그림이 있는 보스는 판화 장면에서도 제 모습으로 나온다
@@ -617,6 +676,7 @@ gl_FragColor=vec4(min(rgb,vec3(a)),a);}`;
   const lay = (depth, draw) => { const c = V.C, z = Math.max(.05, 1 + (c.z - 1) / depth); g.save(); g.translate(c.jx / Math.sqrt(depth), c.jy / Math.sqrt(depth)); g.rotate(c.r); g.scale(z, z); g.translate(-c.x / depth, -c.y / depth); draw(); g.restore(); };
   // 배경 세 겹을 저마다의 깊이에 놓는다. 카메라가 움직이면 겹마다 다르게 밀린다.
   function far(tone = MOODS[V.mood], { dim = 0, near = true, y = 0 } = {}) {
+    if (ART[["calm", "love", "act"][tone]]) { lay(5, () => painted(["calm", "love", "act"][tone], { zoom: 1.34, y })); cover("#000", dim); return; }
     const paint = PAINT[V.world][tone], key = `${V.world}${tone}`, sky = g.createLinearGradient(0, -V.Y, 0, V.Y * .6); [0, .55, 1].forEach((stop, i) => sky.addColorStop(stop, paint[i])); cover(sky); if (!lands.has(key)) land(tone, { near: false });
     const size = Math.max(2 * V.Y / H, (V.X * 2 + 700) / W) * 1.12; lands.get(key).forEach((board, i) => { if (i === 2 && !near) return; lay([9, 4.5, 2.2][i], () => g.drawImage(board, -W * size / 2, V.Y + 40 + y - H * size, W * size, H * size)); }); cover("#000", dim);
   }
@@ -708,15 +768,6 @@ gl_FragColor=vec4(min(rgb,vec3(a)),a);}`;
       swing(sx(1.1 * from), -460, sx(-.8 * from), 420, t - .3, { big: 1.7, foe: true }); swing(sx(.5 * from), -480, sx(-1.1 * from), 160, t - .4, { big: 1.2, foe: true });
       boom(sx(-.42 * from), 300, 260, t - hit); shout("hit", sx(-.34 * from), -230, 210, t - hit); if (t > hit) for (let i = 0; i < 9; i += 1) { const a = i / 9 * TAU; strokes([[sx(-.42 * from), 330], [sx(-.42 * from) + Math.cos(a) * 200, 330 + Math.sin(a) * 60], [sx(-.42 * from) + Math.cos(a + .2) * 430, 330 + Math.sin(a + .2) * 130]], V.c.ink, 9); }
     },
-    // 날아오는 것을 뛰고 숙이고 튕겨 내며 파고든다
-    barrage: (name = "h", mate = "") => (t) => {
-      zoom(1.03, 1.1); land(2); streaks(V.c.paper, -1, { n: 26, a: .5 }); ground(345); foe(sx(.86), -40, 780, { rot: -.05 });
-      const go = out(k(t, 0, 1.7)), x = sx(mix(-.86, .08, go)), hop = Math.sin(clamp((t - .25) / .5) * Math.PI) * 190, duck = Math.sin(clamp((t - .85) / .35) * Math.PI);
-      if (mate) chr(mate, x - 240, 40 + run(t).y, 250, { rot: .12, trail: [44, 0, V.c.soft] });
-      chr(name, x, 10 - hop + duck * 90 + run(t).y * .4, 285, { rot: .14 + duck * .5 - hop * .001, sy: 1 - duck * .16, trail: [54, -hop * .1, V.c.cool] });
-      for (let i = 0; i < 9; i += 1) { const f = k(t, .05 + i * .15, .75 + i * .15); if (f <= 0 || f >= 1) continue; const y0 = [140, -90, 40, -190, 120, -30, 170, -130, 20][i]; at(mix(sx(.8), sx(-1.3), f), mix(-80, y0, f), () => BULLET[V.world](), { rot: V.world === "classic" || V.world === "cyber" ? 0 : t * 4 * (i % 2 ? 1 : -1), s: 1.15 }); }
-      for (const [when, y] of [[.62, -120], [1.12, 60], [1.42, -60]]) { swing(x - 60, y + 210, x + 280, y - 210, t - when, { big: .7 }); boom(x + 190, y, 92, t - when - .05, { n: 9 }); cue(when, "slash"); }
-    },
     // 잔상을 남기며 세 번 피한다
     dodge: (name = "h") => (t) => {
       field(V.c.ink, PAINT[V.world][2][1], { line: `${V.c.paper}55`, inner: 560 }); streaks(V.c.hot, -1, { n: 14, a: .4, rot: .2 });
@@ -725,17 +776,6 @@ gl_FragColor=vec4(min(rgb,vec3(a)),a);}`;
       for (let j = 3; j; j -= 1) { const back2 = clamp(v - j * .2); chr(name, sx(mix(a[0], b[0], back2)), mix(a[1], b[1], back2), 330, { sil: j % 2 ? V.c.cool : V.c.main, a: .3 * (1 - v) + .1, rot: mix(a[2], b[2], back2) }); }
       chr(name, sx(mix(a[0], b[0], v)), mix(a[1], b[1], v), 330, { rot: mix(a[2], b[2], v), edge: V.c.paper });
       swing(sx(1), -330, sx(-.2), 380, t - .08, { big: 1.1, foe: true }); swing(sx(-1), 300, sx(.9), -40, t - .46, { big: 1.1, foe: true }); swing(sx(.2), -470, sx(-.2), 460, t - .84, { big: 1.2, foe: true }); for (const w of [.08, .46, .84]) cue(w, "slash");
-    },
-    // 자리를 바꿔 가며 눈으로 좇기 힘들게 부딪친다
-    flurry: (name = "h", mate = "") => (t) => {
-      const spots = [[-.5, 150], [.45, -160], [-.1, -220], [.5, 170], [-.55, -90], [.05, 40], [.05, 40]], beat = .26, i = Math.min(5, Math.floor(t / beat)), v = out(k(t - i * beat, 0, .15)), here = spots[i], prev = spots[Math.max(0, i - 1)], x = sx(mix(prev[0], here[0], v)), y = mix(prev[1], here[1], v), side = i % 2 ? 1 : -1, who = mate && i % 2 ? mate : name;
-      field(PAINT[V.world][2][1], V.c.ink, { x, y, line: i % 2 ? V.c.ink : `${V.c.paper}44`, inner: 330 }); streaks(i % 2 ? V.c.cool : V.c.hot, side, { n: 24, a: .55, rot: (rnd(i * 3) - .5) * .9 }); g.save(); quake(i * beat + .1, .16, 18);
-      const px = sx(here[0] - prev[0]) * (1 - v) * .22, py = (here[1] - prev[1]) * (1 - v) * .22;
-      for (let j = 0; j < i; j += 1) if (t - j * beat < .8) { const [a, b] = spots[j]; star2(sx(a), b, 90 * (1 - (t - j * beat) / .8)); }
-      foe(x - side * 210, y - 10, 620, { rot: side * .16, flip: side > 0, trail: [px, py] }); chr(who, x + side * 170, y + 10, 230, { flip: side > 0, rot: -side * .24, trail: [side > 0 ? -px : px, py, V.c.cool], edge: V.c.paper });
-      swing(x + side * 330, y - 260, x - side * 200, y + 230, t - i * beat - .07, { big: .8 }); boom(x, y, 120, t - i * beat - .1, { n: 10 }); g.restore();
-      for (let j = 0; j < 6; j += 1) cue(j * beat + .1, j % 2 ? "slash" : "boom");
-      impact(5 * beat + .1, (c) => { foe(x - side * 210, y - 10, 620, { sil: c, rot: side * .16, flip: side > 0 }); chr(who, x + side * 170, y + 10, 230, { sil: c, flip: side > 0, rot: -side * .24 }); }, V.c.soft);
     },
     // 스쳐 지나가고, 고요해지고, 뒤에서 터진다
     finisher: (name = "h", { big = false, trap = false, mate = "" } = {}) => (t) => {
@@ -760,13 +800,6 @@ gl_FragColor=vec4(min(rgb,vec3(a)),a);}`;
       if (t < hit || V.still) { land(MOODS[V.mood], { dim: .72 }); glow(0, 60, 460, V.c.soft, .5); const v = k(t, .3, .8); foe(0, mix(-20, -70, v), 1_120, { sil: "#000", a: v }); for (const x of [-70, 70]) at(x, -330, () => { path("M-46 0Q0-30 46 0 0 22-46 0z", V.c.hot); glow(0, 0, 150, V.c.hot, .8); }, { sx: 1, sy: k(t, .4, .6) || .01, a: v }); chr(name, 0, 90, 330, { dim: .15 + v * .35, rot: -v * .05 }); return; }
       if (t < fall) { cover(V.c.hot); rays(V.c.ink, { inner: 460, n: 70 }); foe(0, -70, 1_120, { sil: V.c.ink }); chr(name, 0, 90, 330, { sil: V.c.paper, rot: .06 }); swing(sx(.9), -430, sx(-.8), 400, .12 + (t - hit) * .3, { big: 2, foe: true }); return; }
       const b = t - fall, v = k(b, 0, 1.5), e = soft(v); cover("#04050a"); glow(0, 200, 760, V.c.hot, .4 * (1 - v * .6)); foe(sx(.5), -60, 1_000, { sil: "#000", a: .8 * (1 - v) }); chr(name, mix(0, -70, e), mix(60, 250, e), 330, { rot: mix(0, -1.25, e), edge: V.rim, dim: .45 + e * .4, trail: [0, 30 * (1 - e), V.c.cool] }); bits(0, 60, b * .7, 34, 700); chr("h", sx(mix(-1.5, -.62, out(k(b, .5, 1)))), 60, 340, { rot: .16, trail: [80 * (1 - k(b, .5, 1)), 0, V.c.cool], a: k(b, .45, .5) }); cue(fall + .9, "boom");
-    },
-    // 조각으로 흩어져 사람들 틈에 섞인다. 다섯 가운데 하나가 보스다
-    crowd: () => (t) => {
-      land(MOODS[V.mood], { dim: .25 }); const v = k(t, 0, .8), n = 5, hide = 3; if (v < 1) foe(sx(mix(.1, (hide / (n - 1) * 2 - 1) * .8, v)), mix(-20, 60, v), mix(900, 500, v), { a: 1 - v, trail: [40, -20] });
-      if (t < 1) for (let i = 0; i < 40; i += 1) { const u = (hide / (n - 1) * 2 - 1) * .8, f = k(v, rnd(i) * .4, .5 + rnd(i) * .5); at(mix((rnd(i * 3) - .5) * 700, sx(u), f), mix((rnd(i * 7) - .5) * 700, 80, f), () => bit(BIT[V.world], 10 + rnd(i) * 14, i % 2 ? V.c.ink : V.c.hot), { a: 1 - k(f, .85, 1), rot: i + t * 5 }); }
-      ground(360); seq(n, (i, u) => { const x = sx(u * .8), up = back(k(t, .35 + i * .06, .65 + i * .06)); other(i, x, mix(560, 90 + (i % 2) * 24, up), 250); if (i === hide) { const o = k(t, 1, 1.12) * (1 - k(t, 1.4, 1.55)); for (const e of [-34, 34]) at(x + e, 146, () => { path("M-22 0Q0-15 22 0 0 11-22 0z", V.c.hot); glow(0, 0, 90, V.c.hot, .9); }, { sx: 1, sy: o || .01, a: o }); } word("?", x, -170 + Math.sin(t * 4 + i) * 12, 150, { fill: V.c.soft, s: back(k(t, 1.45 + i * .07, 1.7 + i * .07)) }); }); cue(.1, "slash"); cue(1.45, "boom");
-      chr("h", sx(-.94), 210, 420, { sil: "#05060a", rot: .04 });
     },
     // 표가 날아와 한 사람에게 쌓인다
     ballots: () => (t) => {
@@ -1453,12 +1486,6 @@ gl_FragColor=vec4(min(rgb,vec3(a)),a);}`;
     gaze: (name = "h", way = 1) => (t) => angles(t, [[1.35, (u) => face(u, name, { way })], [9, (u) => face(u, name, { way: -way, size: 1_900, y: -70, from: .12, rot: .04, strip: true })]]),
     // 보스의 눈 → 발치에서 올려다본 모습 → 반대쪽 옆모습
     glare: () => (t) => angles(t, [[1.05, (u) => { beats(u, [[.05, .5]]); glare(u); }], [1.7, (u) => below(u, () => STAGE[V.world].sky(), () => foe(0, 120, 1_250 + u * 60, { rot: .03 }), { tilt: -.08 })], [9, (u) => { cam(u, [[0, -120, -80, 1.5, -.06], [4, 120, -80, 1.4, .06]]); far(2); foe(sx(.18), 0, 1_000, { flip: true }); }]]),
-    // 사람들 틈에 숨는다: 정면, 하늘에서, 얼굴을 훑으며
-    hide: (kind = 0) => (t) => {
-      if (!kind) { ACT.crowd()(t); return; }
-      if (kind === 1) { const s = mix(1.7, .92, soft(k(t, .1, 2.2))); g.save(); g.scale(s, s); g.rotate(t * .05); STAGE[V.world].top(); const who = ["h", "f", "a"], bossAt = go(t, [[0, 0, 0], [.9, 250, -120, "o"], [4, 330, -190]]), melt = k(t, .5, 1.0); for (let i = 0; i < 17; i += 1) { const a = i * 2.4, r = 150 + Math.sqrt(i) * 150, x = Math.cos(a) * r, y = Math.sin(a) * r * .72, turn = rnd(i) * TAU + Math.sin(t * .8 + i) * .5; if (Math.hypot(x - 330, y + 190) > 110) topMan(who[i % 3], x + Math.sin(t + i) * 14, y + Math.cos(t * .8 + i) * 14, turn, 62, { arm: 1.5, other: -1.5, move: [Math.cos(turn) * .3, Math.sin(turn) * .3] }); } at(...bossAt, () => topMan("b", 0, 0, -.5, 58, { arm: 1.4, other: -1.4 }), { a: 1 - melt }); if (melt > 0) at(...bossAt, () => topMan("a", 0, 0, -.5 + Math.sin(t) * .3, 62, { arm: 1.5, other: -1.5 }), { a: melt }); for (let i = 0; i < 26; i += 1) { const f = k(t, .4 + rnd(i) * .3, 1.2 + rnd(i) * .5), a = i * 2.4; if (f > 0 && f < 1) at(bossAt[0] + Math.cos(a) * 200 * (1 - f), bossAt[1] + Math.sin(a) * 200 * (1 - f), () => bit(BIT[V.world], 10 + rnd(i) * 10, i % 2 ? V.c.ink : V.c.hot), { rot: i + t * 4 }); } g.restore(); const q = back(k(t, 1.5, 1.8)); if (q) word("?", 0, -40, 420, { fill: V.c.hot, s: q, rot: Math.sin(t * 3) * .05 }); return; }
-      const slide = go(t, [[0, -700, 0], [2.1, 560, 0], [3, 500, 0]])[0]; g.save(); g.scale(1.05, 1.05); g.translate(-slide, 0); land(MOODS[V.mood], { x: slide / 400 }); for (let i = -4; i < 5; i += 1) other(i + 5, i * 330, 60 + (i % 2) * 30, 520); if (t < .7) foe(-700, 0, 900, { a: 1 - k(t, .1, .6), sil: V.c.ink }); const o = k(t, 1.5, 1.6) * (1 - k(t, 1.95, 2.1)); for (const e of [-52, 52]) at(330 + e, 66, () => { path("M-30 0Q0-20 30 0 0 14-30 0z", V.c.hot); path("M-14 0Q0-9 14 0 0 7-14 0z", "#fff"); glow(0, 0, 130, V.c.hot, .9); }, { sx: 1, sy: o }); g.restore(); cue(1.5, "tick"); const v = V.X * .62; for (const w of [-1, 1]) for (const h of [-1, 1]) strokes([[w * v, h * 300 - h * 110], [w * v, h * 300], [w * v - w * 130, h * 300]], V.c.paper, 9);
-    },
     // 옆에서 보는 짧은 합. 세계의 번호와 섞어 다른 순서가 나온다
     side: (kind = 0) => (t) => angles(t, [
       [[1.7, (now) => { const u = ramp(now, [[.42, .08], [.86, .08], [1.12, .14]]); cam(u, [[0, -260, 20, 1.2, -.03], [.42, -20, 10, 1.5, .04, "o"], [1.12, 120, -40, 1.6, -.05], [1.7, 220, 0, 1.3, .03]]); beats(u, [[.42, .8], [.86, .8], [1.12, 1.2]]); arena(); lay(1, () => { actor("b", u, [[0, 260, 300], [.42, 210, 300], [1.12, 260, 300], [1.7, 640, 300, 90, "o"]], [[0, "ready"], [.36, "guard"], [.8, "windS"], [.86, "guard"], [1.12, "hurt", .05], [1.4, "fly"]], 88, { flip: true }); actor("h", u, [[0, -620, 300], [.40, 40, 300, 0, "i"], [.8, 60, 300], [1.10, 140, 300, 60, "o"], [1.7, 170, 300, 0, "i"]], [[0, "run"], [.30, "windS"], [.41, "cutS", .05], [.7, "windH"], [.85, "cutH", .05], [1.0, "crouch"], [1.1, "up", .05], [1.6, "land"]], 78, { flip: false }); hitAt(u, .42, 140, 60, { r: 100 }); hitAt(u, .86, 150, -20, { r: 110 }); hitAt(u, 1.12, 220, -60, { r: 150 }); }); }]],
@@ -1492,59 +1519,266 @@ gl_FragColor=vec4(min(rgb,vec3(a)),a);}`;
   OWN.space.love = (t) => { cover("#0a1024"); g.save(); disc(0, 0, 560, "#03060f"); g.clip(); for (let i = 0; i < 130; i += 1) disc((rnd(i) - .5) * 1_200 - t * 6, (rnd(i * 3) - .5) * 1_100, 1 + rnd(i * 5) * 3, i % 7 ? "#fff" : "#ffd4ea"); glow(-240, -120, 520, "#5a3aa8", .5); earth(0, 380, 330, t); const f = (t * .34) % 1; for (let i = 0; i < 9; i += 1) { const u = f - i * .02; if (u > 0) disc(Math.sin(u * 5) * 50, mix(20, 300, u), 9 - i, "#ffd4ea"); } g.restore(); disc(0, 0, 580, null, "#24386e", 54); disc(0, 0, 610, null, "#7fe0ff", 8); for (let i = 0; i < 16; i += 1) disc(Math.cos(i / 16 * TAU) * 580, Math.sin(i / 16 * TAU) * 580, 11, "#dfe6f2", "#030817", 5); const v = soft(k(t, .4, 2.2)); at(0, -30, () => { chr("h", mix(-460, -178, v), 60, 380, { rot: .12 + Math.sin(t) * .04 }); chr("f", mix(460, 178, v), -90, 372, { rot: Math.PI - .12 + Math.sin(t * .9) * .04 }); }, { rot: Math.sin(t * .5) * .06 }); glow(0, -30, 260, "#ffd4ea", .6 * v); dust("mote", 2); };
   // 갈라져 있던 두 가지가 하나로 합쳐진다
   OWN.dev.love = (t) => { wash2("#12121c", "#4a4052"); const v = k(t, .3, 2.6); for (const w of [-1, 1]) glow(sx(w * .8), 60, 620, w < 0 ? "#5dff9b" : "#ffd09a", .4); chr("h", sx(-.60), 60, 540, { rot: .04 }); chr("f", sx(.60), 70, 530, { flip: true, rot: -.04 }); const at2 = (u, w) => [w * mix(230, 0, soft(k(u, .45, 1))), 330 - u * 620]; for (const [w, c] of [[-1, "#5dff9b"], [1, "#ffd09a"]]) { g.beginPath(); for (let i = 0; i <= 40; i += 1) { const u = i / 40 * v, [x, y] = at2(u, w); g[i ? "lineTo" : "moveTo"](x, y); } ink(null, "#04100a", 26); ink(null, c, 13); for (let i = 0; i < 6; i += 1) { const u = i / 6; if (u > v) continue; const [x, y] = at2(u, w), s = back(k(v, u, u + .06)); disc(x, y, 24 * s, "#12121c", c, 9); } } if (v >= 1) at(0, -290, () => { heart(86, "#ff7a8a", "#fff8e8", 10); }, { s: back(k(t, 2.6, 2.95)) * (1 + Math.sin(t * 6) * .04) }); mono("// ♥", 60, -190, 52, "#ffd09a", "left", k(t, 2.9, 3.2)); for (let i = 0; i < 12; i += 1) { const f = (t * .1 + rnd(i)) % 1; mono("01;{}="[i % 6], (rnd(i * 3) - .5) * V.X * 2, V.Y - f * V.Y * 2, 30, "#ffe6b0", "center", Math.sin(f * Math.PI) * .5); } };
+  /* ---------- 그린 장면을 움직이는 카메라 ---------- */
+  // 장면마다 카메라가 다르고, 세계마다 방향이 다르다. 멈춘 그림처럼 보이지 않게 빠르기·빛·초점이 계속 바뀐다.
+  const SIDE = { classic: 1, horror: -1, pink: 1, cyber: -1, dungeon: 1, pirate: -1, space: 1, dev: -1 };
+  const film = (name, t, keys) => { const w = SIDE[V.world], [x, y, zoomed, rot = 0] = go(V.still ? keys.at(-1)[0] : t, keys); painted(`s-${name}`, { x: x * w, y, zoom: zoomed, rot: rot * w }); };
+  // 휙 넘기는 화면: 같은 그림을 옅게 여러 장 겹쳐 번지게 한다
+  const whip = (name, x, y, zoomed, blur) => { painted(`s-${name}`, { x, y, zoom: zoomed }); if (V.still || Math.abs(blur) < 4) return; for (const i of [1, 2, 3]) painted(`s-${name}`, { x: x + blur * i * .33, y, zoom: zoomed, a: .42 - i * .08 }); };
+  const edges = (a = .6, color = "#000000") => { const v = g.createRadialGradient(0, 0, 330, 0, 0, Math.hypot(V.X, V.Y)); v.addColorStop(0, `${color}00`); v.addColorStop(1, `${color}${Math.round(clamp(a) * 255).toString(16).padStart(2, "0")}`); cover(v); };
+  // 비스듬한 빛 한 줄기가 지나간다
+  const sweep = (t, from, long = .7, a = .5) => { const v = k(t, from, from + long); if (v <= 0 || v >= 1) return; g.save(); g.globalCompositeOperation = "lighter"; g.globalAlpha *= a * Math.sin(v * Math.PI); g.rotate(-.42); const x = mix(-V.X * 1.5, V.X * 1.5, v), band = g.createLinearGradient(x - 170, 0, x + 170, 0); band.addColorStop(0, "#ffffff00"); band.addColorStop(.5, "#ffffff"); band.addColorStop(1, "#ffffff00"); g.fillStyle = band; g.fillRect(x - 170, -1_600, 340, 3_200); g.restore(); };
+  const beams = (x, y, t, color, a = .3) => { g.save(); g.globalCompositeOperation = "lighter"; g.translate(x, y); for (let i = 0; i < 11; i += 1) { const turn = i / 11 * TAU + t * .07, w = .05 + rnd(i) * .09; g.globalAlpha = a * (.5 + .5 * Math.sin(t * 1.1 + i * 2.3)); const light = g.createRadialGradient(0, 0, 40, 0, 0, 1_500); light.addColorStop(0, full(color)); light.addColorStop(1, `${full(color)}00`); g.fillStyle = light; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(turn - w) * 1_500, Math.sin(turn - w) * 1_500); g.lineTo(Math.cos(turn + w) * 1_500, Math.sin(turn + w) * 1_500); g.fill(); } g.restore(); };
+  // 테두리가 있는 그림 한 칸
+  const inset = (name, wide, tall, t) => { g.save(); box(0, 0, wide + 44, tall + 44, V.c.ink); box(0, 0, wide + 20, tall + 20, V.c.paper); g.beginPath(); g.rect(-wide / 2, -tall / 2, wide, tall); g.clip(); const one = ART[name], size = Math.max(wide / one.width, tall / one.height) * (1.06 + t * .05); g.drawImage(one, -one.width * size / 2, -one.height * size / 2, one.width * size, one.height * size); g.restore(); };
+  const moodDust = (i, amount) => dust(LOOKS[V.world].dust[i], amount);
+  const SCENE = {
+    // 사라짐: 가까이에서 물러나며 넓게 드러나고, 불이 두 번 깜빡인 다음 어두워진다
+    vanish(t) {
+      const w = SIDE[V.world]; if (w > 0) film("vanish", t, [[0, 60, -90, 1.75, .05], [1.5, 0, -10, 1.25, .01, "o"], [4.6, 0, 20, 1.04, 0]]); else film("vanish", t, [[0, 330, 40, 1.5, 0], [2, -40, 20, 1.36, .01], [4.6, -160, 0, 1.18, .02]]);
+      const off = [[1.62, 1.70], [1.80, 1.86]].some(([a, b]) => t > a && t < b); cover("#000", off && !V.still ? .86 : .30 * k(t, 1.86, 2.0)); edges(.75); moodDust(0, 1.4); if (t > 1.86) glow(0, 40, 520, V.rim, .20 + .10 * Math.sin(t * 5));
+    },
+    // 조짐: 깜깜한 데서 눈앞으로 확 당겨졌다가, 천천히 다가가고, 마지막에 한 번 더 바짝 붙는다
+    omen(t) {
+      if (t < .28 && !V.still) { cover("#000"); glow(0, -60, 300 + t * 600, V.c.hot, .5 * k(t, .05, .28)); return; }
+      g.save(); quake(.28, .5, 34); if (t < 2.55 || V.still) film("omen", t, [[.28, 0, 60, 2.5, -.05], [.62, 0, 20, 1.10, 0, "o"], [2.6, 0, 40, 1.42, .02]]); else { quake(2.55, .4, 20); film("omen", t, [[2.55, 0, 190, 2.5, .04], [4.4, 0, 210, 2.8, .05]]); } g.restore();
+      glow(0, -40, 760, V.c.hot, .20 + .14 * Math.sin(t * 4.2)); if (t < .9) rays(`${V.c.ink}cc`, { inner: 460, n: 70, a: 1 - k(t, .5, .9) }); edges(.85); moodDust(2, 1.5);
+    },
+    // 함정: 왼쪽, 오른쪽을 휙휙 훑고 가운데서 쿵 멈춘다
+    trap(t) {
+      const w = SIDE[V.world]; g.save();
+      if (t < .42 && !V.still) { const v = out(k(t, 0, .3)); whip("trap", mix(900, 420, v) * w, 60, 2.1, (1 - v) * 260 * w); } else if (t < .84 && !V.still) { const v = out(k(t, .42, .72)); whip("trap", mix(-900, -430, v) * w, -40, 2.1, (v - 1) * 260 * w); }
+      else { quake(.84, .6, 36); film("trap", t, [[.84, 0, -30, 1.75, .06], [1.10, 0, 0, 1.06, 0, "o"], [4.6, 0, -20, 1.30, -.02]]); }
+      g.restore(); if (t > .84) { ring(0, 60, 1_100, t - .84, .7, V.rim, 34); glow(0, 0, 900, V.c.hot, .12 + .1 * Math.abs(Math.sin(t * 3))); } edges(.7); moodDust(2, 1.6);
+    },
+    love(t, step = 0) { film("love", t, [[0, 60 - step * 30, 20, 1.22 + step * .05, 0], [4, -60 + step * 30, -10, 1.34 + step * .05, .01]]); glow(0, -120, 900, "#ffe9c8", .22 + .06 * Math.sin(t * 1.6)); edges(.35, full(V.c.ink)); moodDust(1, 1.6); },
+    // 물건: 세 번에 나눠 바짝 다가간다. 다른 화면에 끼울 때는 테두리가 있는 칸이 된다
+    item(t, whole = false) {
+      if (!whole) { inset("s-item", 980, 566, t); return; }
+      const n = V.still ? 0 : Math.min(2, Math.floor(t / .75)), v = out(k(t - n * .75, 0, .16)), from = [1, 1.45, 2.1], z = mix(n ? from[n - 1] : 1.3, from[n], v) + (t - n * .75) * .05; g.save(); if (n) quake(n * .75, .2, 12); painted("s-item", { zoom: z, rot: [-.02, .03, -.03][n] * SIDE[V.world], y: 10 }); g.restore(); sweep(t, .2, .8, .6); sweep(t, 1.7, .7, .7); edges(.7); dust("mote", 1.2);
+    },
+    // 지난날: 바랜 빛깔, 필름 먼지, 가운데서 열리는 둥근 화면
+    past(t) {
+      cover("#140d08"); g.save(); const open = soft(k(t, 0, .9)); if (open < 1) { g.beginPath(); g.ellipse(0, 0, open * V.X * 1.5 + 2, open * V.Y * 1.7 + 2, 0, 0, TAU); g.clip(); }
+      film("past", t, [[0, 120, 10, 1.30, 0], [5, -120, -10, 1.14, 0]]); g.globalCompositeOperation = "color"; cover("#c8955a", .42); g.globalCompositeOperation = "source-over"; g.restore();
+      if (!V.still) { const f = Math.floor(t * 12); cover("#fff2d8", .05 + rnd(f) * .06); for (let i = 0; i < 3; i += 1) if (rnd(f * 3 + i) > .6) { const x = (rnd(f + i * 7) - .5) * V.X * 2; strokes([[x, -V.Y], [x + 6, V.Y]], "#fff6e044", 2); } }
+      edges(.8, "#2a1508"); cover("#fff8ea", .9 * k(t, 3.6, 4));
+    },
+    // 단서: 깜깜한 화면을 손전등이 훑다가 한곳에서 멈춘다
+    clue(t) {
+      film("clue", t, [[0, 0, 0, 1.12, 0], [1.9, 0, 10, 1.20, 0], [2.2, 0, 30, 1.62, .02, "o"], [4.5, 0, 40, 1.74, .03]]); if (t > 6 || V.still) { edges(.6); return; }
+      const w = SIDE[V.world], [x, y] = go(t, [[0, -620, -120], [.7, -60, 160], [1.25, 460, -140], [1.9, 0, 20]]), r = mix(250, 1_500, out(k(t, 1.95, 2.3))), dark = g.createRadialGradient(x * w, y, r * .55, x * w, y, r); dark.addColorStop(0, "#00000000"); dark.addColorStop(1, "#000000e8"); cover(dark); glow(x * w, y, r * .9, V.c.soft, .22 * (1 - k(t, 2, 2.4))); edges(.5); dust("mote", .8);
+    },
+    // 위기: 셋을 세는 동안 세 번 다가가고 하얗게 터진다
+    bomb(t) {
+      const n = V.still ? 1 : Math.min(3, Math.floor(t / .62)), v = out(k(t - n * .62, 0, .12)); g.save(); quake(n * .62, .24, 12 + n * 9); painted("s-bomb", { zoom: mix([1, 1.1, 1.45, 1.95][n], [1.1, 1.45, 1.95, 2.8][n], v) + (t - n * .62) * .08, rot: [.02, -.03, .04, 0][n] * SIDE[V.world] }); g.restore();
+      glow(0, 0, 500 + n * 180, V.c.hot, .2 + n * .12 + .1 * Math.sin(t * 24)); rays(`${V.c.ink}aa`, { inner: 560 - n * 60, n: 50 + n * 14 }); edges(.75); if (n < 3) word(String(3 - n), sx(.62), -230, 260, { fill: V.c.hot, s: back(k(t - n * .62, 0, .16)) }); cover("#fff", k(t, 2.0, 2.4)); for (let i = 0; i < 3; i += 1) cue(i * .62, "tick");
+    },
+    // 진실: 한가운데로 빨려 들어가며 화면이 돈다
+    fate(t) {
+      film("fate", t, [[0, 0, 0, 1.05, -.05], [.9, 0, 10, 1.22, .01], [1.15, 0, 20, 1.75, .04, "o"], [3.6, 0, 20, 2.1, .07]]); if (t > 1.15) { ring(0, 20, 1_000, t - 1.15, .7, V.c.hot, 30); } g.save(); quake(1.15, .4, 22); g.restore(); glow(0, 0, 820, V.c.hot, .16 + .12 * Math.sin(t * 5)); rays(`${V.c.ink}bb`, { inner: mix(700, 430, k(t, .6, 1.4)), n: 60, a: k(t, .5, 1.2) * .8 }); edges(.8); moodDust(2, 1.3);
+    },
+    // 새벽: 아래에서 하늘로 올라가며 빛줄기가 퍼진다
+    dawn(t) { film("dawn", t, [[0, 0, -260, 1.62, .02], [2.6, 0, 40, 1.12, 0], [9, 0, 60, 1.02, 0]]); const v = k(t, .2, 2.2); beams(0, -190, t, "#fff0c8", .16 * v); glow(0, -190, 800, "#fff2d0", .35 * v); sweep(t, .9, 1.2, .35); moodDust(1, 1.3); },
+  };
+  // 그린 그림이 있으면 예전 소품 장면 대신 쓴다
+  for (const world of Object.keys(PROP)) for (const name of ["vanish", "omen", "trap", "love", "item", "past", "clue", "fate", "dawn"]) { const old = PROP[world][name]; PROP[world][name] = (t, step) => ART[`s-${name}`] ? SCENE[name](t, step) : old(t, step); }
+  const instead = (name, need, draw) => { const old = ACT[name]; ACT[name] = (...rest) => { const plain = old(...rest); return (t) => ART[need] ? draw(t, plain, ...rest) : plain(t); }; };
+  { const old = ACT.open; ACT.open = (i) => { const plain = old(i), name = ["vanish", "omen"][i]; return (t) => name && ART[`s-${name}`] ? SCENE[name](t) : plain(t); }; }
+  instead("countdown", "s-bomb", (t) => SCENE.bomb(t));
+  instead("item", "s-item", (t) => { SCENE.item(t, true); panel([[-V.X - 80, -V.Y - 80], [sx(-.56), -V.Y - 80], [sx(-.70), V.Y + 80], [-V.X - 80, V.Y + 80]], k(t, .9, 1.15), [-900, 0], () => { cover(V.c.main); rays(`${V.c.ink}55`, { x: sx(-.8), inner: 260 }); chr("h", sx(-.82), 60, 400, { rot: .04, edge: V.c.paper }); }); });
+  instead("love", "s-love", (t, plain, step) => { SCENE.love(t, step); const near = mix(.40, .20, step / 4), sway = Math.sin(t * 1.4) * 8; chr("h", sx(-near) + sway, 20, 360 + step * 16, { rot: .04 + step * .012 }); chr("f", sx(near) - sway, 34, 350 + step * 16, { flip: true, rot: -.04 - step * .012 }); });
+
+  /* ---------- 되풀이되던 장면을 편마다 다르게 ---------- */
+  // 투표, 정체, 심판, 마무리는 한 세계에서 여섯 번 나온다. 그래서 저마다 여섯 가지가 있다.
+  const suspect = (x, y, size, o = {}) => { if (V.cast.s) chr("s", x, y, size, o); else other(2, x, y, size, o); };
+  const inkOval = (x, y, rx, ry, fill, line, wide) => { if (rx > 0 && ry > 0) oval(x, y, rx, ry, fill, line, wide); };
+  const cone = (x, wide, color, a) => { if (a <= 0) return; g.save(); g.globalAlpha *= a; poly([[x - 46, -V.Y - 60], [x + 46, -V.Y - 60], [x + wide, V.Y + 60], [x - wide, V.Y + 60]], color); g.restore(); };
+  const unmask0 = ACT.unmask, judge0 = ACT.judge, trio0 = ACT.trio;
+  const BALLOTS = [
+    // 셋의 눈빛이 차례로 스치고, 네 번째 띠가 화면을 채운다
+    (t) => {
+      field(V.c.main, V.c.ink, { line: V.c.ink, inner: 520 }); ["h", "f", "a"].forEach((name, i) => { eyes(name, (i - 1) * 290, 230, { way: i % 2 ? -1 : 1, v: k(t, i * .32, i * .32 + .2), tilt: -.05, fill: [V.c.main, V.c.soft, V.c.cool][i] }); cue(i * .32, "slash"); });
+      const v = k(t, 1.25, 1.5); if (v) { eyes("s", 0, mix(200, 640, out(v)), { way: 1, v, tilt: .04, fill: V.c.hot }); cue(1.3, "gavel"); } g.save(); quake(1.5, .3, 16); g.restore();
+    },
+    // 벽에 붙은 얼굴 둘레에 표가 하나씩 꽂히고, 붉은 동그라미가 그려진다
+    (t) => {
+      cover("#5a4030"); for (let i = 0; i < 260; i += 1) disc((rnd(i) - .5) * V.X * 2.1, (rnd(i * 3) - .5) * V.Y * 2.1, 2 + rnd(i * 7) * 3, i % 2 ? "#4a3326" : "#6b4d3a"); glow(0, -80, 900, "#ffe0b0", .45); g.save(); const s = 1 + t * .05; g.scale(s, s);
+      sheet(0, 10, 560, 700, -.03, () => { g.save(); g.beginPath(); g.rect(-240, -310, 480, 560); g.clip(); field(V.c.soft, V.c.main, { dots: V.c.paper }); suspect(0, 20, 330); g.restore(); }, "#fffdf6"); disc(-8, -322, 17, V.c.hot, V.c.ink, 6);
+      for (let i = 0; i < 8; i += 1) { const v = k(t, .15 + i * .15, .27 + i * .15), a = i / 8 * TAU + .4; if (!v) continue; at(Math.cos(a) * 500, Math.sin(a) * 300, () => { sheet(0, 0, 190, 130, 0, () => { for (let j = 0; j < 3; j += 1) box(-12 - j * 9, -26 + j * 26, 120 - j * 18, 8, `${V.c.ink}77`); }, "#fff4d8"); disc(0, -56, 11, [V.c.hot, V.c.cool, V.c.main][i % 3], V.c.ink, 5); }, { rot: (rnd(i * 5) - .5) * .5, s: mix(1.9, 1, out(v)), a: v }); cue(.25 + i * .15, "tick"); }
+      const v = k(t, 1.55, 1.9); if (v) { g.beginPath(); for (let i = 0; i <= 40; i += 1) { const a = -1.2 + i / 40 * TAU * 1.08 * v; g[i ? "lineTo" : "moveTo"](Math.cos(a) * (236 + i * .7), -20 + Math.sin(a) * (262 + i * .6)); } ink(null, "#d0202c", 20); cue(1.6, "gavel"); } g.restore(); edges(.5);
+    },
+    // 옆으로 휙휙 지나가며 한 사람씩 비추다가 마지막 사람에서 멈춘다
+    (t) => {
+      const far2 = go(t, [[0, 0, 0], [.42, 0, 0], [.6, 1, 0, "o"], [.98, 1, 0], [1.16, 2, 0, "o"], [1.5, 2, 0], [1.72, 3, 0, "o"], [4, 3, 0]])[0], gap = V.X * 2 + 260; g.save(); g.translate(-far2 * gap, 0);
+      ["h", "f", "a", "s"].forEach((name, i) => { if (Math.abs(i - far2) >= 1.05) return; g.save(); g.translate(i * gap, 0); g.beginPath(); g.rect(-gap / 2, -V.Y - 60, gap, V.Y * 2 + 120); g.clip(); field([V.c.main, V.c.soft, V.c.cool, V.c.hot][i], V.c.ink, { line: i === 3 ? V.c.ink : null, dots: i === 3 ? null : V.c.paper, inner: 470 }); if (i === 3) suspect(0, 40, 600 + Math.max(0, t - 1.7) * 50, { shiver: 3 }); else if (V.cast[name]) chr(name, 0, 40, 560, { flip: i === 1 }); g.restore(); }); g.restore();
+      if (Math.abs(far2 - Math.round(far2)) > .02) streaks(V.c.paper, -1, { n: 34, a: .7 }); for (const when of [.45, 1.0, 1.52]) cue(when, "slash"); cue(1.72, "gavel"); quake(1.72, .3, 18);
+    },
+    // 표를 하나씩 센다: 얼굴 옆에서 숫자가 쿵쿵 바뀐다
+    (t) => {
+      const total = 7, n = Math.min(total, Math.floor(t / .24) + 1), u = t - (n - 1) * .24; field(n % 2 ? V.c.main : V.c.hot, V.c.ink, { x: sx(.45), line: V.c.ink, inner: 380 }); g.save(); quake((n - 1) * .24, .16, 8 + n * 3);
+      word(String(n), sx(.48), 0, 560, { fill: V.c.paper, s: 1 + .5 * (1 - out(k(u, 0, .14))), rot: (n % 2 ? -1 : 1) * .05 }); g.restore();
+      panel([[-V.X - 80, -V.Y - 80], [sx(.06), -V.Y - 80], [sx(-.14), V.Y + 80], [-V.X - 80, V.Y + 80]], 1, [0, 0], () => { land(2, { dim: .3 }); glow(sx(-.55), 0, 640, V.c.soft, .5); suspect(sx(-.52), 40, 470 + n * 26, { shiver: n * .8, rot: -.03 }); }); for (let i = 0; i < total; i += 1) cue(i * .24 + .02, i === total - 1 ? "gavel" : "tick");
+    },
+    // 세 사람 가운데 둘이 차례로 풀려나고 한 칸만 남아 화면을 덮는다
+    (t) => {
+      const w = V.X * 2 / 3 + 130, grow = out(k(t, 1.45, 1.85)); cover(V.c.ink); cue(.75, "slash"); cue(1.15, "slash"); cue(1.5, "gavel");
+      for (const i of [0, 2, 1]) { const gone = i === 1 ? 0 : k(t, i ? 1.15 : .75, i ? 1.5 : 1.1), x = (i - 1) * V.X * .68, half = i === 1 ? mix(w / 2, V.X + 160, grow) : w / 2, cx = x, fall = gone * gone * 1_250 * (i ? 1 : -1); g.save(); g.translate(0, fall); g.rotate(gone * .12 * (i ? 1 : -1)); panel([[cx - half + 60, -V.Y - 60], [cx + half + 60, -V.Y - 60], [cx + half - 60, V.Y + 60], [cx - half - 60, V.Y + 60]], k(t, i * .1, .22 + i * .1), [0, i % 2 ? 1_200 : -1_200], () => { cover([V.c.cool, V.c.hot, V.c.main][i]); halftone(V.c.ink, .3); rays(`${V.c.ink}66`, { x: cx, inner: 330, n: 44 }); if (i === 1) suspect(cx, 40, mix(330, 560, grow), { shiver: grow * 4 }); else if (V.cast[i ? "a" : "f"]) chr(i ? "a" : "f", cx, 40, 330, { flip: i > 0, dim: .15 }); else other(i, cx, 40, 330); }); g.restore(); }
+      quake(1.5, .35, 22);
+    },
+    // 주인공의 결심한 얼굴에서 휙 돌아 그 사람의 눈앞까지 간다
+    (t) => { angles(t, [[.95, (u) => face(u, "h", { way: 1 })], [9, (u) => { if (u < .16 && !V.still) { cover(V.c.ink); streaks(V.c.paper, 1, { n: 60, a: .9, thick: 2 }); return; } field(V.c.hot, V.c.ink, { line: V.c.ink, inner: 430 }); suspect(0, mix(60, 130, k(u, .16, 1.6)), mix(620, 1_050, soft(k(u, .16, 1.6))), { shiver: 2 }); cone(0, 520, "#fff4cf", .3); edges(.6); }]]); cue(.95, "slash"); cue(1.15, "gavel"); quake(1.15, .3, 16); },
+  ];
+  const UNMASK = [
+    unmask0(),
+    // 벽에 비친 그림자가 사람보다 커지고, 그 그림자가 본모습이 되어 덮친다
+    (t) => {
+      const hit = 1.35; if (t < hit && !V.still) { const v = soft(k(t, .25, 1.2)); land(1, { dim: .15 }); cover("#fff1c8", .35); glow(sx(-.3), V.Y, 900, "#fff1c8", .8); g.save(); g.globalAlpha *= .82; foe(sx(.22), mix(260, 0, v), mix(520, 1_250, v), { sil: "#0b0810", rot: Math.sin(t * 9) * .02 * v }); g.restore(); if (v > .4) for (const w of [-1, 1]) glow(sx(.22) + w * 60, mix(120, -330, v), 90, V.c.hot, (v - .4) * 1.6); suspect(sx(-.42), 170, 300, { dim: .1 }); cue(.3, "tick"); return; }
+      const b = t - hit; quake(hit, .6, 34); cue(hit, "boom"); field(V.c.evil, V.c.ink, { line: V.c.ink, inner: 460 }); foe(sx(.22) * (1 - out(k(b, 0, .3))), 20, mix(1_250, 1_120, out(k(b, 0, .4)))); swing(sx(1), -420, sx(-1), 380, b, { big: 1.7, foe: true }); ring(0, 0, 1_100, b, .7, V.rim, 40);
+    },
+    // 겉모습이 종이처럼 둘로 찢어지며 안에서 나온다
+    (t) => {
+      const hit = .85, v = soft(k(t, hit, hit + .75)); field(V.c.evil, V.c.ink, { line: V.c.ink, inner: 480 }); foe(0, 30, mix(900, 1_150, v), { dim: .5 * (1 - v) }); cue(.3, "tick"); cue(hit, "slash"); if (v >= 1) return;
+      const tear = Array.from({ length: 13 }, (_, i) => [(rnd(i * 5) - .5) * 130 + (6 - i) * 16, -V.Y - 90 + i * (V.Y * 2 + 180) / 12]);
+      for (const w of [-1, 1]) { g.save(); g.translate(w * v * (V.X + 420), v * 90); g.rotate(w * v * .35); g.save(); g.beginPath(); tear.forEach(([x, y], i) => g[i ? "lineTo" : "moveTo"](x, y)); g.lineTo(w * (V.X + 700), V.Y + 90); g.lineTo(w * (V.X + 700), -V.Y - 90); g.closePath(); g.clip(); cover("#fff4cf"); rays(`${V.c.main}66`, { inner: 480 }); suspect(0, 30, 560, { shiver: t > .3 ? 5 : 0 }); g.restore(); if (t > .3) { const long = Math.max(2, Math.ceil(tear.length * k(t, .3, hit))); strokes(tear.slice(0, long), V.c.ink, 20); strokes(tear.slice(0, long), "#fff", 10); } g.restore(); }
+    },
+    // 불이 두 번 깜빡인다. 깜깜할 때만 본모습이 보인다
+    (t) => {
+      const last = 1.5, dark = V.still || t >= last || (t > .55 && t < .75) || (t > 1.05 && t < 1.28); cue(.55, "tick"); cue(1.05, "tick"); cue(last, "boom");
+      if (!dark) { land(1, { dim: .1 }); glow(0, -260, 700, "#fff4cf", .6); suspect(0, 50, 440 + t * 40, { dim: .05 }); return; }
+      const b = t - last; if (b < 0) { cover("#050308"); foe(0, 40, 1_050, { sil: "#130a16", rim: V.c.hot }); for (const w of [-1, 1]) at(w * 74, -300, () => { path("M-46 6Q0-34 46-6 0 24-46 6z", V.c.hot); glow(0, 0, 200, V.c.hot, .9); }, { sx: w }); return; }
+      quake(last, .6, 34); field(V.c.evil, "#050308", { line: "#000000aa", inner: 470 }); foe(0, 30, mix(1_050, 1_180, out(k(b, 0, .35)))); ring(0, 0, 1_100, b, .7, V.c.hot, 46); bits(0, 40, b, 30, 1_000);
+    },
+    // 거울 속 얼굴이 다르다. 거울이 깨지고 걸어 나온다
+    (t) => {
+      const hit = 1.55; if (t < hit && !V.still) { const v = k(t, .75, 1.05), w = 560, h = 760; land(1, { dim: .45 }); g.save(); g.scale(1 + t * .06, 1 + t * .06); at(sx(.24), 0, () => { box(0, 0, w + 70, h + 70, V.c.ink); box(0, 0, w + 44, h + 44, V.c.soft); g.save(); g.beginPath(); g.rect(-w / 2, -h / 2, w, h); g.clip(); cover("#dfeaf4"); if (v < 1) suspect(0, 60, 330, { flip: true, a: 1 - v }); if (v) { g.save(); g.globalAlpha *= v; cover(V.c.evil); foe(0, 40, 860, { flip: true }); g.restore(); } for (let i = 0; i < 3; i += 1) ring(0, 0, 460, t - .75 - i * .1, .7, "#ffffff", 12); poly([[-w / 2, -h / 2 + 60], [-w / 2 + 190, -h / 2], [-w / 2 + 260, -h / 2], [-w / 2, -h / 2 + 150]], "#ffffff55"); g.restore(); }, { rot: .03 }); suspect(sx(-.46), 90, 430, { dim: .25 }); g.restore(); cue(.8, "tick"); return; }
+      const b = t - hit; quake(hit, .6, 34); cue(hit, "boom"); field(V.c.evil, V.c.ink, { line: V.c.ink, inner: 460 }); foe(sx(.24) * (1 - out(k(b, 0, .5))), 20, mix(860, 1_180, out(k(b, 0, .5))), { flip: true }); shards(sx(.2), 0, b, { n: 40, far: 1_400, size: 150, fill: "#eaf4ff" });
+    },
+    // 몸이 조각으로 흩어져 소용돌이치고, 발끝부터 눈까지 본모습이 쌓인다
+    (t) => {
+      const hit = .5, up = soft(k(t, .65, 2.0)); field(V.c.evil, V.c.ink, { line: t > 1.9 ? V.c.ink : null, inner: 470 }); if (t < hit && !V.still) { suspect(0, 40, 480, { shiver: 6 }); cue(.1, "tick"); return; }
+      foe(0, mix(-820, 520, V.still ? 1 : up), 2_050, { dim: .35 * (1 - up) }); for (let i = 0; i < 90; i += 1) { const f = k(t, hit + rnd(i) * .25, hit + .7 + rnd(i * 3) * .9); if (f >= 1) continue; const a = i * 2.4 + t * 5, r = mix(120, 640, Math.sin(f * Math.PI)); at(Math.cos(a) * r, mix(200, -420, f) + Math.sin(a) * r * .4, () => bit(BIT[V.world], 12 + rnd(i) * 22, [V.c.hot, V.c.paper, V.rim][i % 3]), { rot: a, a: 1 - f * .5 }); }
+      cue(hit, "slash"); cue(1.9, "boom"); quake(1.9, .5, 26);
+    },
+  ];
+  const JUDGE = [
+    // 하늘 저편으로 날아가 별이 된다
+    (t) => {
+      STAGE[V.world].sky(); const f = k(t, .15, 1.35), e = out(f), x = mix(sx(-.1), sx(.62), e), y = mix(60, -300, e) - Math.sin(f * Math.PI) * 120; streaks(V.c.paper, -1, { n: 18, a: .4 * (1 - f), rot: .4 }); if (f < 1) foe(x, y, mix(1_050, 24, e), { rot: t * 7, trail: [40 * (1 - f), -20 * (1 - f)] }); const s = back(k(t, 1.35, 1.6)) * (1 - k(t, 2.2, 2.9) * .5); if (s > 0) { glow(sx(.62), -300, 420, "#ffffff", .9 * s); at(sx(.62), -300, () => star(150 * s, "#ffffff", null, 0, 4), { rot: t * .6 }); ring(sx(.62), -300, 520, t - 1.35, .8, "#ffffff", 20); }
+      chr("h", sx(-.56), 250, 300, { rot: .06 }); chr("f", sx(-.16), 280, 280, { rot: .03 }); cue(.15, "boom"); cue(1.4, "skill"); quake(.15, .4, 26);
+    },
+    // 발밑의 그림자가 열리고 그 속으로 가라앉는다
+    (t) => {
+      land(2, { dim: .4 }); const open = out(k(t, .1, .6)), down = k(t, .6, 2.3), shut = soft(k(t, 2.3, 2.7)), wide = 560 * open * (1 - shut), y = 300; inkOval(0, y, wide * 1.12, wide * .25, V.rim); inkOval(0, y, wide, wide * .21, "#030206"); g.save(); g.beginPath(); g.rect(-V.X - 80, -V.Y - 400, V.X * 2 + 160, V.Y + 400 + y); g.ellipse(0, y, Math.max(1, wide), Math.max(1, wide * .21), 0, 0, Math.PI); g.clip(); foe(Math.sin(t * 22) * 10 * (1 - down), mix(-60, 980, down * down * .5 + down * .5), 900, { rot: Math.sin(t * 5) * .06, dim: down * .5 }); g.restore();
+      for (let i = 0; i < 30; i += 1) { const f = (t * .9 + rnd(i)) % 1; at((rnd(i * 3) - .5) * wide * 1.9, y - f * 520, () => bit(BIT[V.world], 8 + rnd(i) * 14, i % 2 ? V.c.hot : V.rim), { a: (1 - f) * open * (1 - shut), rot: i + t * 3 }); } ring(0, y, 900, t - 2.6, .6, V.c.paper, 26); cue(.1, "slash"); cue(2.6, "boom"); glow(0, 0, 900, "#fff4d8", .45 * shut);
+    },
+    // 온몸에 빛이 새는 금이 가고 산산이 부서진다
+    (t) => {
+      const hit = 1.35; if (t < hit && !V.still) { const v = k(t, .1, hit); field(V.c.evil, V.c.ink, { inner: 470, line: `${V.c.ink}aa` }); g.save(); g.scale(1 + v * .12, 1 + v * .12); foe(Math.sin(t * 60) * 6 * v, 20, 1_020, { dim: .45 }); for (let i = 0; i < 11; i += 1) { const p = k(v, i * .06, i * .06 + .3), a = i / 11 * TAU + rnd(i), one = [[0, -40]]; let r = 0, turn = a; for (let j = 0; j < 4; j += 1) { r += 70 + rnd(i * 7 + j) * 60; turn += (rnd(i + j * 3) - .5) * .7; one.push([Math.cos(turn) * r * .62, -40 + Math.sin(turn) * r]); } if (p) { const cutAt = Math.max(2, Math.ceil(one.length * p)); strokes(one.slice(0, cutAt), "#ffffff", 13); strokes(one.slice(0, cutAt), V.c.soft, 5); } } glow(0, -40, 300 + v * 700, "#ffffff", v * .75); g.restore(); for (let i = 0; i < 6; i += 1) cue(.15 + i * .2, "tick"); return; }
+      const b = t - hit; quake(hit, .7, 44); cue(hit, "boom"); land(1); glow(0, 0, 1_100, "#ffffff", .9 * (1 - k(b, 0, .9))); shards(0, 0, b, { n: 60, far: 1_500, size: 130, fill: V.c.evil }); for (let i = 0; i < 40; i += 1) { const f = k(b, .2 + rnd(i) * .5, 2.4); at((rnd(i * 3) - .5) * V.X * 1.8, mix(-V.Y - 60, V.Y, f) + rnd(i) * 200, () => bit(BIT[V.world], 8 + rnd(i) * 12, i % 2 ? V.c.soft : V.c.paper), { a: 1 - f, rot: i + t * 2 }); } chr("h", sx(-.2), 130, 370, { a: k(b, .25, .6), edge: V.c.paper }); chr("f", sx(.24), 150, 350, { flip: true, a: k(b, .35, .7), edge: V.c.paper });
+    },
+    // 싸움터가 사진 한 장으로 접혀 책상 위 사건 기록에 꽂힌다
+    (t) => {
+      const v = soft(k(t, .35, 1.05)), drop = k(t, 1.05, 1.25), w = 640, h = 520; cover("#3a2a20"); for (let i = 0; i < 9; i += 1) box(0, -V.Y + i * 120, V.X * 2.4, 5, "#2a1d15"); glow(-260, -260, 900, "#ffd9a0", .5); sheet(sx(.30), 40, 620, 780, .05, () => { for (let i = 0; i < 9; i += 1) box(-30 - (i % 3) * 26, -300 + i * 62, 460 - (i % 3) * 52, 12, `${V.c.ink}66`); }, "#f7f0df"); sheet(sx(-.55), -60, 420, 300, -.16, (a, b) => { g.save(); g.beginPath(); g.rect(-a / 2 + 20, -b / 2 + 20, a - 40, b - 40); g.clip(); cover(V.c.cool); suspect(0, 20, 190); g.restore(); }, "#fffdf6");
+      const s = mix(V.X * 2.2 / w, 1, v) * (1 + .10 * (1 - drop) * v); at(mix(0, sx(.16), v), mix(0, 10, v), () => { box(8, 12, w + 50, h + 110, "#00000066"); box(0, 20, w + 44, h + 100, "#fffdf6", V.c.ink, 5 / Math.max(1, s)); g.save(); g.beginPath(); g.rect(-w / 2, -h / 2 - 16, w, h); g.clip(); field(V.c.evil, V.c.ink, { inner: 320, line: V.c.ink }); foe(0, 20, 640, { dim: .1 }); if (v > .2) cover("#c8955a", .22); g.restore(); }, { rot: v * -.07, s });
+      const stamp = k(t, 1.55, 1.68); if (stamp) at(sx(.40), 230, () => { g.save(); g.globalAlpha *= .92; box(0, 0, 440, 190, null, "#d0202c", 16, 18); word(V.say("해결|CLOSED|解決"), 0, 4, V.lang === 1 ? 96 : 140, { fill: "#d0202c", line: null }); g.restore(); }, { rot: -.16, s: mix(2.4, 1, out(stamp)) }); cue(.35, "slash"); cue(1.1, "tick"); cue(1.6, "gavel"); quake(1.65, .3, 18);
+    },
+    // 셋이 이쪽으로 걸어오고 뒤에서 크게 터진다. 돌아보지 않는다
+    (t) => {
+      const hit = .75; land(2, { dim: .25 }); if (t < hit) foe(0, -60, 640, { dim: .3, rot: Math.sin(t * 30) * .03 }); glow(0, -60, 1_200, V.c.hot, t < hit ? .3 : .85 * (1 - k(t, hit, 3.4) * .5)); if (t > hit) { rays(`${V.c.paper}55`, { y: -60, inner: 300, n: 60 }); boom(0, -60, 520, (t - hit) * .55, { n: 17 }); boom(sx(-.7), -20, 260, t - hit - .35, { n: 12 }); boom(sx(.72), -40, 280, t - hit - .6, { n: 12 }); bits(0, -60, t - hit, 50, 1_400); foe(0, mix(-60, -420, k(t, hit, 1.6)), mix(640, 300, k(t, hit, 1.6)), { sil: V.c.ink, rot: (t - hit) * 4, a: 1 - k(t, 1.2, 1.6) }); }
+      ["f", "a", "h"].forEach((name, i) => { if (!V.cast[name]) return; const near = 1 + t * .10, step = Math.abs(Math.sin(t * 5 + i * 1.1)) * -16; chr(name, [sx(.52), sx(-.54), 0][i] * near, [150, 150, 130][i] * near + step, [330, 320, 390][i] * near, { flip: i === 0, edge: V.c.soft, wind: -.8, dim: .06 }); }); cue(hit, "boom"); cue(1.1, "boom"); quake(hit, .7, 40);
+    },
+    judge0(),
+  ];
+  const AFTERS = [
+    trio0(),
+    // 셋의 뒷모습. 길 끝의 빛 속으로 걸어간다
+    (t) => { STAGE[V.world].road(t * .22); glow(0, -30, 900, "#fff0cc", .9); ["f", "h", "a"].forEach((name, i) => { if (V.cast[name]) backMan(name, (i - 1) * mix(250, 190, k(t, 0, 2.4)), mix(480, 330, soft(k(t, 0, 2.6))) + (i % 2 ? 0 : 14), mix(112, 80, soft(k(t, 0, 2.6))), t * .45 + i * .3, { lean: (1 - i) * -.03 }); }); beams(0, -60, t, "#fff0cc", .3); dust(LOOKS[V.world].dust[1], 1.5); },
+    // 바닥에 누워 올려다보면 셋이 둥글게 내려다보며 웃는다
+    (t) => { STAGE[V.world].sky(); glow(0, 0, 820, "#fff4d8", .8); g.save(); g.rotate(Math.sin(t * .8) * .05); g.scale(1 + t * .03, 1 + t * .03); ["h", "f", "a"].forEach((name, i) => { if (!V.cast[name]) return; const a = [Math.PI / 2, -Math.PI * .83, -Math.PI * .17][i], v = back(k(t, .1 + i * .16, .4 + i * .16)), r = mix(900, 330, v); chr(name, Math.cos(a) * r * 1.35, Math.sin(a) * r * .72, 380, { rot: a - Math.PI / 2, edge: V.c.paper }); cue(.12 + i * .16, "tick"); }); g.restore(); dust(LOOKS[V.world].dust[1], 1.6); },
+    ACT.run("hfa"),
+    // 커다란 달(해) 앞을 셋이 차례로 뛰어넘는다
+    (t) => { STAGE[V.world].sky(); glow(0, -20, 900, "#fff0cc", .8); disc(0, -20, 400, "#fff3d6"); disc(0, -20, 400, null, "#ffffff", 9); ["f", "h", "a"].forEach((name, i) => { if (!V.cast[name]) return; const f = k(t, .05 + i * .28, 1.35 + i * .28); if (f <= 0 || f >= 1) return; body(name, mix(sx(-1.25), sx(1.25), f), 340 - Math.sin(f * Math.PI) * 340, 84, POSE.leap, { sil: V.c.ink, spin: mix(-.35, .35, f) }); }); for (let i = 0; i < 3; i += 1) cue(.1 + i * .28, "slash"); poly([[-V.X - 80, V.Y + 80], [-V.X - 80, V.Y - 130], [0, V.Y - 60], [V.X + 80, V.Y - 130], [V.X + 80, V.Y + 80]], V.c.ink); dust(LOOKS[V.world].dust[1], 1.2); },
+    // 찰칵. 셋이 함께 찍은 사진 한 장
+    (t) => { const snap = .55, v = back(k(t, snap, snap + .3)); if (t < snap && !V.still) { land(1); ["f", "h", "a"].forEach((name, i) => { if (V.cast[name]) chr(name, sx((i - 1) * mix(.95, .42, out(k(t, 0, .4)))), 90 + (i % 2) * -20, 390, { flip: i === 2, rot: (i - 1) * -.06 }); }); return; } cover(V.c.main); halftone(V.c.paper, .3); rays(`${V.c.paper}55`, { inner: 520 }); at(0, 0, () => { box(12, 16, 1_010, 690, "#00000055"); box(0, 0, 1_000, 680, "#fffdf6", V.c.ink, 7); g.save(); g.beginPath(); g.rect(-460, -304, 920, 540); g.clip(); land(1); ["f", "h", "a"].forEach((name, i) => { if (V.cast[name]) chr(name, (i - 1) * 250, 60 + (i % 2) * -20, 330, { flip: i === 2, rot: (i - 1) * -.06 }); }); g.restore(); }, { s: v ? mix(1.5, 1, v) : 1, rot: -.05 + v * .01 }); cover("#fff", .95 * (1 - k(t, snap, snap + .3))); cue(snap, "tick"); dust(LOOKS[V.world].dust[1], 1.2); },
+  ];
+  Object.assign(ACT, {
+    ballots: (kind = 0) => (t) => BALLOTS[kind](t), unmask: (kind = 0) => (t) => UNMASK[kind](t), judge: (kind = 5) => (t) => JUDGE[kind](t), after: (kind = 0) => (t) => AFTERS[kind](t),
+    // 마지막 보스: 길 끝에 작게 서 있다가 컷이 바뀔 때마다 성큼 가까워진다
+    nearer: () => (t) => { const n = V.still ? 2 : Math.min(3, Math.floor(t / .7)), u = t - n * .7, way = n % 2 ? 1 : -1; g.save(); quake(n * .7, .22, 6 + n * 9); if (n < 3) { land(2, { x: way * n * .4, dim: .2 + n * .08 }); glow(way * -60 * n, -40, 500 + n * 200, V.rim, .4); foe(way * -70 * n, [70, 40, 30][n], [250, 560, 1_050][n] * (1 + u * .05), { rot: way * .02 * n, sil: n ? null : "#08060c" }); } else { field(V.c.evil, "#050308", { line: "#000000aa", inner: 430 }); foe(0, 470 + u * 16, 2_050 * (1 + u * .02), { rot: -.03 }); } g.restore(); edges(.6); for (let i = 0; i < 4; i += 1) cue(i * .7, i === 3 ? "boom" : "gavel"); },
+    // 놀란 순간: 얼굴은 그대로인데 뒤가 멀어지며 빛깔이 빠진다
+    shock: (name = "h") => (t) => { const v = soft(k(t, .05, 1.3)); g.save(); const s = mix(1.9, 1, v); g.scale(s, s); land(2, { near: false }); g.restore(); g.save(); g.globalCompositeOperation = "color"; cover("#3a4560", v * .85); g.restore(); cover("#000", .25 * v); rays(`${V.c.ink}99`, { inner: mix(900, 430, v), n: 70, a: v }); chr(name, 0, mix(60, 100, v), mix(430, 660, v), { shiver: t > .9 ? 3 : 0, edge: V.c.paper }); edges(.75 * v); cue(.1, "boom"); quake(1.3, .3, 10); },
+  });
+  // 뛰고 베는 장면은 온몸 그림으로 움직인다
+  for (const [name, pose] of Object.entries({ dashIn: "run", leap: "leap", dodge: "leap", cross: "strike", finisher: "strike", ambush: "leap", backs: "ready", shield: { f: "leap", h: "ready" }, kill: { a: "ready" }, rise: "ready" })) {
+    const old = ACT[name]; ACT[name] = (...rest) => { const draw = old(...rest); return (t) => { const before = V.pose; V.pose = pose; try { draw(t); } finally { V.pose = before; } }; };
+  }
   /* ---------- 편마다의 흐름 ---------- */
   // 세계마다 편마다 다른 순서로 적는다. "대사 번호 장면 | …" 이고, 대사 번호가 - 이면 자막 없이 움직임만 나온다.
   // 장면 뒤의 숫자는 그 세계만의 싸움(duel·wild·final)에서 몇 번째 각도부터 몇 번째까지 쓰는지다.
   // 한 대사에 화면이 여럿이면 마지막 화면이 읽을 시간만큼 이어진다.
   const A = ACT;
-  // 실전 앞의 무비에서는 보스를 이기지 않는다. 사람들 틈에 숨는 데서 끝나고, 정체와 심판은 이긴 뒤(judge)에 나온다.
+  // 실전 앞의 무비에서는 보스를 이기지 않는다. 싸우는 중에 끝나고, 정체와 심판은 이긴 뒤(judge)에 나온다.
+  // 한 세계 안에서 같은 장면은 한 번만 나온다. 바꾸면 studio 의 moviedup.js 로 겹치는 것이 없는지 본다.
   const PLAN = {
     classic: {
-      1: "0 open.0 | 1 open.1 | 2 open.2 | 3 open.3 | - trio", 4: "0 trap | 1 boss | 2 duel.0-1 | - fpv | - duel.4 | - hide.1", 8: "0 blackout | - kill | 1 glare | 2 backs | - side.3 | - top.1 | - hide.2",
-      11: "0 sweet | 1 near.h | 2 sit | 3 love.3 | - touch | 4 faces", 12: "- dodge.h | 0 stopped | 1 item | 2 loom | 3 past | 4 gaze.h | 5 run.fh | - leap.hf", 14: "0 clue | 1 cornered | 2 deduce | 3 reveal | - duel.2 | - low.h | - hide.0",
-      16: "0 ambush | 1 wild.0 | - wild.1 | 2 side.4 | 3 cross | - hide.1", 18: "0 countdown | 1 shield | 2 hold | 3 smile | 4 rise | - over.1 | - side.1 | - hide.2", 20: "0 glare | 1 fate | 1 loom | 2 gaze.h | 3 hope | 4 final.0-2 | - hide.0", 21: "0 dawn.0 | 1 run.hf | 2 dawn.2",
+      1: "0 open.0 | 1 open.1 | 2 open.2 | 3 open.3 | - run.hf", 4: "0 trap | 1 boss | 2 duel.0-1 | - fpv | - duel.4", 8: "0 blackout | - kill | 1 glare | 2 backs | - side.3 | - top.1",
+      11: "0 sweet | 1 near.h | 2 sit | 3 love.3 | - touch | 4 faces", 12: "- dodge.h | 0 stopped | 1 item | 2 loom | 3 past | 4 shatter | 5 chased.fh | - leap.hf", 14: "0 clue | 1 cornered | 2 deduce | 3 reveal | - duel.2 | - low.h",
+      16: "0 ambush | 1 wild.0 | - wild.1 | 2 side.4 | 3 cross", 18: "0 countdown | 1 shield | 2 hold | 3 smile | 4 rise | - over.1", 20: "0 nearer | 1 fate | 2 shock.h | 3 hope | 4 final.0-2 | - top.0", 21: "0 dawn.0 | 1 dawn.1 | 2 dawn.2",
     },
     horror: {
-      1: "0 open.0 | 1 open.1 | 2 open.2 | 3 open.3 | - run.hf", 4: "0 trap | 1 glare | 1 boss | 2 run.hf | - duel.0 | - duel.4 | - hide.2", 8: "0 kill | 1 reveal | 2 fpv | - side.1 | - hide.0",
-      11: "0 sweet | 1 near.h | 2 near.f | 3 sit | - fly | 4 love.4", 12: "0 over.1 | 1 item | 2 loom | 3 past | 4 gaze.h | 5 chased.fh | - low.h", 14: "0 clue | 1 gaze.f | 2 deduce | 3 reveal | - duel.1-2 | - side.2 | - hide.1",
-      16: "0 ambush | 1 wild.0 | 2 wild.1 | 3 wild.2 | - top.1 | - hide.2", 18: "0 countdown | 1 shield | 2 hold | 3 near.f | 4 rise | - final.0-1 | - top.2 | - hide.0", 20: "0 reveal | 1 fate | 2 gaze.h | 3 hope | 4 side.1 | - final.1-2 | - hide.1", 21: "0 dawn.0 | 1 dawn.1 | 2 sit",
+      1: "0 open.0 | 1 open.1 | 2 open.2 | 3 open.3 | - backs", 4: "0 trap | 1 boss | 2 run.hf | - duel.0 | - duel.4", 8: "0 blackout | 1 reveal | - kill | 2 fpv | - side.1",
+      11: "0 sweet | 1 near.h | 2 near.f | 3 sit | - fly | 4 love.4", 12: "0 over.1 | 1 item | 2 loom | 3 past | 4 gaze.h | 5 chased.fh | - low.h", 14: "0 clue | 1 gaze.f | 2 deduce | 3 glare | - duel.1-2 | - side.2",
+      16: "0 ambush | 1 wild.0 | 2 wild.1 | 3 wild.2 | - dodge.h", 18: "0 countdown | 1 shield | 2 hold | 3 smile | 4 rise | - final.0 | - top.2", 20: "0 nearer | 1 fate | 2 shock.h | 3 hope | 4 final.1-2 | - side.3", 21: "0 dawn.0 | 1 dawn.1 | 2 faces",
     },
     pink: {
-      1: "0 open.0 | 1 open.1 | 2 open.2 | 3 open.3 | - fly", 4: "0 trap | 1 boss | 2 side.0 | - duel.1 | - duel.3 | - hide.0", 8: "0 kill | 1 glare | 2 gaze.h | - top.2 | - side.3 | - hide.1",
-      11: "0 sweet | 1 love.1 | - touch | 2 faces | 3 near.h | 4 fly", 12: "- top.0 | 0 stopped | 1 item | 2 loom | 3 past | 4 shatter | 5 run.fh", 14: "0 clue | 1 cornered | 2 gaze.h | 3 reveal | - fpv | - duel.0 | - hide.2",
-      16: "0 ambush | 1 wild.0 | 2 wild.1 | 3 wild.2 | - cross | - hide.0", 18: "0 countdown | 1 shield | 2 hold | 3 smile | 4 low.h | - side.2 | - hide.1", 20: "0 boss | 1 fate | 1 loom | 2 gaze.h | 3 hope | 4 final.0-2 | - hide.2", 21: "0 dawn.0 | 1 near.h | 2 fly",
+      1: "0 open.0 | 1 open.1 | 2 open.2 | 3 open.3 | - run.hf", 4: "0 trap | 1 boss | 2 side.0 | - duel.1 | - duel.3", 8: "0 gaze.f | 1 glare | 2 gaze.h | - top.2 | - side.3",
+      11: "0 sweet | 1 love.1 | - touch | 2 faces | 3 near.h | 4 fly", 12: "- top.0 | 0 stopped | 1 item | 2 loom | 3 past | 4 shatter | 5 chased.fh", 14: "0 clue | 1 cornered | 2 deduce | 3 reveal | - fpv | - duel.0",
+      16: "0 ambush | 1 wild.0 | 2 wild.1 | 3 wild.2 | - over.1", 18: "0 countdown | 1 shield | 2 hold | 3 smile | 4 rise | - side.2", 20: "0 nearer | 1 fate | 2 shock.h | 3 hope | 4 final.0-2 | - side.1", 21: "0 dawn.0 | 1 love.4 | 2 sit",
     },
     cyber: {
-      1: "0 open.0 | 1 open.1 | 2 open.2 | 3 open.3 | - run.hf", 4: "0 trap | 1 reveal | 2 duel.0 | - duel.1 | - duel.4 | - hide.1", 8: "0 blackout | - kill | 1 glare | 2 run.hf | - over.-1 | - hide.2",
-      11: "0 sweet | - touch | 1 near.h | 2 near.f | 3 love.3 | 4 faces", 12: "- over.1 | 0 stopped | 1 gaze.h | 2 loom | 3 past | 4 shatter | 5 chased.fh | - wild.0", 14: "0 clue | 1 gaze.f | 2 deduce | 3 boss | - low.h | - top.1 | - hide.0",
-      16: "0 ambush | 1 side.2 | 2 gaze.f | - wild.1 | 3 wild.2 | - hide.1", 18: "0 countdown | 1 shield | 2 hold | 3 smile | 4 rise | - duel.2-3 | - side.1 | - hide.2", 20: "0 glare | 1 guide | 2 gaze.h | 3 fate | 3 loom | 4 final.0-1 | - fpv | - hide.0", 21: "0 dawn.0 | 1 near.h | 2 sit",
+      1: "0 open.0 | 1 open.1 | 2 open.2 | 3 open.3 | - run.hf", 4: "0 trap | 1 reveal | 2 duel.0 | - duel.1 | - duel.4", 8: "0 blackout | - kill | 1 glare | 2 backs | - over.-1",
+      11: "0 sweet | - touch | 1 near.h | 2 near.f | 3 love.3 | 4 faces", 12: "- dodge.h | 0 stopped | 1 gaze.h | 2 loom | 3 past | 4 shatter | 5 chased.fh | - wild.0", 14: "0 clue | 1 gaze.f | 2 deduce | 3 boss | - low.h | - top.1",
+      16: "0 ambush | 1 side.2 | 2 side.4 | - wild.1 | 3 wild.2", 18: "0 countdown | 1 shield | 2 hold | 3 smile | 4 rise | - duel.2-3", 20: "0 nearer | 1 guide | 2 shock.h | 3 fate | 4 final.0-1 | - fpv", 21: "0 dawn.0 | 1 fly | 2 sit",
     },
     dungeon: {
-      1: "0 open.0 | 1 open.1 | 2 open.2 | 3 open.3 | - low.h", 4: "0 boss | 1 glare | 2 duel.0-1 | - duel.4 | - hide.2", 8: "0 run.fh | - kill | 1 reveal | 2 low.h | - over.1 | - top.0 | - hide.0",
-      11: "0 sweet | 1 near.h | 2 near.f | - touch | 3 sit | 4 faces", 12: "0 stopped | 1 item | 2 loom | 3 past | 4 gaze.h | 5 backs | - side.3", 14: "0 clue | 1 gaze.f | 2 deduce | 3 reveal | - fpv | - side.0 | - hide.1",
-      16: "0 ambush | 1 wild.0 | 2 wild.1 | 3 wild.2 | - cross | - hide.2", 18: "0 countdown | 1 shield | 2 hold | 3 smile | 4 rise | - duel.2-3 | - side.1 | - hide.0", 20: "0 reveal | 1 guide | 2 gaze.h | 3 fate | 3 loom | 4 final.0-2 | - hide.1", 21: "0 dawn.0 | 1 sit | 2 dawn.2",
+      1: "0 open.0 | 1 open.1 | 2 open.2 | 3 open.3 | - backs", 4: "0 trap | 1 boss | 2 duel.0-1 | - duel.4", 8: "0 blackout | 1 glare | - kill | 2 run.fh | - top.0",
+      11: "0 sweet | 1 near.h | 2 near.f | - touch | 3 sit | 4 faces", 12: "0 stopped | 1 item | 2 loom | 3 past | 4 gaze.h | 5 hope | - side.3", 14: "0 clue | 1 cornered | 2 deduce | 3 reveal | - fpv | - side.0",
+      16: "0 ambush | 1 wild.0 | 2 wild.1 | 3 wild.2 | - leap.fh", 18: "0 countdown | 1 shield | 2 hold | 3 smile | 4 rise | - duel.2-3", 20: "0 nearer | 1 guide | 2 shock.h | 3 fate | 4 final.0-2 | - side.4", 21: "0 dawn.0 | 1 dawn.1 | 2 love.4",
     },
     pirate: {
-      1: "0 open.0 | 1 open.1 | 2 open.2 | 3 open.3 | - run.hfa", 4: "0 trap | 1 boss | 2 over.1 | - duel.0 | - duel.2 | - hide.0", 8: "0 blackout | 1 glare | - kill | 2 side.1 | - fpv | - hide.1",
-      11: "0 sweet | 1 near.h | 2 sit | 3 love.3 | - touch | 4 near.f", 12: "- top.0 | 0 stopped | 1 item | 2 loom | 3 past | 4 gaze.h | 5 chased.fh | - wild.0-1", 14: "0 clue | 1 cornered | 2 deduce | 3 reveal | - duel.1 | - duel.3 | - hide.2",
-      16: "0 ambush | 1 wild.2 | 2 side.4 | 3 wild.3 | - low.hf | - hide.0", 18: "0 countdown | 1 shield | 2 hold | 3 smile | 4 rise | - final.0 | - side.2 | - hide.1", 20: "0 glare | 1 fate | 1 loom | 2 gaze.h | 3 hope | 4 final.1-2 | - top.2 | - hide.2", 21: "0 dawn.0 | 1 dawn.1 | 2 faces",
+      1: "0 open.0 | 1 open.1 | 2 open.2 | 3 open.3 | - run.hf", 4: "0 trap | 1 boss | 2 over.1 | - duel.0 | - duel.2", 8: "0 blackout | 1 glare | - kill | 2 side.1 | - fpv",
+      11: "0 sweet | 1 near.h | 2 sit | 3 love.3 | - touch | 4 near.f", 12: "- top.0 | 0 stopped | 1 item | 2 loom | 3 past | 4 gaze.h | 5 chased.fh | - wild.0-1", 14: "0 clue | 1 cornered | 2 deduce | 3 reveal | - duel.1 | - duel.3",
+      16: "0 ambush | 1 wild.2 | 2 side.4 | 3 wild.3 | - leap.hf", 18: "0 countdown | 1 shield | 2 hold | 3 smile | 4 rise | - final.0 | - dodge.h", 20: "0 nearer | 1 fate | 2 shock.h | 3 hope | 4 final.1-2 | - side.0", 21: "0 dawn.0 | 1 dawn.1 | 2 faces",
     },
     space: {
-      1: "0 open.0 | 1 open.1 | 2 open.2 | 3 open.3 | - gaze.h", 4: "0 trap | 1 boss | 2 gaze.h | - duel.2 | - duel.0 | - hide.1", 8: "0 blackout | 1 glare | - kill | 2 fpv | - side.2 | - hide.2",
-      11: "0 sweet | 1 near.h | 2 near.f | 3 love.3 | - fly | 4 faces", 12: "0 stopped | 1 item | 2 loom | 3 past | 4 shatter | 5 chased.fh | - wild.0", 14: "0 clue | 1 gaze.f | 2 deduce | 3 reveal | - duel.1 | - top.1 | - hide.0",
-      16: "0 ambush | 1 wild.1 | 2 side.4 | 3 wild.2 | - low.h | - hide.1", 18: "0 countdown | 1 shield | 2 hold | 3 smile | 4 rise | - duel.3-4 | - hide.2", 20: "0 reveal | 1 fate | 1 loom | 2 gaze.h | 3 guide | 4 final.0-1 | - side.0 | - hide.0", 21: "0 dawn.0 | 1 dawn.1 | 2 sweet",
+      1: "0 open.0 | 1 open.1 | 2 open.2 | 3 open.3 | - run.hf", 4: "0 trap | 1 boss | 2 gaze.h | - duel.2 | - duel.0", 8: "0 blackout | 1 glare | - kill | 2 fpv | - side.2",
+      11: "0 sweet | 1 near.h | 2 near.f | 3 love.3 | - fly | 4 faces", 12: "0 stopped | 1 item | 2 loom | 3 past | 4 shatter | 5 chased.fh | - wild.0", 14: "0 clue | 1 gaze.f | 2 deduce | 3 reveal | - duel.1 | - top.1",
+      16: "0 ambush | 1 wild.1 | 2 side.4 | 3 wild.2 | - dodge.h", 18: "0 countdown | 1 shield | 2 hold | 3 smile | 4 rise | - duel.3-4", 20: "0 nearer | 1 fate | 2 shock.h | 3 guide | 4 final.0-1 | - side.0", 21: "0 dawn.0 | 1 dawn.1 | 2 sit",
     },
     dev: {
-      1: "0 open.0 | 1 open.1 | 2 open.2 | 3 open.3 | - gaze.h", 4: "0 trap | 1 boss | 2 duel.0 | - duel.3 | - hide.2", 8: "0 blackout | 1 reveal | - kill | 2 run.hf | - side.0 | - hide.0",
-      11: "0 sit | 1 sweet | - touch | 2 near.f | 3 love.3 | 4 faces", 12: "0 over.1 | 1 item | 2 loom | 3 past | 4 gaze.h | 5 chased.fh | - wild.1", 14: "0 clue | 1 cornered | 2 deduce | 3 glare | - duel.1-2 | - side.2 | - hide.1",
-      16: "0 ambush | 1 wild.0 | 2 gaze.f | 3 wild.1-2 | - hide.2", 18: "0 countdown | 1 shield | 2 hold | 3 smile | 4 rise | - low.h | - top.2 | - hide.0", 20: "0 glare | 1 fate | 1 loom | 2 gaze.h | 3 guide | 4 final.0 | - fpv | - hide.1", 21: "0 dawn.0 | 1 near.h | 2 dawn.2",
+      1: "0 open.0 | 1 open.1 | 2 open.2 | 3 open.3 | - gaze.h", 4: "0 trap | 1 boss | 2 duel.0 | - duel.3", 8: "0 blackout | 1 reveal | - kill | 2 run.hf | - side.0",
+      11: "0 sit | 1 sweet | - touch | 2 near.f | 3 love.3 | 4 faces", 12: "0 over.1 | 1 item | 2 loom | 3 past | 4 shatter | 5 chased.fh | - dodge.h", 14: "0 clue | 1 cornered | 2 deduce | 3 glare | - duel.1-2",
+      16: "0 ambush | 1 wild.0 | 2 gaze.f | 3 wild.1-2 | - top.0", 18: "0 countdown | 1 shield | 2 hold | 3 smile | 4 rise | - low.h | - top.2", 20: "0 nearer | 1 fate | 2 shock.h | 3 guide | 4 final.0 | - fpv", 21: "0 dawn.0 | 1 near.h | 2 dawn.2",
     },
   };
-  // 이긴 뒤의 마지막 공격. 편마다 세계마다 다르고, 20편은 늘 그 세계만의 마지막 싸움이다.
-  const BLOWS = ["- over.1 | - finisher", "- side.2", "- fpv | - cross", "- low.h", "- top.2 | - side.1"];
-  const blow = (world, stage) => stage === 20 ? "- final" : `${BLOWS[(Object.keys(PLAN).indexOf(world) + [4, 8, 14, 16, 18].indexOf(stage) + BLOWS.length) % BLOWS.length]}`;
+  // 이긴 뒤의 마지막 공격. 4·8·14·16·18·20편 차례다.
+  const BLOWS = {
+    classic: ["side.2", "top.2", "finisher", "side.0", "side.1", "final.3"],
+    horror: ["finisher", "side.0", "leap.hf", "cross", "side.4", "final.3"],
+    pink: ["cross", "leap.hf", "side.4", "low.h", "finisher", "final.3"],
+    cyber: ["side.1", "cross", "side.0", "finisher", "leap.hf", "final.2-3"],
+    dungeon: ["low.h", "side.2", "cross", "top.2", "finisher", "final.3"],
+    pirate: ["cross", "top.2", "side.2", "low.hf", "finisher", "final.3"],
+    space: ["low.h", "finisher", "cross", "side.1", "leap.hf", "final.2-3"],
+    dev: ["side.2", "leap.hf", "cross", "side.1", "finisher", "final.1-2"],
+  };
+  const WORLDS = Object.keys(PLAN), STAGES = [4, 8, 14, 16, 18, 20];
   // 투표 → 정체 → 마지막 공격 → 심판
-  const AFTER = { judge: (world, stage) => `0 ballots | 1 unmask | ${blow(world, stage)} | 2 judge | - ${["trio", "run.hfa", "gaze.h"][(Object.keys(PLAN).indexOf(world) + [4, 8, 14, 16, 18, 20].indexOf(stage)) % 3]}`, mercy: () => "0 ballots | 1 unmask | 2 mercy | - trio" };
+  const AFTER = { judge: (world, stage) => `0 ballots | 1 unmask | - ${BLOWS[world][Math.max(0, STAGES.indexOf(stage))]} | 2 judge | - after`, mercy: () => "0 ballots | 1 unmask | 2 mercy | - after" };
+  // 여섯 번 나오는 장면은 편마다 다른 것을 쓴다. 세계마다 시작하는 자리도 달라서 다른 스타일로 바꿔도 순서가 다르다. 심판은 20편에서만 그 세계만의 것이다.
+  const kindOf = (scene, world, stage) => { const i = Math.max(0, STAGES.indexOf(stage)), w = WORLDS.indexOf(world); return scene === "judge" ? stage === 20 ? 5 : (w + i) % 5 : (w * { ballots: 1, unmask: 2, after: 1 }[scene] + i + (scene === "after" ? 3 : 0)) % 6; };
+  const rowsOf = (number, world, stage) => (AFTER[number] ? AFTER[number](world, stage) : PLAN[world][number]).split("|").map((row) => { const [line, scene] = row.trim().split(" "); return [line, ["ballots", "unmask", "judge", "after"].includes(scene) ? `${scene}.${kindOf(scene, world, AFTER[number] ? stage : Number(number))}` : scene]; });
   // 그 세계만의 싸움을 각도별로 잘라 쓰기 위한 길이
   const CUTS = {
     classic: { duel: [1.35, 1, 1.5, .5, 2.65], wild: [2.75, .95, 2.9], final: [1.75, 1.2, .55, 2.9] }, horror: { duel: [1.9, .95, 1.7, .55, 2.3], wild: [1.9, 1.6, 2.5], final: [.9, 1.5, .7, 3.3] },
@@ -1556,20 +1790,20 @@ gl_FragColor=vec4(min(rgb,vec3(a)),a);}`;
   // 장면 이름 → [가장 짧은 시간, 분위기, 나오는 사람, 그리기]
   const SHOTS = {
     open: (i) => [[3.6, 3.4, 3.6, 3.8][i], ["calm", "dark", "action", "calm"][i], ["", "", "h", "hf"][i], A.open(Number(i))], trap: () => [2.8, "action", "", A.prop("trap")], fate: () => [2.2, "doom", "hb", A.prop("fate")], past: () => [4, "love", "", A.prop("past")], clue: () => [3, "dark", "a", mixIn(A.prop("clue"), "a")],
-    blackout: () => [2.4, "calm", "hf", A.blackout()], glare: () => [2.4, "doom", "b", A.glare()], reveal: () => [2.1, "doom", "b", A.reveal()], loom: () => [2, "doom", "hb", A.loom()], crowd: () => [2.4, "dark", "b", A.hide(0)], hide: (kind) => [2.4, "dark", "b", A.hide(Number(kind))],
+    blackout: () => [2.4, "calm", "hf", A.blackout()], glare: () => [2.4, "doom", "b", A.glare()], reveal: () => [2.1, "doom", "b", A.reveal()], loom: () => [2, "doom", "hb", A.loom()], nearer: () => [2.8, "doom", "b", A.nearer()], shock: (name) => [2.2, "doom", name, A.shock(name)],
     run: (names) => [1.7, "action", names, A.run(names)], chased: (names) => [1.9, "action", `${names}b`, A.run(names, true)], over: (side) => [1.5, "action", "hb", A.over(Number(side))], top: (kind) => [1.7, "action", "hb", A.top(Number(kind))], fpv: () => [1.9, "action", "hb", A.fpv()], low: (names) => [2.1, "action", `${names}b`, A.low(names)],
     gaze: (name) => [1.5, "action", name, A.gaze(name)], side: (kind) => [[1.9, 2.3, 2.5, 2.2, 2][kind], "action", kind > 2 ? "hfb" : "hb", A.side(Number(kind))],
     trio: () => [1.8, "action", "hfa", A.trio()], leap: ([one, two]) => [1.7, "action", one + two, A.leap(one, two)], dodge: (name) => [1.25, "action", `${name}b`, A.dodge(name)], backs: () => [1.9, "action", "hf", A.backs()], ambush: () => [1.6, "doom", "hfab", mixIn(A.ambush())], cross: () => [2.2, "action", "hfb", A.cross()], finisher: () => [2.6, "action", "hfb", A.finisher("h", { big: true, mate: "f" })],
     stopped: () => [2.6, "doom", "hb", A.stopped()], item: () => [2.6, "dark", "h", A.item()], shatter: () => [2.2, "action", "hb", A.shatter("h")], cornered: () => [2.6, "dark", "f", A.cornered("f")], deduce: () => [2.8, "action", "hf", A.deduce()], hope: () => [2.4, "love", "hf", A.hope()], guide: () => [2.4, "calm", "g", A.guide()],
     countdown: () => [2.5, "doom", "b", A.countdown()], shield: () => [3, "action", "hf", A.shield()], hold: () => [2.6, "love", "hf", A.hold()], smile: () => [2.8, "love", "f", A.smile()], rise: () => [2, "action", "h", A.rise("h")],
     sweet: () => [3.2, "love", "hf", A.sweet()], near: (name) => [2.3, "love", name, A.near(name)], touch: () => [2, "love", "hf", A.touch()], sit: () => [2.8, "love", "hf", A.sit()], love: (step) => [2.6, "love", "hf", A.love(Number(step))], faces: () => [2.8, "love", "hf", A.faces()], fly: () => [2.4, "love", "hf", A.fly()], dawn: (step) => [2.8, "love", "hfa", A.dawn(Number(step))],
-    ballots: () => [2.5, "dark", "", A.ballots()], unmask: () => [2.6, "doom", "b", A.unmask()], judge: () => [3, "action", "b", A.judge()], mercy: () => [3.4, "love", "hfb", A.mercy()],
+    ballots: (kind) => [[2.5, 2.4, 2.5, 2.3, 2.4, 2.5][kind], "dark", "hfa", A.ballots(Number(kind))], unmask: (kind) => [[2.6, 2.7, 2.4, 2.7, 2.7, 2.7][kind], "doom", "b", A.unmask(Number(kind))], judge: (kind) => [[2.9, 3.1, 3, 2.8, 2.8, 3][kind], "action", "hfab", A.judge(Number(kind))], after: (kind) => [[1.8, 2.6, 2.4, 1.7, 2, 2.4][kind], kind === "0" || kind === "3" ? "action" : "love", "hfa", A.after(Number(kind))], mercy: () => [3.4, "love", "hfb", A.mercy()],
   };
   function shotOf(name, mark, world) {
     if (OWN[world][name] && name !== "open" && name !== "love") { const cuts = CUTS[world][name], [from, to = from] = (mark || "").split("-").map(Number); return [mark ? sum(cuts.slice(from, to + 1)) : OWN[world][name][0], name === "boss" || name === "kill" ? "doom" : "action", { boss: "hb", kill: "hfab" }[name] || "hfb", A.own(name, mark ? sum(cuts.slice(0, from)) : 0)]; }
     return SHOTS[name](mark || "");
   }
-  const SCRIPT = Object.fromEntries([...Object.keys(PLAN.classic), ...Object.keys(AFTER)].map((number) => [number, (world, stage) => (AFTER[number] ? AFTER[number](world, stage) : PLAN[world][number]).split("|").map((row) => { const [line, scene] = row.trim().split(" "), dot = scene.indexOf("."); return [line === "-" ? -1 : Number(line), ...shotOf(dot < 0 ? scene : scene.slice(0, dot), dot < 0 ? "" : scene.slice(dot + 1), world)]; })]));
+  const SCRIPT = Object.fromEntries([...Object.keys(PLAN.classic), ...Object.keys(AFTER)].map((number) => [number, (world, stage) => rowsOf(number, world, stage).map(([line, scene]) => { const dot = scene.indexOf("."); return [line === "-" ? -1 : Number(line), ...shotOf(dot < 0 ? scene : scene.slice(0, dot), dot < 0 ? "" : scene.slice(dot + 1), world)]; })]));
   // 단서 위로 말하는 사람이 뛰어들거나, 물건 위에 보스를 겹친다.
   // name 이 있으면 왼쪽에 만화 칸을 세워 그 사람을 보여 주고, 소품은 오른쪽으로 물러난다.
   function mixIn(draw, name) { return (t) => { g.save(); if (name) { cover(V.c.ink); g.translate(sx(.2), 0); g.scale(.86, .86); } draw(t); g.restore(); if (name) panel([[-V.X - 80, -V.Y - 80], [sx(-.52), -V.Y - 80], [sx(-.66), V.Y + 80], [-V.X - 80, V.Y + 80]], k(t, .1, .35), [-900, 0], () => { cover(V.c.main); rays(`${V.c.ink}55`, { x: sx(-.8), inner: 260 }); chr(name, sx(-.80), 70, 400, { rot: .04, edge: V.c.paper }); }); }; }
@@ -1603,9 +1837,9 @@ gl_FragColor=vec4(min(rgb,vec3(a)),a);}`;
     };
   }
   async function castOf(spec) {
-    const made = {}, load = async (who, url, ratio, face, plain) => { try { made[who] = sprite(await image(url), ratio, face, plain); } catch { /* 그림 하나가 없어도 나머지는 보여 준다 */ } };
+    const made = {}, load = async (who, url, ratio, face, plain) => { try { made[who] = sprite(await image(url), ratio, face, plain); made[who].id = spec.people[who]?.id; } catch { /* 그림 하나가 없어도 나머지는 보여 준다 */ } };
     await Promise.all([...Object.entries(spec.people).filter(([, person]) => person).map(([who, person]) => {
-      const art = CAST.live(spec.world, person); if (art) return load(who, art.url, art.ratio, art.face, false);
+      const art = CAST.live(person.world || spec.world, person); if (art) return load(who, art.url, art.ratio, art.face, false);
       return load(who, `data:image/svg+xml;charset=utf-8,${encodeURIComponent(CAST.draw(person, { world: spec.world }).replace("<svg ", '<svg width="800" height="1200" '))}`, 400 / 600, [.5, .35, .23, .155], false);
     }), ...Object.entries(spec.pictures).filter(([, url]) => url).map(([who, url]) => load(who, url, /\.webp$/.test(url) ? 896 / 1_216 : 1, who === "g" ? [.5, .46, .4, .4] : [.5, .4, .3, .3], !/\.webp$/.test(url)))]);
     return made;
@@ -1626,7 +1860,8 @@ gl_FragColor=vec4(min(rgb,vec3(a)),a);}`;
     const find = (name) => panelBox.querySelector(`.movie-${name}`), stage = find("stage"), fore = find("fore"), line = find("line"), plate = find("plate"), title = find("title");
     spec.face = getComputedStyle(plate.firstElementChild).fontFamily;
     let stop = null; const stopped = new Promise((done) => { stop = () => done(null); }); running = { stop: () => stop() };
-    const cast = await Promise.race([castOf(spec), stopped]);
+    const rows = rowsOf(spec.number, spec.world, spec.stage).map(([, scene]) => scene);
+    const cast = await Promise.race([Promise.all([castOf(spec), artOf(spec, rows)]).then(([people, art]) => { ART = art; return people; }), stopped]);
     if (!cast) { panelBox.remove(); return false; }
     const paint = painter(fore, spec, cast);
     // 같은 대사가 이어지는 화면들은 다 합쳐 읽을 시간이 되게 마지막 화면을 늘린다.
@@ -1638,7 +1873,7 @@ gl_FragColor=vec4(min(rgb,vec3(a)),a);}`;
       function finish(seen) {
         if (closed) return;
         closed = true; running = null; cancelAnimationFrame(frame); removeEventListener("keydown", keys, true); panelBox.classList.add("is-leaving");
-        setTimeout(() => { panelBox.remove(); PUPPET.free(cast); lands.clear(); tones.clear(); }, spec.still ? 0 : 420);
+        setTimeout(() => { panelBox.remove(); PUPPET.free(cast); PUPPET.free(ART); ART = {}; lands.clear(); tones.clear(); }, spec.still ? 0 : 420);
         done(seen);
       }
       function open(next) {
@@ -1679,5 +1914,5 @@ gl_FragColor=vec4(min(rgb,vec3(a)),a);}`;
     });
   }
 
-  root.MOVIE_SET = { play, stop: () => running?.stop(), planOf, painter, castOf, LOOKS, MOODS, DUST, SCRIPT, ACT, body: () => ({ actor, body, POSE }) };
+  root.MOVIE_SET = { play, stop: () => running?.stop(), planOf, painter, castOf, LOOKS, MOODS, DUST, SCRIPT, rowsOf, STAGES, ACT, body: () => ({ actor, body, POSE }) };
 }(typeof globalThis === "undefined" ? this : globalThis));

@@ -23,7 +23,8 @@ async function setup(t, options = {}) {
 }
 
 test("값은 3,000원에서 100,000원 사이이고, 많이 살수록 따로 살 때보다 싸다", () => {
-  for (const id of SKINS.items()) {
+  // 아직 팔지 않는 보스는 값을 셈하지 않는다.
+  for (const id of SKINS.items().filter((one) => SKINS.bossSale() || SKINS.kindOf(one) !== "boss")) {
     const { price, full, left } = SKINS.quote(id);
     assert.ok(price >= 3_000 && price <= 100_000 && price <= full && left.length, id);
     assert.ok(titleOf(id).length <= 40 && !titleOf(id).includes("undefined"), id);
@@ -156,8 +157,15 @@ test("보스는 한 명에 59,000원이고 묶음에 들지 않으며, 사면 �
     }
   }
   const [id] = Object.keys(SKINS.WORLDS).flatMap(SKINS.bossesOf);
-  if (!id) return; // 아직 팔지 않는다
-  const { shop, progress, pay } = await setup(t), order = await shop.order(ME, id, EMAIL);
+  assert.ok(id);
+  const { shop, progress, pay } = await setup(t);
+  if (!SKINS.bossSale()) { // 팔기 전에는 보이기만 하고 살 수 없다
+    const item = (await shop.status(ME)).items.find((one) => one.id === id);
+    assert.ok(item.soon && item.price === 59_000 && item.names.every(Boolean));
+    await assert.rejects(shop.order(ME, id, EMAIL), { status: 400 });
+    return;
+  }
+  const order = await shop.order(ME, id, EMAIL);
   assert.equal(order.payment.totalAmount, 59_000);
   pay(order);
   assert.deepEqual((await shop.complete(ME, order.orderId)).gives, [id]);

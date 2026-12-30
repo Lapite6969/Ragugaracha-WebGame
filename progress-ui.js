@@ -347,7 +347,9 @@ function promoSlides() {
   if (next) slides.splice(1, 0, { key: `pass-${next.level}`, skin: next.reward, tag: `패스 ${next.level}단계`, title: next.name, text: next.open ? "지금 받을 수 있습니다" : `별 ${next.level * data.levelStars - data.stars}개를 더 모으면 받습니다`, value: Math.min(data.stars, next.level * data.levelStars), need: next.level * data.levelStars, go: () => openMissionScreen("pass") });
   // 받을 별이 있으면 맨 앞에 나온다. 미션 창은 이 배너로만 들어가므로 다 받은 뒤에도 남겨 둔다.
   if (task) slides.splice(isReady(task) ? 0 : 1, 0, { key: `task-${task.id}`, star: task.stars, tag: task.tag, title: task.text, text: task.got ? "모두 받았습니다" : isReady(task) ? "다 했습니다. 별을 받으세요" : `하면 별 ${task.stars}개를 받습니다`, value: task.count, need: task.need, go: () => openMissionScreen("basic") });
-  // 배너의 마지막은 스킨 상점이다. 날마다 다른 캐릭터가 나온다.
+  // 배너의 마지막은 스킨 상점이다. 지금 스타일의 보스가 먼저이고, 없으면 다른 스타일의 보스가 날마다 바뀌어 나온다.
+  const bosses = data.looks?.bosses || [], near = bosses.filter((item) => item.id.split("-")[1] === uiStyle()), list = near.length ? near : bosses, boss = list[dayTurn % list.length];
+  if (boss) { slides.push({ key: `shop-${boss.id}`, boss: boss.id.slice(5), tag: "스킨 상점", title: boss.names[Math.max(0, ["ko", "en", "ja"].indexOf(LANG.code))], text: data.looks.bossSale ? "보스 스킨과 보스 테마곡" : "보스 스킨과 테마곡이 곧 나옵니다", go: () => showSkinStore(boss.id.split("-")[1], boss.id) }); return slides; }
   const faces = ["pink-mochi", "pirate-marie", "cyber-neon", "horror-eve", "space-luna", "dungeon-serena", "dev-ruby"], face = faces[dayTurn % faces.length];
   slides.push({ key: `shop-${face}`, face, tag: "스킨 상점", title: "다른 테마의 캐릭터", text: "내 얼굴과 이름표, 승리 장면을 바꿉니다", go: () => showSkinStore(face.split("-")[0]) });
   return slides;
@@ -361,14 +363,14 @@ function renderPromo(step = 0) {
   promo.index = (promo.index + step + promo.slides.length) % promo.slides.length;
   promo.timer = setTimeout(() => renderPromo(document.hidden ? 0 : 1), 6_500);
   const slide = promo.slides[promo.index];
-  $("promo").dataset.kind = slide.job ? "job" : slide.skin || slide.face ? "skin" : "star";
+  $("promo").dataset.kind = slide.job ? "job" : slide.boss ? "boss" : slide.skin || slide.face ? "skin" : "star";
   $("promo").style.setProperty("--promo-color", slide.job ? JOB_ART.color(slide.job) : slide.skin === "ticket" ? "#ffd23f" : slide.skin ? "#5ad1ff" : "#ffd23f");
   setMarkup($("promoDots"), promo.slides.map((item, index) => `<button type="button" data-promo="${index}" aria-label="${index + 1}번째 보기" aria-pressed="${index === promo.index}"></button>`).join(""));
-  setMarkup($("promoCopy"), `<i>${slide.tag}</i><b>${slide.title}</b><span>${slide.text}</span>${slide.face ? "" : progressBar(slide.value, slide.need)}`);
+  setMarkup($("promoCopy"), `<i>${slide.tag}</i><b>${slide.title}</b><span>${slide.text}</span>${slide.face || slide.boss ? "" : progressBar(slide.value, slide.need)}`);
   if (promo.shown === slide.key) return;
   promo.shown = slide.key;
   $("promoStage").classList.toggle("hidden", !slide.job);
-  setMarkup($("promoPicture"), slide.job ? "" : slide.face ? `<img class="promo-face" src="./assets/cast/face/${slide.face}.webp" alt="" />` : slide.skin === "ticket" ? '<span class="job-ticket">♟</span>' : slide.skin ? skinSample(slide.skin) : `<span class="promo-star">★<small>${slide.star}</small></span>`);
+  setMarkup($("promoPicture"), slide.job ? "" : slide.boss ? `<img class="promo-boss" src="./assets/boss/face/${slide.boss}.webp" alt="" />` : slide.face ? `<img class="promo-face" src="./assets/cast/face/${slide.face}.webp" alt="" />` : slide.skin === "ticket" ? '<span class="job-ticket">♟</span>' : slide.skin ? skinSample(slide.skin) : `<span class="promo-star">★<small>${slide.star}</small></span>`);
   if (slide.job) { promo.stage ||= JOB_ART.createStage($("promoStage")); promo.stage.play(slide.job); } else promo.stage?.stop();
   // 새 내용이 빛과 함께 미끄러져 들어온다.
   $("promoCard").classList.remove("is-in");
