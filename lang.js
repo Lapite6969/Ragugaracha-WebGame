@@ -101,19 +101,27 @@
     return CODES.find((code) => votes.filter((vote) => vote === code).length > 1) || (votes.includes("ko") ? "ko" : votes[0]);
   }
 
-  if (typeof module === "object") { module.exports = { CODES, LOCALES, createTranslator, guess }; return; }
-
-  // 주소의 ?lang= → 전에 고른 언어 → 나라, 시간대, 브라우저 언어 순서로 정한다.
-  function detect() {
-    const asked = new URLSearchParams(location.search).get("lang");
-    if (CODES.includes(asked)) return asked;
-    try { const saved = localStorage.getItem("blockout_lang"); if (CODES.includes(saved)) return saved; } catch { /* 저장소를 막은 브라우저 */ }
+  // 직접 고른 언어 → 접속한 지역(나라, 시간대, 브라우저 언어) 순서로 정한다.
+  // 영어로 검색하면 ?lang=en 주소로 들어오지만, 한국에서 왔으면 한국어로 연다. 주소의 언어는 검색 로봇이거나 지역을 모를 때만 따른다.
+  function decide({ asked = "", picked = false, saved = "", bot = false, region = "", zone = "", language = "" }) {
+    const wanted = CODES.includes(asked) ? asked : "";
+    if (wanted && picked) return wanted;
+    if (CODES.includes(saved)) return saved;
     // 검색 로봇은 대부분 미국에서 온다. 기본 주소는 한국어로 두고, 다른 언어는 ?lang= 주소로 알린다.
-    if (/bot|crawl|spider|lighthouse|slurp|yeti|daum/i.test(navigator.userAgent)) return "ko";
-    let zone = "";
-    try { zone = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { /* 시간대를 모르는 브라우저 */ }
+    if (bot) return wanted || "ko";
     // 시간대를 숨기는 브라우저는 UTC라고 답한다.
-    return guess(document.documentElement.dataset.region, /^(UTC|Etc\/)/.test(zone) ? "" : zone, navigator.language);
+    const place = /^(UTC|Etc\/)/.test(zone) ? "" : zone;
+    return !region && !place && wanted ? wanted : guess(region, place, language);
+  }
+
+  if (typeof module === "object") { module.exports = { CODES, LOCALES, createTranslator, guess, decide }; return; }
+
+  function detect() {
+    const params = new URLSearchParams(location.search);
+    let saved = "", zone = "";
+    try { saved = localStorage.getItem("blockout_lang"); } catch { /* 저장소를 막은 브라우저 */ }
+    try { zone = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { /* 시간대를 모르는 브라우저 */ }
+    return decide({ asked: params.get("lang"), picked: params.has("pick"), saved, zone, region: document.documentElement.dataset.region, language: navigator.language, bot: /bot|crawl|spider|lighthouse|slurp|yeti|daum/i.test(navigator.userAgent) });
   }
 
   const ATTRIBUTES = ["title", "aria-label", "placeholder", "alt", "label"];
@@ -158,8 +166,11 @@
     try { localStorage.setItem("blockout_lang", next); } catch { /* 저장소를 막은 브라우저 */ }
     const url = new URL(location.href);
     url.searchParams.delete("lang");
-    // 저장하지 못하는 브라우저에서는 주소에 적어 둔다.
-    try { if (localStorage.getItem("blockout_lang") !== next) url.searchParams.set("lang", next); } catch { url.searchParams.set("lang", next); }
+    url.searchParams.delete("pick");
+    // 저장하지 못하는 브라우저에서는 직접 골랐다는 표시와 함께 주소에 적어 둔다.
+    let kept = false;
+    try { kept = localStorage.getItem("blockout_lang") === next; } catch { /* 저장소를 막은 브라우저 */ }
+    if (!kept) { url.searchParams.set("lang", next); url.searchParams.set("pick", "1"); }
     if (url.href === location.href) location.reload();
     else location.replace(url.href);
   }

@@ -123,6 +123,25 @@ test("첫 화면에 접속한 나라를 적고, 주소로 고른 언어의 제�
   assert.doesNotMatch([...page.matchAll(/<meta (?:name|property)="(?:og:|twitter:)?(?:title|description)" content="([^"]*)"/g)].map((found) => found[1]).join(" ").replace(/라꾸까라차/g, ""), KOREAN);
 });
 
+test("영어 검색 결과로 들어와도 접속한 지역의 언어로 열고, 직접 고른 언어는 지킨다", () => {
+  const { decide } = require("./lang.js"), korea = { region: "KR", zone: "Asia/Seoul" };
+  assert.equal(decide({ ...korea, asked: "en", language: "ko-KR" }), "ko");
+  assert.equal(decide({ ...korea, asked: "en", language: "en-US" }), "ko");
+  assert.equal(decide({ ...korea, asked: "ja", language: "en-US" }), "ko");
+  assert.equal(decide({ region: "JP", zone: "Asia/Tokyo", asked: "en", language: "en-US" }), "ja");
+  assert.equal(decide({ region: "US", zone: "America/New_York", asked: "ja", language: "en-US" }), "en");
+  assert.equal(decide({ ...korea, saved: "en", language: "ko-KR" }), "en", "직접 고른 언어");
+  assert.equal(decide({ ...korea, asked: "ja", picked: true, language: "ko-KR" }), "ja", "저장하지 못하는 브라우저에서 고른 언어");
+  assert.equal(decide({ region: "US", zone: "UTC", asked: "en", bot: true, language: "en-US" }), "en", "검색 로봇은 주소대로");
+  assert.equal(decide({ region: "US", zone: "UTC", bot: true, language: "en-US" }), "ko");
+  assert.equal(decide({ zone: "UTC", asked: "ja", language: "en-US" }), "ja", "지역을 모르면 주소를 따른다");
+  const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8"), title = (visitor) => /<title>([^<]*)/.exec(localizePage(html, visitor))[1], own = /<title>([^<]*)/.exec(html)[1];
+  assert.equal(title({ country: "KR", lang: "en", agent: "Mozilla/5.0 Chrome/140" }), own);
+  assert.match(title({ country: "KR", lang: "en", agent: "Googlebot/2.1" }), /Online Mafia Game/);
+  assert.match(title({ country: "JP", lang: "en", agent: "Mozilla/5.0" }), /オンライン/);
+  assert.match(title({ country: "US", lang: "en", agent: "Mozilla/5.0" }), /Online Mafia Game/);
+});
+
 test("초대 주소와 스타일 주소를 붙이면 그에 맞는 글과 그림이 보인다", () => {
   const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8"), card = (visitor) => { const page = localizePage(html, visitor), read = (name) => new RegExp(`<meta property="og:${name}" content="([^"]*)"`).exec(page)[1]; return [read("title"), read("image")]; };
   const styles = [...fs.readFileSync(path.join(__dirname, "themes.js"), "utf8").split("const UI_STYLES")[1].split("]);")[0].matchAll(/\["([a-z]+)"/g)].map((found) => found[1]);

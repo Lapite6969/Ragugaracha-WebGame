@@ -35,10 +35,12 @@ function shareCard(page, lang, style, room) {
   return head + page.slice(end);
 }
 
-// country: 두 글자 나라 이름(KR, JP …). 모르면 빈 글. lang: 주소의 ?lang= 값
-function localizePage(html, { country = "", lang = "", style = "", room = "" } = {}) {
+// country: 두 글자 나라 이름(KR, JP …). 모르면 빈 글. lang: 주소의 ?lang= 값. agent: 브라우저 이름
+function localizePage(html, { country = "", lang: asked = "", style = "", room = "", agent = "" } = {}) {
   // XX는 알 수 없음, T1은 Tor다.
   const region = /^[A-Z]{2}$/.test(country || "") && country !== "XX" ? country : "";
+  // 한국과 일본에서 온 사람은 영어 검색 결과(?lang=en)로 들어와도 제목을 그 나라 말로 본다. 로봇에게는 주소대로 보낸다.
+  const lang = asked && !/bot|crawl|spider|lighthouse|slurp|yeti|daum|facebookexternalhit|preview|scrap/i.test(agent || "") && { KR: "ko", JP: "ja" }[region] || asked;
   const words = Object.hasOwn(PAGES, lang || "") ? PAGES[lang] : null;
   const page = html.replace('<html lang="ko"', `<html lang="${words ? lang : "ko"}"${region ? ` data-region="${region}"` : ""}`);
   const known = Object.hasOwn(STYLES, style || "") ? style : "";
