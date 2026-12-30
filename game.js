@@ -2415,33 +2415,20 @@ function peopleNearSpot(game, spot) {
     return { player, gap: recordGap(record, spot) };
   }).filter((item) => item.gap <= 1).sort((first, second) => first.gap - second.gap).slice(0, 4).map((item) => item.player);
 }
-const incidentName = (incident) => incident.kind === "tip" ? "제보" : incident.kind === "blood" ? "혈흔 발견" : "암살 사건";
-// 사건 카드에 적히는 이름. 제보는 서버가 셋을 골라 주고, 나머지는 그때 근처에 있던 사람이다.
-const incidentPeople = (game, incident) => incident.kind === "tip" ? incident.people.map((id) => game.players.find((player) => player.id === id)).filter((player) => player?.alive) : peopleNearSpot(game, incident);
-// 두 카드에 모두 나온 사람. 가장 먼저 의심할 사람이다.
-function repeatedSuspects(game) {
-  const [first, second] = (game?.recentIncidents || []).map((incident) => incidentPeople(game, incident));
-  return second ? first.filter((player) => player.id !== state.userId && second.includes(player)) : [];
-}
+const incidentName = (incident) => incident.kind === "blood" ? "혈흔 발견" : "암살 사건";
 // 빠른 행동 창의 최근 사건 두 건. 누르면 지도에서 그곳을 보여 주고, 이름을 누르면 그 사람의 기록이 열린다.
 function renderRecentIncidents(game, me) {
   const box = $("gameIncidents"), incidents = game?.recentIncidents;
   box.classList.toggle("hidden", !incidents);
   if (!incidents) return;
-  const blackout = me.role === "citizen" && me.alive && Boolean(game.world?.facilities?.power?.active), twice = blackout ? [] : repeatedSuspects(game);
+  const blackout = me.role === "citizen" && me.alive && Boolean(game.world?.facilities?.power?.active)
   const cards = incidents.map((incident) => {
-    const tip = incident.kind === "tip", near = blackout && !tip ? [] : incidentPeople(game, incident);
-    const head = tip ? `<div class="incident-place"><b>${incident.people.length > 2 ? "셋" : "둘"} 중 한 명이 마피아</b><span>제보 · ${agoLabel(incident.at)}</span></div>`
-      : `<button type="button" class="incident-place" data-incident-map="${esc(incident.id)}"><b>${incidentName(incident)}</b><span>${esc(dongName(incident.location))} · ${agoLabel(incident.at)}</span></button>`;
+    const near = blackout ? [] : peopleNearSpot(game, incident);
+    const head = `<button type="button" class="incident-place" data-incident-map="${esc(incident.id)}"><b>${incidentName(incident)}</b><span>${esc(dongName(incident.location))} · ${agoLabel(incident.at)}</span></button>`;
     return `<article class="incident-card is-${incident.kind}">${head}
-      ${near.length ? `<div class="incident-people">${tip ? "" : "<span>그때 근처</span>"}${near.map((player) => player.id === state.userId ? "<em>나</em>" : `<button type="button" data-incident-player="${esc(player.id)}"${twice.includes(player) ? ' class="is-twice"' : ""}>${esc(player.nickname)}</button>`).join("")}</div>` : `<p>${blackout ? "정전 중에는 기록이 안 보입니다." : "그때 근처에 기록된 사람이 없습니다."}</p>`}</article>`;
+      ${near.length ? `<div class="incident-people"><span>그때 근처</span>${near.map((player) => `<button type="button" data-incident-player="${esc(player.id)}">${esc(player.nickname)}</button>`).join("")}</div>` : `<p>${blackout ? "정전 중에는 기록이 안 보입니다." : "그때 근처에 기록된 사람이 없습니다."}</p>`}</article>`;
   }).join("");
-  setMarkup(box, `<h3>최근 사건</h3>${cards || `<p>${tipWaitText(game)}</p>`}`);
-}
-// 아무 일이 없을 때도 기다리면 단서가 온다는 것을 알려 준다.
-function tipWaitText(game) {
-  const left = Math.ceil((Number(game.nextTipClientAt || 0) - Date.now()) / 60_000);
-  return left > 0 ? `아직 사건이 없습니다. ${left}분 안에 제보가 옵니다.` : "아직 사건이 없습니다.";
+  setMarkup(box, `<h3>최근 사건</h3>${cards || "<p>아직 사건이 없습니다.</p>"}`);
 }
 function openIncidentOnMap(id) {
   const incident = state.game?.recentIncidents?.find((item) => item.id === id);
@@ -2799,10 +2786,10 @@ function recommendationTargetSelector(action) {
   return "#openPlayers";
 }
 
-const URGENT_TASKS = ["투표하세요.", "두 번 나온 사람을 투표에 올리세요.", "새 SNS 제보를 확인하세요.", "전력 시설로 이동해 복구하세요.", "전력 시설에서 전력을 복구하세요.", "가까운 화장실로 이동하세요.", "혈흔을 세척하세요."];
+const URGENT_TASKS = ["투표하세요.", "새 SNS 제보를 확인하세요.", "전력 시설로 이동해 복구하세요.", "전력 시설에서 전력을 복구하세요.", "가까운 화장실로 이동하세요.", "혈흔을 세척하세요."];
 // 할 일을 왜 하는지 한 줄로 알려 준다.
 const TASK_REASONS = [
-  ["두 번 나온", "사건마다 이름이 겹치는 사람이 가장 의심됩니다."], ["투표하세요", "마피아라고 생각하는 사람을 고르세요."], ["SNS 제보", "언제 어디서 사건이 났는지 나옵니다."],
+  ["투표하세요", "마피아라고 생각하는 사람을 고르세요."], ["SNS 제보", "언제 어디서 사건이 났는지 나옵니다."],
   ["복구하세요", "불이 켜져야 위치와 기록이 보입니다."], ["복구", "불이 켜져야 위치와 기록이 보입니다."], ["위치와 기록", "사건 때 근처에 있던 사람을 찾으세요."],
   ["상수도", "물이 끊기면 마피아가 혈흔을 못 씻습니다."], ["화장실", "혈흔이 남아 있으면 들킵니다."], ["혈흔을 세척", "혈흔이 남아 있으면 들킵니다."],
   ["전력 시설", "정전이 되면 시민이 위치를 못 봅니다."], ["순간이동", "시민 가까이로 바로 갑니다."], ["시민을 암살", "시민을 모두 줄이면 이깁니다."], ["목격 행인", "막지 않으면 SNS에 제보가 올라옵니다."],
@@ -2938,8 +2925,6 @@ function recommendedGameActions(game, me) {
         ? "\uC804\uB825 \uC2DC\uC124\uC5D0\uC11C \uC804\uB825\uC744 \uBCF5\uAD6C\uD558\uC138\uC694."
         : "\uC804\uB825 \uC2DC\uC124\uB85C \uC774\uB3D9\uD574 \uBCF5\uAD6C\uD558\uC138\uC694.");
     }
-    // 두 사건에 모두 나온 사람이 있으면 바로 투표로 이어 준다.
-    if (!facilities.power?.active && canProposeVote(game) && repeatedSuspects(game).length) add("두 번 나온 사람을 투표에 올리세요.");
     // 사건이 나면 시설보다 단서를 먼저 보게 한다. 마피아를 찾는 길은 여기서 시작한다.
     if (state.appUnread.social) add("새 SNS 제보를 확인하세요.");
     if (game.recentIncidents?.length) add("참가자 위치와 기록을 확인하세요.");
@@ -3047,10 +3032,6 @@ function buildGameRecommendationSteps(label, game, me) {
   }
   if (label.includes("투표 제안") || label.includes("제안을 확인")) {
     addApp("vote", "#voteAppBody [data-vote-approve]:not(:disabled)", "투표 제안 확인", "제안 내용을 읽고 승인 버튼을 누르세요.");
-    return steps;
-  }
-  if (label === "두 번 나온 사람을 투표에 올리세요.") {
-    addApp("vote", "#voteAppBody [data-vote-open]:not(:disabled)", "투표 제안하기", "의심하는 사람을 고르고 이유를 적으세요.");
     return steps;
   }
   if (label === "투표하세요.") {
@@ -4343,7 +4324,7 @@ function renderMapApp() {
     return `<g class="map-social-pin" data-transit-destination="true" data-map-destination-label="제보글" data-map-point-x="${Number(post.x)}" data-map-point-y="${Number(post.y)}"><circle class="map-destination-hit" cx="${x}" cy="${middle}" r="13"/><path d="M${x} ${y}l-4 ${up * 6}h-7v${up * 16}h22v${up * -16}h-7z"/><path class="map-social-mark" d="M${x} ${middle - 5}v6M${x} ${middle + 5}v.1"/>${labelled ? `<text x="${Math.max(24, Math.min(576, x))}" y="${y + (up < 0 ? -26 : 37)}">제보글</text>` : ""}<title>제보글</title></g>`;
   }).join("");
   // 최근 사건 두 건. SNS에서 직접 올린 핀과 따로 늘 보인다. 핀은 위쪽, 사건은 아래쪽에 이름을 써서 겹치지 않는다.
-  const incidentMarkers = (game.recentIncidents || []).filter((incident) => incident.kind !== "tip").map((incident, index, all) => {
+  const incidentMarkers = (game.recentIncidents || []).map((incident, index, all) => {
     const [x, y] = point(incident.x, incident.y).split(",").map(Number);
     const label = `${incidentName(incident)} · ${agoLabel(incident.at)}`;
     const above = y > 560 || all.slice(0, index).some((other) => Math.abs(other.x - incident.x) < 900 && Math.abs(other.y - incident.y) < 260);
@@ -5189,7 +5170,7 @@ async function enterMatchmaking(next = continueToMatchmaking) {
 
 // 규칙은 핵심 네 단계만 먼저 보여 주고, 나머지는 궁금한 질문을 눌러 펼쳐 본다.
 const RULE_QUESTIONS = [
-  ["사건이 나면 무엇부터 하나요?", ["[SNS]를 엽니다. 행인이 쓴 글에 사건이 난 시각과 장소가 있습니다.", "[참가자]에서 그때 그곳에 있던 사람을 찾습니다. 위치는 저절로 기록됩니다.", "사건 카드에 두 번 나온 이름은 빨갛게 보입니다. 가장 먼저 의심하세요.", "3분 동안 사건이 없으면 제보가 옵니다. 제보에 적힌 셋 중 한 명은 마피아입니다.", "250m 안에 있는 사람은 지도에 지금 위치가 보입니다. 누구인지는 나오지 않습니다.", "지도에는 가장 최근 사건 2건이 표시됩니다. 멀리 있는 사람의 기록은 최대 3분마다 새로 남고, 탈락한 사람의 기록도 볼 수 있습니다."], "alarm"],
+  ["사건이 나면 무엇부터 하나요?", ["[SNS]를 엽니다. 행인이 쓴 글에 사건이 난 시각과 장소가 있습니다.", "[참가자]에서 그때 그곳에 있던 사람을 찾습니다. 위치는 저절로 기록됩니다.", "250m 안에 있는 사람은 지도에 지금 위치가 보입니다. 누구인지는 나오지 않습니다.", "지도에는 가장 최근 사건 2건이 표시됩니다. 멀리 있는 사람의 기록은 최대 3분마다 새로 남고, 탈락한 사람의 기록도 볼 수 있습니다."], "alarm"],
   ["투표는 어떻게 하나요?", ["[투표]에서 한 사람을 지목하고 이유를 적어 제안합니다.", "살아 있는 사람 5명 중 2명꼴로 찬성하면 투표가 열립니다. 몇 명이 필요한지는 투표 창에 나옵니다.", "살아 있는 사람의 절반이 넘는 표를 받으면 탈락합니다. 그 사람이 마피아였다면 모두에게 알려 줍니다.", "투표 기회는 한 판에 마피아 1명당 2번입니다. 탈락한 사람이 없으면 기회는 줄지 않습니다.", "한 번 제안한 사람은 5분 뒤에 다시 제안할 수 있습니다."], "vote"],
   ["다른 곳으로 어떻게 가나요?", ["[지도]에서 가고 싶은 곳을 누르고 [이동]을 누르면 버스가 출발합니다.", "멀수록 오래 걸립니다. 걸리는 시간은 출발하기 전에 보입니다.", "가는 동안에는 지도 아래에 남은 시간이 나옵니다."], "bus"],
   ["마피아는 무엇을 할 수 있나요?", ["모두의 위치를 실시간으로 보고, 버스도 조금 더 빠릅니다. 대신 250m 안의 시민에게는 자신이 빨간 핀으로 보입니다. 이름은 보이지 않습니다.", "20m 안에 있는 시민을 암살합니다. 버스를 타고 지나가는 시민도 암살할 수 있습니다. 한 번 암살하면 1분을 기다려야 합니다.", "다른 참가자 곁으로 순간이동합니다. 6분마다 한 번 쓸 수 있습니다."], "knife"],
@@ -5226,7 +5207,7 @@ function buildRulesMarkup() {
   };
   return `<div class="howto-sides"><section class="howto-citizen"><h3>시민</h3><p>마피아를 모두 찾아 투표로 맞히세요.</p></section><section class="howto-mafia"><h3>마피아</h3><p>들키지 않고 시민을 줄이세요.</p></section></div>
     <h3 class="howto-heading">한 판은 이렇게 흘러갑니다</h3>
-    <ol class="howto-flow"><li><b>사건</b><p>마피아가 시민을 암살합니다.</p></li><li><b>단서</b><p>사건마다 그때 근처에 있던 이름이 나옵니다. 두 번 나온 사람을 의심하세요.</p></li><li><b>대화</b><p>채팅으로 물어보고, 말이 기록과 맞는지 봅니다.</p></li><li><b>투표</b><p>이유를 적어 지목하고 투표합니다.</p></li></ol>
+    <ol class="howto-flow"><li><b>사건</b><p>마피아가 시민을 암살합니다.</p></li><li><b>단서</b><p>SNS에서 시각과 장소를 보고, 참가자 기록에서 그때 그곳에 있던 사람을 찾습니다.</p></li><li><b>대화</b><p>채팅으로 물어보고, 말이 기록과 맞는지 봅니다.</p></li><li><b>투표</b><p>이유를 적어 지목하고 투표합니다.</p></li></ol>
     <h3 class="howto-heading">궁금한 것을 눌러 보세요</h3>
     <div class="howto-questions">${RULE_QUESTIONS.map(([question, answers, art]) => `<details name="howto-question"><summary>${icon(RULE_ICONS[art])}<span>${esc(question)}</span></summary><ul>${answers.map(line).join("")}</ul></details>`).join("")}</div>`;
 }
@@ -5714,7 +5695,6 @@ function applyOnlineSnapshot(snapshot) {
     nextGame.stationClientUntil = localTime(nextGame.stationUntil);
     nextGame.broadcastClientUntil = localTime(nextGame.broadcastUntil);
     nextGame.proposeClientReadyAt = localTime(nextGame.proposeReadyAt);
-    nextGame.nextTipClientAt = localTime(nextGame.nextTipAt);
     nextGame.collectClientReadyAt = localTime(nextGame.collectReadyAt);
     nextGame.summonClientReadyAt = localTime(nextGame.summonReadyAt);
     nextGame.nextMoveClientAt = localTime(nextGame.nextMoveAt);

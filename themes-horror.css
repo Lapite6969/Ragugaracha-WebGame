@@ -764,7 +764,6 @@ html[data-ui-style="horror"][data-ui-style] .home-hero-say { left: calc(var(--fa
 @media (min-width: 900px) and (max-height: 760px) {
 html[data-ui-style="horror"][data-ui-style] body.game-immersive .game-action-panel { max-height: calc(74 * var(--vh, calc(1 * var(--vh, 1vh)))) !important; }
 }
-html[data-ui-style="horror"][data-ui-style] #gameIncidents#gameIncidents#gameIncidents button.is-twice { background: #b3202a !important; color: #fff !important; }
 @media (min-width: 900px) and (max-height: 760px) {
 html[data-ui-style="horror"][data-ui-style] { --work-l: 330px !important; --work-t: 142px !important; --work-r: 330px !important; --work-b: 8px !important; }
 }

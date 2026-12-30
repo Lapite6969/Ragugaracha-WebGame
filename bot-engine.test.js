@@ -1759,31 +1759,3 @@ test("사람을 암살하면 1분을 기다리고, 목격한 행인은 그동안
   kill(second.id);
   assert.equal(second.alive, false);
 });
-
-test("3분 동안 사건이 없으면 마피아 한 명이 든 제보가 오고, 봇도 겹치는 이름을 더 의심한다", () => {
-  const { room, internals, game, others, mafia, view } = makeJobGame("civilian");
-  const now = Date.now(), watcher = others[0], tips = () => game.tips || [];
-  game.liveStartedAt = now;
-  internals.advanceWorld(room, now + 179_000);
-  assert.equal(tips().length, 0);
-  internals.advanceWorld(room, now + 180_000);
-  assert.equal(tips().length, 1);
-  assert.equal(tips()[0].people.length, 3);
-  assert.ok(tips()[0].people.includes(mafia.id));
-  assert.equal(new Set(tips()[0].people).size, 3);
-  assert.deepEqual(view(watcher).recentIncidents.map((item) => [item.kind, item.people.length]), [["tip", 3]]);
-  // 바로 또 오지 않고, 암살이 나면 다시 3분을 센다. 투표 중에도 오지 않는다.
-  internals.advanceWorld(room, now + 200_000);
-  assert.equal(tips().length, 1);
-  game.killSpots = [{ id: "k", at: now + 300_000, x: 10, y: 10 }];
-  internals.advanceWorld(room, now + 400_000);
-  assert.equal(tips().length, 1);
-  game.voteState.status = "active";
-  internals.advanceWorld(room, now + 481_000);
-  assert.equal(tips().length, 1);
-  game.voteState.status = "idle";
-  internals.advanceWorld(room, now + 482_000);
-  assert.equal(tips().length, 2);
-  const weight = BotBrain.tipWeights(game, game.players), of = (id) => weight.find((item) => item.player.id === id).value;
-  assert.ok(others.filter((player) => tips().filter((tip) => tip.people.includes(player.id)).length < 2).every((player) => of(player.id) < of(mafia.id)));
-});

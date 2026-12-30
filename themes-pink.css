@@ -666,7 +666,6 @@ html[data-ui-style][data-ui-style] #homeScreen #startMenuWindow #rankButton:is(:
 html[data-ui-style="pink"][data-ui-style] #homeScreen #startMenuWindow { transform: translate(-50%, -44%) !important; grid-template-rows: repeat(3, 56px) !important; gap: 18px 0 !important; }
 html[data-ui-style="pink"][data-ui-style] .home-prop { bottom: 152px !important; }
 }
-html[data-ui-style="pink"][data-ui-style] #gameIncidents#gameIncidents#gameIncidents button.is-twice { background: #b3202a !important; color: #fff !important; }
 @media (max-width: 899px) {
 html[data-ui-style="pink"][data-ui-style]:not(.scene-on) { --st-desk: url("./assets/scene/m/pink-bg.webp?v=4") !important; }
 }

@@ -337,9 +337,7 @@ function createCommander(world, model, { study = 0 } = {}) {
     });
     const sure = suspects.findIndex((suspect) => known.includes(suspect.id) || bot.brain?.known?.has(suspect.id));
     // 신경망은 한 명을 고르는 비율을 낸다. 마피아 수만큼 늘리면 그 사람이 마피아일 확률이 된다.
-    // 제보에 적힌 이름은 배운 점수에 그대로 더한다.
-    const named = new Map(BotBrain.tipWeights(game, suspects).map((item) => [item.player.id, item.value]));
-    const share = suspects.length ? softmax(rows.map((row, index) => index === sure ? -1e9 : forward(net, row) + (named.get(suspects[index].id) || 0))) : [];
+    const share = suspects.length ? softmax(rows.map((row, index) => index === sure ? -1e9 : forward(net, row))) : [];
     const found = game.players.filter((player) => !player.alive && game.revealedMafiaIds.has(player.id)).length;
     const count = Math.max(0, game.mafiaIds.length - found - (sure >= 0 ? 1 : 0));
     const chance = share.map((value, index) => index === sure ? 1 : Math.min(1, value * count));

@@ -1741,7 +1741,6 @@ body.game-immersive { background-color: var(--desktop-teal); background-image: l
 .social-post-card { flex: 0 0 auto; min-height: 110px; padding: 9px; border: 2px outset #eee; background: #fff; color: #111; }
 .social-post-card.witness { background: #fff7d2; }
 .social-post-card.blood { background: #fae5e5; }
-.social-post-card.tip { background: #dfeefa; }
 .social-post-card header { display: flex; align-items: center; gap: 7px; }
 .social-avatar { width: 28px; height: 28px; flex: 0 0 28px; border: 2px outset #eee; background: #d9e5c8; color: #34462e; }
 .social-post-card header > div { display: grid; min-width: 0; gap: 2px; }
@@ -6533,13 +6532,7 @@ body.game-immersive .phone-home-heading .phone-role-badge { padding: 5px 10px; f
 .incident-people { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .incident-people > span { flex-basis: 100%; color: #365d70; font-size: 14px; }
 .incident-people button { min-height: 32px; padding: 4px 9px; border: 2px outset #c8e6f0; background: #e2f3f8; }
-.incident-card.is-tip { border-left-color: #14629f; }
-.incident-card.is-tip .incident-place { cursor: default; }
-.is-tip .incident-place b { color: #14629f; }
-.incident-people em { display: inline-grid; min-height: 32px; align-items: center; padding: 0 9px; font-style: normal; opacity: .7; }
-#gameIncidents button.is-twice { border-color: #c4222d !important; background: #c4222d !important; color: #fff !important; }
 #gameQuickActionButtons:empty { display: none !important; }
-.is-tip .incident-place { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; }
 .game-task-why { margin: -2px 0 0; color: #365d70; font: 400 14px/1.4 var(--sans); }
 .game-task-why.hidden { display: none; }
 .map-incident-pin { cursor: pointer; }

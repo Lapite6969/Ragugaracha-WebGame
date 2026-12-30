@@ -671,7 +671,6 @@ html[data-ui-style="dev"][data-ui-style] .home-row { gap: 8px !important; }
 html[data-ui-style="dev"][data-ui-style] #homeScreen #startMenuWindow .start-menu-button:nth-of-type(n) { min-height: 41px !important; }
 html[data-ui-style="dev"][data-ui-style] .home-hero-say { left: calc(var(--face-x) * 100% + var(--bx) - 60px) !important; }
 }
-html[data-ui-style="dev"][data-ui-style] #gameIncidents#gameIncidents#gameIncidents button.is-twice { background: #b3202a !important; color: #fff !important; }
 @media (min-width: 900px) and (max-height: 760px) {
 html[data-ui-style="dev"][data-ui-style] { --work-l: 226px !important; --work-t: 54px !important; --work-r: 322px !important; --work-b: 10px !important; --toast-b: 24px !important; }
 html[data-ui-style="dev"][data-ui-style] body.game-immersive .game-action-panel { inset: 42px 0 42px auto !important; width: 310px !important; height: auto !important; border-top: 0 !important; border-left: 1px solid #2c5a3c !important; }

@@ -32,8 +32,6 @@ const LOCATION_LIVE_RANGE = 250;
 const LOCATION_MIN_SAMPLE_INTERVAL_MS = 30_000;
 const LOCATION_MAX_SAMPLE_INTERVAL_MS = 180_000;
 const RECENT_INCIDENTS = 2;
-// 마피아가 숨기만 하면 시민은 찾을 길이 없다. 사건 없이 이만큼 지나면 셋 중 한 명이 마피아라는 제보가 온다.
-const QUIET_TIP_MS = 180_000;
 const TELEPORT_COOLDOWN_MS = 360_000;
 // 사람을 암살한 뒤 다음 사람까지 기다리는 시간. 목격한 행인을 막는 일은 따로 센다.
 const ASSASSINATION_COOLDOWN_MS = 60_000;
@@ -909,9 +907,8 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     const blood = BotBrain.incidentsOf({ socialFeed: game.socialFeed }, now, Infinity).filter((item) => item.kind === "blood"
       && !kills.some((kill) => Math.abs(kill.at - item.at) <= 45_000 && distanceBetween(kill, item) <= 400))
       .map((item) => ({ id: item.id, kind: "blood", at: item.at, x: item.x, y: item.y }));
-    const tips = (game.tips || []).map((tip) => ({ id: tip.id, kind: "tip", at: tip.at, people: [...tip.people] }));
-    return [...kills, ...blood, ...tips].sort((first, second) => second.at - first.at).slice(0, RECENT_INCIDENTS)
-      .map((item) => item.kind === "tip" ? item : ({ ...item, x: Math.round(item.x), y: Math.round(item.y), location: locationLabel(item) }));
+    return [...kills, ...blood].sort((first, second) => second.at - first.at).slice(0, RECENT_INCIDENTS)
+      .map((item) => ({ ...item, x: Math.round(item.x), y: Math.round(item.y), location: locationLabel(item) }));
   }
   function snapshotFor(room, viewerId) {
     // 참가자 목록과 지도에는 본래 이름을 쓴다. 같은 이름이 둘이면 누가 사칭하는지 바로 드러나므로, 사칭한 이름은 채팅에만 보인다.
@@ -1183,7 +1180,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
         id: subscription.id, targetId: subscription.targetId, cells: subscription.cells.map((cell) => ({ ...cell })),
       })),
       subscriptionAlerts: (game.subscriptionAlerts.get(viewerId) || []).slice(-80).map((alert) => ({ ...alert })),
-      socialFeed: safeSocialFeed, recentIncidents: recentIncidents(game, now), nextTipAt: nextTipAt(game),
+      socialFeed: safeSocialFeed, recentIncidents: recentIncidents(game, now),
       pinnedChatMessage: game.pinnedChatMessage ? { ...game.pinnedChatMessage, text: heard(game.pinnedChatMessage.authorId, game.pinnedChatMessage.text) } : null,
       teleportReadyAt: own?.role === "mafia" ? Number(own.teleportReadyAt || 0) : 0,
       proposeReadyAt: Number(own?.proposeReadyAt || 0),
@@ -3618,11 +3615,6 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
 
     const fresh = game.socialFeed.filter((post) => !talk.seenPosts.has(post.id));
     for (const post of fresh) talk.seenPosts.add(post.id);
-    if (fresh.some((post) => post.kind === "tip")) {
-      const named = game.players.filter((player) => player.alive && game.tips.at(-1).people.includes(player.id)), twice = named.find((player) => game.tips.filter((tip) => tip.people.includes(player.id)).length > 1);
-      const one = twice || shuffle(named)[0];
-      if (one) say(twice ? "listTwice" : "list", { n: one.nickname }, { gapMs: 2_000, readMs: randomInt(2_000, 5_500), meta: { intent: "ask", depth: 0 } });
-    }
     const tip = fresh.find((post) => post.kind === "witness") || fresh.find((post) => post.kind === "blood");
     if (tip && now - talk.lastTipAt > 18_000) {
       talk.lastTipAt = now;
@@ -4671,25 +4663,9 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     return changed;
   }
   function actionError(message) { throw new Error(message); }
-  // 마지막 사건(암살, 혈흔 글, 지난 제보)부터 잰다. 투표 중에는 새 제보를 보내지 않는다.
-  function nextTipAt(game) {
-    const seen = game.socialFeed.filter((post) => ["witness", "blood"].includes(post.kind)).map((post) => Number(post.at || 0));
-    return Math.max(Number(game.liveStartedAt || 0), ...(game.killSpots || []).map((spot) => spot.at), ...(game.tips || []).map((tip) => tip.at), ...seen) + QUIET_TIP_MS;
-  }
-  function quietTip(game, now) {
-    if (game.phase !== "live" || game.voteState.status === "active" || now < nextTipAt(game)) return false;
-    const living = livingPlayers(game), citizens = living.filter((player) => player.role === "citizen");
-    const mafia = shuffle(living.filter((player) => player.role === "mafia" && !game.revealedMafiaIds.has(player.id)))[0];
-    // 시민이 둘뿐이면 셋을 부르는 것이 아무 뜻이 없으므로 둘만 부른다.
-    if (!mafia || citizens.length < 2) return false;
-    const people = shuffle([mafia, ...shuffle(citizens).slice(0, citizens.length > 2 ? 2 : 1)]);
-    (game.tips ||= []).push({ id: makeId("tip"), at: now, people: people.map((player) => player.id) });
-    queueSocialPost(game, { author: "제보", text: `이 중 한 명이 마피아입니다: ${people.map((player) => player.nickname).join(", ")}`, kind: "tip" }, now);
-    return true;
-  }
   function advanceWorld(room, now) {
     const game = room.game;
-    let changed = quietTip(game, now);
+    let changed = false;
     const directions = { north: [0, -1], east: [1, 0], south: [0, 1], west: [-1, 0] };
     for (const player of game.players) {
       const transit = player.transit;
