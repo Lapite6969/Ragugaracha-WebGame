@@ -232,7 +232,7 @@ function showFightCard(number) {
     <div><small>${boss ? "보스전" : "실전"}${STORY.SITES[number] ? `<span data-raw> · ${storyText(PLACE_NAMES[STORY.SITES[number]])}</span>` : ""}</small><h2 data-raw>${boss ? storyText(boss[0]) : storyText(stage.title)}</h2>
     <p class="story-tier">${tierImage(stage.tier)}<span>상대 실력 <b>${STORY_TIERS[stage.tier]}</b></span></p>
     <dl>${boss && STORY.WANTS[story.world][number] ? `<dt>바라는 것</dt><dd data-raw>${storyText(STORY.WANTS[story.world][number])}</dd>` : ""}${boss ? `${bossArtRow(number, stage)}` : ""}<dt>이기려면</dt><dd>${stage.mafia ? "들키지 않고 시민 수를 마피아 수만큼 줄이기" : `마피아 ${[16, 20].includes(number) ? 2 : 1}명을 투표로 내보내기`}</dd><dt>이렇게 해 보세요</dt><dd data-raw>${storyText(stage.goal)}</dd>${storyJob(number) === "civilian" ? "" : `<dt>내 직업</dt><dd><b>${esc(jobLabel(storyJob(number)))}</b> · ${esc(TUTORIAL_JOBS[storyJob(number)].about)}</dd>`}</dl></div></div>`,
-  [["map", "지도로"], ["fight", "시작하기", true]]);
+  [["map", "돌아가기"], ["fight", "시작하기", true]]);
 }
 async function startStoryFight(number) {
   if (story.fighting) return;
@@ -302,7 +302,7 @@ function storyReveal(nickname, boss) {
   return `${who}의 정체는 바로 ‘${names[0]}’${closed ? "이었" : "였"}습니다!|${who} was "${names[1]}" all along!|${who}の正体は「${names[2]}」でした！`;
 }
 function showFightLost(game) {
-  showStoryCard(`<div class="story-end is-lose"><div class="story-end-art"><span>${CAST.draw(storyHero(), { mood: "worry", crop: "bust", world: story.world })}</span></div><h2>아쉽게 졌습니다</h2>${game?.endReason ? `<p>${esc(game.endReason)}</p>` : ""}<p>다시 하면 상대가 조금 약해지고, 다시 일어날 기회도 늘어납니다.</p></div>`, [["map", "지도로"], ["again", "다시 하기", true]]);
+  showStoryCard(`<div class="story-end is-lose"><div class="story-end-art"><span>${CAST.draw(storyHero(), { mood: "worry", crop: "bust", world: story.world })}</span></div><h2>아쉽게 졌습니다</h2>${game?.endReason ? `<p>${esc(game.endReason)}</p>` : ""}<p>다시 하면 상대가 조금 약해지고, 다시 일어날 기회도 늘어납니다.</p></div>`, [["map", "돌아가기"], ["again", "다시 하기", true]]);
 }
 function storyCardAction(action) {
   if (action === "fight") { void startStoryFight(story.stage); return; }
