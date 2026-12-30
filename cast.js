@@ -236,7 +236,7 @@
   // 비슷한 표정은 같은 그림을 쓴다.
   const LIKE = { smile: "happy", sad: "worry", think: "worry", shy: "happy", firm: "firm", surprise: "surprise" };
   const moodArt = (art, mood) => art.moods.includes(mood) ? mood : art.moods.includes(LIKE[mood]) ? LIKE[mood] : "";
-  // light 는 그 인물이 처음으로 괜찮아진 순간(라이트사이드)이다. 이야기의 회복 장면과 결말에서 쓴다.
+  // light 는 아무 일도 없던 날의 얼굴(라이트사이드)이다. 온라인에서는 이 얼굴로 시작하고, 이야기에서는 회복 장면과 결말에서 쓴다.
   // 감정이 크게 바뀌면 얼굴만이 아니라 그림 전체가 바뀐다. 아이디 뒤에 감정을 붙인 그림이 있으면 그것을 쓴다(예: pirate-nagi-worry).
   const POSES = { worry: ["worry"], sad: ["worry"], firm: ["firm"], surprise: ["surprise", "firm"], smile: ["happy"], happy: ["happy"], shy: ["shy", "happy"], think: ["think"], inner: ["inner"], light: ["light", "happy"] };
   const artOf = (world, who, mood = "normal") => { const base = `${world}-${who?.id}`, id = (POSES[mood] || []).map((pose) => `${base}-${pose}`).find((one) => ART[one]) || base; return ART[id] ? { id, ...ART[id] } : null; };

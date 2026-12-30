@@ -8,6 +8,7 @@ const BotEngine = require("./bot-engine.js");
 const BotBrain = require("./bot-brain.js");
 const BotMind = require("./bot-mind.js");
 const BotWords = require("./bot-words.js");
+const BotLife = require("./bot-life.js");
 const CAST = require("./cast.js");
 const STORY = require("./story-words.js");
 const SKINS = require("./skins.js");
@@ -1001,7 +1002,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
         ? historyFor(player).map((record) => ({ at: record.at, location: locationLabel(record.position) }))
         : [],
       locationVisible: canSeePlayerLocation(player),
-      isBot: Boolean(player.isBot), botStyle: player.botStyle || null,
+      isBot: Boolean(player.isBot), botStyle: player.botStyle || null, side: BotLife.faceOf(game, player),
       role: ended || player.id === viewerId ? player.role : "unknown",
       controlMode: player.id === viewerId ? player.controlMode || "beginner" : null,
       assistantStatus: player.id === viewerId ? player.assistantStatus || "" : null,
@@ -1019,6 +1020,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
         id: message.id, authorId: mine ? message.personaId : message.displayPersonaId || message.personaId,
         nickname: persona && !persona.alive ? `${nickname} - 관전` : nickname,
         avatarUrl: persona?.avatarUrl || message.displayAvatarUrl || null, frame: frameOf(persona), look: lookOf(persona), text: heard(message.controllerId, message.text), at: message.at,
+        side: message.side || null, life: message.meta?.intent === "life",
         own: mine,
         spectatorOnly: Boolean(message.spectatorOnly),
       };
@@ -3311,7 +3313,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
   }
   function botChat(game, bot, text, now = Date.now(), replyToId = null, meta = null) {
     const personaId = bot.role === "mafia" ? (bot.activePersonaId || bot.id) : bot.id;
-    const shownAs = botDisguise(game, bot, text, Boolean(replyToId));
+    const shownAs = botDisguise(game, bot, text, Boolean(replyToId) || meta?.intent === "life");
     const constraints = game.profileChatConstraints.get(personaId) || [];
     if (constraints.length) {
       const length = constraints.shift();
@@ -3319,7 +3321,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       if (!constraints.length) game.profileChatConstraints.delete(personaId);
       meta = null;
     }
-    const message = { id: makeId("msg"), controllerId: bot.id, personaId, displayPersonaId: shownAs?.id || null, displayNickname: shownAs?.nickname || null, displayAvatarUrl: shownAs?.avatarUrl || null, text: cleanText(text, 240), at: now, botConversationReply: Boolean(replyToId), replyToId, meta };
+    const message = { id: makeId("msg"), controllerId: bot.id, personaId, displayPersonaId: shownAs?.id || null, displayNickname: shownAs?.nickname || null, displayAvatarUrl: shownAs?.avatarUrl || null, text: cleanText(text, 240), at: now, botConversationReply: Boolean(replyToId), replyToId, meta, side: BotLife.faceOf(game, shownAs || bot, now) };
     game.messages.push(message);
     if (game.messages.length > 500) game.messages.splice(0, game.messages.length - 500);
     bot.botLastSpokeAt = now;
@@ -3334,7 +3336,20 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     return words.ko;
   }
   function languageOf(playerId) { return sockets.get(playerId)?.lang || "ko"; }
-  function botLine(game, bot, intent, slots = {}) { return botWords(game, BotBrain.quirkIn(bot, intent, game.players.filter((player) => !player.alive).length) || BotBrain.lineIn(bot, intent, slots, game.botSaid || [])); }
+  function botLine(game, bot, intent, slots = {}) {
+    const quirk = BotBrain.quirkIn(bot, intent, game.players.filter((player) => !player.alive).length), real = quirk ? null : BotLife.real(game, bot, intent, slots);
+    return botWords(game, quirk || (real ? lifeWords(game, bot, real, slots) : BotBrain.lineIn(bot, intent, slots, game.botSaid || [])));
+  }
+  // 이웃이 떠난 뒤에는 입버릇을 붙이지 않는다. 핑크핑크의 사람들만 끝까지 밝은 척하며 말끝을 지킨다.
+  function lifeWords(game, bot, text, slots) { return BotBrain.voiced(bot, text, slots, { habit: game.players.every((player) => player.alive) || BotMind.hides(bot) }); }
+  // 캐릭터 봇이 사는 이야기(bot-life.js)가 게임에서 할 수 있는 일. 정체는 알려 주지 않는다.
+  function lifeApi(game, now) {
+    return {
+      say: (bot, text, slots) => botSay(game, bot, botWords(game, lifeWords(game, bot, text, slots)), { now, readMs: randomInt(300, 1_000), meta: { intent: "life" }, haste: 0.6 }),
+      follow: (bot, friend) => Object.assign(bot, { botFollowId: friend.id, botFollowUntil: now + randomInt(40_000, 80_000) }),
+      send: (bot, facilityId) => { const spot = game.facilities[facilityId]; if (bot.mind && spot) bot.mind.goal = { kind: "place", until: now + randomInt(90_000, 150_000), point: { x: spot.x, y: spot.y } }; },
+    };
+  }
   // 바로 보내지 않고, 읽는 시간과 타자 치는 시간을 둔다.
   // ---------- 캐릭터의 마음 ----------
   // 죽음, 억울한 투표, 정전, 의심이 마음에 쌓이면 무너진다. 누가 곁에 있어 주거나 이름을 불러 말을 걸면 돌아온다.
@@ -3366,7 +3381,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       if (vote.lastOutcome.kind === "wrong") { mind.wrongs += 1; BotMind.hurt(bot, play.obsess === "vote" ? 0.24 : 0.16, play.obsess === "vote" ? 0.45 : 0.3); BotMind.drift(bot, 0.2); }
       if (vote.lastOutcome.kind === "mafia") BotMind.cheer(bot, play.obsess === "vote" ? 0.4 : 0.3), BotMind.drift(bot, -0.4);
     }
-    if (vote.draft?.accusedId === bot.id && mind.vote !== vote.draft) { mind.vote = vote.draft; BotMind.hurt(bot, 0.18, 0.35); }
+    // 지목당한 일은 넣지 않는다. 마피아가 더 자주 지목당하므로, 무너진 얼굴이 정체의 단서가 되어 버린다.
     if (game.powerActiveUntil > now) mind.stress += seconds * (play.obsess === "power" || play.view === "fear" ? 0.006 : 0.002), BotMind.drift(bot, seconds * 0.003);
     const beside = livingPlayers(game).some((player) => player !== bot && distanceBetween(bot.position, player.position) <= 120);
     BotMind.drift(bot, seconds * 0.0004);
@@ -3447,14 +3462,14 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     const known = knownSpot(friend);
     return known && distanceBetween(bot.position, known) > 60 ? routeTo(game, bot, known, now, 50) : false;
   }
-  function botSay(game, bot, lines, { now = Date.now(), readMs = null, meta = null, replyToId = null, inVote = false } = {}) {
+  function botSay(game, bot, lines, { now = Date.now(), readMs = null, meta = null, replyToId = null, inVote = false, haste = 1 } = {}) {
     const texts = (Array.isArray(lines) ? lines : [lines]).filter(Boolean);
     if (!texts.length || !bot?.alive) return false;
     const queue = game.botSpeech ||= [];
     const said = game.botSaid ||= [];
     let at = Math.max(now + (readMs ?? BotBrain.readingMs(bot)), ...queue.filter((item) => item.botId === bot.id).map((item) => item.dueAt + 500));
     texts.forEach((text, index) => {
-      const typing = BotBrain.typingMs(bot, text);
+      const typing = BotBrain.typingMs(bot, text) * haste;
       queue.push({ botId: bot.id, text, dueAt: at + typing, replyToId, inVote, meta: index === texts.length - 1 ? meta : null });
       at += typing + randomInt(400, 1_300);
       said.push(text);
@@ -3633,7 +3648,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     if (partner) mentioned.push(partner);
     const addressed = mentioned.filter((player) => player.isBot && player.alive);
     // 무너진 사람의 이름을 불러 말을 걸면 돌아온다.
-    for (const bot of addressed) { if (isSnapped(bot, now)) bot.mind.called = true; BotMind.cheer(bot, BotMind.OF[bot.castId] === "attention" ? 0.25 : 0.12); }
+    for (const bot of addressed) { if (isSnapped(bot, now)) bot.mind.called = true; BotMind.cheer(bot, BotMind.OF[bot.castId] === "attention" ? 0.25 : 0.12); if (!["accuse", "insult", "voteCall"].includes(intent)) BotLife.called(game, bot, sender, now); }
     const reply = (bot, lines, options = {}) => botSay(game, bot, lines, {
       now, readMs: BotBrain.readingMs(bot, text) + Number(options.after || 0), replyToId: message.inVote ? null : message.id, meta: message.inVote ? null : options.meta || null, inVote: Boolean(message.inVote),
     });
@@ -3662,9 +3677,13 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     } else if (intent === "thanks") {
       const last = [...game.messages].reverse().map((item) => gamePlayer(game, item.controllerId)).find((player) => player?.isBot && player.alive);
       const bot = addressed[0] || last;
-      if (bot) reply(bot, botLine(game, bot, "thanks"));
+      if (bot) { BotLife.treat(game, bot, sender, 0.15); reply(bot, botLine(game, bot, "thanks")); }
     } else if (intent === "insult") {
-      answerers(1).slice(0, 1).forEach((bot) => reply(bot, botLine(game, bot, "calm")));
+      answerers(1).slice(0, 1).forEach((bot) => {
+        // 캐릭터 봇에게 험한 말을 하면 정이 떨어지고, 그 사람답게 받아친다.
+        const clash = BotLife.insulted(game, bot, sender);
+        reply(bot, clash ? botWords(game, lifeWords(game, bot, clash, { n: speaker.nickname })) : botLine(game, bot, "calm"));
+      });
     } else if (intent === "private") {
       answerers(1).slice(0, 1).forEach((bot) => reply(bot, botLine(game, bot, "private")));
     } else if (intent === "howto") {
@@ -3818,9 +3837,11 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       botSay(game, bot, botLine(game, bot, intent, slots), { now, readMs: options.readMs ?? randomInt(1_200, 4_500), meta: options.inVote ? null : options.meta || null, inVote: Boolean(options.inVote) });
       return bot;
     };
+    // 캐릭터 봇은 인사 대신 자기들의 하루를 산다. 이야기 편의 싸움에는 대본이 있으므로 하지 않는다.
+    if (!room.story || game.lifeOn) BotLife.tick(game, now, lifeApi(game, now));
     if (!talk.greeted) {
       talk.greeted = true;
-      if (now - game.startedAt < 20_000) talkativeBots(game, { now, count: randomInt(2, 3) }).forEach((bot, index) => say("greet", {}, { bot, readMs: 1_800 + index * 2_600 + randomInt(0, 2_000) }));
+      if (!game.life && now - game.startedAt < 20_000) talkativeBots(game, { now, count: randomInt(2, 3) }).forEach((bot, index) => say("greet", {}, { bot, readMs: 1_800 + index * 2_600 + randomInt(0, 2_000) }));
     }
 
     for (const message of game.messages.slice(-60)) {
@@ -3829,16 +3850,18 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       if (now - Number(message.at || now) > 30_000 || message.spectatorOnly) continue;
       if (message.kind === "death") {
         const victim = message.victimName;
-        const crowd = talkativeBots(game, { now, count: randomInt(1, 3), gapMs: 1_500 });
+        const crowd = game.life ? [] : talkativeBots(game, { now, count: randomInt(1, 3), gapMs: 1_500 });
         crowd.forEach((bot, index) => say("death", { v: victim }, { bot, readMs: 1_500 + index * 1_900 + randomInt(0, 2_600) }));
         if (Math.random() < 0.6) say("deathAsk", { v: victim }, { exclude: crowd.map((bot) => bot.id), gapMs: 1_500, readMs: randomInt(6_000, 11_000), meta: { intent: "ask", depth: 0 } });
         continue;
       }
-      if (message.system || !message.controllerId) continue;
+      if (message.system || !message.controllerId || message.meta?.intent === "life") continue;
       talk.nextAmbientAt = Math.max(talk.nextAmbientAt, now + randomInt(16_000, 34_000));
       if (game.botFacilityRequests?.has(message.id)) continue;
       const sender = gamePlayer(game, message.controllerId);
       if (!sender?.alive) continue;
+      BotLife.hold(game, now, sender.isBot ? 3_500 : 7_000);
+      if (!sender.isBot && !BotBrain.blames(message.text) && BotLife.answer(game, sender, message.text, now, lifeApi(game, now))) continue;
       if (sender.isBot) botAnswerBot(room, message, sender, now);
       else botAnswerHuman(room, message, sender, now);
     }
@@ -3868,18 +3891,19 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     if (vote.status !== talk.vote) {
       if (vote.status === "idle" && talk.vote === "active" && vote.lastOutcome) {
         const target = gamePlayer(game, vote.lastOutcome.targetId);
-        if (vote.lastOutcome.kind === "mafia" && target) say("voteHit", { n: target.nickname }, { gapMs: 1_000 });
+        if (game.life && target) { /* 이 사람들의 이야기에서 말한다 */ }
+        else if (vote.lastOutcome.kind === "mafia" && target) say("voteHit", { n: target.nickname }, { gapMs: 1_000 });
         else if (vote.lastOutcome.kind === "wrong" && target) say("voteWrong", { n: target.nickname }, { gapMs: 1_000 });
         else if (Math.random() < 0.7) say("voteMiss", {}, { gapMs: 1_000 });
       }
       talk.vote = vote.status;
     }
     const minutes = Math.ceil((game.endsAt - now) / 60_000);
-    if ([5, 1].includes(minutes) && !talk.minutes.has(minutes)) { talk.minutes.add(minutes); say("time", { m: String(minutes) }); }
+    if (!game.life && [5, 1].includes(minutes) && !talk.minutes.has(minutes)) { talk.minutes.add(minutes); say("time", { m: String(minutes) }); }
 
     if (now >= talk.nextAmbientAt) {
       talk.nextAmbientAt = now + randomInt(20_000, 46_000);
-      const bot = talkativeBots(game, { now, gapMs: 25_000 })[0];
+      const bot = talkativeBots(game, { now, gapMs: game.life ? 6_000 : 25_000 })[0];
       if (bot && vote.status === "active") {
         // 투표 중에는 투표 창에서 지목된 사람 이야기를 한다.
         const accused = gamePlayer(game, vote.draft?.accusedId || vote.draft?.nominees?.[0]);
@@ -3902,6 +3926,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
           if (ask) say(ask, { n: friend.nickname }, { bot, meta: { intent: ask, targetId: friend.id, depth: 0 } });
           else {
             // 행인 암살은 아무에게도 알리지 않으므로 봇도 모른다.
+            if (game.life) return botSpeechTick(game, now);
             const mood = game.deaths.some((death) => death.targetKind !== "bystander") ? (Math.random() < 0.55 ? "recap" : "quiet") : (Math.random() < 0.5 ? "early" : "quiet");
             say(mood, {}, { bot, meta: { intent: "chat", depth: 0 } });
           }
@@ -4448,7 +4473,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
         const score = !own ? -1 : own.why ? own.score : Math.min(0, own.score);
         const willing = bot.role === "mafia"
           ? (accused.role === "mafia" ? 0.05 : 0.8)
-          : last ? Number(last.includes(accused.id)) : Math.max(0.05, Math.min(0.97, 0.35 + (score + sharedDoubt(game, bot, accused, now) * BotMind.patternOf(bot).heed) * 0.7 + (0.8 - BotBrain.voiceOf(bot).nerve) * 0.4 + BotBrain.playOf(bot).crowd * (vote.approvals.size - 1) * 0.1));
+          : last ? Number(last.includes(accused.id)) : Math.max(0.05, Math.min(0.97, 0.35 + (score + sharedDoubt(game, bot, accused, now) * BotMind.patternOf(bot).heed) * 0.7 + (0.8 - BotBrain.voiceOf(bot).nerve) * 0.4 + BotBrain.playOf(bot).crowd * (vote.approvals.size - 1) * 0.1 - BotLife.fondness(game, bot, accused) * 0.08));
         // 사람이 설득한 투표는 그 설득이 통한 만큼 찬성한다.
         const lead = persuasionOf(game, bot, accused, now);
         const yes = Math.random() < (!lead ? willing : lead.innocent ? Math.min(0.1, willing) : last ? Math.max(0.9, willing) : Math.max(lead.follow, willing));

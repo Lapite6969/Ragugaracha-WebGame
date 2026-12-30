@@ -17,6 +17,10 @@
 !bot-brain.js
 !bot-mind.js
 !bot-words.js
+!bot-life.js
+!bot-life-words.js
+!bot-life-cast.js
+!bot-life-clues.js
 !cast.js
 !story-words.js
 !lang.js

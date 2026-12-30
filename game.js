@@ -409,13 +409,13 @@ function myLook() {
 }
 // 이름표를 산 사람의 이름은 그 바탕 위에 쓴다.
 function nameMark(name, look) { return /^[a-z]+$/.test(look?.plate || "") ? `<mark class="name-plate" data-plate="${look.plate}">${esc(name)}</mark>` : esc(name); }
-function avatarMarkup(name, picture = null, className = "post-avatar", frame = null, color = "", look = null) {
+function avatarMarkup(name, picture = null, className = "post-avatar", frame = null, color = "", look = null, side = null) {
   const skin = skinFace(look);
   const safePicture = typeof picture === "string" && /^https:\/\/[a-z0-9.-]+\.googleusercontent\.com\//i.test(picture) ? picture : "";
   // 캐릭터와 보스만 그림 얼굴로 보인다. 다른 사람과 이웃 봇은 이름 첫 글자라서 산 캐릭터와 헷갈리지 않는다.
-  const drawn = bossPicture(name) || (CAST.IDS.has(name) || CAST.byName(String(name || ""), uiStyle()) ? CAST.portrait(String(name), uiStyle()) : "");
+  const drawn = bossPicture(name) || (CAST.IDS.has(name) || CAST.byName(String(name || ""), uiStyle()) ? CAST.portrait(String(name), uiStyle(), side === "light" ? "light" : "normal") : "");
   const border = profileFrameMarkup(frame);
-  return '<span class="' + className + (border ? ' has-frame"' + (color ? ' data-ui-color="--player-color:' + color + '"' : "") : '"') + '>' + (skin ? '<img class="cast-face-icon" src="' + skin + '" alt="" />' : safePicture ? '<img src="' + esc(safePicture) + '" alt="" referrerpolicy="no-referrer" />' : drawn ? '<img class="cast-face-icon" src="' + drawn + '" alt="" />' : esc(avatarLetter(name))) + border + '</span>';
+  return '<span class="' + className + (side && drawn ? ` side-${side}` : "") + (border ? ' has-frame"' + (color ? ' data-ui-color="--player-color:' + color + '"' : "") : '"') + '>' + (skin ? '<img class="cast-face-icon" src="' + skin + '" alt="" />' : safePicture ? '<img src="' + esc(safePicture) + '" alt="" referrerpolicy="no-referrer" />' : drawn ? '<img class="cast-face-icon" src="' + drawn + '" alt="" />' : esc(avatarLetter(name))) + border + '</span>';
 }
 // 봇의 소개. 사칭하는 사람도 똑같이 보이도록, 지금 보이는 이름의 주인이 봇인지를 본다.
 function botNote(name) { return state.room?.members?.some((member) => member.isBot && member.nickname === name) ? CAST.note(name, LANG.code) : null; }
@@ -2617,11 +2617,11 @@ function renderPlayersApp() {
       ? `<div class="player-location-tools">${locationVisibilityButton}</div>`
       : "";
     const playerColor = playerUiColor(player.id, state.room?.members || game.players);
-    const note = detailMode ? botNote(player.nickname) : null, noteLine = note ? `<p class="player-note"><b>${esc(note.from)}</b>${esc(note.habit)}</p>` : "";
-    if (detailMode) return `<button type="button" class="player-detail-back" data-player-list-back>← 참가자 목록</button><article data-row="${esc(player.id)}" class="game-player-app-row player-detail-card ${player.alive ? "alive" : "dead"}" data-ui-color="--player-color:${playerColor}">${avatarMarkup(player.nickname, player.avatarUrl, "player-app-avatar", player.frame, "", player.look)}<div class="player-app-copy"><b>${nameMark(player.nickname, player.look)}${self ? " · 나" : ""}</b><small>${condition}</small>${locationLine}${noteLine}</div><div class="player-detail-actions">${utilityButtons}${actionButtons}${blockControl}</div>${historyDetails}</article>`;
+    const note = detailMode ? botNote(player.nickname) : null, noteLine = note ? `<p class="player-note"><b>${esc(note.from)}${player.side ? `<i>${player.side === "dark" ? "다크사이드" : "라이트사이드"}</i>` : ""}</b>${esc(note.habit)}</p>` : "";
+    if (detailMode) return `<button type="button" class="player-detail-back" data-player-list-back>← 참가자 목록</button><article data-row="${esc(player.id)}" class="game-player-app-row player-detail-card ${player.alive ? "alive" : "dead"}" data-ui-color="--player-color:${playerColor}">${avatarMarkup(player.nickname, player.avatarUrl, "player-app-avatar", player.frame, "", player.look, player.side)}<div class="player-app-copy"><b>${nameMark(player.nickname, player.look)}${self ? " · 나" : ""}</b><small>${condition}</small>${locationLine}${noteLine}</div><div class="player-detail-actions">${utilityButtons}${actionButtons}${blockControl}</div>${historyDetails}</article>`;
     // 목록에는 지금 쓸 버튼만 둔다. 지도에서 숨기기와 차단은 이름을 누르면 나온다.
     const profileActions = actionButtons ? `<div class="player-list-actions">${actionButtons}</div>` : "";
-    return `<article data-row="${esc(player.id)}" class="game-player-app-row ${player.alive ? "alive" : "dead"}" data-ui-color="--player-color:${playerColor}">${avatarMarkup(player.nickname, player.avatarUrl, "player-app-avatar", player.frame, "", player.look)}<div class="player-app-copy"><button type="button" class="game-player-name" data-open-player-detail="${esc(player.id)}">${nameMark(player.nickname, player.look)}${self ? " · 나" : ""}</button><small>${condition}</small>${locationLine}</div>${profileActions}</article>`;
+    return `<article data-row="${esc(player.id)}" class="game-player-app-row ${player.alive ? "alive" : "dead"}" data-ui-color="--player-color:${playerColor}">${avatarMarkup(player.nickname, player.avatarUrl, "player-app-avatar", player.frame, "", player.look, player.side)}<div class="player-app-copy"><button type="button" class="game-player-name" data-open-player-detail="${esc(player.id)}">${nameMark(player.nickname, player.look)}${self ? " · 나" : ""}</button><small>${condition}</small>${locationLine}</div>${profileActions}</article>`;
   }).join("");
   patchMarkup(playerList, listView, picking && !playersToRender.length ? '<p class="skill-pick-empty">지금 고를 수 있는 사람이 없습니다.</p>' : listMarkup);
   $("playersApp").classList.toggle("is-picking", Boolean(picking));
@@ -4136,8 +4136,8 @@ function renderLiveChatApp() {
     if (message.system) return '<div class="live-chat-system" data-feed-scroll-key="' + esc(scrollKey) + '"><time>' + time + "</time><b>" + esc(message.text) + "</b></div>";
     const own = Boolean(message.own);
     const name = nameMark(message.nickname, message.look);
-    return '<article class="live-chat-message ' + (own ? "own-message" : "") + '" data-feed-scroll-key="' + esc(scrollKey) + '">' +
-      avatarMarkup(message.nickname, message.avatarUrl, "live-chat-avatar", message.frame, playerUiColor(message.authorId), message.look) +
+    return '<article class="live-chat-message ' + (own ? "own-message" : message.life ? "is-life" : "") + '" data-feed-scroll-key="' + esc(scrollKey) + '">' +
+      avatarMarkup(message.nickname, message.avatarUrl, "live-chat-avatar", message.frame, playerUiColor(message.authorId), message.look, message.side) +
       '<div class="live-chat-message-copy"><header><b>' + name + "</b><time>" + time + "</time></header><p" + writtenMark() + ">" + esc(message.text) + "</p></div></article>";
   }).join("") || '<div class="live-chat-empty">아직 대화가 없습니다.</div>');
   applyUiColors(feed);
@@ -5191,7 +5191,7 @@ function renderVoteResultApp() {
   const left = Math.max(0, (vote?.maxAttempts || 2) - (vote?.attemptsUsed || 0)), note = vote?.lastResult || "투표 결과를 기다리는 중입니다.";
   // 누구였는지를 가장 크게, 다음에 무엇을 하는지를 그 아래에 적는다.
   setMarkup($("voteResultWindowText"), target
-    ? `<span class="vote-verdict is-${kind}">${avatarMarkup(target.nickname, target.avatarUrl, "vote-verdict-face", target.frame, playerUiColor(target.id), target.look)}<span><b>${esc(target.nickname)}</b><strong>${kind === "mafia" ? "마피아였습니다" : "시민이었습니다"}</strong></span></span><span class="vote-verdict-next"><b>${kind === "mafia" ? "마피아를 찾아냈습니다." : "마피아는 아직 남아 있습니다."}</b><small>투표 기회 ${left}번 남음</small></span>`
+    ? `<span class="vote-verdict is-${kind}">${avatarMarkup(target.nickname, target.avatarUrl, "vote-verdict-face", target.frame, playerUiColor(target.id), target.look, target.side)}<span><b>${esc(target.nickname)}</b><strong>${kind === "mafia" ? "마피아였습니다" : "시민이었습니다"}</strong></span></span><span class="vote-verdict-next"><b>${kind === "mafia" ? "마피아를 찾아냈습니다." : "마피아는 아직 남아 있습니다."}</b><small>투표 기회 ${left}번 남음</small></span>`
     : `<span class="vote-verdict-next"><b>${esc(note)}</b><small>투표 기회 ${left}번 남음</small></span>`);
 }
 

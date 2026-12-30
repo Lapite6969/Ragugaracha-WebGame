@@ -10,6 +10,7 @@ const LANG_WORDS = require("./lang-words.js");
 const BotWords = require("./bot-words.js");
 const { CHARACTERS, PLAY } = require("./bot-engine.js");
 const BotMind = require("./bot-mind.js");
+const { SELF_JA } = require("./bot-life-cast.js");
 // 티어 한 단계만큼의 실력. TIERS 에서 마스터와 처음을 뺀 수로 나눈다.
 const TIER_STEP = 1 / (require("./progress.js").TIERS.length - 2);
 // 지금 마음의 상태까지 더한 실력. 빠져들면 한 단계 위, 무너지거나 가라앉으면 한 단계 아래.
@@ -253,11 +254,19 @@ function lineIn(bot, intent, slots = {}, recent = [], random = Math.random) {
   for (const lang of Object.keys(FOREIGN)) words[lang] = fill(BotWords.LINES[lang][intent][tone][index], foreignSlots(slots, lang)) + (laughs ? pick(BotWords.LAUGHS[lang], random) : "");
   return withHabit(words, voice, random);
 }
+// 미리 써 둔 한 줄을 그 사람의 말투로 옮긴다. "반말|존댓말|영어|일본어 반말|일본어 존댓말" 또는 그 사람만의 말 "한국어|영어|일본어"
+function voiced(bot, text, slots = {}, { habit = true, random = Math.random } = {}) {
+  const parts = text.split("|"), own = parts.length === 3, voice = voiceOf(bot), at = voice.polite ? 1 : 0;
+  const ja = own ? parts[2] : parts[3 + at].replace(/私/g, SELF_JA[bot?.castId] || "私");
+  const words = { ko: fill(own ? parts[0] : parts[at], slots), en: fill(own ? parts[1] : parts[2], foreignSlots(slots, "en")), ja: fill(ja, foreignSlots(slots, "ja")) };
+  // 앞에 붙는 버릇("있잖아,")은 주고받는 대화에서 어색하므로 말끝만 지킨다.
+  return own || !habit ? words : withHabit(words, { ...voice, open: null }, random);
+}
 // 캐릭터의 입버릇을 세 언어에 똑같이 붙인다. 앞에 붙이는 말은 가끔만, 짧은 대답에는 쓰지 않는다.
 function withHabit(words, voice, random = Math.random) {
   if (!voice.habit) return words;
   const said = { ...words };
-  const lead = words.ko.length >= 6 && random() < voice.habit * 0.45 ? pick(voice.open, random).split("|") : null;
+  const lead = voice.open && words.ko.length >= 6 && random() < voice.habit * 0.45 ? pick(voice.open, random).split("|") : null;
   const tail = random() < voice.habit ? pick(voice.close, random).split("|") : null;
   Object.keys(words).forEach((lang) => {
     const at = ["ko", "en", "ja"].indexOf(lang);
@@ -585,6 +594,6 @@ function understand(text) {
 module.exports = { quirkIn, playOf, leaning, skillOf,
   rememberMafiaPin, guessMafiaPin, readPosts,
   CALL_NAMES, VOICES, LINES, EXACT_LINES, LIVE_RANGE,
-  voiceOf, josa, fill, line, lineIn, reasonIn, spokenIn, exactLine, typingMs, readingMs, hash, distance,
+  voiceOf, voiced, josa, fill, line, lineIn, reasonIn, spokenIn, exactLine, typingMs, readingMs, hash, distance,
   incidentsOf, recordNear, remember, nudge, learnMafia, suspicions, mentionedPlayers, understand, blames, claimsIn,
 };

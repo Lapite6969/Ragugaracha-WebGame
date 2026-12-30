@@ -6690,6 +6690,12 @@ body.game-immersive #phoneParticipantCount#phoneParticipantCount > * { display: 
 /* 봇의 소개: 어느 이야기의 누구이고 어떻게 게임하는지(참가자 상세), 게임이 끝난 뒤의 속마음(결과 창) */
 .player-note { display: grid; gap: 2px; flex: 1 0 100%; margin: 6px 0 0; font-size: 14px; line-height: 1.45; }
 .player-note b { font-size: 13px; opacity: .72; }
+.player-note i { margin-left: 7px; padding: 0 7px; border: 1px solid currentColor; border-radius: 9px; font-style: normal; font-size: 12px; }
+/* 캐릭터 봇이 자기들끼리 나누는 이야기. 단서를 찾는 사람의 눈에 단서가 먼저 들어오게 조금 옅게 보인다. */
+.live-chat-message.is-life .live-chat-message-copy p { opacity: .82; }
+/* 같은 사람의 두 얼굴. 밝은 모습 그림이 아직 없는 사람은 낯빛만 바꾼다. */
+.side-light .cast-face-icon:not([src*="-light."], [src*="-happy."]) { filter: brightness(1.14) saturate(1.08); }
+.side-dark .cast-face-icon { filter: brightness(.86) saturate(.72); }
 .result-mind { display: block; margin-top: 2px; font-size: 13px; opacity: .74; }
 /* 아직 사지 않은 테마와 음악, 주인공 */
 .style-price { display: block; padding: 1px 9px; background: #1c2431; color: #fff; font-size: 14px; line-height: 1.5; } .settings-note { margin: 14px 2px 0; font-size: 15px; line-height: 1.5; }

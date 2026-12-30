@@ -192,6 +192,8 @@ const LANG_WORDS = [
   ["수상한 사람이 나타나면 알려 줍니다 · 문제 2개","Get told when someone suspicious shows up · 2 questions","怪しい人が現れたら知らせます · 問題2つ"],
   ["나가기","Leave","退出"],
   ["닫기","Close","閉じる"],
+  ["라이트사이드","Light side","ライトサイド"],
+  ["다크사이드","Dark side","ダークサイド"],
   ["직업 고르기","Pick a job","職業を選ぶ"],
   ["잠김","Locked","ロック中"],
   ["틱택토","Tic-tac-toe","三目並べ"],
