@@ -844,6 +844,31 @@ html[data-ui-style="space"][data-ui-style] body.game-immersive #phoneHome #phone
 html[data-ui-style="space"][data-ui-style] body.game-immersive #phoneHome #phoneParticipantCount > b { font-weight: 700 !important; }
 html[data-ui-style="space"][data-ui-style] body.game-immersive .vote-app-clock { margin-right: 40px !important; }
 html[data-ui-style="space"][data-ui-style] #tutorialGuide.tutorial-guide.is-slim :is(.window-titlebar, .tutorial-guide-body) { border-color: transparent !important; background: none !important; box-shadow: none !important; }
+@media (max-width: 760px) {
+html[data-ui-style="space"][data-ui-style] body.game-immersive:is(.task-panel-open, .tutorial-active) #phoneHome .phone-app-grid.phone-app-grid { padding-bottom: 6px !important; }
+html[data-ui-style="space"][data-ui-style] body.game-immersive.task-panel-open:not(.tutorial-active):not(.has-skill) .phone-bottom { height: 44px !important; }
+html[data-ui-style="space"][data-ui-style] body.game-immersive.task-panel-open.has-skill:not(.tutorial-active) .phone-bottom { height: 94px !important; }
+}
+@media (max-width: 760px) {
+html[data-ui-style="space"][data-ui-style] .settings-menu.settings-menu.settings-menu { gap: 7px !important; }
+html[data-ui-style="space"][data-ui-style] .settings-menu.settings-menu.settings-menu > button { height: 56px !important; min-height: 0 !important; margin-block: 0 !important; }
+}
+@media (max-width: 760px) {
+html[data-ui-style="space"][data-ui-style] body.game-immersive #phoneHome #phoneRoleBadge#phoneRoleBadge:is(:lang(en), :lang(ja)) { font-size: 14px !important; letter-spacing: -.05em !important; white-space: nowrap !important; }
+html[data-ui-style="space"][data-ui-style] #playersApp .wide-button.wide-button:is(:lang(en), :lang(ja)) { font-size: 13px !important; line-height: 1.1 !important; letter-spacing: -.04em !important; }
+}
+html[data-ui-style="space"][data-ui-style] .kids-tools .kids-sound.kids-sound.kids-sound { background: #fff !important; color: #23303f !important; }
+html[data-ui-style="space"][data-ui-style] .kids-tools .kids-sound.kids-sound.kids-sound:not(.is-muted)::before { background: #23303f !important; }
+html[data-ui-style="space"][data-ui-style] .kids-tools .kids-sound.kids-sound.kids-sound::after { border-color: #23303f !important; }
+@media (min-width: 900px) and (max-height: 819px) {
+html[data-ui-style="space"][data-ui-style] body.game-immersive:not(.tutorial-active) .game-action-panel.game-action-panel { height: 238px !important; }
+html[data-ui-style="space"][data-ui-style] body.game-immersive:not(.tutorial-active) .game-action-panel.game-action-panel .game-action-panel-body { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; grid-template-rows: auto auto auto minmax(0, 1fr) !important; grid-template-areas: "task why" "clock go" "news go" ". go" !important; gap: 5px 14px !important; }
+html[data-ui-style="space"][data-ui-style] body.game-immersive .game-action-panel #gameTaskLine { grid-area: task !important; }
+html[data-ui-style="space"][data-ui-style] body.game-immersive .game-action-panel #gameTaskWhy { grid-area: why !important; }
+html[data-ui-style="space"][data-ui-style] body.game-immersive .game-action-panel #gameActionClocks { grid-area: clock !important; }
+html[data-ui-style="space"][data-ui-style] body.game-immersive .game-action-panel #gameQuickActionButtons { grid-area: go !important; align-self: start !important; }
+html[data-ui-style="space"][data-ui-style] body.game-immersive .game-action-panel #gameIncidents { grid-area: news !important; }
+}
 }
 @keyframes pro-cut { from { opacity: 0; letter-spacing: .2em; filter: blur(8px); } }
 @keyframes lock-on { 0%, 100% { scale: 1; opacity: .85; } 50% { scale: 1.05 1.1; opacity: .5; } }

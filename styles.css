@@ -6562,10 +6562,11 @@ body.game-immersive #gamePlayersAppList .player-location-history li.is-near-inci
 .player-location-history li i { margin-left: auto; color: #a3161f; font-style: normal; white-space: nowrap; }
 body.game-immersive #gamePlayersAppList > .game-player-app-row:not(.player-detail-card) { cursor: pointer; }
 
-/* 첫 화면 아래에 숨어 있다가 굴리면 올라오는 사업자 정보 */
-.home-legal { display: none; position: relative; z-index: 60; padding: 20px 24px 70px; color: var(--st-text, #193a52); font: 14px/1.7 var(--sans); overflow-wrap: anywhere; isolation: isolate; }
+/* 맨 아래 줄 위로 펼쳐지는 사업자 정보. 접혀 있을 때는 자리를 차지하지 않아 첫 화면이 굴러가지 않는다. */
+.home-legal { display: none; position: fixed; z-index: 60; right: 0; bottom: 44px; left: 0; max-height: calc(100% - 100px); padding: 14px 24px 18px; overflow-y: auto; box-shadow: 0 -10px 30px rgba(0, 0, 0, .35); color: var(--st-text, #193a52); font: 14px/1.7 var(--sans); overflow-wrap: anywhere; isolation: isolate; }
 .home-legal::before { content: ""; position: absolute; z-index: -1; inset: 0; border-top: 2px solid var(--st-line, #7f98a8); background: var(--st-panel, #dfe9ee); }
-body.home-active[data-screen="homeScreen"] .home-legal, body.home-active:not([data-screen]) .home-legal { display: block; }
+body.home-active .home-legal.is-open { display: block; animation: legal-up .22s ease-out; } @keyframes legal-up { from { transform: translateY(24px); opacity: 0; } }
+.home-legal-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px; } .home-legal-head h2 { margin: 0 !important; } .home-legal-head button { flex: none; width: 44px; height: 44px; border: 1px solid currentColor; border-radius: 6px; background: none; color: inherit; font: 700 22px/1 var(--sans); cursor: pointer; }
 .home-legal-sheet { width: min(1040px, 100%); margin: 0 auto; }
 .home-legal h2 { margin: 0 0 8px; color: inherit; font: 700 16px/1.4 var(--sans); }
 .home-legal p { margin: 10px 0 0; font-size: 13px; }
@@ -6579,7 +6580,7 @@ body.home-active[data-screen="homeScreen"] .home-legal, body.home-active:not([da
 .business-info-list a { color: inherit; }
 @media (min-width: 900px) { body.home-active .app-shell { position: sticky; top: 0; min-height: calc(100 * var(--vh, 1vh)); } }
 @media (max-width: 899px) { body.home-active .app-shell { min-height: calc(100 * var(--dvh, 1dvh)); } }
-@media (max-width: 620px) { .home-legal { padding: 18px 16px 70px; } .business-info-list { grid-template-columns: 1fr; } }
+@media (max-width: 620px) { .home-legal { padding: 12px 16px 16px; } .business-info-list { grid-template-columns: 1fr; } }
 .business-info-dialog {
   width: min(680px, calc(calc(100 * var(--vw, 1vw)) - 32px));
   max-height: min(calc(82 * var(--dvh, 1dvh)), 720px);
@@ -6647,3 +6648,15 @@ body.game-immersive #phoneParticipantCount#phoneParticipantCount > * { display: 
 .vote-verdict-face img { width: 100%; height: 100%; object-fit: cover; }
 .vote-verdict-next { display: grid; gap: 4px; }
 .vote-verdict-next b { font-size: 18px; } .vote-verdict-next small { font-size: 15px; }
+/* 휴대폰: 할 일 창이 열려 있으면 표시줄의 할 일 칸이 필요 없다. 그만큼 화면을 넓게 쓴다. */
+@media (max-width: 760px) {
+  body.game-immersive.task-panel-open:not(.tutorial-active):not(.has-skill) .phone-bottom { height: 44px; } body.game-immersive.task-panel-open.has-skill:not(.tutorial-active) .phone-bottom { height: 94px; }
+  body.game-immersive.task-panel-open:not(.tutorial-active):not(.has-skill) #gameActionPanel.game-action-panel { bottom: 50px; } body.game-immersive.task-panel-open.has-skill:not(.tutorial-active) #gameActionPanel.game-action-panel { bottom: 100px; }
+  #playersApp .desktop-app-content > .wide-button:is(#openAlertsFromPlayers, #openBlockedFromPlayers) { flex: 0 0 44px; align-self: flex-start; width: calc(50% - 3px) !important; height: 44px !important; min-height: 44px !important; margin: 0 !important; padding: 4px !important; font-size: 14px !important; } #playersApp .desktop-app-content > #openAlertsFromPlayers.wide-button + #openBlockedFromPlayers.wide-button { align-self: flex-end; margin-top: calc(-44px - var(--app-space, 8px)) !important; }
+}
+/* 배우는 동안의 스킬 단추: 다음에 할 일은 안내 띠가 말하므로 이름과 남은 횟수만 크게 */
+@media (max-width: 760px) { body.game-immersive.tutorial-active .phone-bottom #skillButton small { display: none !important; } body.game-immersive.tutorial-active .phone-bottom #skillButton b { font-size: 15px !important; line-height: 20px !important; } }
+@media (max-width: 760px) { .settings-menu.settings-menu { gap: 7px; } .settings-menu.settings-menu > button { height: 56px; min-height: 0; } }
+@media (max-width: 760px) { #playersApp .desktop-app-content > .wide-button:is(:lang(en), :lang(ja)) { font-size: 13px !important; line-height: 1.1 !important; letter-spacing: -.04em; } }
+@media (max-width: 384px) { html:not([data-ui-style]) #phoneHome .phone-home-heading, html[data-ui-style="classic"] #phoneHome .phone-home-heading { grid-template-columns: max-content 56px; width: max-content; } html:not([data-ui-style]) #phoneHome .phone-home-heading :is(img, canvas), html[data-ui-style="classic"] #phoneHome .phone-home-heading :is(img, canvas) { width: 56px; height: 56px; } }
+@media (max-width: 400px) { .action-panel-titlebar .window-app-glyph { display: none; } }

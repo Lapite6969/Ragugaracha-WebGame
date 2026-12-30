@@ -38,6 +38,6 @@ nav button:hover { color: #fff; } nav button[aria-pressed="true"] { border-botto
 @media (max-width: 760px) {
   .shade { padding: 0; } .store { grid-template: auto minmax(180px, 38%) minmax(0, 1fr) / minmax(0, 1fr); width: 100%; height: 100%; border: 0; }
   header { flex-wrap: wrap; gap: 0 8px; padding: 0 6px 0 14px; } h2 { flex: 1 1 auto; } nav { order: 3; flex: 1 0 100%; } nav button { min-height: 44px; }
-  .side { border-top: 1px solid var(--line); border-left: 0; } .stage > .name-plate { margin-bottom: 10px; font-size: 17px; } .people.is-one img { height: 170%; margin-bottom: -70%; }
+  .side { border-top: 1px solid var(--line); border-left: 0; } .stage > .name-plate { margin-bottom: 10px; font-size: 17px; } /* 낮은 화면에서도 얼굴이 먼저 보이게 위에서부터 맞춘다. */ .people.is-one { inset: 8px 0 0; align-items: flex-start; } .people.is-one img { height: 165%; margin: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .people img { animation: none; } }

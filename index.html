@@ -67,7 +67,7 @@
     </script>
     <link rel="icon" href="./assets/site-icon.svg?v=roach-20261222" type="image/svg+xml" />
     <!-- 필요할 때 받는 파일과 파일마다의 지문. tools/build.js 가 적는다. -->
-    <meta name="files" content="lang-words.js?v=d7db4c915c worlds.js?v=1b13ead91a world-sounds.js?v=46ed98db7b theme-home.js?v=378d7fab73 story-words.js?v=f1a02cf069 story-tales.js?v=bd35702569 first-case.js?v=6ae40b6af6 welcome.js?v=2d842c35b6 welcome.css?v=6d3276ec50 first-case.css?v=5b71c58c4f story.css?v=fe9f4241b3 movie.js?v=cfa882c602 movie-words.js?v=65d0410604 skins.js?v=252d2aaa00 skin-store.js?v=d51f27710d skin-store.css?v=cd41158672 pay.js?v=fd69c627ca pay.css?v=00b5e4e0a0 themes-classic.css?v=5f4db08d34 themes-horror.css?v=b53e019b50 themes-pink.css?v=7ecc6d71ad themes-cyber.css?v=3e45b2cf74 themes-dungeon.css?v=a029ee080e themes-pirate.css?v=dda4edbd2b themes-space.css?v=fd0876aab1 themes-dev.css?v=844b283bef" />
+    <meta name="files" content="lang-words.js?v=d7db4c915c worlds.js?v=1b13ead91a world-sounds.js?v=46ed98db7b theme-home.js?v=378d7fab73 story-words.js?v=f1a02cf069 story-tales.js?v=bd35702569 first-case.js?v=6ae40b6af6 welcome.js?v=2d842c35b6 welcome.css?v=6d3276ec50 first-case.css?v=5b71c58c4f story.css?v=8d93b8cdc6 movie.js?v=cfa882c602 movie-words.js?v=65d0410604 skins.js?v=252d2aaa00 skin-store.js?v=d51f27710d skin-store.css?v=8035617259 pay.js?v=fd69c627ca pay.css?v=00b5e4e0a0 themes-classic.css?v=5f4db08d34 themes-horror.css?v=9af37ed20e themes-pink.css?v=bb3f23c721 themes-cyber.css?v=95298a4178 themes-dungeon.css?v=5e0e78bbf8 themes-pirate.css?v=17bdff0441 themes-space.css?v=2ab02f2bd4 themes-dev.css?v=19ba7299ac" />
     <script>
       // 고른 스타일의 꾸밈 파일과 글꼴을 가장 먼저 부탁해 둔다. 입히는 일은 themes.js 가 한다.
       (function () {
@@ -88,11 +88,11 @@
       })();
     </script>
     <script src="./lang.js?v=a3df62f485"></script>
-    <link rel="stylesheet" href="./styles.css?v=ea14bb68c1" />
+    <link rel="stylesheet" href="./styles.css?v=155183593d" />
     <link rel="stylesheet" href="./frames.css?v=53041697e1" />
     <link rel="stylesheet" href="./progress.css?v=1fadd8ae08" />
     <link rel="stylesheet" href="./fx.css?v=aaff643dbd" />
-    <link rel="stylesheet" href="./kids.css?v=774dfd4b93" />
+    <link rel="stylesheet" href="./kids.css?v=a132126290" />
     <script src="./themes.js?v=0692b7954b"></script>
   </head>
   <body class="home-active">
@@ -385,10 +385,10 @@
         </section>
       </main>
     </div>
-    <!-- 첫 화면을 아래로 굴리면 나오는 사업자 정보와 이용 안내. 화면을 가리지 않게 접힌 자리에 둔다. -->
+    <!-- 사업자 정보와 이용 안내. 늘 접혀 있고, 맨 아래 줄의 [사업자 정보]를 눌렀을 때만 그 위로 펼쳐진다. -->
     <section class="home-legal" id="homeLegal" aria-label="사업자 정보와 이용 안내">
       <div class="home-legal-sheet">
-        <h2>사업자 정보</h2>
+        <div class="home-legal-head"><h2>사업자 정보</h2><button type="button" id="homeLegalClose" aria-label="사업자 정보 접기">×</button></div>
         <dl class="business-info-list">
           <div><dt>상호</dt><dd>모자 장수 라피트</dd></div>
           <div><dt>대표자</dt><dd>김도윤</dd></div>
@@ -498,7 +498,7 @@
     <div class="desktop-taskbar" id="desktopTaskbar">
       <button class="taskbar-start" id="taskbarStartButton"><span class="taskbar-logo" aria-hidden="true">▦</span> 시작</button>
       <button class="taskbar-active-window" id="taskbarActiveWindow">라꾸까라차</button>
-      <button class="taskbar-credits" id="homeLegalButton" type="button">사업자 정보</button>
+      <button class="taskbar-credits" id="homeLegalButton" type="button" aria-expanded="false" aria-controls="homeLegal">사업자 정보</button>
       <div class="taskbar-notice" id="taskbarNotice" role="status" aria-live="polite">온라인 대전을 눌러 시작하세요.</div>
       <div class="taskbar-tray"><button type="button" class="volume-toggle" data-volume-toggle aria-label="브금과 소리" aria-expanded="false" title="브금과 소리"></button><span id="desktopClock">--:--</span></div>
     </div>
@@ -518,7 +518,7 @@
     <script src="./online-client.js?v=217606c951" defer></script>
     <script src="./voice-chat.js?v=adba5cf51e" defer></script>
     <script src="./profile-frames.js?v=5d205fe721" defer></script>
-    <script src="./tutorial.js?v=cf03fc2849" defer></script>
+    <script src="./tutorial.js?v=159646215a" defer></script>
     <script src="./cast.js?v=3af07f5a38" defer></script>
     <script src="./cast-live.js?v=954a9fa9f0" defer></script>
     <script src="./story-mode.js?v=4248fa77d0" defer></script>
@@ -532,7 +532,7 @@
     <script src="./kids.js?v=22e27716b5" defer></script>
     <script src="./progress-ui.js?v=83e05bcf94" defer></script>
     <script src="./ranked-prep.js?v=c0214c09a9" defer></script>
-    <script src="./game.js?v=da6dc59c71" defer></script>
+    <script src="./game.js?v=fb074cd299" defer></script>
     <script src="./business-info.js?v=a9e3080f0d" defer></script>
   </body>
 </html>

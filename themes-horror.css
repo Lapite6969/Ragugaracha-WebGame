@@ -776,6 +776,26 @@ html[data-ui-style="horror"][data-ui-style] body.game-immersive #phoneHome #phon
 html[data-ui-style="horror"][data-ui-style] body.game-immersive .vote-app-clock { margin-right: 40px !important; }
 html[data-ui-style="horror"][data-ui-style] #tutorialGuide.tutorial-guide.is-slim :is(.window-titlebar, .tutorial-guide-body) { border-color: transparent !important; background: none !important; box-shadow: none !important; }
 html[data-ui-style="horror"][data-ui-style] #tutorialGuide.tutorial-guide.is-slim #tutorialGuideClose { background: none !important; color: #22160f !important; text-shadow: none !important; }
+@media (max-width: 760px) {
+html[data-ui-style="horror"][data-ui-style] body.game-immersive.task-panel-open:not(.tutorial-active):not(.has-skill) .phone-bottom { height: 44px !important; }
+html[data-ui-style="horror"][data-ui-style] body.game-immersive.task-panel-open.has-skill:not(.tutorial-active) .phone-bottom { height: 94px !important; }
+html[data-ui-style="horror"][data-ui-style] body.game-immersive.task-panel-open:not(.tutorial-active):not(.has-skill) #gameActionPanel.game-action-panel { bottom: 52px !important; }
+html[data-ui-style="horror"][data-ui-style] body.game-immersive.task-panel-open.has-skill:not(.tutorial-active) #gameActionPanel.game-action-panel { bottom: 102px !important; }
+}
+html[data-ui-style="horror"][data-ui-style] #tutorialGuide#tutorialGuide :is(ol, ul, li, li b) { color: #2a211a !important; }
+html[data-ui-style="horror"][data-ui-style] .job-picker-window .window-titlebar #jobPickerTitle#jobPickerTitle { color: #ece8e1 !important; }
+html[data-ui-style="horror"][data-ui-style] .job-stage-view .job-stage-name.job-stage-name { color: #fff !important; text-shadow: 0 0 6px #000, 0 2px 3px #000 !important; }
+@media (max-width: 760px) {
+html[data-ui-style="horror"][data-ui-style] .settings-menu.settings-menu.settings-menu { gap: 7px !important; }
+html[data-ui-style="horror"][data-ui-style] .settings-menu.settings-menu.settings-menu > button { height: 56px !important; min-height: 0 !important; margin-block: 0 !important; }
+}
+@media (max-width: 760px) {
+html[data-ui-style="horror"][data-ui-style] body.game-immersive #phoneHome #phoneRoleBadge#phoneRoleBadge:is(:lang(en), :lang(ja)) { font-size: 14px !important; letter-spacing: -.05em !important; white-space: nowrap !important; }
+html[data-ui-style="horror"][data-ui-style] #playersApp .wide-button.wide-button:is(:lang(en), :lang(ja)) { font-size: 13px !important; line-height: 1.1 !important; letter-spacing: -.04em !important; }
+}
+html[data-ui-style="horror"][data-ui-style] .kids-tools .kids-sound.kids-sound.kids-sound { background: #fff !important; color: #23303f !important; }
+html[data-ui-style="horror"][data-ui-style] .kids-tools .kids-sound.kids-sound.kids-sound:not(.is-muted)::before { background: #23303f !important; }
+html[data-ui-style="horror"][data-ui-style] .kids-tools .kids-sound.kids-sound.kids-sound::after { border-color: #23303f !important; }
 }
 @keyframes st-hang { from { rotate: -1.6deg; } to { rotate: 1.6deg; } }
 @keyframes pro-cut { from { opacity: 0; letter-spacing: .2em; filter: blur(8px); } }

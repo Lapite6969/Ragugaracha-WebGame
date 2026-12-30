@@ -77,16 +77,17 @@ if (storeRead("blockout_ranking_reset_version", "") !== RANKING_RESET_VERSION) {
 }
 const VOICE = Object.freeze({
   gameStarted: "./assets/voice/classic/ko-start.mp3",
-  voteStarted: "./assets/sfx/tts/vote-start.wav",
+  voteStarted: "./assets/voice/classic/ko-vote.mp3",
+  voteEnded: "./assets/voice/classic/ko-voteEnd.mp3",
   assassinated: "./assets/sfx/tts/assassinated.wav",
-  mafiaVictory: "./assets/sfx/tts/mafia-victory.wav",
-  citizenVictory: "./assets/sfx/tts/citizen-victory.wav",
+  mafiaVictory: "./assets/voice/classic/ko-mafiaWin.mp3",
+  citizenVictory: "./assets/voice/classic/ko-citizenWin.mp3",
 });
 const VOICE_TEXT = Object.freeze({
   gameStarted: "게임이 시작되었습니다.", voteStarted: "투표가 시작되었습니다.", voteEnded: "투표가 종료되었습니다.", mafiaVictory: "마피아 팀 승리", citizenVictory: "시민 팀 승리", assassinated: "참가자 한 명이 암살당했습니다.",
 });
-// 화면 스타일마다 다른 캐릭터가 연기한 음성(assets/voice/<스타일>/ko-<이름>.mp3). 녹음이 있는 것만 적는다.
-const STYLE_VOICES = Object.freeze({ horror: ["start"], pink: ["start"], cyber: ["start"], dungeon: ["start"], pirate: ["start"], space: ["start"] });
+// 화면 스타일마다 다른 캐릭터가 연기한 음성(assets/voice/<스타일>/ko-<이름>.mp3). 모든 스타일에 있는 것만 적는다.
+const STYLE_VOICES = Object.freeze(["start", "vote", "voteEnd", "mafiaWin", "citizenWin"]);
 const STYLE_VOICE_OF = Object.freeze({
   gameStarted: "start", voteStarted: "vote", voteEnded: "voteEnd", assassinated: "kill", mafiaVictory: "mafiaWin", citizenVictory: "citizenWin",
   "마피아가 접근하고 있습니다.": "near",
@@ -94,9 +95,9 @@ const STYLE_VOICE_OF = Object.freeze({
 function playStyleVoice(name) {
   const clip = STYLE_VOICE_OF[name];
   // 녹음은 한국어뿐이다. 다른 언어로 볼 때는 글자로만 알린다.
-  if (LANG.code !== "ko" || !STYLE_VOICES[uiStyle()]?.includes(clip)) return Promise.resolve();
+  if (LANG.code !== "ko" || !STYLE_VOICES.includes(clip)) return Promise.resolve();
   const job = newAnnouncement();
-  const playback = voiceQueueTail.then(() => announcementIsCurrent(job) ? playAudioToEnd(`./assets/voice/${uiStyle()}/ko-${clip}.mp3?v=2`, "speech", true) : undefined);
+  const playback = voiceQueueTail.then(() => announcementIsCurrent(job) ? playAudioToEnd(`./assets/voice/${uiStyle()}/ko-${clip}.mp3?v=3`, "speech", true) : undefined);
   voiceQueueTail = playback.catch(() => {});
   return playback;
 }
@@ -1796,7 +1797,7 @@ function placePhoneAppWindow(app, view) {
     const side = panel.left - parentBounds.left - 8, above = panel.top - parentBounds.top - 8;
     if (left + windowWidth > side && top + windowHeight > above) {
       if (side >= 300) { windowWidth = Math.min(windowWidth, own.width ? side : Math.max(300, side - free)); left = Math.min(left, side - windowWidth); }
-      else if (above - top >= 260) windowHeight = above - top;
+      else if (above - top >= (phoneScreen ? 420 : 260)) windowHeight = above - top; // 휴대폰에서 반쪽 창은 지도도 표도 못 보여 준다.
     }
   }
   app.style.inset = "auto";
@@ -6149,8 +6150,13 @@ function setupEvents() {
   setupProgress();
   $("rulesButton").addEventListener("click", showRules);
   $("creditsButton").addEventListener("click", (event) => { event.preventDefault(); showCredits(); });
-  // 한 번 누르면 아래의 사업자 정보로 내려가고, 다시 누르면 올라온다.
-  $("homeLegalButton").addEventListener("click", () => window.scrollTo({ top: window.scrollY > 40 ? 0 : document.documentElement.scrollHeight, behavior: FX.still ? "auto" : "smooth" }));
+  // 사업자 정보는 늘 접혀 있고, 누를 때만 맨 아래 줄 위로 펼쳐진다. 화면을 굴려도 나오지 않는다.
+  const openLegal = (open) => { $("homeLegal").classList.toggle("is-open", open); $("homeLegalButton").setAttribute("aria-expanded", String(open)); };
+  $("homeLegalButton").addEventListener("click", () => openLegal(!$("homeLegal").classList.contains("is-open")));
+  $("homeLegalClose").addEventListener("click", () => { openLegal(false); $("homeLegalButton").focus(); });
+  document.addEventListener("pointerdown", (event) => { if (!event.target.closest?.("#homeLegal, #homeLegalButton, .business-info-dialog, .modal-backdrop")) openLegal(false); });
+  document.addEventListener("keydown", (event) => { if (event.key === "Escape") openLegal(false); });
+  document.addEventListener("screenchange", () => openLegal(false));
   $("gameTaskbarNotice").addEventListener("click", () => {
     if (state.gameActionPickerOpen) {
       closeGameActionPicker();

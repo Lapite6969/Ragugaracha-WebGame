@@ -1531,7 +1531,13 @@ function renderTutorialGuide(course, step, pick, finished) {
 // 안내창이 차지한 높이만큼 게임 창을 비켜 준다(좁은 화면에서는 안내창이 아래에 붙는다).
 function layoutTutorial() {
   if (!state.tutorialMode || kids.lesson) return;
-  const guide = $("tutorialGuide").getBoundingClientRect(), screen = document.querySelector("#gameScreen .phone-screen")?.getBoundingClientRect();
+  const screen = document.querySelector("#gameScreen .phone-screen")?.getBoundingClientRect();
+  // 휴대폰의 안내 띠는 표시줄 바로 위에, 앱 단추가 아래에 있는 스타일에서는 그 단추 바로 위에 놓는다. 남는 자리는 모두 창에 준다.
+  if (screen?.height && window.innerWidth <= 760) {
+    const floors = [".phone-bottom", "#phoneHome .phone-app-grid"].map((part) => document.querySelector(`#gameScreen ${part}`)?.getBoundingClientRect()).filter((box) => box?.height && box.top > screen.top + screen.height / 2).map((box) => box.top);
+    if (floors.length) document.documentElement.style.setProperty("--guide-b", `${Math.ceil(screen.bottom - Math.min(...floors)) + 6}px`);
+  }
+  const guide = $("tutorialGuide").getBoundingClientRect();
   document.documentElement.style.setProperty("--tutorial-guide-height", `${Math.ceil(guide.height)}px`);
   // 좁은 화면의 창은 안내 띠 바로 위에서 끝난다. 어림잡으면 창 아래쪽의 단추가 띠 밑에 숨는다.
   if (screen?.height && guide.height) document.documentElement.style.setProperty("--tutorial-below", `${Math.max(48, Math.ceil(screen.bottom - guide.top) + 4)}px`);

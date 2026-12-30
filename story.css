@@ -258,3 +258,20 @@ body.movie-on > :not(#movie, script, style, .toast) { visibility: hidden !import
   .movie-skip { top: max(calc(3 * var(--vh, 1vh)), env(safe-area-inset-top)); min-height: 44px !important; }
 }
 @media (max-height: 480px) { .movie-stage { top: 0; bottom: 0; } }
+
+/* ---------- 낮은 화면의 스토리 ---------- */
+/* 휴대폰은 주소창 때문에 보이는 높이가 640~700 뿐이다. 주인공 그림과 [시작하기]가 스크롤 없이 한눈에 보여야 한다. */
+@media (max-width: 760px) {
+  .is-casting .story-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto auto; gap: 4px; padding: 6px 12px 10px; }
+  .is-casting .story-hello { min-height: 0; margin: 10px 0 0; } .is-casting .story-actions { display: flex; gap: 8px; margin: 10px 0 0; } .is-casting .story-actions button { flex: 1 1 0; min-height: 52px; }
+  .is-casting .story-hero { padding: 0 2px 8px; } .is-casting .story-hero-art { inset: 0 0 50px; } .is-casting .story-hero :is(b, small) { word-break: keep-all; } .is-casting .story-ask { margin: 2px 0; } .is-casting .story-note { margin: 0 0 4px; }
+}
+@media (max-width: 760px) and (max-height: 800px) {
+  .story-screen { padding: 4px 8px; } .story-screen:not(.is-casting) .story-body { gap: 8px; padding: 4px 12px 8px; }
+  .story-screen:not(.is-casting) .story-me { grid-template-columns: 96px minmax(0, 1fr); gap: 4px 10px; } .story-screen:not(.is-casting) .story-me-art { height: 104px; } .story-screen:not(.is-casting) .story-me button { min-height: 40px; }
+  .story-road { gap: 6px !important; } .story-count { margin: 0; line-height: 1.2; } .story-tiles { gap: 7px 9px; } .story-tile { grid-auto-flow: column; align-items: center; justify-content: center; min-height: 44px; padding: 2px; } .story-tile img { width: 20px; height: 20px; }
+  .story-pick { gap: 6px 10px; min-height: 0; padding: 6px 10px 8px; } .story-boss-face { width: 52px; height: 52px; } .story-pick h2 { margin: 0; } .story-pick > button { min-height: 48px; }
+}
+@media (min-width: 761px) and (max-height: 740px) {
+  .story-screen:not(.is-casting) { padding: 6px 18px; } .story-screen:not(.is-casting) .story-body { padding: 6px 22px 14px; } .story-screen:not(.is-casting) .story-tiles { gap: 12px 14px; } .story-screen:not(.is-casting) .story-tile { min-height: 68px; } .story-screen:not(.is-casting) .story-pick { min-height: 96px; padding: 8px 18px; }
+}
