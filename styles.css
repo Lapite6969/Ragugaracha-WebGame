@@ -6655,3 +6655,8 @@ body.game-immersive #phoneParticipantCount#phoneParticipantCount > * { display: 
 @media (max-width: 760px) { #playersApp .desktop-app-content > .wide-button:is(:lang(en), :lang(ja)) { font-size: 13px !important; line-height: 1.1 !important; letter-spacing: -.04em; } }
 @media (max-width: 384px) { html:not([data-ui-style]) #phoneHome .phone-home-heading, html[data-ui-style="classic"] #phoneHome .phone-home-heading { grid-template-columns: max-content 56px; width: max-content; } html:not([data-ui-style]) #phoneHome .phone-home-heading :is(img, canvas), html[data-ui-style="classic"] #phoneHome .phone-home-heading :is(img, canvas) { width: 56px; height: 56px; } }
 @media (max-width: 400px) { .action-panel-titlebar .window-app-glyph { display: none; } }
+
+/* 긴 안내를 내려도 제목줄의 닫기와 아래 버튼은 제자리에 남는다. 가운데 글만 움직인다. */
+#modalBackdrop > .modal-card { display: flex !important; flex-direction: column; overflow: hidden !important; }
+#modalBackdrop > .modal-card > * { flex: 0 0 auto; }
+#modalBackdrop > .modal-card > .modal-body { flex: 0 1 auto; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-gutter: stable; }
