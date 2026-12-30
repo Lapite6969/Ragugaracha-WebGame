@@ -4,7 +4,9 @@
 const test = require("node:test"), assert = require("node:assert/strict"), fs = require("node:fs"), path = require("node:path"), vm = require("node:vm");
 const read = (name) => fs.readFileSync(path.join(__dirname, name), "utf8"), has = (name) => fs.existsSync(path.join(__dirname, name));
 const STYLES = ["classic", "horror", "pink", "cyber", "dungeon", "pirate", "space", "dev"];
-const STORY = require("./story-words.js"), MOVIES = require("./movie-words.js");
+const STORY = require("./story-words.js"), MOVIES = require("./movie-words.js"), BOOKS = require("./story-tales.js"), FILM = require("./film.js");
+// 새 이야기로 바뀐 스타일은 film.js 의 무비를, 아직 옛 이야기인 스타일은 movie.js 의 무비를 쓴다.
+const OLD = STYLES.filter((style) => BOOKS[style].all);
 // 화면 파일은 브라우저 없이 읽을 수 있는 만큼만 따로 떼어 실행한다.
 const box = vm.createContext({ console });
 vm.runInContext(`${read("cast.js")}\n;globalThis.CAST ||= typeof CAST === "undefined" ? null : CAST;`, box);
@@ -12,7 +14,7 @@ vm.runInContext(read("movie.js"), box);
 const { CAST, MOVIE_SET } = box;
 
 test("한 스타일의 무비에서는 같은 장면이 두 번 나오지 않는다", () => {
-  for (const style of STYLES) {
+  for (const style of OLD) {
     const seen = new Map(), add = (episode, rows) => { for (const [, scene] of rows) { assert.ok(!seen.has(scene), `${style} ${episode}: ${scene} 은 ${seen.get(scene)} 에 이미 나옴`); seen.set(scene, episode); } };
     for (const number of Object.keys(MOVIE_SET.SCRIPT).filter((key) => /^\d+$/.test(key))) add(`${number}편`, MOVIE_SET.rowsOf(number, style, Number(number)));
     for (const stage of MOVIE_SET.STAGES) add(`${stage}편 심판`, MOVIE_SET.rowsOf("judge", style, stage));
@@ -21,7 +23,7 @@ test("한 스타일의 무비에서는 같은 장면이 두 번 나오지 않는
 
 test("무비는 스타일마다 열 편이고, 모든 줄에 세 언어와 화면이 있다", () => {
   assert.deepEqual(Object.keys(MOVIES).sort(), [...STYLES].sort());
-  for (const style of STYLES) {
+  for (const style of OLD) {
     assert.equal(MOVIES[style].title.split("|").length, 3);
     assert.deepEqual(Object.keys(MOVIES[style]).filter((key) => /^\d+$/.test(key)).map(Number), Object.keys(MOVIE_SET.SCRIPT).filter((key) => /^\d+$/.test(key)).map(Number));
     assert.equal(MOVIES[style].judge.split("|").length, 3);
@@ -47,8 +49,17 @@ test("무비는 스타일마다 열 편이고, 모든 줄에 세 언어와 화�
   }
 });
 
+test("새 무비는 모든 원화가 있고, 대사가 차례대로 하나씩 모두 나온다", () => {
+  for (const [style, films] of Object.entries(FILM.FILMS)) for (const [number, cuts] of Object.entries(films)) {
+    for (const name of new Set(cuts.flatMap((cut) => [cut.p].flat()))) assert.ok(has(FILM.urlOf(style, number, name)), `${style} ${number} ${name}`);
+    assert.deepEqual(cuts.filter((cut) => cut.line !== undefined).map((cut) => cut.line), MOVIES[style][number].map((_, index) => index), `${style} ${number}`);
+    for (const row of MOVIES[style][number]) assert.ok(/^[nghfab]$/.test(row[0]) && row[1].split("|").length === 3);
+    for (const cut of cuts) { assert.ok(cut.t > 0 && (cut.air || []).every((name) => FILM.AIR[name]) && (!cut.ease || FILM.EASE[cut.ease]), `${style} ${number}`); }
+  }
+});
+
 test("보스와 안내역의 그림 파일이 모두 있다", () => {
-  for (const style of STYLES) for (const name of ["guide", ...Object.keys(STORY.WORLDS[style].boss)]) assert.ok(has(`assets/themes/${style}-${name}.svg`), `${style}-${name}`);
+  for (const style of STYLES) for (const name of ["guide", ...Object.keys(STORY.WORLDS[style].boss).filter((stage) => stage < 22)]) assert.ok(has(`assets/themes/${style}-${name}.svg`), `${style}-${name}`);
 });
 
 test("완성된 캐릭터 그림은 전신과 얼굴 파일이 모두 있고, 얼굴 자리가 그림 안에 있다", () => {
@@ -63,6 +74,15 @@ test("완성된 캐릭터 그림은 전신과 얼굴 파일이 모두 있고, �
 
 test("스타일마다 주인공이 셋이고 이름이 겹치지 않는다", () => {
   const names = STYLES.flatMap((style) => { assert.equal(CAST.HEROES[style].length, 3); return CAST.HEROES[style].map((hero) => hero.name[0]); });
+  // 이야기의 인물은 다섯 명까지이고, 남자는 한 명이다. 주인공마다 이야기가 따로 있다.
+  for (const style of STYLES) {
+    assert.ok(CAST.CREW[style].length >= 3 && CAST.CREW[style].length <= 6, style);
+    names.push(...CAST.CREW[style].map((person) => person.name[0]));
+    for (const [hero, people] of Object.entries(CAST.ROUTES[style])) { assert.equal(people[0], hero); assert.equal(new Set(people).size, 3); assert.ok(people.every((id) => CAST.heroOf(style, id)), `${style} ${hero}`); }
+    if (!BOOKS[style].all) assert.deepEqual(Object.keys(CAST.ROUTES[style]).sort(), Object.keys(BOOKS[style]).sort(), style);
+    // 새 이야기에 나오는 사람은 모두 그림이 있다.
+    if (!BOOKS[style].all) for (const id of new Set(Object.values(CAST.ROUTES[style]).flat())) assert.ok(CAST.ART[`${style}-${id}`], `${style}-${id}`);
+  }
   assert.equal(new Set(names).size, names.length);
 });
 

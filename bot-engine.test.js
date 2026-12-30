@@ -1802,6 +1802,55 @@ test("스토리 실전에서 주인공은 두 번 다시 일어나고, 세 번�
   internals.rooms.delete(again.id);
 });
 
+test("보스 48명의 고유 기술은 모두 쓸 수 있고, 빈틈의 설명이 실제 기록과 늘 맞는다", () => {
+  const STORY = require("./story-words.js"), { internals } = makeHarness();
+  const far = (one, two) => Math.hypot(one.x - two.x, one.y - two.y), cell = (point) => `${Math.floor(point.x / 500)}:${Math.floor(point.y / 500)}`;
+  const used = new Map();
+  for (const [world, arts] of Object.entries(STORY.ARTS)) {
+    assert.equal(new Set(Object.values(arts).map(([kind]) => kind)).size, 6, `${world}: 여섯 보스의 원리가 모두 달라야 한다`);
+    for (const [stage, [kind]] of Object.entries(arts)) for (let round = 0; round < 3; round += 1) {
+      const room = internals.openStory({ playerId: `hero-${world}-${stage}-${round}`, nickname: "주인공", ip: "test", adultOrGuardian: true }, Number(stage), { style: world, lang: "en" });
+      const { game } = room, hero = game.players.find((player) => player.id === room.hostId), boss = game.players.find((player) => player.storyBoss), others = game.players.filter((player) => player !== boss);
+      let now = Date.now() + 90_000;
+      game.phase = "live"; game.liveStartedAt = now - 60_000; game.endsAt = now + 600_000;
+      for (const player of game.players) Object.assign(player, { transit: null, position: { x: 500 + Math.random() * 5_000, y: 500 + Math.random() * 5_000 }, positionHistory: [{ at: now - 60_000, position: { x: 3_000 * Math.random(), y: 3_000 * Math.random() } }] });
+      if (["hunt", "shell"].includes(kind)) { const dead = others.find((player) => player !== hero); Object.assign(dead, { alive: false, assassinatedAt: now - 5_000 }); }
+      if (kind === "lasso") hero.lastMovedAt = now - (round ? 60_000 : 1_000);
+      const living = others.filter((player) => player.alive), before = new Map(game.players.map((player) => [player.id, { ...player.position }]));
+      room.storyPhase = 2; room.storyArtAt = now;
+      for (let tries = 0; tries < 20 && !room.storyArt; tries += 1) internals.storyArtTick(room, boss, now = Math.max(now, room.storyArtAt));
+      const label = `${world} ${stage} ${kind}`;
+      assert.ok(room.storyArt, `${label}: 기술을 쓰지 못함`);
+      const spots = room.storyArt.spots, at = room.storyArt.at, seen = (player) => player.positionHistory.at(-1);
+      const moved = living.filter((player) => far(player.position, before.get(player.id)) > 1), stood = far(boss.position, before.get(boss.id)) <= 1;
+      if (kind === "bind") assert.ok(far(spots[0], boss.position) <= 1_000, label);
+      if (kind === "still") { assert.ok(boss.rootedUntil > now + 40_000 && game.powerActiveUntil > now, label); internals.storyArtTick(room, boss, now + 44_500); assert.deepEqual(seen(boss).position, before.get(boss.id), label); assert.ok(seen(boss).at > at, label); }
+      if (kind === "swap") { assert.equal(moved.length, 1, label); assert.deepEqual([moved[0].position, boss.position], [before.get(boss.id), before.get(moved[0].id)], label); }
+      if (kind === "bombs") { assert.equal(game.bombs.length, 2, label); for (const spot of spots) { assert.ok(far(spot, boss.position) <= 1_500, label); assert.notEqual(cell(spot), cell(boss.position), label); } }
+      if (kind === "triple") assert.ok(game.players.filter((player) => far(seen(player).position, spots[0]) < 1).length === 3 && far(seen(boss).position, spots[0]) < 1, label);
+      if (kind === "drag") { assert.equal(moved.length, 1, label); assert.ok(far(moved[0].position, boss.position) <= 500, label); }
+      if (kind === "push") assert.ok(moved.length >= 1 && stood, label);
+      if (kind === "mark") { internals.storyArtTick(room, boss, now + 30_500); const there = game.players.filter((player) => player.alive && spots.some((spot) => far(seen(player).position, spot) <= 200)); assert.ok(there.includes(boss) && there.length >= 2, label); }
+      if (kind === "vanish") { const missing = game.players.filter((player) => player.alive && seen(player).at < at); assert.ok(missing.length === 3 && missing.includes(boss) && !missing.includes(hero), label); }
+      if (kind === "gather") { assert.ok(moved.length >= 1 && stood && far(boss.position, spots[0]) <= 1_500, label); for (const player of moved) assert.ok(far(player.position, spots[0]) <= 200, label); }
+      if (kind === "stun") { internals.storyArtTick(room, boss, now + 11_800); const walked = game.players.filter((player) => far(seen(player).position, before.get(player.id)) > 500); assert.ok(walked.includes(boss) && walked.length === 2, label); }
+      if (kind === "steal") { const victim = [...living].sort((one, two) => far(one.position, boss.position) - far(two.position, boss.position))[0]; assert.ok(victim.jobReadyAt >= now + 59_000 && far(victim.position, spots[0]) < 1, label); }
+      if (kind === "rewind") assert.ok(moved.length >= 1 && stood && living.length - moved.length >= 1, label);
+      if (kind === "puppet") { assert.equal(moved.length, 2, label); assert.ok(moved.every((player) => player.role === "citizen" && player !== hero && cell(player.position) === cell(spots[0])), label); }
+      if (kind === "hunt") assert.ok(far(boss.position, spots[0]) <= 220, label);
+      if (kind === "eyes") assert.ok(game.watchedCells.length === 2 && cell(spots[0]) === cell(hero.position), label);
+      if (kind === "lasso") assert.equal(Boolean(game.groundSeal), round > 0, label);
+      if (kind === "shell") { assert.equal(game.groundSeal, null, label); internals.storyArtTick(room, boss, now + 20_500); assert.ok(game.groundSeal.until > now, label); }
+      if (!["hunt", "eyes", "lasso", "shell", "vanish"].includes(kind)) assert.ok(game.players.filter((player) => player.alive).every((player) => seen(player).at >= at), `${label}: 기록이 빠짐`);
+      assert.ok(game.socialPending.some((item) => item.post.kind === "skill" && !/[가-힣]/.test(item.post.text)), `${label}: 영어로 하는 사람에게 한국어가 나옴`);
+      used.set(kind, true);
+      internals.rooms.delete(room.id);
+    }
+  }
+  assert.deepEqual([...used.keys()].sort(), Object.keys(internals.BOSS_ARTS).sort());
+  assert.deepEqual(Object.keys(STORY.HOLES).sort(), Object.keys(internals.BOSS_ARTS).sort());
+});
+
 test("봇은 사람이 말한 근거를 기록과 맞춰 보고, 사실이면 따라 투표하고 거짓이면 믿지 않는다", () => {
   const { room, internals } = makeHarness(), { game } = room, now = Date.now(), me = game.players[0], bots = game.players.filter((player) => player.isBot);
   const spot = { x: 3_000, y: 3_000 }, [near, away, ...rest] = bots;

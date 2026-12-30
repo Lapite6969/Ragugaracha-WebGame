@@ -6551,7 +6551,7 @@ body.game-immersive .phone-home-heading .phone-role-badge { padding: 5px 10px; f
 .incident-people > span { flex-basis: 100%; color: #365d70; font-size: 14px; }
 .incident-people button { min-height: 32px; padding: 4px 9px; border: 2px outset #c8e6f0; background: #e2f3f8; }
 #gameQuickActionButtons:empty { display: none !important; }
-.story-aim { margin: 0 0 8px; padding: 5px 9px; border-left: 4px solid currentColor; background: rgba(127, 127, 127, .16); color: inherit; font: 400 14px/1.35 var(--sans); } .story-aim b { margin-right: 6px; font-weight: 700; } .story-aim.hidden, .story-aim.is-down ~ :is(.game-task-line, .game-task-why, .game-quick-action-buttons) { display: none !important; }
+.story-aim { margin: 0 0 8px; padding: 5px 9px; border-left: 4px solid currentColor; background: rgba(127, 127, 127, .16); color: inherit; font: 400 14px/1.35 var(--sans); } .story-aim b { margin-right: 6px; font-weight: 700; } .story-aim.is-weak b { padding: 1px 7px; color: #fff; background: #a3141f; } .story-aim.hidden, .story-aim.is-down ~ :is(.game-task-line, .game-task-why, .game-quick-action-buttons) { display: none !important; }
 @media (max-width: 700px) { .story-aim:not(.hidden) ~ .game-task-why { display: none; } }
 .game-task-why { margin: -2px 0 0; color: #365d70; font: 400 14px/1.4 var(--sans); }
 .game-task-why.hidden { display: none; }

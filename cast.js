@@ -206,6 +206,9 @@
     "extra-mina": { size: [1248, 1824], face: [352, 38, 720], box: [492, 450, 360, 255], moods: [] },
     "extra-eri": { size: [1248, 1824], face: [368, 72, 608], box: [488, 382, 300, 225], moods: [] },
     "extra-karin": { size: [1248, 1824], face: [338, 68, 645], box: [495, 360, 322, 225], moods: [] },
+    "pirate-nagi": { size: [1248, 1824], face: [292, 292, 645], box: [495, 555, 330, 300], moods: [] },
+    "pirate-shiori": { size: [1248, 1824], face: [318, 333, 585], box: [495, 510, 240, 210], moods: [] },
+    "pirate-hanabi": { size: [1248, 1824], face: [248, 548, 660], box: [465, 818, 315, 270], moods: [] },
   /*그림 끝*/};
   const ART_FOLDER = "./assets/cast/";
   // 휴대폰과 보통 모니터에는 작은 그림(assets/cast/m)이면 충분하다. 받는 양이 절반이다.
@@ -233,6 +236,8 @@
   function draw(who, { mood = "normal", crop = "full", label = "", world = "" } = {}) {
     const art = artOf(world, who);
     if (art) return painted(art, mood, crop, label);
+    // 그림이 오기 전의 새 인물은 어두운 실루엣으로 선다.
+    if (!who.outfit) return `<svg class="cast-art" xmlns="http://www.w3.org/2000/svg" viewBox="${crop === "face" ? "84 60 232 232" : crop === "bust" ? "30 -40 340 420" : "0 -40 400 600"}" ${label ? `role="img" aria-label="${label}"` : 'aria-hidden="true"'}><path fill="#4a5068" d="M200 96c44 0 70 34 70 80 0 34-14 62-34 78v24c60 14 98 48 104 110l22 172H38l22-172c6-62 44-96 104-110v-24c-20-16-34-44-34-78 0-46 26-80 70-80z"/></svg>`;
     const hair = hairParts(who), [kind, a, b, c] = who.outfit, bang = BANGS[who.bangs] || BANGS.soft;
     const id = `ch${++serial}f`, decor = (who.decor || []).map(([name, ...colors]) => [name, DECOR[name](...colors)]);
     const under = decor.filter(([name]) => ["glasses", "halfglasses", "screen", "patch"].includes(name)).map((item) => item[1]).join("");
@@ -306,13 +311,71 @@
     const small = [["pin", eye], ["ribbon", eye], ["flower", soft], ["star", soft], ["clips", eye], ["candy", eye], ["moon", "#ffefc0"], ...(bangs === "long" ? [] : [["glasses", dark(eye, 0.3)], ["halfglasses", dark(eye, 0.45)]])];
     return { hair, shine: [one, two], eye, back: pick(["long", "wavy", "bob", "wolf", "twin", "pony"]), bangs, locks: pick(Object.keys(LOCKS)), ahoge: pick([true, false, false]), cat: world === "pink", outfit: [...pick(WARDROBE[world] || WARDROBE.classic), eye], decor: [...(world === "pink" ? [["ears", hair, soft]] : []), pick(small)] };
   }
-  const heroOf = (world, id) => (HEROES[world] || HEROES.classic).find((hero) => hero.id === id) || null;
-  const byName = (name, world) => (HEROES[world] || HEROES.classic).find((hero) => hero.name.includes(name)) || null;
+  // 이야기의 인물. 스타일마다 남자 한 명과 여자들이다. 짧은 이름에 이야기의 뜻을 담았다(나기 凪 바람 없는 바다, 시오리 栞 책갈피 …). alias 는 진짜 이름이 밝혀지기 전의 이름이다. HEROES 는 스킨과 온라인 봇으로 만난다.
+  const CREW = {
+    classic: [
+      { id: "mio", type: "calm", name: ["미오", "Mio", "ミオ"] },
+      { id: "yuzu", type: "bold", name: ["유즈", "Yuzu", "ユズ"] },
+      { id: "shiro", type: "calm", name: ["시로", "Shiro", "シロ"] },
+      { id: "haru", type: "kind", name: ["하루", "Haru", "ハル"] },
+    ],
+    horror: [
+      { id: "sayo", type: "calm", name: ["사요", "Sayo", "サヨ"] },
+      { id: "towa", type: "bold", name: ["토와", "Towa", "トワ"] },
+      { id: "shizu", type: "calm", name: ["시즈", "Shizu", "シズ"] },
+      { id: "ren", type: "kind", name: ["렌", "Ren", "レン"] },
+    ],
+    pink: [
+      { id: "momo", type: "bold", name: ["모모", "Momo", "モモ"] },
+      { id: "sora", type: "calm", name: ["소라", "Sora", "ソラ"] },
+      { id: "kurumi", type: "bold", name: ["쿠루미", "Kurumi", "クルミ"] },
+      { id: "yume", type: "calm", name: ["유메", "Yume", "ユメ"] },
+    ],
+    cyber: [
+      { id: "rei", type: "calm", name: ["레이", "Rei", "レイ"] },
+      { id: "rin", type: "bold", name: ["린", "Rin", "リン"] },
+      { id: "mei", type: "kind", name: ["메이", "Mei", "メイ"] },
+      { id: "jin", type: "calm", name: ["진", "Jin", "ジン"] },
+    ],
+    dungeon: [
+      { id: "kai", type: "bold", name: ["카이", "Kai", "カイ"] },
+      { id: "suzu", type: "bold", name: ["스즈", "Suzu", "スズ"] },
+      { id: "nemu", type: "calm", name: ["네무", "Nemu", "ネム"] },
+      { id: "saya", type: "calm", name: ["사야", "Saya", "サヤ"] },
+    ],
+    pirate: [
+      { id: "nagi", type: "bold", name: ["나기", "Nagi", "ナギ"], alias: ["폭풍 선장", "Captain Storm", "嵐の船長"] },
+      { id: "shiori", type: "calm", name: ["시오리", "Shiori", "シオリ"] },
+      { id: "hanabi", type: "bold", name: ["하나비", "Hanabi", "ハナビ"] },
+    ],
+    space: [
+      { id: "toki", type: "calm", name: ["토키", "Toki", "トキ"] },
+      { id: "nana", type: "bold", name: ["나나", "Nana", "ナナ"] },
+      { id: "yuri", type: "calm", name: ["유리", "Yuri", "ユリ"] },
+      { id: "kyo", type: "calm", name: ["쿄", "Kyo", "キョウ"] },
+    ],
+    dev: [
+      { id: "shin", type: "calm", name: ["신", "Shin", "シン"] },
+      { id: "aya", type: "calm", name: ["아야", "Aya", "アヤ"] },
+      { id: "nene", type: "bold", name: ["네네", "Nene", "ネネ"] },
+      { id: "sae", type: "calm", name: ["사에", "Sae", "サエ"] },
+    ],
+  };
+  // 주인공마다 이야기가 다르다. [주인공, 늘 곁에 있는 사람, 또 한 친구]. 새 이야기가 아직 없는 스타일은 처음의 세 사람 가운데 한 명이 주인공이고 이야기는 같다.
+  const ROUTES = { ...Object.fromEntries(Object.entries(HEROES).map(([world, three]) => [world, Object.fromEntries(three.map((hero) => [hero.id, [hero, ...three.filter((one) => one !== hero).sort((one) => one.type === (hero.type === "kind" ? "bold" : "kind") ? -1 : 1)].map((one) => one.id)]))])),
+    pirate: { nagi: ["nagi", "shiori", "hanabi"], shiori: ["shiori", "nagi", "hanabi"] },
+  };
+  const crewOf = (world, role, hero) => {
+    const routes = ROUTES[world] || ROUTES.classic;
+    return heroOf(world, (Object.hasOwn(routes, hero) ? routes[hero] : Object.values(routes)[0])["hfa".indexOf(role)]);
+  };
+  const heroOf = (world, id) => [...(CREW[world] || []), ...(HEROES[world] || HEROES.classic)].find((hero) => hero.id === id) || null;
+  const byName = (name, world) => [...(CREW[world] || []), ...(HEROES[world] || HEROES.classic)].find((hero) => hero.name.includes(name)) || null;
   // 목록과 대화에 쓰는 작은 얼굴 그림의 주소. 한 번 만든 그림은 다시 만들지 않는다.
   const made = new Map();
   // 온라인 대전에서는 다른 세계의 캐릭터도 만나므로 이름만으로 찾는다. 뒤의 다섯은 주인공이 아닌 이웃이다.
   const NEIGHBORS = { 피코: "extra-coco", 클라라: "extra-lena", 팔레: "extra-mina", 헤디: "extra-eri", 메이벨: "extra-karin" };
-  const IDS = new Map([...Object.entries(HEROES).flatMap(([world, heroes]) => heroes.map((hero) => [hero.name[0], `${world}-${hero.id}`])), ...Object.entries(NEIGHBORS)]);
+  const IDS = new Map([...Object.entries(CREW).flatMap(([world, people]) => people.map((one) => [one.name[0], `${world}-${one.id}`])), ...Object.entries(HEROES).flatMap(([world, heroes]) => heroes.map((hero) => [hero.name[0], `${world}-${hero.id}`])), ...Object.entries(NEIGHBORS)]);
   // 새 그림이 있는 사람이면 그 그림을 가리킨다. live 에 그대로 넘길 수 있다.
   const painting = (name) => { const id = IDS.get(name); return ART[id] ? { world: id.split("-")[0], id: id.split("-")[1] } : null; };
   function portrait(name, world = "classic", mood = "normal") {
@@ -325,7 +388,7 @@
   // 그림이 있는 보스. 없는 보스는 예전 그림을 그대로 쓴다. (studio/draw/bossart.py 가 고친다)
   const BOSSES = new Set([/*보스 시작*/"classic-4", "horror-4", "pink-4", "pirate-20", "pirate-4",/*보스 끝*/]);
   const boss = (world, stage, small = false) => BOSSES.has(`${world}-${stage}`) ? `./assets/boss/${small ? "face/" : ""}${world}-${stage}.webp` : `./assets/themes/${world}-${stage}.svg`;
-  const api = { HEROES, ART, IDS, BOSSES, boss, draw, face, extra, heroOf, byName, painting, portrait, live, moods: Object.keys(BROWS) };
+  const api = { HEROES, CREW, ROUTES, crewOf, ART, IDS, BOSSES, boss, draw, face, extra, heroOf, byName, painting, portrait, live, moods: Object.keys(BROWS) };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.CAST = api;
 }(typeof globalThis === "undefined" ? this : globalThis));

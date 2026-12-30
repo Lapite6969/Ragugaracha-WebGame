@@ -52,11 +52,14 @@ const STORY_STAGES = Object.freeze({
   6: { role: "citizen", bots: 5, mafias: 1, minutes: 10, rival: 1, ally: 1, friends: 1, jobs: 2 },
   8: { role: "citizen", bots: 5, mafias: 1, minutes: 12, rival: 1, ally: 0, jobs: 2, boss: { level: 1, job: "power_worker" } },
   10: { role: "mafia", bots: 3, mafias: 1, minutes: 12, rival: 1, ally: 0 },
-  12: { role: "mafia", bots: 3, mafias: 1, minutes: 15, rival: 0, ally: 0, jobs: 1, boss: { level: 2, job: "watcher" } },
-  14: { role: "citizen", bots: 6, mafias: 1, minutes: 12, rival: 3, ally: 0, jobs: 3, boss: { level: 3, job: "ninja" } },
+  12: { role: "mafia", bots: 3, mafias: 1, minutes: 15, rival: 0, ally: 0, jobs: 1, boss: { level: 2, job: "civilian" } },
+  14: { role: "citizen", bots: 6, mafias: 1, minutes: 12, rival: 3, ally: 0, jobs: 3, boss: { level: 3, job: "civilian" } },
   16: { role: "citizen", bots: 10, mafias: 2, minutes: 15, rival: 3, ally: 0, friends: 2, jobs: 5 },
-  18: { role: "citizen", bots: 5, mafias: 1, minutes: 12, rival: 4, ally: 0, jobs: 3, boss: { level: 4, job: "bomber" } },
-  20: { role: "citizen", bots: 10, mafias: 2, minutes: 15, rival: 4, ally: 1, friends: 2, jobs: 5, boss: { level: 4, job: "illusionist" } },
+  18: { role: "citizen", bots: 5, mafias: 1, minutes: 12, rival: 4, ally: 0, jobs: 3, boss: { level: 4, job: "civilian" } },
+  20: { role: "citizen", bots: 10, mafias: 2, minutes: 15, rival: 4, ally: 1, friends: 2, jobs: 5, boss: { level: 4, job: "civilian" } },
+  // 속이는 쪽이 주인공인 이야기의 실전. 24편의 추적자는 다른 이야기의 주인공이다.
+  22: { role: "mafia", bots: 3, mafias: 1, minutes: 12, rival: 0, ally: 0 },
+  24: { role: "mafia", bots: 4, mafias: 1, minutes: 15, rival: 2, ally: 0, jobs: 1, boss: { level: 3, job: "watcher" } },
 });
 // 주인공이 쓰러졌을 때 친구가 일으켜 주는 횟수
 const STORY_RAISES = 2;
@@ -350,7 +353,7 @@ function frozenUntil(game, player, now = Date.now()) {
   const jailed = Number(player?.jailedUntil || 0);
   const seal = game?.groundSeal;
   const sealed = seal && seal.until > now && seal.ownerId !== player?.id && pointInCells(player?.position, seal.cells) ? seal.until : 0;
-  const until = Math.max(jailed, sealed, Number(player?.stationUntil || 0));
+  const until = Math.max(jailed, sealed, Number(player?.stationUntil || 0), Number(player?.rootedUntil || 0));
   return until > now ? until : 0;
 }
 // 우주정거장에 있는 사람은 지도에 없다. 아무도 볼 수도, 건드릴 수도 없고, 본인도 채팅과 투표만 할 수 있다.
@@ -4990,22 +4993,24 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
   function storyFor(room) {
     const boss = [...room.members.values()].find((member) => member.storyBoss);
     const raising = room.heroDownAt && storyHeroRising(room);
-    return { stage: room.story, mafias: room.game ? livingPlayers(room.game).filter((player) => player.role === "mafia").length : 0, raisesLeft: room.storyRaises, wronged: Boolean(raising && !gamePlayer(room.game, room.hostId).assassinatedAt), raiseAt: raising ? room.heroDownAt + STORY_RAISE_MS : 0, friends: [...room.members.values()].filter((member) => member.storyFriend).map((member) => member.id), ...(boss ? { phase: room.storyPhase || 1 } : {}), boss: boss && (room.game?.ended || STORY_STAGES[room.story].role === "mafia") ? boss.id : null };
+    return { stage: room.story, mafias: room.game ? livingPlayers(room.game).filter((player) => player.role === "mafia").length : 0, raisesLeft: room.storyRaises, wronged: Boolean(raising && !gamePlayer(room.game, room.hostId).assassinatedAt), raiseAt: raising ? room.heroDownAt + STORY_RAISE_MS : 0, friends: [...room.members.values()].filter((member) => member.storyFriend).map((member) => member.id), ...(boss ? { phase: room.storyPhase || 1 } : {}), world: room.storyWorld, ...(room.storyArt ? { art: room.storyArt } : {}), boss: boss && (room.game?.ended || STORY_STAGES[room.story].role === "mafia") ? boss.id : null };
   }
-  // 보스전은 세 단계로 나아간다: 단서 → 추적 → 결전. 단계가 바뀌면 보스가 제 능력을 바로 한 번 쓰고, 마지막 단계에서는 더 세진다.
+  // 보스전은 세 단계로 나아간다: 단서 → 추적 → 결전. 단계가 바뀌면 보스가 고유 기술을 바로 쓰고, 그 뒤로도 되풀이한다. 마지막 단계에서는 더 자주 쓴다.
   // 누가 썼는지는 평소처럼 알리지 않으므로 보스가 누구인지는 여전히 찾아야 한다.
   function storyPhaseTick(room, now) {
     const game = room.game, boss = game.players.find((player) => player.storyBoss);
-    if (!boss || room.storyPhase === 3) return false;
+    if (!boss) return false;
+    if (room.storyPhase === 3) return storyArtTick(room, boss, now);
     const elapsed = (now - game.liveStartedAt) / Math.max(1, game.endsAt - game.liveStartedAt), people = game.players.filter((player) => player.role === "citizen");
     const lost = people.filter((player) => !player.alive).length;
     const last = STORY_STAGES[room.story].role === "mafia" ? lost >= people.length / 2 : lost >= 2 || game.voteState.status === "active";
     const phase = (last && lost) || elapsed >= 0.65 ? 3 : lost || elapsed >= 0.3 ? 2 : 1;
-    if (phase <= (room.storyPhase || 1)) return false;
+    if (phase <= (room.storyPhase || 1)) return storyArtTick(room, boss, now);
     // 한 단계씩만 넘어간다.
     room.storyPhase = (room.storyPhase || 1) + 1;
     if (room.storyPhase === 3) boss.skill = Math.min(1, Number(boss.skill || 0) + 0.2);
-    if (boss.alive) storyBossMove(room, boss, gamePlayer(game, room.hostId), now);
+    room.storyArtAt = now;
+    storyArtTick(room, boss, now);
     return true;
   }
   // 스토리 실전에서 주인공이 쓰러지면 친구가 두 번까지 일으켜 준다. 세 번째에는 오래 구경시키지 않고 바로 끝내 다시 하게 한다.
@@ -5031,38 +5036,233 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     game.messages.push({ id: makeId("msg"), system: true, kind: "revive", text: wronged ? `친구가 ${hero.nickname}님의 누명을 벗겨 주었습니다. 다시 함께합니다.` : `친구가 ${hero.nickname}님을 일으켜 세웠습니다. 안전한 곳에서 다시 시작합니다.`, at: now });
     return true;
   }
-  function storyBossMove(room, boss, hero, now) {
-    const { game } = room, aim = hero?.alive ? worldRegion(hero.position) : worldRegion(boss.position);
-    if (boss.jobId === "bus_union") pauseTransit(game, boss, now);
-    else if (boss.jobId === "power_worker" && game.powerActiveUntil <= now) {
-      game.powerActiveUntil = now + 60_000;
-      queueSocialPost(game, { author: "시스템", text: "전력 관리소에서 장애가 발생했습니다. 주변 시야가 제한됩니다.", ...game.facilities.power, kind: "facility" }, now);
-    } else if (boss.jobId === "ninja") boss.hiddenUntil = now + NINJA_HIDE_MS;
-    else if (boss.jobId === "illusionist") JOB_ABILITIES.illusionist(room, boss, randomPointAround(boss.position, 1_100, 2_200), now);
-    else if (["watcher", "bomber"].includes(boss.jobId)) try { JOB_ABILITIES[boss.jobId](room, boss, { regions: [aim] }, now); } catch { /* 이미 감시하거나 봉쇄된 칸이면 넘어간다 */ }
+  // ===== 보스의 고유 기술 =====
+  // 이름과 설명은 story-words.js 의 ARTS, 빈틈은 HOLES 에 있다. 기술을 쓰면 모두의 자리를 한 번 기록해서, 빈틈에 맞는 사람을 기록에서 찾을 수 있다.
+  // 그래서 여기 적힌 조건(거리, 누가 움직이고 누가 남는지)은 빈틈의 글과 늘 맞아야 한다.
+  const ART_REST_MS = Object.freeze({ 2: 95_000, 3: 70_000 }), ART_SAFE_MS = 12_000;
+  const nearest = (people, point) => [...people].sort((a, b) => distanceBetween(a.position, point) - distanceBetween(b.position, point));
+  function recordEveryone(game, now, places = new Map()) {
+    for (const player of livingPlayers(game)) {
+      if (isHidden(player, now) || inStation(player, now)) continue;
+      const history = player.positionHistory ||= [], last = history[history.length - 1];
+      if (player.illusion?.shown) player.illusion = null;
+      history.push({ at: Math.max(now, Number(last?.at || 0) + 1), position: { ...(places.get(player.id) || player.position) } });
+      if (history.length > 32) history.splice(0, history.length - 32);
+      player.nextLocationSnapshotAt = now + locationSnapshotIntervalMs(game.players, player);
+    }
   }
-  function openStory(session, number, { style = "", hero: heroId = "", lang = "ko", tries = 0 } = {}) {
+  // 기술로 옮겨진 사람. 바로 옆에서 당하지 않게 잠깐 지켜 준다.
+  function throwTo(player, point, now) {
+    relocate(player, point, now);
+    if (player.role === "citizen") player.safeUntil = Math.max(Number(player.safeUntil || 0), now + ART_SAFE_MS);
+  }
+  const lastScene = (game) => game.players.filter((player) => !player.alive && player.assassinatedAt).sort((a, b) => b.assassinatedAt - a.assassinatedAt)[0]?.position || null;
+  // 기술마다 화면에 보여 줄 자리를 돌려준다. 지금 쓸 수 없으면 아무것도 돌려주지 않고 조금 뒤에 다시 해 본다.
+  const BOSS_ARTS = {
+    bind({ game, boss, others, now }) {
+      if (game.groundSeal) return null;
+      const target = nearest(others, boss.position)[0], point = target && distanceBetween(target.position, boss.position) <= 1_000 ? target.position : randomPointAround(boss.position, 500, 900);
+      sealGround(game, boss, [worldRegion(point)], 20_000, "보스의 기술에 걸렸습니다. 20초 동안 움직일 수 없습니다.", now);
+      recordEveryone(game, now);
+      return [point];
+    },
+    still({ room, game, boss, now }) {
+      storyDark(game, 45_000, now);
+      boss.transit = null;
+      boss.rootedUntil = now + 45_000;
+      recordEveryone(game, now);
+      room.storyEcho = { at: now + 44_000, kind: "record" };
+      return [];
+    },
+    swap({ game, boss, others, now }) {
+      const bots = others.filter((player) => player.isBot), other = nearest(bots.length ? bots : others, boss.position)[0];
+      if (!other) return null;
+      const [mine, theirs] = [{ ...boss.position }, { ...other.position }];
+      recordEveryone(game, now - 1_000);
+      throwTo(other, mine, now);
+      relocate(boss, theirs, now);
+      recordEveryone(game, now);
+      return [mine, theirs];
+    },
+    bombs({ game, boss, now }) {
+      const cells = [];
+      for (let tries = 0; tries < 40 && cells.length < 2; tries += 1) {
+        const point = randomPointAround(boss.position, 520, 1_100), cell = worldRegion(point);
+        if (pointInRegion(boss.position, cell) || distanceBetween(cellCenter(cell), boss.position) > 1_500 || cells.some((item) => item.x === cell.x && item.y === cell.y)) continue;
+        cells.push(cell);
+      }
+      if (cells.length < 2) return null;
+      for (const cell of cells) {
+        const insideIds = new Set(livingPlayers(game).filter((player) => pointInRegion(player.position, cell)).map((player) => player.id));
+        game.bombs.push({ id: makeId("bomb"), ...cell, ownerId: boss.id, trap: true, insideIds, explodesAt: now + BOMB_FUSE_MS });
+        for (const id of insideIds) tellPlayer(gamePlayer(game, id), "내가 있는 칸에 폭탄이 놓였습니다. 18초 안에 나가세요.", now, true);
+      }
+      recordEveryone(game, now);
+      return cells.map(cellCenter);
+    },
+    triple({ game, boss, others, hero, now }) {
+      const pair = shuffle(others.filter((player) => player !== hero)).slice(0, 2);
+      if (pair.length < 2) return null;
+      const point = randomPointAround(boss.position, 800, 2_000);
+      recordEveryone(game, now, new Map([boss, ...pair].map((player) => [player.id, point])));
+      return [point];
+    },
+    drag({ game, boss, others, now }) {
+      const target = nearest(others, boss.position).find((player) => distanceBetween(player.position, boss.position) > 450);
+      if (!target) return null;
+      throwTo(target, randomPointAround(boss.position, 200, 450), now);
+      tellPlayer(target, "보스의 기술에 끌려왔습니다. 보스가 500m 안에 있습니다.", now, true);
+      recordEveryone(game, now);
+      return [target.position];
+    },
+    push({ game, boss, others, now }) {
+      const ring = Math.max(1_200, distanceBetween(nearest(others, boss.position)[0].position, boss.position) + 1), thrown = others.filter((player) => distanceBetween(player.position, boss.position) <= ring);
+      recordEveryone(game, now - 1_000);
+      for (const player of thrown) { throwTo(player, randomPointAround(player.position, 800, 1_300), now); tellPlayer(player, "보스의 기술에 멀리 밀려났습니다.", now); }
+      recordEveryone(game, now);
+      return [];
+    },
+    mark({ room, others, boss, hero, now }) {
+      const other = shuffle(others.filter((player) => player !== hero))[0];
+      if (!other) return null;
+      const doors = shuffle([randomPointAround(boss.position, 900, 2_200), randomPointAround(boss.position, 900, 2_200)]);
+      if (distanceBetween(...doors) < 800) return null;
+      room.storyEcho = { at: now + 30_000, kind: "doors", ids: [boss.id, other.id], doors };
+      return doors;
+    },
+    vanish({ game, boss, others, hero, now }) {
+      const pair = shuffle(others.filter((player) => player !== hero && !isJailed(player, now))).slice(0, 2);
+      if (pair.length < 2) return null;
+      for (const player of [boss, ...pair]) player.hiddenUntil = now + 25_000;
+      recordEveryone(game, now);
+      return [];
+    },
+    gather({ game, boss, others, now }) {
+      const point = randomPointAround(boss.position, 600, 900), near = nearest(others, point).filter((player, index) => index === 0 || distanceBetween(player.position, point) <= 1_500);
+      // 둘 이상이면 한 사람은 버틴다. 버틴 사람과 보스만 끌려오지 않는다.
+      const pulled = near.length > 1 ? near.slice(0, -1) : near;
+      recordEveryone(game, now - 1_000);
+      for (const player of pulled) { throwTo(player, randomPointAround(point, 0, 180), now); tellPlayer(player, "보스의 기술에 끌려 모였습니다.", now); }
+      recordEveryone(game, now);
+      return [point];
+    },
+    stun({ room, game, boss, others, hero, now }) {
+      if (game.groundSeal) return null;
+      const walker = shuffle(others.filter((player) => player !== hero))[0];
+      recordEveryone(game, now);
+      sealGround(game, boss, Array.from({ length: 144 }, (_, index) => ({ x: index % 12, y: Math.floor(index / 12) })), 12_000, "모두 멈췄습니다. 12초 뒤에 풀립니다.", now);
+      room.storyEcho = { at: now + 11_500, kind: "walk", ids: [boss.id, ...(walker ? [walker.id] : [])] };
+      return [];
+    },
+    steal({ game, boss, others, now }) {
+      const target = nearest(others, boss.position)[0];
+      if (!target) return null;
+      for (const key of ["jobReadyAt", "agitatorReadyAt", "socialDeleteReadyAt", "powerWorkerHackReadyAt", "transitStopReadyAt", "collectReadyAt", "summonReadyAt"]) target[key] = Math.max(Number(target[key] || 0), now) + 60_000;
+      tellPlayer(target, "보스가 내 직업 능력을 60초 동안 빼앗았습니다. 보스는 그때 나와 가장 가까운 곳에 있었습니다.", now, true);
+      recordEveryone(game, now);
+      return [target.position];
+    },
+    rewind({ game, boss, others, hero, now }) {
+      const back = others.map((player) => ({ player, spot: (player.positionHistory || []).filter((record) => now - record.at >= 20_000).at(-1)?.position })).filter(({ spot }) => spot);
+      const stays = shuffle(back.filter(({ player }) => player !== hero))[0];
+      if (back.length < 2) return null;
+      recordEveryone(game, now - 1_000);
+      for (const { player, spot } of back) if (player !== stays?.player) { throwTo(player, spot, now); tellPlayer(player, "보스의 기술로 조금 전의 자리로 되돌아왔습니다.", now); }
+      recordEveryone(game, now);
+      return [];
+    },
+    puppet({ game, others, hero, now }) {
+      const pair = shuffle(others.filter((player) => player !== hero && player.role === "citizen")).slice(0, 2);
+      if (pair.length < 2) return null;
+      const scene = lastScene(game), point = scene ? cellCenter(worldRegion(scene)) : cellCenter(worldRegion(randomPointAround(hero?.position || pair[0].position, 600, 1_500)));
+      for (const player of pair) { relocate(player, randomPointAround(point, 0, 180), now); player.safeUntil = Math.max(Number(player.safeUntil || 0), now + ART_SAFE_MS); }
+      recordEveryone(game, now);
+      return [point];
+    },
+    // 내가 마피아인 실전의 추적자가 쓰는 기술
+    hunt({ game, boss, now }) {
+      const scene = lastScene(game);
+      if (!scene) return null;
+      relocate(boss, randomPointAround(scene, 60, 220), now);
+      return [scene];
+    },
+    eyes({ room, boss, hero, now }) {
+      const first = worldRegion(hero.position), second = worldRegion(randomPointAround(cellCenter(first), 500, 900));
+      let set = 0;
+      for (const cell of [first, second]) try { JOB_ABILITIES.watcher(room, boss, { regions: [cell] }, now); set += 1; } catch { /* 이미 지켜보거나 봉쇄된 칸 */ }
+      return set ? [first, second].map(cellCenter) : null;
+    },
+    scan({ game, now }) {
+      recordEveryone(game, now);
+      return [];
+    },
+    lasso({ game, boss, hero, now }) {
+      if (game.groundSeal) return null;
+      if (!hero.transit && now - Number(hero.lastMovedAt || 0) >= 15_000) sealGround(game, boss, [worldRegion(hero.position)], 15_000, "추적자의 기술에 걸렸습니다. 15초 동안 움직일 수 없습니다.", now);
+      return [];
+    },
+    shell({ room, game, now }) {
+      const scene = lastScene(game);
+      if (!scene) return null;
+      room.storyEcho = { at: now + 20_000, kind: "shell", cell: worldRegion(scene) };
+      return [scene];
+    },
+  };
+  function storyDark(game, lasts, now) {
+    if (game.powerActiveUntil > now) return;
+    game.powerActiveUntil = now + lasts;
+    queueSocialPost(game, { author: "시스템", text: "전력 관리소에서 장애가 발생했습니다. 주변 시야가 제한됩니다.", ...game.facilities.power, kind: "facility" }, now);
+  }
+  // 기술을 쓴 뒤 조금 지나서 일어나는 일
+  function storyEchoTick(room, boss, now) {
+    const { game, storyEcho: echo } = room;
+    if (!echo || now < echo.at) return false;
+    room.storyEcho = null;
+    const people = (echo.ids || []).map((id) => gamePlayer(game, id)).filter((player) => player?.alive);
+    if (echo.kind === "doors") people.forEach((player) => relocate(player, randomPointAround(echo.doors[echo.ids.indexOf(player.id)], 0, 180), now));
+    if (echo.kind === "walk") for (const player of people) relocate(player, randomPointAround(player.position, 700, 1_300), now);
+    if (echo.kind === "shell" && !game.groundSeal) sealGround(game, boss, [echo.cell], 15_000, "포격에 휘말렸습니다. 15초 동안 움직일 수 없습니다.", now);
+    if (echo.kind !== "shell") recordEveryone(game, now);
+    return true;
+  }
+  function storyArtTick(room, boss, now) {
+    const { game } = room, echoed = storyEchoTick(room, boss, now);
+    if (!boss.alive || room.storyEcho || now < Number(room.storyArtAt || Infinity) || game.voteState.status === "active") return echoed;
+    const hero = gamePlayer(game, room.hostId), art = STORY.ARTS[room.storyWorld]?.[room.story], others = livingPlayers(game).filter((player) => player !== boss && !inStation(player, now));
+    if (!art || !others.length || !hero?.alive) return echoed;
+    // 4편과 8편은 바로 앞에서 배운 일(멈춘 버스, 정전)을 함께 일으킨다.
+    const first = !room.storyArt;
+    if (first && boss.jobId === "bus_union") pauseTransit(game, boss, now);
+    const spots = BOSS_ARTS[art[0]]({ room, game, boss, hero, others, now });
+    if (!spots) { room.storyArtAt = now + 6_000; return echoed; }
+    if (first && boss.jobId === "power_worker") storyDark(game, 60_000, now);
+    room.storyArtAt = now + ART_REST_MS[room.storyPhase === 3 ? 3 : 2];
+    room.storyArt = { id: makeId("art"), at: now, spots: spots.map((point) => ({ x: point.x, y: point.y, location: locationLabel(point) })) };
+    queueSocialPost(game, { author: STORY.at(STORY.WORLDS[room.storyWorld].boss[room.story][0], room.storyLang), text: `${STORY.at(art[1], room.storyLang)}. ${STORY.at(art[2], room.storyLang)}`, ...(spots[0] || cellCenter({ x: 5, y: 5 })), kind: "skill" }, now);
+    return true;
+  }
+  function openStory(session, number, { style = "", hero: route = "", lang = "ko", tries = 0 } = {}) {
     // 진 판을 다시 하면 상대가 한 단계씩 약해지고, 다시 일어날 기회가 한 번씩 늘어난다.
     const easier = Math.max(0, Math.min(3, Math.floor(tries)));
-    const stage = STORY_STAGES[number], cast = Object.hasOwn(CAST.HEROES, style) ? CAST.HEROES[style] : CAST.HEROES.classic;
-    const chosen = cast.find((person) => person.id === heroId) || cast[0], called = (names) => names[Math.max(0, ["ko", "en", "ja"].indexOf(lang))];
-    // 한 명만 들어올 때는 화면에서 먼저 말을 건 친구가 들어온다(story-mode.js 의 storyFriends 와 같은 순서).
-    const friends = cast.filter((person) => person !== chosen).sort((first) => first.type === (chosen.type === "kind" ? "bold" : "kind") ? -1 : 1).slice(0, stage.friends || 0);
+    const stage = STORY_STAGES[number], world = Object.hasOwn(CAST.CREW, style) ? style : "classic";
+    const chosen = CAST.crewOf(world, "h", route), called = (person) => (person.alias || person.name)[Math.max(0, ["ko", "en", "ja"].indexOf(lang))];
+    // 한 명만 들어올 때는 늘 곁에 있는 사람이 들어온다(story-mode.js 의 storyFriends 와 같은 순서).
+    const partners = ["f", "a"].map((role) => CAST.crewOf(world, role, route)), friends = partners.slice(0, stage.friends || 0);
     let id;
     do { id = `S-${crypto.randomInt(1000, 10_000)}`; } while (rooms.has(id));
-    const hero = { ...makeMember(session), nickname: called(chosen.name), avatarUrl: null, lastIp: session.ip, controlMode: "manual", jobId: STORY.jobAt(style, number), storyMafia: stage.role === "mafia" };
+    const hero = { ...makeMember(session), nickname: called(chosen), avatarUrl: null, lastIp: session.ip, controlMode: "manual", jobId: STORY.jobAt(style, number), storyMafia: stage.role === "mafia" };
     const room = {
-      id, name: "스토리 모드", story: number, storyRaises: STORY_RAISES + easier, durationMinutes: stage.minutes, mafiaCount: stage.mafias, maxPlayers: stage.bots + 1, bannedJobs: new Set(), randomJobs: false,
+      id, name: "스토리 모드", story: number, storyWorld: Object.hasOwn(STORY.WORLDS, style) ? style : "classic", storyLang: lang, storyArt: null, storyArtAt: 0, storyEcho: null, storyRaises: STORY_RAISES + easier, durationMinutes: stage.minutes, mafiaCount: stage.mafias, maxPlayers: stage.bots + 1, bannedJobs: new Set(), randomJobs: false,
       hostId: hero.id, members: new Map([[hero.id, hero]]), bannedPlayerIds: new Set(), voiceEnabled: new Set(), secret: true, passwordFailures: new Map(), chat: [], game: null, createdAt: Date.now(),
     };
-    // 이 이야기의 세 사람은 주인공과 친구로만 나온다. 다른 자리에 같은 이름이 앉지 않게 한다.
-    const world = Object.hasOwn(CAST.HEROES, style) ? style : "classic", crew = Array.from({ length: stage.bots }, () => seatBot(room, false, cast.map((person) => `${world}-${person.id}`)));
+    // 이야기의 세 사람은 주인공과 친구로만 나온다. 다른 자리에 같은 이름이 앉지 않게 한다.
+    const crew = Array.from({ length: stage.bots }, () => seatBot(room, false, [chosen, ...partners].map((person) => `${world}-${person.id}`)));
     room.mafiaCount = stage.mafias;
     const rivals = stage.role === "mafia" ? crew : crew.slice(0, stage.mafias);
     for (const bot of crew) Object.assign(bot, { storyLevel: rivals.includes(bot) ? Math.max(0, stage.rival - easier) : stage.ally, storyMafia: stage.role === "citizen" && rivals.includes(bot) });
     crew.slice(-friends.length || crew.length).forEach((bot, index) => {
       const botPersonality = STORY_FRIEND_STYLE[friends[index].type];
-      Object.assign(bot, { nickname: called(friends[index].name), castId: `${world}-${friends[index].id}`, storyFriend: true, botPersonality, botStyle: BotEngine.CHARACTERS[`${world}-${friends[index].id}`].label });
+      Object.assign(bot, { nickname: called(friends[index]), castId: `${world}-${friends[index].id}`, storyFriend: true, botPersonality, botStyle: BotEngine.CHARACTERS[`${world}-${friends[index].id}`]?.label || BotEngine.personalities[botPersonality].label });
     });
     if (stage.boss && stage.role === "mafia") rivals[0].nickname = STORY.at((STORY.WORLDS[style] || STORY.WORLDS.classic).boss[number][0], lang);
     if (stage.boss) Object.assign(rivals[0], { storyLevel: Math.max(0, stage.boss.level - easier), jobId: stage.boss.job, storyBoss: true });
@@ -5233,7 +5433,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
   }, SOCKET_PING_MS);
   pingTimer.unref();
   if (process.env.NODE_ENV === "test" && typeof testHooks === "function") {
-    testHooks({ openStory, inviteBoss, useCoin, goldTick, inStation, isBroadcasting, storyPhaseTick, drawRandomJobs, announceClosing, isPlaying, isEmpty, rooms, matchQueue, queueTick, leaveActiveGame, handleMessage, sockets, addBot, useJobAbility, planJobAbility, playTicTacToe, collectHerb, frozenUntil, isHidden, nearbyBystanders, jobEffectsTick, spreadStartPoints, applyBystanderAssassination, killGap, voteQuorum, publicRooms, rooms, botWatchMafiaPin, newGame, tickRoom, applyAssassination, snapshotFor, handleGameAction, botVoteTick, botTick, assistantTick, advanceWorld, botInteractionTick, botUseJobAbility, transitInterval, botFacilityPlanTick, botAskForFacilityHelp, botProcessFacilityRequests, endGame, openPrep, openVoteProposal, beginVote, resolveVote });
+    testHooks({ openStory, inviteBoss, useCoin, goldTick, inStation, isBroadcasting, storyPhaseTick, storyArtTick, BOSS_ARTS, drawRandomJobs, announceClosing, isPlaying, isEmpty, rooms, matchQueue, queueTick, leaveActiveGame, handleMessage, sockets, addBot, useJobAbility, planJobAbility, playTicTacToe, collectHerb, frozenUntil, isHidden, nearbyBystanders, jobEffectsTick, spreadStartPoints, applyBystanderAssassination, killGap, voteQuorum, publicRooms, rooms, botWatchMafiaPin, newGame, tickRoom, applyAssassination, snapshotFor, handleGameAction, botVoteTick, botTick, assistantTick, advanceWorld, botInteractionTick, botUseJobAbility, transitInterval, botFacilityPlanTick, botAskForFacilityHelp, botProcessFacilityRequests, endGame, openPrep, openVoteProposal, beginVote, resolveVote });
   }
 
   function handleMessage(socket, input) {

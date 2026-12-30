@@ -67,7 +67,7 @@ const MIME = {
   ".txt": "text/plain; charset=utf-8",
   ".xml": "application/xml; charset=utf-8",
 };
-const PUBLIC_FILES = new Set(["/index.html", "/styles.css", "/game.js", "/profile-frames.js", "/skins.js", "/skin-store.js", "/skin-store.css", "/job-art.js", "/progress-ui.js", "/progress.css", "/frames.css", "/pay.css", "/themes-classic.css", "/themes-horror.css", "/themes-pink.css", "/themes-cyber.css", "/themes-dungeon.css", "/themes-pirate.css", "/themes-space.css", "/themes-dev.css", "/themes.js", "/worlds.js", "/world-sounds.js", "/theme-home.js", "/theme-fx.js", "/cast.js", "/cast-live.js", "/scene-worlds.js", "/scene-live.js", "/theme-live.js", "/story-mode.js", "/story-words.js", "/story-tales.js", "/first-case.js", "/welcome.js", "/welcome.css", "/first-case.css", "/story.css", "/movie.js", "/movie-words.js", "/music.js", "/business-info.js", "/ranked-prep.js", "/fx.js", "/sound.js", "/game-fx.js", "/fx.css", "/tutorial.js", "/online-client.js", "/voice-chat.js", "/lang.js", "/lang-words.js", "/about.html", "/privacy.html", "/pay.html", "/pay.js", "/about.css", "/robots.txt", "/sitemap.xml", "/google5cda92011db7db62.html"]);
+const PUBLIC_FILES = new Set(["/index.html", "/styles.css", "/game.js", "/profile-frames.js", "/skins.js", "/skin-store.js", "/skin-store.css", "/job-art.js", "/progress-ui.js", "/progress.css", "/frames.css", "/pay.css", "/themes-classic.css", "/themes-horror.css", "/themes-pink.css", "/themes-cyber.css", "/themes-dungeon.css", "/themes-pirate.css", "/themes-space.css", "/themes-dev.css", "/themes.js", "/worlds.js", "/world-sounds.js", "/theme-home.js", "/theme-fx.js", "/cast.js", "/cast-live.js", "/scene-worlds.js", "/scene-live.js", "/theme-live.js", "/story-mode.js", "/story-words.js", "/story-tales.js", "/story-book.js", "/first-case.js", "/welcome.js", "/welcome.css", "/first-case.css", "/story.css", "/movie.js", "/film.js", "/movie-words.js", "/music.js", "/business-info.js", "/ranked-prep.js", "/fx.js", "/sound.js", "/game-fx.js", "/fx.css", "/tutorial.js", "/online-client.js", "/voice-chat.js", "/lang.js", "/lang-words.js", "/about.html", "/privacy.html", "/pay.html", "/pay.js", "/about.css", "/robots.txt", "/sitemap.xml", "/google5cda92011db7db62.html"]);
 
 // 예전 주소로 첫 화면을 열면 새 주소로 넘긴다. 이미 열려 있는 화면의 연결과 파일은 그대로 받아 준다.
 const MOVED_HOSTS = new Map([["ragugaracha.kro.kr", "https://ragugaracha.app"], ["ragugaracha-webgame.onrender.com", "https://ragugaracha.app"]]);
@@ -455,7 +455,7 @@ async function serveStatic(pathname, res, visitor = {}) {
   let decoded;
   try { decoded = decodeURIComponent(requested); } catch { res.writeHead(400); res.end("Bad request"); return; }
   if (/^\/(?:data(?:\/|$)|\.env(?:[./]|$))/i.test(decoded)) { res.writeHead(404); res.end("Not found"); return; }
-  const isPublicAsset = /^\/assets\/(?:[a-z0-9_-]+\/){0,3}[a-z0-9_-]+\.(?:svg|webp|png|jpe?g|wav|ogg|mp3|woff2)$/i.test(decoded);
+  const isPublicAsset = /^\/assets\/(?:[a-z0-9_-]+\/){0,3}[a-z0-9_-]+\.(?:json|svg|webp|png|jpe?g|wav|ogg|mp3|woff2)$/i.test(decoded);
   if (!PUBLIC_FILES.has(decoded) && !isPublicAsset) { res.writeHead(404); res.end("Not found"); return; }
   res.setHeader("Content-Security-Policy", securityHeaders(SECURITY_HASHES, decoded)["Content-Security-Policy"]);
   const fullPath = path.resolve(ROOT, `.${decoded}`);

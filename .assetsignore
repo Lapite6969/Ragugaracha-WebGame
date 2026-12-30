@@ -41,12 +41,14 @@
 !/story-mode.js
 !/story-words.js
 !/story-tales.js
+!/story-book.js
 !/first-case.js
 !/welcome.js
 !/welcome.css
 !/first-case.css
 !/story.css
 !/movie.js
+!/film.js
 !/movie-words.js
 !/music.js
 !/tutorial.js
@@ -63,5 +65,6 @@
 !/assets/
 !/assets/**
 /assets/**/*.json
+!/assets/story/*.json
 /assets/**/*.txt
 /assets/**/*.md

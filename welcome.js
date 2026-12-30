@@ -24,7 +24,8 @@
   const at = (text) => { const parts = text.split("|"); return parts[Math.max(0, ["ko", "en", "ja"].indexOf(LANG.code))] || parts[0]; };
   const lang = () => Math.max(0, ["ko", "en", "ja"].indexOf(LANG.code));
   // 그림이 완성된 사람을 앞에 세운다.
-  const lead = (id) => CAST.HEROES[id].find((person) => CAST.live(id, person)) || CAST.HEROES[id][0];
+  const heroes = (id) => Object.keys(CAST.ROUTES[id]).map((hero) => CAST.heroOf(id, hero));
+  const lead = (id) => heroes(id).find((person) => CAST.live(id, person)) || heroes(id)[0];
 
   const host = document.createElement("div"), root = host.attachShadow({ mode: "open" });
   host.className = "world-pick";
@@ -43,7 +44,7 @@
     showUiStyle(id);
     const draw = () => {
       cover.dataset.w = id;
-      cover.innerHTML = `<button type="button" class="back">← ${at(WORDS.back)}</button><div class="art">${CAST.draw(hero, { mood: "normal", world: id })}</div><div class="copy"><p class="name">${LANG.t(UI_STYLES.find(([known]) => known === id)[1])}</p><h2>${at(HOOKS[id][0])}</h2><p>${at(HOOKS[id][1])}</p><p class="name">${at(WORDS.who)}</p><div class="who">${CAST.HEROES[id].map((person) => `<button type="button" data-hero="${person.id}" aria-pressed="${person === hero}"><img src="${CAST.portrait(person.name[0], id)}" alt="" />${person.name[lang()]}</button>`).join("")}</div><div class="go"><button type="button" class="start">${at(WORDS.start)}</button><button type="button" class="look">${at(WORDS.look)}</button></div></div>`;
+      cover.innerHTML = `<button type="button" class="back">← ${at(WORDS.back)}</button><div class="art">${CAST.draw(hero, { mood: "normal", world: id })}</div><div class="copy"><p class="name">${LANG.t(UI_STYLES.find(([known]) => known === id)[1])}</p><h2>${at(HOOKS[id][0])}</h2><p>${at(HOOKS[id][1])}</p><p class="name">${at(WORDS.who)}</p><div class="who">${heroes(id).map((person) => `<button type="button" data-hero="${person.id}" aria-pressed="${person === hero}"><img src="${CAST.portrait(person.name[0], id)}" alt="" />${person.name[lang()]}</button>`).join("")}</div><div class="go"><button type="button" class="start">${at(WORDS.start)}</button><button type="button" class="look">${at(WORDS.look)}</button></div></div>`;
     };
     draw();
     pick.hidden = true;
@@ -62,7 +63,7 @@
         button.textContent = at(WORDS.wait);
         // 고른 세계의 꾸밈과 이야기를 다 받은 다음에 연다. 늦으면 기다리지 않는다.
         await Promise.race([Promise.all([loadStory().catch(() => {}), new Promise((done) => { const look = () => uiStyle() === id ? done() : setTimeout(look, 60); look(); })]), new Promise((done) => setTimeout(done, 8_000))]);
-        storyKeep({ hero: hero.id }, id);
+        storyChoose(hero.id, id);
         await openStoryMode();
         close();
         void playStory(1);

@@ -211,22 +211,32 @@ test("이야기의 글은 모두 세 언어로 있고, 시설과 진행 방식�
     } else if (value && typeof value === "object") for (const [key, inner] of Object.entries(value)) walk(inner, `${where}.${key}`);
   };
   walk(STORY, "STORY");
-  const CASE = require("./first-case.js"), TALES = require("./story-tales.js");
-  walk(TALES, "TALES");
-  assert.deepEqual(Object.keys(TALES).sort(), [...worlds].sort());
+  const CASE = require("./first-case.js"), BOOKS = require("./story-tales.js");
+  walk(BOOKS, "BOOKS");
+  assert.deepEqual(Object.keys(BOOKS).sort(), [...worlds].sort());
   walk(CASE, "CASE");
   assert.deepEqual(Object.keys(CASE.OPENING).sort(), [...worlds].sort());
   assert.equal(new Set(worlds.map((world) => CASE.OPENING[world].goal)).size, worlds.length, "놀이는 세계마다 다르다");
-  assert.ok(count > 800, `${count}`);
+  assert.ok(count > 500, `${count}`);
   for (const table of [STORY.PLACES, STORY.PHASES, STORY.JOB_TALES]) assert.deepEqual(Object.keys(table).sort(), [...worlds].sort());
   // 소개하는 시설의 이름은 원래 이름으로 적어야 그 세계의 이름으로 바뀐다.
   const names = { power: "[전력 관리소]", water: "[상수도 관리소]", garage: "[정비소]", restaurant: "[식당]", church: "[교회]" };
   for (const world of worlds) {
     assert.deepEqual(Object.keys(STORY.PLACES[world]), places, world);
     for (const id of places) assert.ok(STORY.PLACES[world][id].includes(names[id]), `${world} ${id}`);
-    for (const [stage, id] of Object.entries(STORY.SITES)) { assert.ok(STORY.WORLDS[world].boss[stage], world); assert.ok(TALES[world][stage][0].some((line) => line.at(-1).includes(names[id])), `${world} ${stage}`); }
-    // 2편부터 20편까지 시작하는 이야기와 다음 편으로 이어지는 끝이 모두 있다.
-    for (const { n, fact } of STORY.STAGES.slice(1)) { assert.ok(TALES[world][n]?.every((part) => part.length), `${world} ${n}`); assert.equal(TALES[world][n][0].includes("*"), Boolean(fact), `${world} ${n}`); }
+    const books = Object.entries(BOOKS[world]), fights = new Set(books.flatMap(([, { list }]) => list.flatMap(({ f }) => f || [])));
+    for (const stage of [4, 8, 12, 14, 18, 20]) { assert.ok(STORY.WORLDS[world].boss[stage], world); assert.ok(fights.has(stage), `${world}: ${stage} 보스가 나오지 않음`); }
+    for (const [way, book] of books) {
+      // 세 언어의 대본은 칸의 수와 종류가 같고, 번역에 한국어가 남지 않는다.
+      const texts = ["ko", "en", "ja"].map((code) => JSON.parse(fs.readFileSync(path.join(__dirname, `assets/story/${world}-${way}-${code}.json`), "utf8")));
+      for (const text of texts) { assert.equal(text.length, book.list.length, `${world}-${way}`); assert.deepEqual(text.map((part) => part.map(([kind]) => kind).join("")), texts[0].map((part) => part.map(([kind]) => kind).join("")), `${world}-${way}`); }
+      for (const text of texts.slice(1)) assert.doesNotMatch(JSON.stringify(text), KOREAN, `${world}-${way}`);
+      // 실전에 쓰는 시설은 그 실전 앞에서 이름을 말해 준다.
+      const all = texts[0].flat();
+      for (const [stage, id] of Object.entries(STORY.SITES)) { const at = all.findIndex(([kind, number]) => kind === "f" && number === Number(stage)); if (at >= 0) assert.ok(JSON.stringify(all.slice(Math.max(0, at - 40), at)).includes(names[id]), `${world}-${way} ${stage}`); }
+      // 갈림길과 건너뛰기는 대본 안의 자리만 가리킨다.
+      for (const part of texts[0]) for (const beat of part) for (const to of beat[0] === "j" ? [beat[1]] : beat[0] === "i" ? [beat[3]] : beat[0] === "q" ? [...beat[5].map((option) => option[1]), ...(beat[4] ? [beat[6]] : [])] : []) assert.ok(Number.isInteger(to) && to >= 0 && to <= part.length, `${world}-${way}`);
+    }
   }
   for (const id of places) assert.equal(new Set(worlds.map((world) => STORY.PLACES[world][id])).size, worlds.length, id);
   // 캐릭터의 이름은 안내자, 보스와 겹치지 않는다. 연습 상대는 이웃 다섯 사람만 맡는다.

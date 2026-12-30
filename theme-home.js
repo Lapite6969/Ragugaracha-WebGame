@@ -183,7 +183,7 @@
   const heroNow = () => {
     if (!WORLD.id) return null;
     const drawn = (CAST.HEROES[WORLD.id] || []).filter((who) => CAST.ART[`${WORLD.id}-${who.id}`]);
-    return drawn.find((who) => who.id === storyOwn(WORLD.id).hero) || drawn[0] || null;
+    return drawn.find((who) => who.id === storyRoute(WORLD.id)) || drawn[0] || null;
   };
   function heroSay(quiet = false) {
     if (!hero) return;
