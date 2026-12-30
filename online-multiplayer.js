@@ -70,6 +70,8 @@ const BOT_FAILED_PROPOSAL_WAIT_MS = 30_000;
 const BOT_VOTE_BALLOT_DELAY_MIN_MS = 10_000;
 const BOT_VOTE_BALLOT_DELAY_MAX_MS = 60_000;
 const SOUP_REFILL_MS = 4_000;
+// 기도하는 화면은 4초마다 알려 온다. 휴대폰 연결이 잠깐 늦어도 기도가 처음부터 다시 시작되지 않게 넉넉히 기다린다.
+const PRAYER_SILENCE_MS = 11_000;
 const WITNESS_REPORT_MIN_MS = 8_000;
 const WITNESS_REPORT_MAX_MS = 18_000;
 const ABANDONED_ROOM_MS = 120_000;
@@ -3082,7 +3084,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       if (data.holding) requireBuildings(game, now);
       if (data.holding) {
         if (actor.prayerLastHeartbeatAt && now - Number(actor.prayerLastHeartbeatAt) < 2_500) return;
-        if (!actor.prayerHoldStartedAt || now - Number(actor.prayerLastHeartbeatAt || 0) > 6_000) {
+        if (!actor.prayerHoldStartedAt || now - Number(actor.prayerLastHeartbeatAt || 0) > PRAYER_SILENCE_MS) {
           actor.prayerHoldStartedAt = now;
           actor.prayerLastRewardAt = now;
           actor.prayerRewardCycles = 0;
@@ -4755,7 +4757,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       if (player.prayerHoldStartedAt) {
         if (player.isBot && player.botUpgradeTargetId === "church"
           && distanceBetween(player.position, game.facilities.church) <= 10) player.prayerLastHeartbeatAt = now;
-        const holdingIsFresh = now - Number(player.prayerLastHeartbeatAt || 0) <= 6_000;
+        const holdingIsFresh = now - Number(player.prayerLastHeartbeatAt || 0) <= PRAYER_SILENCE_MS;
         const atChurch = distanceBetween(player.position, game.facilities.church) <= 10;
         if (!player.alive || player.role !== "citizen" || !holdingIsFresh || !atChurch) {
           player.prayerHoldStartedAt = 0;

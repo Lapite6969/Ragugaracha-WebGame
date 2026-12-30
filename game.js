@@ -97,7 +97,7 @@ function playStyleVoice(name) {
   // 녹음은 한국어뿐이다. 다른 언어로 볼 때는 글자로만 알린다.
   if (LANG.code !== "ko" || !STYLE_VOICES.includes(clip)) return Promise.resolve();
   const job = newAnnouncement();
-  const playback = voiceQueueTail.then(() => announcementIsCurrent(job) ? playAudioToEnd(`./assets/voice/${uiStyle()}/ko-${clip}.mp3?v=3`, "speech", true) : undefined);
+  const playback = voiceQueueTail.then(() => announcementIsCurrent(job) ? playAudioToEnd(`./assets/voice/${uiStyle()}/ko-${clip}.mp3?v=4`, "speech", true) : undefined);
   voiceQueueTail = playback.catch(() => {});
   return playback;
 }
@@ -201,8 +201,6 @@ const state = {
   prayerHeartbeatId: null,
   prayerUiTickerId: null,
   prayerDragPointerId: null,
-  prayerHandRatio: 0.78,
-  prayerUiLastTickAt: 0,
   pendingSecretRoomId: null,
   rooms: [],
   tutorialMode: false,
@@ -2502,8 +2500,10 @@ function renderPlayersApp() {
   const detailMode = !picking && Boolean(state.selectedPlayerId && game.players.some((player) => player.id === state.selectedPlayerId));
   const playersToRender = picking ? listedPlayers.filter(canPick) : detailMode ? listedPlayers.filter((player) => player.id === state.selectedPlayerId) : listedPlayers;
   const playerList = $("gamePlayersAppList");
-  const previousScrollTop = detailMode ? state.playerListScrollTop : playerList.scrollTop;
-  playerList.innerHTML = listedPlayers.map((player) => {
+  // 1초마다 다시 그리므로 바뀐 글자만 고친다. 통째로 새로 만들면 읽던 기록이 맨 위로 튀어 오른다.
+  const listView = picking ? `pick-${picking}` : detailMode ? `one-${state.selectedPlayerId}` : "list", sameView = playerList.renderedView === listView, previousScrollTop = sameView ? playerList.scrollTop : detailMode ? 0 : state.playerListScrollTop;
+  const previousHeight = playerList.scrollHeight;
+  const listMarkup = listedPlayers.map((player) => {
     if (!playersToRender.some((item) => item.id === player.id)) return "";
     const self = player.id === state.userId;
     const location = positions.get(player.id);
@@ -2554,24 +2554,23 @@ function renderPlayersApp() {
       ? `<div class="player-location-tools">${locationVisibilityButton}</div>`
       : "";
     const playerColor = playerUiColor(player.id, state.room?.members || game.players);
-    if (detailMode) return `<button type="button" class="player-detail-back" data-player-list-back>← 참가자 목록</button><article class="game-player-app-row player-detail-card ${player.alive ? "alive" : "dead"}" data-ui-color="--player-color:${playerColor}">${avatarMarkup(player.nickname, player.avatarUrl, "player-app-avatar", player.frame, "", player.look)}<div class="player-app-copy"><b>${nameMark(player.nickname, player.look)}${self ? " · 나" : ""}</b><small>${condition}</small>${locationLine}</div><div class="player-detail-actions">${utilityButtons}${actionButtons}${blockControl}</div>${historyDetails}</article>`;
+    if (detailMode) return `<button type="button" class="player-detail-back" data-player-list-back>← 참가자 목록</button><article data-row="${esc(player.id)}" class="game-player-app-row player-detail-card ${player.alive ? "alive" : "dead"}" data-ui-color="--player-color:${playerColor}">${avatarMarkup(player.nickname, player.avatarUrl, "player-app-avatar", player.frame, "", player.look)}<div class="player-app-copy"><b>${nameMark(player.nickname, player.look)}${self ? " · 나" : ""}</b><small>${condition}</small>${locationLine}</div><div class="player-detail-actions">${utilityButtons}${actionButtons}${blockControl}</div>${historyDetails}</article>`;
     // 목록에는 지금 쓸 버튼만 둔다. 지도에서 숨기기와 차단은 이름을 누르면 나온다.
     const profileActions = actionButtons ? `<div class="player-list-actions">${actionButtons}</div>` : "";
-    return `<article class="game-player-app-row ${player.alive ? "alive" : "dead"}" data-ui-color="--player-color:${playerColor}">${avatarMarkup(player.nickname, player.avatarUrl, "player-app-avatar", player.frame, "", player.look)}<div class="player-app-copy"><button type="button" class="game-player-name" data-open-player-detail="${esc(player.id)}">${nameMark(player.nickname, player.look)}${self ? " · 나" : ""}</button><small>${condition}</small>${locationLine}</div>${profileActions}</article>`;
+    return `<article data-row="${esc(player.id)}" class="game-player-app-row ${player.alive ? "alive" : "dead"}" data-ui-color="--player-color:${playerColor}">${avatarMarkup(player.nickname, player.avatarUrl, "player-app-avatar", player.frame, "", player.look)}<div class="player-app-copy"><button type="button" class="game-player-name" data-open-player-detail="${esc(player.id)}">${nameMark(player.nickname, player.look)}${self ? " · 나" : ""}</button><small>${condition}</small>${locationLine}</div>${profileActions}</article>`;
   }).join("");
-  if (picking && !playersToRender.length) playerList.innerHTML = '<p class="skill-pick-empty">지금 고를 수 있는 사람이 없습니다.</p>';
+  patchMarkup(playerList, listView, picking && !playersToRender.length ? '<p class="skill-pick-empty">지금 고를 수 있는 사람이 없습니다.</p>' : listMarkup);
   $("playersApp").classList.toggle("is-picking", Boolean(picking));
   $("playersPickBar").classList.toggle("hidden", !picking);
   if (picking) {
     $("playersPickTitle").textContent = picking === "possess" ? "누구를 사칭할까요?" : `${jobAction.title} · 누구를 고를까요?`;
     $("playersPickDetail").textContent = picking !== "possess" ? jobAction.detail : game.possessedBodyId ? `지금 ${game.possessedBodyNickname || "참가자"} 이름으로 채팅 중` : "고른 사람의 이름으로 채팅합니다";
   }
-  applyUiColors(playerList);
-  if (detailMode) playerList.scrollTop = 0;
-  else {
-    playerList.scrollTop = Math.min(previousScrollTop, Math.max(0, playerList.scrollHeight - playerList.clientHeight));
-    state.playerListScrollTop = playerList.scrollTop;
-  }
+  // 새 기록은 맨 위에 붙는다. 읽던 줄이 밀려나지 않게 늘어난 만큼 함께 내린다.
+  const grown = sameView && detailMode && previousScrollTop > 4 ? playerList.scrollHeight - previousHeight : 0;
+  const keptScrollTop = Math.min(previousScrollTop + Math.max(0, grown), Math.max(0, playerList.scrollHeight - playerList.clientHeight));
+  if (Math.abs(playerList.scrollTop - keptScrollTop) > 1) playerList.scrollTop = keptScrollTop;
+  if (!detailMode) state.playerListScrollTop = playerList.scrollTop;
   const mafiaTargetPanel = $("mafiaTargetPanel");
   const bystanders = me?.role === "mafia" ? game.mafiaBystanders || [] : [];
   mafiaTargetPanel.classList.toggle("hidden", !bystanders.length);
@@ -3697,8 +3696,6 @@ function startChurchPrayerHold() {
   if (state.prayerLocalHolding || !state.game || state.game.ended) return;
   state.prayerLocalHolding = true;
   state.prayerLocalHeldAt = Date.now();
-  state.prayerUiLastTickAt = Date.now();
-  state.prayerHandRatio = Math.max(0.08, Math.min(0.43, Number.parseFloat($("churchPrayerHand")?.style.top) / 100 || 0.3));
   onlineGameAction("church.prayer.hold", { holding: true, byUser: state.prayerByUser });
   state.prayerHeartbeatId = setInterval(() => {
     if (!state.prayerLocalHolding) return;
@@ -3708,12 +3705,6 @@ function startChurchPrayerHold() {
     if (!state.prayerLocalHolding || !state.prayerUiOpen) { stopChurchPrayerHold(); return; }
     const tickNow = Date.now();
     const elapsed = tickNow - state.prayerLocalHeldAt;
-    const drift = Math.max(0, tickNow - state.prayerUiLastTickAt) / 30_000 * 0.12;
-    state.prayerUiLastTickAt = tickNow;
-    state.prayerHandRatio = Math.min(0.9, state.prayerHandRatio + drift);
-    const hand = $("churchPrayerHand");
-    if (hand) hand.style.top = `${Math.round(state.prayerHandRatio * 100)}%`;
-    if (state.prayerHandRatio > 0.47) { stopChurchPrayerHold(); return; }
     const period = 30_000;
     const progress = (elapsed % period) / period;
     const fill = $("churchPrayerProgressFill");
@@ -4974,7 +4965,8 @@ function patchChildren(current, next) {
   nodes.forEach((node, index) => {
     const old = current.childNodes[index];
     if (!old) current.append(node);
-    else if (old.nodeName !== node.nodeName || old.id !== node.id) old.replaceWith(node);
+    // 사람마다 다른 줄(data-row)은 고쳐 쓰지 않고 통째로 바꾼다. 누르는 사이에 다른 사람의 단추로 바뀌지 않게 한다.
+    else if (old.nodeName !== node.nodeName || old.id !== node.id || old.dataset?.row !== node.dataset?.row) old.replaceWith(node);
     else if (node.nodeType !== Node.ELEMENT_NODE) { if (old.nodeValue !== node.nodeValue) old.nodeValue = node.nodeValue; }
     else {
       for (const { name } of [...old.attributes]) if (name !== "style" && !name.startsWith("data-scroll") && !node.hasAttribute(name)) old.removeAttribute(name);
@@ -6345,10 +6337,10 @@ function setupEvents() {
     const centerX = Math.max(halfWidth, Math.min(width - halfWidth, event.clientX - bounds.left - state.prayerDragOffsetX));
     const centerY = Math.max(halfHeight, Math.min(height - halfHeight, event.clientY - bounds.top - state.prayerDragOffsetY));
     const ratio = centerY / height;
-    const safeBoundary = height * 0.43 - halfHeight;
+    // 십자가의 가운데가 초록 칸에 들어오면 된다. 십자가가 통째로 들어와야 하면 낮은 화면에서는 아무리 올려도 닿지 않는다.
+    const safeBoundary = height * 0.46;
     prayerHand.style.left = `${Math.round(centerX / width * 100)}%`;
     prayerHand.style.top = `${Math.round(ratio * 100)}%`;
-    state.prayerHandRatio = ratio;
     if (centerY <= safeBoundary) startChurchPrayerHold();
     else stopChurchPrayerHold(true, false);
   });
