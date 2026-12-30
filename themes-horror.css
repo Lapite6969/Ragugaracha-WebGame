@@ -767,6 +767,13 @@ html[data-ui-style="horror"][data-ui-style] body.game-immersive .game-action-pan
 @media (min-width: 900px) and (max-height: 760px) {
 html[data-ui-style="horror"][data-ui-style] { --work-l: 330px !important; --work-t: 142px !important; --work-r: 330px !important; --work-b: 8px !important; }
 }
+html[data-ui-style="horror"][data-ui-style] body.game-immersive #gameActionPanel#gameActionPanel #gameQuickActionButtons .is-task { min-height: 60px !important; border-color: var(--st-primary-line) !important; background: var(--st-primary) !important; color: var(--st-primary-text) !important; }
+html[data-ui-style="horror"][data-ui-style] body.game-immersive #gameActionPanel#gameActionPanel #gameQuickActionButtons .is-task :is(b, small, .quick-action-icon) { color: var(--st-primary-text) !important; opacity: 1 !important; text-shadow: none !important; }
+html[data-ui-style="horror"][data-ui-style] body.game-immersive #gameActionPanel#gameActionPanel #gameQuickActionButtons .is-task .quick-action-icon { border-color: transparent !important; background: none !important; box-shadow: none !important; }
+html[data-ui-style="horror"][data-ui-style] body.game-immersive #gameActionPanel#gameActionPanel #gameQuickActionButtons .is-task:hover { filter: brightness(1.12) !important; }
+html[data-ui-style="horror"][data-ui-style] body.game-immersive #phoneHome #phoneParticipantCount > * { font: inherit !important; color: inherit !important; text-shadow: inherit !important; }
+html[data-ui-style="horror"][data-ui-style] body.game-immersive #phoneHome #phoneParticipantCount > b { font-weight: 700 !important; }
+html[data-ui-style="horror"][data-ui-style] body.game-immersive .vote-app-clock { margin-right: 40px !important; }
 }
 @keyframes st-hang { from { rotate: -1.6deg; } to { rotate: 1.6deg; } }
 @keyframes pro-cut { from { opacity: 0; letter-spacing: .2em; filter: blur(8px); } }

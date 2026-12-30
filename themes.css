@@ -1857,6 +1857,57 @@ html[data-ui-style="dev"][data-ui-style] body.game-immersive .game-action-panel 
 }
 /* 휴대폰은 작은 배경 그림을 쓴다(scene-live.js 와 같은 주소) */
 @media (max-width: 899px) { html[data-ui-style="pink"][data-ui-style]:not(.scene-on) { --st-desk: url("./assets/scene/m/pink-bg.webp?v=4") !important; } html[data-ui-style="cyber"][data-ui-style]:not(.scene-on) { --st-desk: url("./assets/scene/m/cyber-bg.webp?v=4") !important; } html[data-ui-style="pirate"][data-ui-style]:not(.scene-on) { --st-desk: url("./assets/scene/m/pirate-bg.webp?v=4") !important; } html[data-ui-style="space"][data-ui-style]:not(.scene-on) { --st-desk: url("./assets/scene/m/space-bg.webp?v=4") !important; } }
+/* 지금 할 일 단추와 투표 결과 */
+html[data-ui-style="horror"][data-ui-style] body.game-immersive #gameActionPanel#gameActionPanel #gameQuickActionButtons .is-task { min-height: 60px !important; border-color: var(--st-primary-line) !important; background: var(--st-primary) !important; color: var(--st-primary-text) !important; }
+html[data-ui-style="horror"][data-ui-style] body.game-immersive #gameActionPanel#gameActionPanel #gameQuickActionButtons .is-task :is(b, small, .quick-action-icon) { color: var(--st-primary-text) !important; opacity: 1 !important; text-shadow: none !important; }
+html[data-ui-style="horror"][data-ui-style] body.game-immersive #gameActionPanel#gameActionPanel #gameQuickActionButtons .is-task .quick-action-icon { border-color: transparent !important; background: none !important; box-shadow: none !important; }
+html[data-ui-style="horror"][data-ui-style] body.game-immersive #gameActionPanel#gameActionPanel #gameQuickActionButtons .is-task:hover { filter: brightness(1.12) !important; }
+html[data-ui-style="pink"][data-ui-style] body.game-immersive #gameActionPanel#gameActionPanel #gameQuickActionButtons .is-task { min-height: 60px !important; border-color: var(--st-primary-line) !important; background: var(--st-primary) !important; color: var(--st-primary-text) !important; }
+html[data-ui-style="pink"][data-ui-style] body.game-immersive #gameActionPanel#gameActionPanel #gameQuickActionButtons .is-task :is(b, small, .quick-action-icon) { color: var(--st-primary-text) !important; opacity: 1 !important; text-shadow: none !important; }
+html[data-ui-style="pink"][data-ui-style] body.game-immersive #gameActionPanel#gameActionPanel #gameQuickActionButtons .is-task .quick-action-icon { border-color: transparent !important; background: none !important; box-shadow: none !important; }
+html[data-ui-style="pink"][data-ui-style] body.game-immersive #gameActionPanel#gameActionPanel #gameQuickActionButtons .is-task:hover { filter: brightness(1.12) !important; }
+html[data-ui-style="cyber"][data-ui-style] body.game-immersive #gameActionPanel#gameActionPanel #gameQuickActionButtons .is-task { min-height: 60px !important; border-color: var(--st-primary-line) !important; background: var(--st-primary) !important; color: var(--st-primary-text) !important; }
+html[data-ui-style="cyber"][data-ui-style] body.game-immersive #gameActionPanel#gameActionPanel #gameQuickActionButtons .is-task :is(b, small, .quick-action-icon) { color: var(--st-primary-text) !important; opacity: 1 !important; text-shadow: none !important; }
+html[data-ui-style="cyber"][data-ui-style] body.game-immersive #gameActionPanel#gameActionPanel #gameQuickActionButtons .is-task .quick-action-icon { border-color: transparent !important; background: none !important; box-shadow: none !important; }
+html[data-ui-style="cyber"][data-ui-style] body.game-immersive #gameActionPanel#gameActionPanel #gameQuickActionButtons .is-task:hover { filter: brightness(1.12) !important; }
+html[data-ui-style="dungeon"][data-ui-style] body.game-immersive #gameActionPanel#gameActionPanel #gameQuickActionButtons .is-task { min-height: 60px !important; border-color: var(--st-primary-line) !important; background: var(--st-primary) !important; color: var(--st-primary-text) !important; }
+html[data-ui-style="dungeon"][data-ui-style] body.game-immersive #gameActionPanel#gameActionPanel #gameQuickActionButtons .is-task :is(b, small, .quick-action-icon) { color: var(--st-primary-text) !important; opacity: 1 !important; text-shadow: none !important; }
+html[data-ui-style="dungeon"][data-ui-style] body.game-immersive #gameActionPanel#gameActionPanel #gameQuickActionButtons .is-task .quick-action-icon { border-color: transparent !important; background: none !important; box-shadow: none !important; }
+html[data-ui-style="dungeon"][data-ui-style] body.game-immersive #gameActionPanel#gameActionPanel #gameQuickActionButtons .is-task:hover { filter: brightness(1.12) !important; }
+html[data-ui-style="pirate"][data-ui-style] body.game-immersive #gameActionPanel#gameActionPanel #gameQuickActionButtons .is-task { min-height: 60px !important; border-color: var(--st-primary-line) !important; background: var(--st-primary) !important; color: var(--st-primary-text) !important; }
+html[data-ui-style="pirate"][data-ui-style] body.game-immersive #gameActionPanel#gameActionPanel #gameQuickActionButtons .is-task :is(b, small, .quick-action-icon) { color: var(--st-primary-text) !important; opacity: 1 !important; text-shadow: none !important; }
+html[data-ui-style="pirate"][data-ui-style] body.game-immersive #gameActionPanel#gameActionPanel #gameQuickActionButtons .is-task .quick-action-icon { border-color: transparent !important; background: none !important; box-shadow: none !important; }
+html[data-ui-style="pirate"][data-ui-style] body.game-immersive #gameActionPanel#gameActionPanel #gameQuickActionButtons .is-task:hover { filter: brightness(1.12) !important; }
+html[data-ui-style="space"][data-ui-style] body.game-immersive #gameActionPanel#gameActionPanel #gameQuickActionButtons .is-task { min-height: 60px !important; border-color: var(--st-primary-line) !important; background: var(--st-primary) !important; color: var(--st-primary-text) !important; }
+html[data-ui-style="space"][data-ui-style] body.game-immersive #gameActionPanel#gameActionPanel #gameQuickActionButtons .is-task :is(b, small, .quick-action-icon) { color: var(--st-primary-text) !important; opacity: 1 !important; text-shadow: none !important; }
+html[data-ui-style="space"][data-ui-style] body.game-immersive #gameActionPanel#gameActionPanel #gameQuickActionButtons .is-task .quick-action-icon { border-color: transparent !important; background: none !important; box-shadow: none !important; }
+html[data-ui-style="space"][data-ui-style] body.game-immersive #gameActionPanel#gameActionPanel #gameQuickActionButtons .is-task:hover { filter: brightness(1.12) !important; }
+html[data-ui-style="dev"][data-ui-style] body.game-immersive #gameActionPanel#gameActionPanel #gameQuickActionButtons .is-task { min-height: 60px !important; border-color: var(--st-primary-line) !important; background: var(--st-primary) !important; color: var(--st-primary-text) !important; }
+html[data-ui-style="dev"][data-ui-style] body.game-immersive #gameActionPanel#gameActionPanel #gameQuickActionButtons .is-task :is(b, small, .quick-action-icon) { color: var(--st-primary-text) !important; opacity: 1 !important; text-shadow: none !important; }
+html[data-ui-style="dev"][data-ui-style] body.game-immersive #gameActionPanel#gameActionPanel #gameQuickActionButtons .is-task .quick-action-icon { border-color: transparent !important; background: none !important; box-shadow: none !important; }
+html[data-ui-style="dev"][data-ui-style] body.game-immersive #gameActionPanel#gameActionPanel #gameQuickActionButtons .is-task:hover { filter: brightness(1.12) !important; }
+/* 생존 인원 줄과 투표 시계 */
+html[data-ui-style="horror"][data-ui-style] body.game-immersive #phoneHome #phoneParticipantCount > * { font: inherit !important; color: inherit !important; text-shadow: inherit !important; }
+html[data-ui-style="horror"][data-ui-style] body.game-immersive #phoneHome #phoneParticipantCount > b { font-weight: 700 !important; }
+html[data-ui-style="horror"][data-ui-style] body.game-immersive .vote-app-clock { margin-right: 40px !important; }
+html[data-ui-style="pink"][data-ui-style] body.game-immersive #phoneHome #phoneParticipantCount > * { font: inherit !important; color: inherit !important; text-shadow: inherit !important; }
+html[data-ui-style="pink"][data-ui-style] body.game-immersive #phoneHome #phoneParticipantCount > b { font-weight: 700 !important; }
+html[data-ui-style="pink"][data-ui-style] body.game-immersive .vote-app-clock { margin-right: 40px !important; }
+html[data-ui-style="cyber"][data-ui-style] body.game-immersive #phoneHome #phoneParticipantCount > * { font: inherit !important; color: inherit !important; text-shadow: inherit !important; }
+html[data-ui-style="cyber"][data-ui-style] body.game-immersive #phoneHome #phoneParticipantCount > b { font-weight: 700 !important; }
+html[data-ui-style="cyber"][data-ui-style] body.game-immersive .vote-app-clock { margin-right: 40px !important; }
+html[data-ui-style="dungeon"][data-ui-style] body.game-immersive #phoneHome #phoneParticipantCount > * { font: inherit !important; color: inherit !important; text-shadow: inherit !important; }
+html[data-ui-style="dungeon"][data-ui-style] body.game-immersive #phoneHome #phoneParticipantCount > b { font-weight: 700 !important; }
+html[data-ui-style="dungeon"][data-ui-style] body.game-immersive .vote-app-clock { margin-right: 40px !important; }
+html[data-ui-style="pirate"][data-ui-style] body.game-immersive #phoneHome #phoneParticipantCount > * { font: inherit !important; color: inherit !important; text-shadow: inherit !important; }
+html[data-ui-style="pirate"][data-ui-style] body.game-immersive #phoneHome #phoneParticipantCount > b { font-weight: 700 !important; }
+html[data-ui-style="space"][data-ui-style] body.game-immersive #phoneHome #phoneParticipantCount > * { font: inherit !important; color: inherit !important; text-shadow: inherit !important; }
+html[data-ui-style="space"][data-ui-style] body.game-immersive #phoneHome #phoneParticipantCount > b { font-weight: 700 !important; }
+html[data-ui-style="space"][data-ui-style] body.game-immersive .vote-app-clock { margin-right: 40px !important; }
+html[data-ui-style="dev"][data-ui-style] body.game-immersive #phoneHome #phoneParticipantCount > * { font: inherit !important; color: inherit !important; text-shadow: inherit !important; }
+html[data-ui-style="dev"][data-ui-style] body.game-immersive #phoneHome #phoneParticipantCount > b { font-weight: 700 !important; }
+html[data-ui-style="dev"][data-ui-style] body.game-immersive .vote-app-clock { margin-right: 40px !important; }
+html[data-ui-style="pink"][data-ui-style] body.game-immersive .vote-app-clock { border-color: #fff !important; background: #fff !important; color: #c00d68 !important; }
 
 @keyframes st-none { to { opacity: 1; } }
 

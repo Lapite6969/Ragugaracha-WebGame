@@ -6629,3 +6629,21 @@ body.task-panel-open:not(.tutorial-active) #gameTaskbarNotice#gameTaskbarNotice 
 #phoneProfileApp .phone-profile-card small, #phoneProfileStatus, #phoneProfileStatus small { font-size: 14px !important; } #gameQuickActionButtons b, #gameControlModeToggle .mode-button-label, #gameControlModeToggle .mode-button-state { font-size: 13px !important; }
 #promoCopy i, body #desktopClock#desktopClock span { font-size: 13px !important; }
 @media (max-width: 760px) { #lobbyScreen .start-match-requirement { font-size: 15px !important; } }
+/* 지금 할 일을 바로 하는 단추는 그 스타일에서 가장 눈에 띄는 색으로 */
+#gameActionPanel#gameActionPanel #gameQuickActionButtons .is-task { min-height: 60px !important; border-color: var(--st-primary-line, #0b5c2c) !important; background: var(--st-primary, #1f8a46) !important; color: var(--st-primary-text, #fff) !important; }
+#gameActionPanel#gameActionPanel #gameQuickActionButtons .is-task :is(b, small, .quick-action-icon) { color: inherit !important; opacity: 1 !important; text-shadow: none !important; }
+#gameActionPanel#gameActionPanel #gameQuickActionButtons .is-task b { font-size: 19px !important; } #gameActionPanel#gameActionPanel #gameQuickActionButtons .is-task small { font-size: 14px !important; } #gameActionPanel#gameActionPanel #gameQuickActionButtons .is-task small:empty { display: none; }
+#gameActionPanel#gameActionPanel #gameQuickActionButtons .is-task .quick-action-icon { border-color: transparent !important; background: none !important; box-shadow: none !important; }
+#gameActionPanel#gameActionPanel #gameQuickActionButtons .is-task:is(:hover, :focus-visible) { filter: brightness(1.12); }
+/* 투표 결과: 누구였는지를 가장 크게 */
+#voteResultApp #voteResultWindowText { display: grid; gap: 14px; }
+body.game-immersive #phoneParticipantCount#phoneParticipantCount > * { display: inline; font: inherit; color: inherit; } body.game-immersive #phoneParticipantCount#phoneParticipantCount > b { font-weight: 700; margin-right: .5em; }
+@media (max-width: 899px) { body.game-immersive #phoneParticipantCount#phoneParticipantCount > b { margin: 0; } body.game-immersive #phoneParticipantCount#phoneParticipantCount > b + span { display: none; } }
+.vote-verdict { display: grid; grid-template-columns: 84px minmax(0, 1fr); align-items: center; gap: 14px; }
+.vote-verdict > span:last-child { display: grid; gap: 4px; min-width: 0; }
+.vote-verdict b { overflow: hidden; font-size: 20px; text-overflow: ellipsis; }
+.vote-verdict strong { font-size: 26px; line-height: 1.25; } @media (max-width: 520px) { .vote-verdict { grid-template-columns: 68px minmax(0, 1fr); gap: 11px; } .vote-verdict-face.vote-verdict-face { width: 68px; height: 68px; } .vote-verdict strong { font-size: 21px; } } #voteResultApp #voteResultWindowText { word-break: keep-all; }
+.vote-verdict-face { position: relative; display: grid; width: 84px; height: 84px; place-items: center; overflow: hidden; border-radius: 12px; }
+.vote-verdict-face img { width: 100%; height: 100%; object-fit: cover; }
+.vote-verdict-next { display: grid; gap: 4px; }
+.vote-verdict-next b { font-size: 18px; } .vote-verdict-next small { font-size: 15px; }

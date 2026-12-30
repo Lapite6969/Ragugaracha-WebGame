@@ -1753,14 +1753,18 @@ function placePhoneAppWindow(app, view) {
   const desiredHeight = phoneScreen ? Math.min(620, workspaceHeight - 66) : Math.min(smallScreen ? 470 : 560, maxWindowHeight, height * (smallScreen ? .72 : .68));
   let windowWidth = own.width ? Math.min(width - 16, own.width) : Math.max(Math.min(300, width - 16), Math.min(width - (smallScreen ? 16 : 500), desiredWidth));
   let windowHeight = Math.max(Math.min(220, maxWindowHeight), Math.min(maxWindowHeight, own.height || desiredHeight));
+  // 투표 결과는 몇 줄뿐이라 창도 그만큼만 연다. 크게 열면 할 일을 가리고 아래가 빈다.
+  const tallest = view === "voteResult" ? 290 : 620;
+  if (view === "voteResult" && !phoneScreen && !own.width) windowWidth = Math.min(windowWidth, 560);
+  windowHeight = own.height ? windowHeight : Math.min(windowHeight, tallest);
   app.dataset.windowOrder ||= String(Math.max(0, visibleCount - 1) % 5);
   // 휴대폰에서는 창이 같은 자리에 포개진다. 조금씩 밀어 열면 테두리만 겹겹이 보이고 앱 단추까지 가린다.
   const cascade = phoneScreen ? 0 : Number(app.dataset.windowOrder) * (smallScreen ? 17 : 38);
   // 스타일마다 메뉴와 행동 창의 자리가 다르다. themes.css 가 --work-* 로 알려 준 빈 자리 안에서만 창을 연다.
   const work = phoneScreen ? null : styleWorkArea(width, workspaceHeight);
   if (work) {
-    windowWidth = Math.max(320, Math.min(work.width, own.width || Math.min(860, work.width)));
-    windowHeight = Math.max(220, Math.min(work.height, own.height || Math.min(600, work.height)));
+    windowWidth = Math.max(320, Math.min(work.width, own.width || Math.min(view === "voteResult" ? 560 : 860, work.width)));
+    windowHeight = Math.max(220, Math.min(work.height, own.height || Math.min(600, tallest, work.height)));
     // 지도는 정사각형이라, 양옆이 비지 않게 창도 정사각형에 가깝게 연다.
     if (view === "map" && !own.width && !own.height) { windowHeight = Math.max(220, Math.min(work.height, 760)); windowWidth = Math.max(320, Math.min(work.width, windowHeight - 34)); windowHeight = Math.min(windowHeight, windowWidth + 60); }
   }
@@ -1781,7 +1785,7 @@ function placePhoneAppWindow(app, view) {
     const free = phoneFreeArea(parentBounds, width, workspaceHeight);
     if (own.left === undefined && !own.width) { left = free.left; windowWidth = free.right - free.left; }
     if (own.top === undefined) top = free.top;
-    if (!own.height) windowHeight = Math.min(620, free.bottom - top);
+    if (!own.height) windowHeight = Math.min(tallest, free.bottom - top);
   }
   // 기본 스타일: 창이 앱 단추를 덮지 않게 단추 오른쪽부터 연다.
   const icons = !work && !smallScreen && !state.tutorialMode && document.querySelector("#phoneHome .phone-app-grid")?.getBoundingClientRect();
@@ -2594,8 +2598,9 @@ function gamePhaseLabel(game, me) {
 // 특별한 일이 없을 때는 아무것도 적지 않는다.
 function showGamePhase(game, me) {
   const label = gamePhaseLabel(game, me);
-  $("phoneModeLabel").textContent = $("gamePhase").textContent = label;
-  $("phoneModeLabel").classList.toggle("hidden", !label);
+  $("gamePhase").textContent = label;
+  // 생존 인원과 한 줄에 적는다. 줄이 늘어나면 좁은 화면에서 역할 이름과 겹친다.
+  setMarkup($("phoneParticipantCount"), `${label ? `<b>${label}</b> ` : ""}<span>생존 ${game.players.filter((player) => player.alive).length} / ${game.players.length}명</span>`);
 }
 function voteThreshold() {
   return state.game?.voteQuorum || Math.ceil((state.game?.players.filter((player) => player.alive).length || 0) * 0.4);
@@ -2815,10 +2820,10 @@ function recommendationTargetSelector(action) {
   return "#openPlayers";
 }
 
-const URGENT_TASKS = ["투표하세요.", "새 SNS 제보를 확인하세요.", "전력 시설로 이동해 복구하세요.", "전력 시설에서 전력을 복구하세요.", "가까운 화장실로 이동하세요.", "혈흔을 세척하세요."];
+const URGENT_TASKS = ["투표하세요.", "투표 제안에 답하세요.", "새 SNS 제보를 확인하세요.", "전력 시설로 이동해 복구하세요.", "전력 시설에서 전력을 복구하세요.", "가까운 화장실로 이동하세요.", "혈흔을 세척하세요."];
 // 할 일을 왜 하는지 한 줄로 알려 준다.
 const TASK_REASONS = [
-  ["투표하세요", "마피아라고 생각하는 사람을 고르세요."], ["SNS 제보", "언제 어디서 사건이 났는지 나옵니다."],
+  ["투표하세요", "마피아라고 생각하는 사람을 고르세요."], ["투표 제안", "찬성이 모이면 투표가 시작됩니다."], ["SNS 제보", "언제 어디서 사건이 났는지 나옵니다."],
   ["복구하세요", "불이 켜져야 위치와 기록이 보입니다."], ["복구", "불이 켜져야 위치와 기록이 보입니다."], ["위치와 기록", "사건 때 근처에 있던 사람을 찾으세요."],
   ["상수도", "물이 끊기면 마피아가 혈흔을 못 씻습니다."], ["화장실", "혈흔이 남아 있으면 들킵니다."], ["혈흔을 세척", "혈흔이 남아 있으면 들킵니다."],
   ["전력 시설", "정전이 되면 시민이 위치를 못 봅니다."], ["순간이동", "시민 가까이로 바로 갑니다."], ["시민을 암살", "시민을 모두 줄이면 이깁니다."], ["목격 행인", "막지 않으면 SNS에 제보가 올라옵니다."],
@@ -2901,6 +2906,7 @@ function recommendedGameActions(game, me) {
     else add("\uD22C\uD45C \uACB0\uACFC\uB97C \uD655\uC778\uD558\uC138\uC694.");
     return actions;
   }
+  if (vote?.status === "proposal" && !vote.approvals?.has?.(me.id) && !game.possessedBodyId) add("투표 제안에 답하세요.");
   // 사람이 죽을 수 있거나 때를 기다려야 하는 능력은 할 일로 권하지 않는다.
   const jobIsUseful = Boolean(ownJobAction(me)) && !["bomber", "ninja", "game_master", "martial_artist", "sniper"].includes(me.jobId) && !jobBlockReason(game, me);
   if (me.role === "mafia") {
@@ -3487,6 +3493,8 @@ function refreshActionNavigation() {
       selector = openStep ? openStep.selector : state.selectedMapTransitDestination ? "#confirmMapTransit" : "#gangnamMap .map-facility-marker[data-facility-id='power']";
     }
   }
+  // 할 일을 바로 하는 단추가 있으면 그 단추 하나만 빛나게 한다.
+  if (state.quickActionsOpen && document.querySelector("#gameQuickActionButtons .is-task")) selector = "#gameQuickActionButtons .is-task";
   navigation.selector = selector;
   if (!selector) return;
   if (selector.includes("gameQuickActionButtons") && !state.quickActionsOpen) setQuickActionsOpen(true);
@@ -3635,7 +3643,6 @@ function renderGame() {
   updateProfileUI();
   const mafia = me.role === "mafia";
   showGamePhase(game, me);
-  $("phoneParticipantCount").textContent = `생존 ${game.players.filter((player) => player.alive).length} / ${game.players.length}명`;
   const jobName = jobLabel(me.jobId);
   $("phoneRoleBadge").textContent = `${mafia ? "마피아" : "시민"} · ${jobName}`;
   $("phoneRoleBadge").classList.toggle("role-mafia", mafia);
@@ -3716,6 +3723,9 @@ function startChurchPrayerHold() {
 }
 
 const QUICK_ACTION_ICONS = {
+  bus: '<svg viewBox="0 0 24 24"><path d="M5 3h14a2 2 0 0 1 2 2v12h-2v3h-3v-3H8v3H5v-3H3V5a2 2 0 0 1 2-2zm0 3v5h14V6H5zm1.500 7a1.500 1.500 0 1 0 0 3 1.500 1.500 0 0 0 0-3zm11 0a1.500 1.500 0 1 0 0 3 1.500 1.500 0 0 0 0-3z"/></svg>',
+  vote: '<svg viewBox="0 0 24 24"><path d="M9 2h6l1 7h-2.200l-.500-4.800h-2.600L10.200 9H8zM3 11h18v11H3zm4 3v2h10v-2z"/></svg>',
+  sns: '<svg viewBox="0 0 24 24"><path d="M3 4h18v13H9l-5 4v-4H3zm4 4v2h10V8zm0 4v2h7v-2z"/></svg>',
   coin: '<svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 2a8 8 0 1 1 0 16 8 8 0 0 1 0-16zm-1 2v1.6c-1.8.3-3 1.4-3 2.9 0 3.6 5.6 2.2 5.6 3.9 0 .7-.7 1.1-1.7 1.1-1.1 0-2-.4-2.7-1l-1 1.6c.7.6 1.7 1 2.8 1.2V19h2v-1.7c1.9-.3 3-1.5 3-3 0-3.7-5.6-2.3-5.6-3.9 0-.6.6-1 1.6-1 .9 0 1.6.3 2.3.8l.9-1.6a5 5 0 0 0-2.2-1V6z"/></svg>',
   rocket: '<svg viewBox="0 0 24 24"><path d="M12 1c4 3 5.500 7 5 12l3 3v5l-4-2H8l-4 2v-5l3-3C6.500 8 8 4 12 1zm0 6a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM10 20h4l-2 3z"/></svg>',
   live: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.500"/><path d="m6.300 6.300 1.500 1.500a6 6 0 0 0 0 8.400l-1.500 1.500a8 8 0 0 1 0-11.400zm11.400 0a8 8 0 0 1 0 11.400l-1.500-1.500a6 6 0 0 0 0-8.400zM3.500 3.500 5 5a10 10 0 0 0 0 14l-1.500 1.500a12 12 0 0 1 0-17zm17 0a12 12 0 0 1 0 17L19 19a10 10 0 0 0 0-14z"/></svg>',
@@ -3743,6 +3753,23 @@ const QUICK_ACTION_ICONS = {
   aim: '<svg viewBox="0 0 24 24"><path d="M11 2h2v3.1A7 7 0 0 1 18.9 11H22v2h-3.1A7 7 0 0 1 13 18.9V22h-2v-3.1A7 7 0 0 1 5.1 13H2v-2h3.1A7 7 0 0 1 11 5.1zm1 5a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0 3.2a1.8 1.8 0 1 1 0 3.6 1.8 1.8 0 0 1 0-3.6z"/></svg>',
   leaf: '<svg viewBox="0 0 24 24"><path d="M21 3C9 3 4 8 4 14c0 1.5.3 2.8.9 4L3 21h2.6l1.3-1.7C14 21 21 16 21 3zM7.5 16C9 11.5 12.5 9 16 7.5 13 10 10 12.5 9 16.5z"/></svg>',
 };
+// 지금 할 일을 단추 하나로 바로 한다. 지도에서 핀을 찾아 고르거나 어느 앱을 열지 생각하지 않아도 된다.
+function taskShortcut(game, me) {
+  if (state.tutorialMode || !me.alive || game.phase !== "live" || me.controlMode !== "manual") return null;
+  const navigation = state.gameActionNavigation, world = game.world || {};
+  const task = navigation?.event ? { vote: "투표하세요.", power: "전력 시설로 이동해 복구하세요.", assassination: "새 SNS 제보를 확인하세요." }[navigation.type] || "" : state.gameTaskbarRecommendation || "";
+  const open = (view, title, icon) => appWindowIsOpen(view) ? null : { key: "task-open", title, detail: "", icon, target: view };
+  if (task === "투표하세요.") return open("vote", "투표하기", "vote");
+  if (task.includes("투표 제안")) return open("vote", "제안 보기", "vote");
+  if (task.includes("SNS 제보")) return open("social", "제보 보기", "sns");
+  if (!task.includes("이동") || task.includes("순간이동") || world.transit?.direction === "route" || secondsUntil(world.frozenClientUntil) || transitPauseSeconds(game)) return null;
+  const from = world.position || { x: 0, y: 0 }, away = (place) => Math.hypot(Number(place.x) - Number(from.x), Number(place.y) - Number(from.y));
+  const places = task.includes("전력") ? [world.facilities?.power] : task.includes("상수도") ? [world.facilities?.water] : task.includes("화장실") ? world.restrooms || [] : [];
+  const place = places.filter((item) => Number.isFinite(Number(item?.x))).sort((one, two) => away(one) - away(two))[0];
+  if (!place || away(place) <= 10) return null;
+  return { key: "task-go", title: "바로 출발", detail: `버스로 ${formatTimer(Math.ceil(away(place) / 1000 * currentTransitStepMs(game, me) / 1000))}`, icon: "bus", target: `${Number(place.x)},${Number(place.y)},${task.includes("화장실") ? "화장실" : place.name || ""}` };
+}
+
 function renderGameActionPanel() {
   const game = state.game;
   const me = currentPlayer();
@@ -3790,15 +3817,17 @@ function renderGameActionPanel() {
   } else if (transit) clocks.push(["버스", "탑승 중 · 목적지 미정"]);
 
   const quickButtons = [];
-  const addButton = (key, title, detail, disabled = false, icon = "", target = "") => {
+  const addButton = (key, title, detail, disabled = false, icon = "", target = "", main = false) => {
     if (buildingsOffSeconds && ["power-hack", "power-repair", "water-shut", "restroom-clean"].includes(key)) {
       disabled = true;
       detail = `모든 건물이 멈췄습니다 · ${formatTimer(buildingsOffSeconds)}`;
     }
     const iconMarkup = icon ? `<span class="quick-action-icon quick-action-icon-${icon}" aria-hidden="true">${QUICK_ACTION_ICONS[icon] || ""}</span>` : "";
     const targetAttribute = target ? ` data-game-quick-target="${esc(target)}"` : "";
-    quickButtons.push(`<button type="button" class="game-quick-action ${icon ? "has-icon" : ""}" data-game-quick-action="${key}"${targetAttribute} ${disabled ? "disabled" : ""}>${iconMarkup}<span class="game-quick-action-copy"><b>${title}</b><small>${detail}</small></span></button>`);
+    quickButtons.push(`<button type="button" class="game-quick-action ${icon ? "has-icon" : ""}${main ? " is-task" : ""}" data-game-quick-action="${key}"${targetAttribute} ${disabled ? "disabled" : ""}>${iconMarkup}<span class="game-quick-action-copy"><b>${title}</b><small>${detail}</small></span></button>`);
   };
+  const shortcut = taskShortcut(game, me);
+  if (shortcut) addButton(shortcut.key, shortcut.title, shortcut.detail, false, shortcut.icon, shortcut.target, true);
   if (me.role === "mafia") {
     const nearbyWitnessCount = (game.mafiaBystanders || []).length;
     addButton("players", nearbyWitnessCount ? `목격 행인 ${nearbyWitnessCount}명 확인` : "참가자 확인", "순간이동과 암살은 여기서", !me.alive, "players");
@@ -3806,7 +3835,7 @@ function renderGameActionPanel() {
     if (witnessHeading) witnessHeading.textContent = `근처 목격 행인 ${nearbyWitnessCount}명`;
   } else {
     // 사건이 나면 카드의 이름을 누르면 되므로 같은 일을 하는 단추를 두지 않는다.
-    if (!game.recentIncidents?.length) addButton("players", "참가자 확인", "", !me.alive, "players");
+    if (!game.recentIncidents?.length && !shortcut) addButton("players", "참가자 확인", "", !me.alive, "players");
   }
   const position = game.world?.position || { x: 0, y: 0 };
   const distanceToFacility = (facility) => facility ? Math.hypot(position.x - Number(facility.x), position.y - Number(facility.y)) : Infinity;
@@ -5038,8 +5067,12 @@ function renderVoteApp() {
 }
 
 function renderVoteResultApp() {
-  const result = state.game?.voteState?.lastResult || "투표 결과를 기다리는 중입니다.";
-  $("voteResultWindowText").textContent = result;
+  const vote = state.game?.voteState, target = findPlayer(vote?.lastOutcome?.targetId), kind = target ? vote.lastOutcome.kind : "";
+  const left = Math.max(0, (vote?.maxAttempts || 2) - (vote?.attemptsUsed || 0)), note = vote?.lastResult || "투표 결과를 기다리는 중입니다.";
+  // 누구였는지를 가장 크게, 다음에 무엇을 하는지를 그 아래에 적는다.
+  setMarkup($("voteResultWindowText"), target
+    ? `<span class="vote-verdict is-${kind}">${avatarMarkup(target.nickname, target.avatarUrl, "vote-verdict-face", target.frame, playerUiColor(target.id), target.look)}<span><b>${esc(target.nickname)}</b><strong>${kind === "mafia" ? "마피아였습니다" : "시민이었습니다"}</strong></span></span><span class="vote-verdict-next"><b>${kind === "mafia" ? "마피아를 찾아냈습니다." : "마피아는 아직 남아 있습니다."}</b><small>투표 기회 ${left}번 남음</small></span>`
+    : `<span class="vote-verdict-next"><b>${esc(note)}</b><small>투표 기회 ${left}번 남음</small></span>`);
 }
 
 function renderRulesApp() {
@@ -6249,7 +6282,11 @@ function setupEvents() {
     const action = button.dataset.gameQuickAction;
     if (action === "players") setPhoneView("players");
     else if (action === "vote") setPhoneView("vote");
-    else if (action === "job-use") useJobSkill();
+    else if (action === "task-open") setPhoneView(button.dataset.gameQuickTarget);
+    else if (action === "task-go") {
+      const [x, y, destinationLocation] = button.dataset.gameQuickTarget.split(",");
+      if (onlineGameAction("transport.destination", { x: Number(x), y: Number(y), destinationLocation })) { state.gameActionNavigation = null; button.disabled = true; }
+    } else if (action === "job-use") useJobSkill();
     else if (action === "possess") startSkillPick("possess", "players");
     else if (action === "social-delete") startSkillPick("post", "social");
     else if (action === "herb-collect") onlineGameAction("herb.collect", { herbId: button.dataset.gameQuickTarget });

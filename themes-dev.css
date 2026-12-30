@@ -676,6 +676,13 @@ html[data-ui-style="dev"][data-ui-style] { --work-l: 226px !important; --work-t:
 html[data-ui-style="dev"][data-ui-style] body.game-immersive .game-action-panel { inset: 42px 0 42px auto !important; width: 310px !important; height: auto !important; border-top: 0 !important; border-left: 1px solid #2c5a3c !important; }
 html[data-ui-style="dev"][data-ui-style] body.game-immersive .game-action-panel .game-action-panel-body { grid-template-columns: minmax(0, 1fr) !important; }
 }
+html[data-ui-style="dev"][data-ui-style] body.game-immersive #gameActionPanel#gameActionPanel #gameQuickActionButtons .is-task { min-height: 60px !important; border-color: var(--st-primary-line) !important; background: var(--st-primary) !important; color: var(--st-primary-text) !important; }
+html[data-ui-style="dev"][data-ui-style] body.game-immersive #gameActionPanel#gameActionPanel #gameQuickActionButtons .is-task :is(b, small, .quick-action-icon) { color: var(--st-primary-text) !important; opacity: 1 !important; text-shadow: none !important; }
+html[data-ui-style="dev"][data-ui-style] body.game-immersive #gameActionPanel#gameActionPanel #gameQuickActionButtons .is-task .quick-action-icon { border-color: transparent !important; background: none !important; box-shadow: none !important; }
+html[data-ui-style="dev"][data-ui-style] body.game-immersive #gameActionPanel#gameActionPanel #gameQuickActionButtons .is-task:hover { filter: brightness(1.12) !important; }
+html[data-ui-style="dev"][data-ui-style] body.game-immersive #phoneHome #phoneParticipantCount > * { font: inherit !important; color: inherit !important; text-shadow: inherit !important; }
+html[data-ui-style="dev"][data-ui-style] body.game-immersive #phoneHome #phoneParticipantCount > b { font-weight: 700 !important; }
+html[data-ui-style="dev"][data-ui-style] body.game-immersive .vote-app-clock { margin-right: 40px !important; }
 }
 @keyframes pro-cut { from { opacity: 0; letter-spacing: .2em; filter: blur(8px); } }
 @keyframes hero-say { from { opacity: 0; transform: translateY(10px) scale(.96); } }
