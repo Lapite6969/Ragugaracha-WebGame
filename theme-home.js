@@ -1,7 +1,7 @@
 "use strict";
 
 // 첫 화면의 놀잇거리. 화면 스타일마다 하나씩 있고, 게임의 승패와는 상관없다.
-// 촛불, 주사위, 병 속 편지, 명령창은 게임에 도움이 되는 말을 하나씩 알려 준다.
+// 촛불과 명령창은 게임에 도움이 되는 말을 하나씩 알려 준다.
 (() => {
   const TIPS = [
     "[최근 사건]에서 그때 근처에 있던 사람부터 살펴보세요.",
@@ -26,7 +26,6 @@
     letter: '<path d="M17 4h14v7H17z" fill="#c99a5b" stroke="#3a2310" stroke-width="2"/><path d="M18 11h12v6q9 4 9 13v10q0 5-5 5H14q-5 0-5-5V30q0-9 9-13z" fill="#7fc4cf" fill-opacity=".75" stroke="#1d3a40" stroke-width="2"/><path d="M15 27h18v12H15z" fill="#f6e6ba" stroke="#7a5426" stroke-width="1.500"/><path d="M18 31h12M18 35h8" stroke="#7a5426" stroke-width="1.500"/>',
     warp: '<circle cx="24" cy="24" r="8" fill="#e4fbff"/><circle cx="24" cy="24" r="14" fill="none" stroke="#67d3ff" stroke-width="2.500"/><circle cx="24" cy="24" r="20" fill="none" stroke="#3f8fd6" stroke-width="2" stroke-dasharray="12 7"/>',
   };
-  const die = (number) => art(`<path d="M24 2l19 11v22L24 46 5 35V13z" fill="#7a3bd0" stroke="#1d0d38" stroke-width="2.500" stroke-linejoin="round"/><path d="M24 2L11 32h26zM5 13l6 19M43 13l-6 19M24 46L11 32M24 46l13-14" fill="none" stroke="#c9a7ff" stroke-width="1.500" stroke-linejoin="round"/><text x="24" y="28" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">${number}</text>`);
 
   let box = null, say = null, undo = null;
   const talk = (text) => { say.textContent = text; };
@@ -96,20 +95,8 @@
       button(art(ART.city), "도시 색 바꾸기").addEventListener("click", () => { now = (now + 1) % HUES.length; storeWrite(KEY, String(now)); paint(); });
       return () => root.style.removeProperty("--city-hue");
     },
-    // 20면 주사위
-    dungeon() {
-      const roll = button(die(20), "운명의 주사위"), face = roll.querySelector("span");
-      let timer = 0;
-      const end = () => { clearInterval(timer); const number = 1 + Math.floor(Math.random() * 20); face.innerHTML = die(number); talk(`${number === 20 ? "대성공! " : number === 1 ? "대실패! 그래도 하나 알려 드립니다. " : ""}${nextTip()}`); };
-      roll.addEventListener("click", () => {
-        clearInterval(timer);
-        if (calm()) { end(); return; }
-        let left = 9;
-        timer = setInterval(() => { left -= 1; if (left > 0) face.innerHTML = die(1 + Math.floor(Math.random() * 20)); else end(); }, 65);
-      });
-      return () => clearInterval(timer);
-    },
-    // 해적은 단추를 따로 두지 않는다. 대표 캐릭터를 누르면 도움말을 들려준다.
+    // 던전과 해적은 단추를 따로 두지 않는다. 대표 캐릭터를 누르면 도움말을 들려준다.
+    dungeon() { box.classList.add("hidden"); },
     pirate() { box.classList.add("hidden"); },
     // 별빛이 늘어났다가 다른 별계에 닿는다.
     space() {

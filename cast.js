@@ -203,6 +203,8 @@
     "extra-coco": { size: [1248, 1824], face: [315, 60, 675], box: [480, 390, 360, 255], moods: [] },
     "extra-lena": { size: [1248, 1824], face: [368, 90, 675], box: [555, 435, 345, 225], moods: [] },
     "classic-yuna": { size: [1248, 1824], face: [262, 45, 690], box: [412, 382, 368, 255], moods: [] },
+    "extra-mina": { size: [1248, 1824], face: [352, 38, 720], box: [492, 450, 360, 255], moods: [] },
+    "extra-eri": { size: [1248, 1824], face: [368, 72, 608], box: [488, 382, 300, 225], moods: [] },
   /*그림 끝*/};
   const ART_FOLDER = "./assets/cast/";
   // 휴대폰과 보통 모니터에는 작은 그림(assets/cast/m)이면 충분하다. 받는 양이 절반이다.
@@ -310,6 +312,8 @@
   // 온라인 대전에서는 다른 세계의 캐릭터도 만나므로 이름만으로 찾는다. 뒤의 다섯은 주인공이 아닌 이웃이다.
   const NEIGHBORS = { 피코: "extra-coco", 클라라: "extra-lena", 팔레: "extra-mina", 헤디: "extra-eri", 메이벨: "extra-karin" };
   const IDS = new Map([...Object.entries(HEROES).flatMap(([world, heroes]) => heroes.map((hero) => [hero.name[0], `${world}-${hero.id}`])), ...Object.entries(NEIGHBORS)]);
+  // 새 그림이 있는 사람이면 그 그림을 가리킨다. live 에 그대로 넘길 수 있다.
+  const painting = (name) => { const id = IDS.get(name); return ART[id] ? { world: id.split("-")[0], id: id.split("-")[1] } : null; };
   function portrait(name, world = "classic", mood = "normal") {
     const id = IDS.get(name), art = ART[id];
     if (art) { const part = moodArt(art, mood); return `${ART_FOLDER}face/${id}${part && ["happy", "worry", "firm"].includes(part) ? `-${part}` : ""}.webp`; }
@@ -320,7 +324,7 @@
   // 그림이 있는 보스. 없는 보스는 예전 그림을 그대로 쓴다. (studio/draw/bossart.py 가 고친다)
   const BOSSES = new Set([/*보스 시작*/"classic-4", "horror-4", "pirate-20",/*보스 끝*/]);
   const boss = (world, stage, small = false) => BOSSES.has(`${world}-${stage}`) ? `./assets/boss/${small ? "face/" : ""}${world}-${stage}.webp` : `./assets/themes/${world}-${stage}.svg`;
-  const api = { HEROES, ART, IDS, BOSSES, boss, draw, face, extra, heroOf, byName, portrait, live, moods: Object.keys(BROWS) };
+  const api = { HEROES, ART, IDS, BOSSES, boss, draw, face, extra, heroOf, byName, painting, portrait, live, moods: Object.keys(BROWS) };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.CAST = api;
 }(typeof globalThis === "undefined" ? this : globalThis));
