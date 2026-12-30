@@ -3,6 +3,9 @@
 const payBody = document.getElementById("payBody");
 const params = new URLSearchParams(location.search);
 const orderId = params.get("order") || "";
+// 스킨은 고른 것을 바로 사고, 테두리는 뽑는다. 주문 번호의 앞 글자로도 구분된다.
+let skinItem = params.get("item") || "";
+const isSkin = Boolean(skinItem) || [orderId, params.get("paymentId")].some((id) => id?.startsWith("skin-"));
 const escapeText = (text) => String(text ?? "").replace(/[&<>"']/g, (letter) => `&#${letter.charCodeAt(0)};`);
 
 /* ---------- 미리 준비하기 ---------- */
@@ -24,11 +27,11 @@ function loadSdk() {
 const ORDER_FRESH_MS = 5 * 60_000;
 let prepared = null;
 async function requestOrder() {
-  const response = await fetch("/api/shop/order", {
+  const response = await fetch(isSkin ? "/api/skins/order" : "/api/shop/order", {
     method: "POST",
     credentials: "same-origin",
     headers: { "Content-Type": "application/json" },
-    body: "{}",
+    body: JSON.stringify(isSkin ? { item: skinItem } : {}),
   });
   const order = await response.json();
   if (!response.ok) throw Object.assign(new Error(order.error || "주문을 만들지 못했습니다."), { code: order.diagnostic });
@@ -85,7 +88,56 @@ function frameSample(id, stage) {
   return `<span class="frame-sample has-frame">${profileFrameMarkup({ id, stage })}</span>`;
 }
 
+const skinPictures = (id) => {
+  const parts = SKINS.contains(id), people = parts.filter((part) => ["who", "dress"].includes(SKINS.kindOf(part)));
+  if (people.length) return people.slice(0, 8).map((part) => `<img src="./assets/cast/m/${escapeText(SKINS.pictureOf(part))}.webp" alt="" />`).join("");
+  return SKINS.kindOf(id) === "plate" ? `<mark class="name-plate" data-plate="${escapeText(SKINS.worldOf(id))}">${escapeText(SKINS.WORLDS[SKINS.worldOf(id)])}</mark>` : `<img src="./assets/cast/m/${escapeText(SKINS.PEOPLE[SKINS.worldOf(id)]?.[0] || "pink-mochi")}.webp" alt="" />`;
+};
+// 묶음에 든 것을 결제 전에 모두 적는다.
+function skinInside(shop) {
+  const owned = shop.account?.owned || [], parts = SKINS.contains(skinItem).filter((part) => !owned.includes(part));
+  const count = (kind) => parts.filter((part) => SKINS.kindOf(part) === kind).length;
+  return [["who", "캐릭터", "명"], ["dress", "전용 의상", "벌"], ["plate", "이름표", "개"], ["fx", "연출", "개"]].filter(([kind]) => count(kind)).map(([kind, name, unit]) => `${name} ${count(kind)}${unit}`).join(", ");
+}
+function renderSkin(shop, message = "") {
+  const product = shop.items.find((item) => item.id === skinItem), back = '<a class="pay-link" href="/#skins">상점으로 돌아가기</a>';
+  const note = message ? `<p id="paymentStatus" role="status" aria-live="polite">${escapeText(message)}</p>` : "";
+  if (!shop.account) { payBody.innerHTML = `<p>Google 계정을 연결하면 스킨을 살 수 있습니다.</p><p>게임 화면에서 Google 계정을 연결해 주세요.</p>${note}${back}`; return; }
+  if (!product) { payBody.innerHTML = `${note || "<p>없는 스킨입니다.</p>"}${back}`; return; }
+  const has = !product.price;
+  payBody.innerHTML = `<div class="pay-skin${skinItem === "all-all" ? " is-all" : ""}" data-world="${skinItem === "all-all" ? "space" : escapeText(SKINS.worldOf(skinItem))}">${skinPictures(skinItem)}</div>
+    <div class="pay-price"><span>${escapeText(product.title)}</span><span>${has ? "가지고 있음" : `${product.full > product.price ? `<s>${won(product.full)}</s> ` : ""}${won(product.price)}`}</span></div>
+    ${has ? "" : `<p>받는 것: ${skinInside(shop)}. 결제하면 바로 받고, 서비스가 이어지는 동안 계속 씁니다.</p>`}
+    <p>모습만 바뀌고 능력에는 영향이 없습니다.</p>${note}
+    <button type="button" class="is-main" id="drawFrame" ${has || !shop.open ? "disabled" : ""}>${has ? "이미 가지고 있습니다" : shop.open ? `${won(product.price)} 결제하기` : "지금은 결제할 수 없습니다"}</button>${back}`;
+  document.getElementById("drawFrame").addEventListener("click", beginDraw);
+}
+// 산 뒤에는 바로 쓸지 스스로 고른다. 묶음이면 자리마다 첫 번째 것을 쓴다.
+function showSkinReward({ item, gives }, earlier = false) {
+  const reward = document.createElement("div"), title = document.createElement("div");
+  reward.className = "pay-reward-shade is-skin";
+  reward.setAttribute("role", "dialog"); reward.setAttribute("aria-modal", "true"); reward.setAttribute("aria-label", "산 스킨");
+  title.textContent = skinTitles.get(item) || "스킨";
+  reward.innerHTML = `<div class="pay-reward-card"><p>${earlier ? "지난번에 결제한 스킨입니다" : "내 스킨이 되었습니다"}</p><div class="pay-skin${item === "all-all" ? " is-all" : ""}" data-world="${item === "all-all" ? "space" : escapeText(SKINS.worldOf(item))}">${skinPictures(item)}</div><strong>${title.innerHTML}</strong><button type="button" class="is-main" data-wear>지금 쓰기</button><a class="pay-link" href="/#skins">내 스킨 보기</a></div>`;
+  reward.querySelector("[data-wear]").addEventListener("click", async (event) => {
+    event.currentTarget.disabled = true;
+    const picks = new Map();
+    for (const part of gives) { const slot = SKINS.SLOTS[SKINS.kindOf(part)]; if (!picks.has(slot)) picks.set(slot, part); }
+    try {
+      for (const [slot, id] of picks) {
+        const response = await fetch("/api/skins/use", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slot, id }) });
+        if (!response.ok) throw new Error((await response.json()).error);
+      }
+    } catch { /* 쓰지 못했어도 스킨은 받았다. 내 스킨에서 다시 고를 수 있다. */ }
+    location.assign("/#skins");
+  });
+  document.body.append(reward);
+  reward.querySelector("[data-wear]").focus();
+}
+const skinTitles = new Map();
+
 function renderShop(shop, message = "") {
+  if (isSkin) { renderSkin(shop, message); return; }
   const account = shop.account;
   if (!account) {
     payBody.innerHTML = `<p>Google 계정을 연결하면 프로필 테두리를 뽑을 수 있습니다.</p><p>게임 화면에서 Google 계정을 연결해 주세요.</p>${message ? `<p role="status">${escapeText(message)}</p>` : ""}`;
@@ -104,9 +156,10 @@ function renderShop(shop, message = "") {
 }
 
 async function getShop() {
-  const response = await fetch("/api/shop", { credentials: "same-origin", cache: "no-store" });
+  const response = await fetch(isSkin ? "/api/skins" : "/api/shop", { credentials: "same-origin", cache: "no-store" });
   const body = await response.json();
   if (!response.ok) throw new Error(body.error || "상점을 열지 못했습니다.");
+  if (isSkin) for (const item of body.items) skinTitles.set(item.id, item.title);
   return body;
 }
 
@@ -154,7 +207,7 @@ async function beginDraw(event) {
 }
 
 async function showVerifiedReward(paymentId, earlier = false) {
-  const response = await fetch("/api/shop/complete", {
+  const response = await fetch(isSkin ? "/api/skins/complete" : "/api/shop/complete", {
     method: "POST",
     credentials: "same-origin",
     headers: { "Content-Type": "application/json" },
@@ -166,11 +219,13 @@ async function showVerifiedReward(paymentId, earlier = false) {
     if (typeof result.diagnostic === "string") error.code = result.diagnostic;
     throw error;
   }
-  if (result.status !== "paid" || !result.frame) throw new Error("결제 결과를 확인하지 못했습니다.");
+  if (result.status !== "paid" || !(isSkin ? result.item : result.frame)) throw new Error("결제 결과를 확인하지 못했습니다.");
   // 주소에 남은 주문 번호를 지운다. 새로고침해도 뽑기 결과가 다시 뜨지 않는다.
   history.replaceState(null, "", location.pathname);
   const updated = await getShop();
+  if (isSkin) skinItem = result.item;
   renderShop(updated);
+  if (isSkin) { showSkinReward(result, earlier); return; }
   showReward(result.frame, updated.account?.stage || 1, earlier);
 }
 
@@ -190,7 +245,7 @@ function showReward(frameId, stage, earlier = false) {
 
 async function showOrder() {
   const paymentId = params.get("paymentId"), code = params.get("code"), returned = Boolean(orderId || paymentId || code);
-  const recent = returned ? null : recentShop();
+  const recent = returned || isSkin ? null : recentShop();
   if (recent) { testMode = Boolean(recent.test); renderShop(recent); }
   if (!returned) loadSdk().catch(() => {});
   let shop;
@@ -208,7 +263,9 @@ async function showOrder() {
   // 결제하고 나서 화면이 닫혔던 주문은 상점을 여는 순간 서버가 마저 처리해서 알려 준다.
   if (shop.restored) {
     history.replaceState(null, "", location.pathname);
+    if (isSkin) skinItem = shop.restored.item;
     renderShop(shop);
+    if (isSkin) { showSkinReward(shop.restored, !paymentId); return; }
     showReward(shop.restored, shop.account?.stage || 1, !paymentId);
     return;
   }

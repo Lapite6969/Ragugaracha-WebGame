@@ -1,0 +1,134 @@
+"use strict";
+
+process.env.NODE_ENV = "test";
+const test = require("node:test"), assert = require("node:assert/strict"), fs = require("node:fs"), os = require("node:os"), path = require("node:path");
+const SKINS = require("./skins.js"), CAST = require("./cast.js");
+const { createProgress, fileProgressStore } = require("./progress.js");
+const { createSkinShop, titleOf } = require("./skin-shop.js");
+
+const ME = "google_me", OTHER = "google_other", EMAIL = "buyer@example.com", DAY = 86_400_000;
+
+// 가짜 결제사와 임시 파일만 쓴다. 바깥으로는 아무것도 보내지 않는다.
+async function setup(t, options = {}) {
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "skin-")), "progress.json"), clock = { at: 1.8e12 };
+  t.after(() => fs.rmSync(path.dirname(file), { recursive: true, force: true }));
+  const store = fileProgressStore(file), broken = { write: false };
+  const progress = createProgress({ store: { ...store, write: (...args) => broken.write ? Promise.reject(new Error("끊김")) : store.write(...args) }, now: () => clock.at });
+  await progress.refreshLeaders();
+  const payments = new Map();
+  const portone = { async readPayment(id) { if (!payments.has(id)) throw Object.assign(new Error("없음"), { diagnostic: "PORTONE_HTTP_404" }); return payments.get(id); } };
+  const shop = createSkinShop({ progress, durable: true, mode: "live", storeId: "store-1", channelKey: "channel-1", publicOrigin: "https://game.example", portone, now: () => clock.at, ...options });
+  const pay = (order, change = {}) => payments.set(order.orderId, { id: order.orderId, status: "PAID", amount: { total: order.payment.totalAmount }, currency: "KRW", orderName: order.payment.orderName, storeId: "store-1", channel: { type: "LIVE" }, transactionId: "t-1", ...change });
+  return { shop, progress, payments, pay, clock, broken, store };
+}
+
+test("값은 3,000원에서 100,000원 사이이고, 많이 살수록 따로 살 때보다 싸다", () => {
+  for (const id of SKINS.items()) {
+    const { price, full, left } = SKINS.quote(id);
+    assert.ok(price >= 3_000 && price <= 100_000 && price <= full && left.length, id);
+    assert.ok(titleOf(id).length <= 40 && !titleOf(id).includes("undefined"), id);
+  }
+  const saved = (id) => { const { price, full } = SKINS.quote(id); return 1 - price / full; };
+  assert.ok(saved("set-pirate") > 0.15 && saved("all-all") > saved("set-pirate"));
+  // 이미 가진 것이 있으면 묶음 값에서 뺀다. 남은 것을 하나씩 사는 것보다 비싸지 않다.
+  const owned = ["who-pirate-marie", "plate-pirate"], part = SKINS.quote("set-pirate", owned);
+  assert.ok(part.price < SKINS.quote("set-pirate").price && part.price <= part.full);
+  assert.equal(SKINS.quote("set-pirate", SKINS.contains("set-pirate")).price, 0);
+  assert.deepEqual([SKINS.contains("set-none"), SKINS.contains("who-pirate-none"), SKINS.contains("__proto__"), SKINS.contains("")], [[], [], [], []]);
+});
+
+test("파는 캐릭터는 모두 그림이 있다", () => {
+  for (const id of SKINS.contains("all-all")) {
+    if (!["who", "dress"].includes(SKINS.kindOf(id))) continue;
+    for (const folder of ["", "face/", "m/"]) assert.ok(fs.existsSync(path.join(__dirname, "assets/cast", folder, `${SKINS.pictureOf(id)}.webp`)), `${folder}${id}`);
+    if (SKINS.kindOf(id) === "who") assert.ok(CAST.ART[SKINS.pictureOf(id)], id);
+  }
+});
+
+test("결제가 확인된 주문만 스킨을 주고, 두 번 불러도 한 번만 준다", async (t) => {
+  const { shop, progress, pay } = await setup(t);
+  const order = await shop.order(ME, "set-pirate", EMAIL);
+  assert.match(order.orderId, /^skin-[a-f0-9]{32}$/);
+  assert.equal(order.payment.totalAmount, SKINS.quote("set-pirate").price);
+  await assert.rejects(shop.complete(ME, order.orderId), /결제가 완료되지 않았습니다/);
+  assert.deepEqual((await progress.looks(ME)).owned, []);
+  pay(order);
+  await assert.rejects(shop.complete(OTHER, order.orderId), /주문을 찾을 수 없습니다/);
+  const [one, two] = await Promise.all([shop.complete(ME, order.orderId), shop.complete(ME, order.orderId)]);
+  assert.deepEqual(one, two);
+  assert.deepEqual((await progress.looks(ME)).owned.sort(), SKINS.contains("set-pirate").sort());
+  // 저절로 바뀌지 않는다. 쓰기를 눌러야 다른 사람에게도 보인다.
+  assert.equal(progress.look(ME), null);
+  for (const [slot, id] of [["plate", "plate-pirate"], ["who", "who-pirate-marie"], ["fx", "fx-pirate"]]) await shop.use(ME, slot, id);
+  assert.deepEqual(progress.look(ME), { plate: "pirate", who: "pirate-marie", fx: "pirate" });
+  await assert.rejects(shop.order(ME, "set-pirate", EMAIL), /이미 가지고 있는/);
+  assert.equal((await shop.order(ME, "all-all", EMAIL)).payment.totalAmount, SKINS.quote("all-all", SKINS.contains("set-pirate")).price);
+});
+
+test("금액, 통화, 상품 이름, 상점, 테스트 결제가 다르면 주지 않는다", async (t) => {
+  for (const [change, code] of [[{ amount: { total: 100 } }, "AMOUNT"], [{ currency: "USD" }, "CURRENCY"], [{ orderName: "다른 것" }, "ORDER_NAME"], [{ storeId: "x" }, "STORE"], [{ channel: { type: "TEST" } }, "TEST_CHANNEL"], [{ id: "x" }, "ID"]]) {
+    const { shop, progress, pay } = await setup(t), order = await shop.order(ME, "who-pink-mochi", EMAIL);
+    pay(order, change);
+    await assert.rejects(shop.complete(ME, order.orderId), (error) => error.diagnostic === `MISMATCH_${code}`);
+    assert.deepEqual((await progress.looks(ME)).owned, []);
+  }
+});
+
+test("결제하고 화면을 닫았어도 상점을 다시 열면 받고, 환불하면 빠진다", async (t) => {
+  const { shop, progress, pay, payments, clock } = await setup(t);
+  const order = await shop.order(ME, "fx-space", EMAIL);
+  pay(order);
+  const opened = await shop.status(ME);
+  assert.equal(opened.restored.item, "fx-space");
+  assert.deepEqual(opened.account.owned, ["fx-space"]);
+  assert.equal(opened.items.find((item) => item.id === "fx-space").price, 0);
+  payments.get(order.orderId).status = "CANCELLED";
+  clock.at += DAY;
+  assert.deepEqual((await shop.status(ME)).account.owned, []);
+  assert.equal(progress.look(ME), null);
+  assert.equal((await shop.order(ME, "fx-space", EMAIL)).payment.totalAmount, SKINS.PRICE.fx, "환불한 뒤에는 다시 살 수 있다");
+});
+
+test("같은 물건을 다시 누르면 앞의 주문을 이어 쓰고, 저장하지 못하면 결제창을 열지 않는다", async (t) => {
+  const { shop, broken } = await setup(t);
+  const first = await shop.order(ME, "plate-dev", EMAIL), second = await shop.order(ME, "plate-dev", EMAIL);
+  assert.equal(first.orderId, second.orderId);
+  broken.write = true;
+  await assert.rejects(shop.order(ME, "plate-space", EMAIL), (error) => error.status === 503);
+  broken.write = false;
+  await assert.rejects(shop.order(ME, "who-pirate-none", EMAIL), /없는 스킨/);
+  await assert.rejects(shop.order(ME, "plate-space", "이메일 아님"), /이메일/);
+});
+
+test("가진 스킨만, 맞는 자리에만 쓸 수 있고 빼기도 된다", async (t) => {
+  const { shop, progress, pay } = await setup(t), order = await shop.order(ME, "who-dev-pi", EMAIL);
+  pay(order); await shop.complete(ME, order.orderId);
+  await assert.rejects(shop.use(ME, "who", "who-dev-ruby"), /가지고 있지 않은/);
+  await assert.rejects(shop.use(ME, "plate", "who-dev-pi"), /가지고 있지 않은/);
+  await assert.rejects(shop.use(ME, "level", "who-dev-pi"), /요청/);
+  await shop.use(ME, "who", null);
+  assert.equal(progress.look(ME), null);
+  assert.deepEqual((await shop.use(ME, "who", "who-dev-pi")).use, { plate: null, who: "who-dev-pi", fx: null });
+  assert.equal(progress.view(ME).looks.use.who, "who-dev-pi");
+});
+
+test("주문한 서버와 결제를 확인하는 서버가 달라도 스킨을 받는다", async (t) => {
+  const { shop, progress, pay, payments, store } = await setup(t);
+  const other = createProgress({ store, now: () => 1.8e12 });
+  await other.refreshLeaders();
+  await other.looks(ME);
+  const order = await shop.order(ME, "who-pink-mochi", EMAIL);
+  pay(order);
+  const second = createSkinShop({ progress: other, durable: true, mode: "live", storeId: "store-1", channelKey: "channel-1", publicOrigin: "https://game.example", portone: { readPayment: async (id) => payments.get(id) }, now: () => 1.8e12 });
+  await second.complete(ME, order.orderId);
+  // 앞 서버가 그 뒤에 다른 기록을 저장해도 산 스킨은 지워지지 않는다.
+  progress.count(ME, "game"); await progress.flush();
+  assert.deepEqual((await progress.looks(ME)).owned, ["who-pink-mochi"]);
+  assert.deepEqual((await other.looks(ME)).owned, ["who-pink-mochi"]);
+});
+
+test("결제 연결이나 저장소가 없으면 팔지 않는다", async (t) => {
+  const { shop } = await setup(t, { durable: false });
+  assert.equal((await shop.status(ME)).open, false);
+  await assert.rejects(shop.order(ME, "plate-dev", EMAIL), (error) => error.status === 503);
+});

@@ -211,4 +211,4 @@ function createShop({ accounts, supabaseUrl = "", supabaseKey = "", mode = "", s
   return { status, order, result, complete, isOpen: async () => enabled && store.ready() };
 }
 
-module.exports = { PRICE, createShop };
+module.exports = { PRICE, createPortoneClient, createShop };

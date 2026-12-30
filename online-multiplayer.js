@@ -479,6 +479,9 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
   }
   function frameOf(player) { return player && !player.isBot && isSavedAccount(player.rankingKey) ? accounts.frame(player.rankingKey) : null; }
 
+  // 산 스킨으로 바꾼 모습. 프로필 테두리처럼 누구에게나 보인다.
+  function lookOf(player) { return player && !player.isBot && progress && isSavedAccount(player.rankingKey) ? progress.look(player.rankingKey) : null; }
+
   function refreshRankingIdentity(session, req) {
     const subject = getGoogleSubject(req);
     if (typeof subject === "string" && subject.length > 0) session.googleSubject = subject;
@@ -575,7 +578,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     const profiles = new Map((accounts?.leaders() || []).map((leader) => [leader.id, leader]));
     for (const [id, profile] of scoreProfiles) profiles.set(id, profile);
     return [...profiles.entries()]
-      .map(([id, profile]) => ({ id, nickname: profile.nickname || "게스트", avatarUrl: profile.avatarUrl || null, score: scoreOf(id), frame: frameOf({ rankingKey: id }) }))
+      .map(([id, profile]) => ({ id, nickname: profile.nickname || "게스트", avatarUrl: profile.avatarUrl || null, score: scoreOf(id), frame: frameOf({ rankingKey: id }), look: lookOf({ rankingKey: id }) }))
       .filter((item) => item.score > 0)
       .sort((a, b) => b.score - a.score || a.nickname.localeCompare(b.nickname, "ko"))
       .slice(0, 5);
@@ -615,7 +618,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
   const progressKey = (session) => session.rankingKey || session.playerId;
   function sendRanks(socket) {
     if (!progress) return;
-    const ranks = progress.ranking(10).map((row) => ({ ...row, nickname: scoreProfiles.get(row.id)?.nickname || row.nickname, frame: frameOf({ rankingKey: row.id }), isSelf: row.id === progressKey(socket.session) }));
+    const ranks = progress.ranking(10).map((row) => ({ ...row, nickname: scoreProfiles.get(row.id)?.nickname || row.nickname, frame: frameOf({ rankingKey: row.id }), look: lookOf({ rankingKey: row.id }), isSelf: row.id === progressKey(socket.session) }));
     send(socket, { type: "ranks", ranks });
   }
   // 저장된 기록을 불러오기 전에는 보내지 않는다. 빈 기록을 먼저 보내면 화면이 이미 얻은 직업을 방금 얻은 것으로 안다.
@@ -638,6 +641,12 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       for (const socket of sockets.values()) {
         if (progressChanged.has(progressKey(socket.session))) sendProgress(socket);
         if (progressChanged.has(null)) sendRanks(socket);
+      }
+      // 스킨을 바꾼 사람이 있는 방은 다시 그린다.
+      for (const room of rooms.values()) {
+        const looks = JSON.stringify(roomPlayers(room).map(lookOf));
+        if (room.shownLooks !== undefined && room.shownLooks !== looks) broadcastRoom(room);
+        room.shownLooks = looks;
       }
       progressChanged.clear();
     }, 300);
@@ -935,7 +944,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
         ? gamePlayer?.jobId || member.jobId || "civilian"
         : member.jobId || gamePlayer?.jobId || "civilian";
       return {
-        id: member.id, nickname: presentNickname(gamePlayer, member.nickname), avatarUrl: presentAvatar(gamePlayer, member.avatarUrl || null), frame: frameOf(member),
+        id: member.id, nickname: presentNickname(gamePlayer, member.nickname), avatarUrl: presentAvatar(gamePlayer, member.avatarUrl || null), frame: frameOf(member), look: lookOf(member),
         jobId: maySeeJob ? visibleJobId : null,
         randomJob: maySeeJob && Boolean(member.randomJob),
         controlMode: member.id === viewerId ? member.controlMode || "beginner" : null,
@@ -974,7 +983,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       proposalSeconds: vote.status === "proposal" ? Math.max(0, Math.ceil((vote.proposalEndsAt - Date.now()) / 1000)) : 0,
     };
     const safePlayers = game.players.map((player) => ({
-      id: player.id, nickname: presentNickname(player), avatarUrl: presentAvatar(player), frame: frameOf(player),
+      id: player.id, nickname: presentNickname(player), avatarUrl: presentAvatar(player), frame: frameOf(player), look: lookOf(player),
       jobId: ended || player.id === viewerId ? player.jobId || "civilian" : null,
       locationHistory: canSeePlayerLocation(player)
         ? historyFor(player).map((record) => ({ at: record.at, location: locationLabel(record.position) }))
@@ -997,7 +1006,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       return {
         id: message.id, authorId: mine ? message.personaId : message.displayPersonaId || message.personaId,
         nickname: persona && !persona.alive ? `${nickname} - 관전` : nickname,
-        avatarUrl: persona?.avatarUrl || message.displayAvatarUrl || null, frame: frameOf(persona), text: heard(message.controllerId, message.text), at: message.at,
+        avatarUrl: persona?.avatarUrl || message.displayAvatarUrl || null, frame: frameOf(persona), look: lookOf(persona), text: heard(message.controllerId, message.text), at: message.at,
         own: mine,
         spectatorOnly: Boolean(message.spectatorOnly),
       };
@@ -1198,7 +1207,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       } : null,
       assassinationTargets,
       messages: visibleMessages,
-      voteChat: vote.status === "active" ? game.voteChat.slice(-80).map(({ controllerId, ...item }) => ({ ...item, text: heard(controllerId, item.text), frame: frameOf(gamePlayer(game, item.authorId)), own: controllerId === viewerId })) : [],
+      voteChat: vote.status === "active" ? game.voteChat.slice(-80).map(({ controllerId, ...item }) => ({ ...item, text: heard(controllerId, item.text), frame: frameOf(gamePlayer(game, item.authorId)), look: lookOf(gamePlayer(game, item.authorId)), own: controllerId === viewerId })) : [],
       voteQuorum: voteQuorum(game), voteState: safeVote,
       startedAt: game.startedAt, liveStartedAt: game.liveStartedAt, duration: game.duration,
       seconds: Math.max(0, Math.ceil((game.endsAt - now) / 1000)),

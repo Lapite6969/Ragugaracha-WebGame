@@ -63,7 +63,7 @@
     </script>
     <link rel="icon" href="./assets/site-icon.svg?v=roach-20261222" type="image/svg+xml" />
     <!-- 필요할 때 받는 파일과 파일마다의 지문. tools/build.js 가 적는다. -->
-    <meta name="files" content="lang-words.js?v=531cde95c7 worlds.js?v=1b13ead91a world-sounds.js?v=46ed98db7b theme-home.js?v=378d7fab73 story-words.js?v=0b1c16ac8a story-tales.js?v=bd35702569 first-case.js?v=4babf86025 welcome.js?v=40246cd484 welcome.css?v=6d3276ec50 first-case.css?v=5b71c58c4f story.css?v=c3b1149dbc movie.js?v=34d6e53c4b movie-words.js?v=65d0410604 pay.js?v=c25e96b84b pay.css?v=3b2684a636 themes-classic.css?v=5f4db08d34 themes-horror.css?v=dd3cca6992 themes-pink.css?v=81c0ff94b6 themes-cyber.css?v=b6b310cb7f themes-dungeon.css?v=958b904b7b themes-pirate.css?v=cc9365e8c0 themes-space.css?v=4d6a941fc7 themes-dev.css?v=331e769515" />
+    <meta name="files" content="lang-words.js?v=2c46653c14 worlds.js?v=1b13ead91a world-sounds.js?v=46ed98db7b theme-home.js?v=378d7fab73 story-words.js?v=0b1c16ac8a story-tales.js?v=bd35702569 first-case.js?v=4babf86025 welcome.js?v=40246cd484 welcome.css?v=6d3276ec50 first-case.css?v=5b71c58c4f story.css?v=c3b1149dbc movie.js?v=34d6e53c4b movie-words.js?v=65d0410604 skins.js?v=252d2aaa00 skin-store.js?v=3c5b83d818 skin-store.css?v=cd41158672 pay.js?v=fd69c627ca pay.css?v=00b5e4e0a0 themes-classic.css?v=5f4db08d34 themes-horror.css?v=dd3cca6992 themes-pink.css?v=81c0ff94b6 themes-cyber.css?v=b6b310cb7f themes-dungeon.css?v=958b904b7b themes-pirate.css?v=cc9365e8c0 themes-space.css?v=4d6a941fc7 themes-dev.css?v=331e769515" />
     <script>
       // 고른 스타일의 꾸밈 파일과 글꼴을 가장 먼저 부탁해 둔다. 입히는 일은 themes.js 가 한다.
       (function () {
@@ -84,7 +84,7 @@
     </script>
     <script src="./lang.js?v=a3df62f485"></script>
     <link rel="stylesheet" href="./styles.css?v=b2717bcc60" />
-    <link rel="stylesheet" href="./frames.css?v=54feda3d9a" />
+    <link rel="stylesheet" href="./frames.css?v=53041697e1" />
     <link rel="stylesheet" href="./progress.css?v=1fadd8ae08" />
     <link rel="stylesheet" href="./fx.css?v=aaff643dbd" />
     <link rel="stylesheet" href="./kids.css?v=774dfd4b93" />
@@ -108,7 +108,7 @@
           <div class="profile-menu hidden" id="profileMenu">
             <div class="profile-menu-title"><b>계정과 프로필</b><small id="profileMenuStatus">Google 계정을 연결하면 프로필 사진을 사용할 수 있어요.</small></div>
             <button class="provider-option" data-provider="Google"><span class="provider-logo google-logo">G</span><span>Google 계정 연결</span><small id="googleHeaderConnectState">설정 중</small></button>
-            <button class="profile-menu-link" id="openSkinShop">프로필 테두리 상점 <span>↗</span></button>
+            <button class="profile-menu-link" id="openSkinShop">스킨 상점 <span>↗</span></button>
           </div>
         </div>
       </header>
@@ -355,7 +355,7 @@
                       <label class="profile-label" for="profileNicknameInput">기본 닉네임</label><input id="profileNicknameInput" class="phone-profile-input" maxlength="18" placeholder="닉네임" />
                       <button class="secondary-button wide-button" id="saveNickname">닉네임 저장</button>
                       <button class="google-connect-button" id="googleProfileConnect"><span class="google-connect-mark">G</span><span><b>Google 계정 연결</b><small id="googlePhoneConnectState">설정 확인 중</small></span><span>→</span></button>
-                      <div class="skin-preview"><b>프로필 테두리</b><button id="phoneSkinShop">상점</button></div>
+                      <div class="skin-preview"><b>스킨</b><button id="phoneSkinShop">상점</button></div>
                     </section>
                   </div>
                   <div id="skillMenu" class="skill-menu hidden" role="group" aria-label="직업 능력"></div>
@@ -401,7 +401,7 @@
           <a href="#credits" id="creditsButton">에셋 출처</a>
         </nav>
         <p>참여 시각·닉네임·방·IP는 분쟁 확인을 위해 비공개 기록으로 30일 보관됩니다. 채팅은 신고된 말만 보관합니다.</p>
-        <template id="businessTopic-period"><p>유료 디지털 상품은 결제 승인 후 계정에 즉시 제공되며, 별도 이용기간이 표시되지 않은 상품은 서비스 운영 기간 동안 이용할 수 있습니다. 현재 판매 상품은 프로필 테두리 뽑기 1회 5,000원입니다. 향후 상품 구성과 운영 방침에 따라 상품 가격은 최대 1,000,000원까지 책정될 수 있으며, 해당 상품을 판매할 경우 결제 전에 가격과 제공 내용을 별도로 안내합니다.</p></template>
+        <template id="businessTopic-period"><p>유료 디지털 상품은 결제 승인 후 계정에 즉시 제공되며, 별도 이용기간이 표시되지 않은 상품은 서비스 운영 기간 동안 이용할 수 있습니다. 현재 판매 상품은 프로필 테두리 뽑기 1회 5,000원입니다. 향후 상품 구성과 운영 방침에 따라 상품 가격은 최대 1,000,000원까지 책정될 수 있으며, 해당 상품을 판매할 경우 결제 전에 가격과 제공 내용을 별도로 안내합니다.</p><p>스킨(캐릭터, 이름표, 연출, 묶음)도 판매합니다. 가격은 3,000원부터 100,000원까지이며, 상품마다 가격과 들어 있는 것을 결제 전에 보여 드립니다. 스킨은 모습만 바꾸고 능력에는 영향이 없습니다.</p></template>
         <template id="businessTopic-exchange"><p>디지털 상품 간 교환은 지원하지 않습니다. 상품이 잘못 지급되거나 지급되지 않은 경우 <a href="mailto:mfakecan002@gmail.com">mfakecan002@gmail.com</a>으로 문의하면 확인 후 정정하거나 환불합니다.</p></template>
         <template id="businessTopic-refund"><p>청약철회와 환불은 관련 법령에 따라 처리합니다. 기본 청약철회 기간은 계약내용 서면을 받은 날부터 7일이며, 상품 공급이 늦은 경우 공급받거나 제공이 시작된 날부터 7일입니다. 디지털콘텐츠 제공이 시작된 거래의 청약철회 제한은 결제 전에 별도 표시하고 법령상 필요한 조치를 한 경우에만 적용합니다. 표시·광고 또는 계약내용과 다르게 제공된 경우에는 공급일부터 3개월 이내 또는 그 사실을 안 날부터 30일 이내에 신청할 수 있습니다. 환급 대상은 전자상거래법 제18조 제2항에 따라 청약철회일 등 법정 기준일부터 3영업일 이내 처리합니다. 취소·환불 신청은 <a href="mailto:mfakecan002@gmail.com">mfakecan002@gmail.com</a>으로 보내 주세요.</p></template>
         <template id="businessTopic-cancel"><p>결제 전에는 결제창에서 취소할 수 있습니다. 결제 후 취소·환불은 <a href="mailto:mfakecan002@gmail.com">mfakecan002@gmail.com</a>으로 신청해 주세요. 환급 대상은 청약철회일 등 법정 기준일부터 3영업일 이내 처리합니다. 카드 결제는 결제업자에게 청구 정지 또는 취소를 지체 없이 요청하며, 카드사 반영에는 별도 처리 시간이 걸릴 수 있습니다. 미성년자가 법정대리인의 동의 없이 체결한 계약은 본인 또는 법정대리인이 취소할 수 있습니다.</p></template>
@@ -415,7 +415,7 @@
       <div class="business-info-dialog-body" id="businessInfoDialogBody"></div>
     </dialog>
 
-    <div class="game-cutin hidden" id="gameCutin" role="status" aria-live="assertive" aria-atomic="true"><canvas class="cutin-curtain" id="cutinCurtain" aria-hidden="true"></canvas><div class="cutin-stage"><img class="cutin-boss hidden" id="cutinBoss" alt="" /><h2 id="cutinTitle">게임 시작!</h2><p id="cutinSubtitle">게임이 시작되었습니다.</p></div></div>
+    <div class="game-cutin hidden" id="gameCutin" role="status" aria-live="assertive" aria-atomic="true"><canvas class="cutin-curtain" id="cutinCurtain" aria-hidden="true"></canvas><div class="cutin-crew" id="cutinCrew" aria-hidden="true"></div><div class="cutin-stage"><img class="cutin-boss hidden" id="cutinBoss" alt="" /><h2 id="cutinTitle">게임 시작!</h2><p id="cutinSubtitle">게임이 시작되었습니다.</p></div></div>
     <section class="screen tutorial-picker hidden" id="tutorialPicker" role="region" aria-labelledby="tutorialPickerTitle">
       <div class="tutorial-picker-window">
         <div class="window-titlebar"><span><i class="window-app-glyph" aria-hidden="true">?</i><span id="tutorialPickerTitle">튜토리얼</span></span><button id="tutorialPickerClose" type="button" aria-label="튜토리얼 닫기">×</button></div>
@@ -517,7 +517,7 @@
     <script src="./cast.js?v=3af07f5a38" defer></script>
     <script src="./cast-live.js?v=954a9fa9f0" defer></script>
     <script src="./story-mode.js?v=dcdc7d2849" defer></script>
-    <script src="./theme-fx.js?v=11b3d22c5f" defer></script>
+    <script src="./theme-fx.js?v=cc3cf06f62" defer></script>
     <script src="./fx.js?v=68f3b4cd3c" defer></script>
     <script src="./scene-worlds.js?v=aedfda059e" defer></script><script src="./scene-live.js?v=a84f9535e6" defer></script><script src="./theme-live.js?v=e2ddd86699" defer></script>
     <script src="./music.js?v=8f69b94ebe" defer></script>
@@ -525,9 +525,9 @@
     <script src="./game-fx.js?v=efd05014e3" defer></script>
     <script src="./job-art.js?v=d747ac0530" defer></script>
     <script src="./kids.js?v=7da8f92d06" defer></script>
-    <script src="./progress-ui.js?v=32923e6654" defer></script>
-    <script src="./ranked-prep.js?v=a06d2bbc9e" defer></script>
-    <script src="./game.js?v=366bfd31bd" defer></script>
+    <script src="./progress-ui.js?v=83e05bcf94" defer></script>
+    <script src="./ranked-prep.js?v=c0214c09a9" defer></script>
+    <script src="./game.js?v=6c9481db40" defer></script>
     <script src="./business-info.js?v=a9e3080f0d" defer></script>
   </body>
 </html>

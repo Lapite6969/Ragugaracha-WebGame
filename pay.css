@@ -37,3 +37,14 @@ button { touch-action: manipulation; }
 .pay-result .has-frame { width: 105px !important; height: 105px !important; margin: 56px !important; font-size: 40px !important; }
 .pay-result.is-done .has-frame { animation: pay-pop .5s ease-out; }
 @keyframes pay-pop { 0% { transform: scale(.6); } 60% { transform: scale(1.15); } }
+/* 스킨 결제 */
+.pay-skin { display: flex; justify-content: center; align-items: flex-end; height: min(300px, 38vh); overflow: hidden; border: 2px inset #eee; background: #20242d center / cover no-repeat; }
+.pay-skin img { min-width: 0; flex: 0 1 auto; width: 34%; height: 100%; object-fit: contain; object-position: 50% 100%; margin: 0 -3%; } .pay-skin img:only-child { width: auto; height: 170%; align-self: flex-start; margin-top: 8px; }
+.pay-skin .name-plate { align-self: center; font-size: 24px; padding: 8px 24px; }
+.pay-skin[data-world="classic"] { background-image: url("./assets/scene/m/classic-bg.webp"); } .pay-skin[data-world="horror"] { background-image: url("./assets/scene/m/horror-bg.webp"); } .pay-skin[data-world="pink"] { background-image: url("./assets/scene/m/pink-bg.webp"); } .pay-skin[data-world="cyber"] { background-image: url("./assets/scene/m/cyber-bg.webp"); }
+.pay-skin[data-world="dungeon"] { background-image: url("./assets/scene/m/dungeon-bg.webp"); } .pay-skin[data-world="pirate"] { background-image: url("./assets/scene/m/pirate-bg.webp"); } .pay-skin[data-world="space"] { background-image: url("./assets/scene/m/space-bg.webp"); } .pay-skin[data-world="dev"] { background-image: url("./assets/scene/m/dev-bg.webp"); }
+.pay-skin.is-all img { flex: none; width: 34%; margin: 0 -11%; }
+.pay-price s { color: #666; font-size: 15px; font-weight: 400; }
+.pay-link { justify-self: center; padding: 8px; color: #00007a; }
+.pay-reward-shade.is-skin { cursor: default; } .is-skin .pay-reward-card { width: min(420px, 100%); } .is-skin .pay-skin { width: 100%; }
+.pay-reward-card button { width: 100%; min-height: 52px; border: 2px outset #eee; background: #ffda57; color: #111; font: 700 18px var(--sans); cursor: pointer; }

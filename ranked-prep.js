@@ -66,7 +66,7 @@ function prepSeat(room, prep, seat, showBan = true) {
   const ban = !showBan ? "" : seat.ban ? `<span class="prep-ban is-set"><img src="${JOB_ART.portrait(seat.ban)}" alt="" /><i>${jobNameOf(seat.ban)} 금지</i></span>`
     : `<span class="prep-ban${turn && seat.ban === null ? " is-open" : ""}"><i>${seat.ban === "" ? "금지 안 함" : turn ? "고르는 중" : ""}</i></span>`;
   return `<li class="prep-seat${own ? " is-me" : ""}${turn && seat.ban === null ? " is-turn" : ""}" data-ui-color="--player-color:${playerUiColor(member.id, room.members)}">
-    <span class="prep-person">${avatarMarkup(member.nickname, member.avatarUrl, "avatar-block", member.frame)}<b>${esc(member.nickname)}</b>${tierImage(member.tier)}</span>${ban}</li>`;
+    <span class="prep-person">${avatarMarkup(member.nickname, member.avatarUrl, "avatar-block", member.frame, "", member.look)}<b>${nameMark(member.nickname, member.look)}</b>${tierImage(member.tier)}</span>${ban}</li>`;
 }
 function renderPrepIntro(room, prep, isNew) {
   patchMarkup($("prepBody"), "intro", `<div class="prep-intro"><strong class="prep-big">게임 준비</strong><p>직업 금지, 직업 고르기, 시작 위치 고르기를 하고 바로 시작합니다.</p>

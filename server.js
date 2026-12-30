@@ -14,6 +14,7 @@ const { STAGE_POINTS, accountId, createAccounts, fileStore, openLogin, sealLogin
 const { createProgress, fileProgressStore, supabaseProgressStore } = require("./progress.js");
 const { createAi, fileAiStore, supabaseAiStore } = require("./ai-commander.js");
 const { createShop } = require("./shop.js");
+const { createSkinShop } = require("./skin-shop.js");
 const { localizePage } = require("./page-language.js");
 const { inlineScripts, securityHeaders } = require("./security-headers.js");
 
@@ -66,7 +67,7 @@ const MIME = {
   ".txt": "text/plain; charset=utf-8",
   ".xml": "application/xml; charset=utf-8",
 };
-const PUBLIC_FILES = new Set(["/index.html", "/styles.css", "/game.js", "/profile-frames.js", "/job-art.js", "/progress-ui.js", "/progress.css", "/frames.css", "/pay.css", "/themes-classic.css", "/themes-horror.css", "/themes-pink.css", "/themes-cyber.css", "/themes-dungeon.css", "/themes-pirate.css", "/themes-space.css", "/themes-dev.css", "/themes.js", "/worlds.js", "/world-sounds.js", "/theme-home.js", "/theme-fx.js", "/cast.js", "/cast-live.js", "/scene-worlds.js", "/scene-live.js", "/theme-live.js", "/story-mode.js", "/story-words.js", "/story-tales.js", "/first-case.js", "/welcome.js", "/welcome.css", "/first-case.css", "/story.css", "/movie.js", "/movie-words.js", "/music.js", "/business-info.js", "/ranked-prep.js", "/kids.js", "/kids.css", "/fx.js", "/sound.js", "/game-fx.js", "/fx.css", "/tutorial.js", "/online-client.js", "/voice-chat.js", "/lang.js", "/lang-words.js", "/about.html", "/privacy.html", "/pay.html", "/pay.js", "/about.css", "/robots.txt", "/sitemap.xml", "/google5cda92011db7db62.html"]);
+const PUBLIC_FILES = new Set(["/index.html", "/styles.css", "/game.js", "/profile-frames.js", "/skins.js", "/skin-store.js", "/skin-store.css", "/job-art.js", "/progress-ui.js", "/progress.css", "/frames.css", "/pay.css", "/themes-classic.css", "/themes-horror.css", "/themes-pink.css", "/themes-cyber.css", "/themes-dungeon.css", "/themes-pirate.css", "/themes-space.css", "/themes-dev.css", "/themes.js", "/worlds.js", "/world-sounds.js", "/theme-home.js", "/theme-fx.js", "/cast.js", "/cast-live.js", "/scene-worlds.js", "/scene-live.js", "/theme-live.js", "/story-mode.js", "/story-words.js", "/story-tales.js", "/first-case.js", "/welcome.js", "/welcome.css", "/first-case.css", "/story.css", "/movie.js", "/movie-words.js", "/music.js", "/business-info.js", "/ranked-prep.js", "/kids.js", "/kids.css", "/fx.js", "/sound.js", "/game-fx.js", "/fx.css", "/tutorial.js", "/online-client.js", "/voice-chat.js", "/lang.js", "/lang-words.js", "/about.html", "/privacy.html", "/pay.html", "/pay.js", "/about.css", "/robots.txt", "/sitemap.xml", "/google5cda92011db7db62.html"]);
 
 // 예전 주소로 첫 화면을 열면 새 주소로 넘긴다. 이미 열려 있는 화면의 연결과 파일은 그대로 받아 준다.
 const MOVED_HOSTS = new Map([["ragugaracha.kro.kr", "https://ragugaracha.app"], ["ragugaracha-webgame.onrender.com", "https://ragugaracha.app"]]);
@@ -364,12 +365,14 @@ function shopLimited(id) {
 }
 
 // 상점 요청. 누구의 계정인지는 서버가 확인한 구글 로그인으로만 정하고, 게스트는 볼 수만 있다.
+const SKIN_ACTIONS = { "/api/skins": "skins", "/api/skins/order": "skin-order", "/api/skins/complete": "skin-complete", "/api/skins/use": "skin-use" };
 async function handleShop(req, res, action, url) {
   const session = currentGoogleSession(req);
   const subject = session?.subject;
   const account = subject ? accountId(subject) : null;
   try {
     if (shopLimited(account || remoteIp(req))) { sendJson(res, 429, { error: "잠시 뒤 다시 시도해 주세요." }); return; }
+    if (req.method === "GET" && action === "skins") { sendJson(res, 200, await skinShop.status(account)); return; }
     if (req.method === "GET" && action === "status") { sendJson(res, 200, await shop.status(account)); return; }
     if (req.method === "GET" && action === "result") {
       if (!account) { sendJson(res, 401, { error: "Google 계정을 연결해 주세요." }); return; }
@@ -381,6 +384,9 @@ async function handleShop(req, res, action, url) {
     if (!String(req.headers["content-type"] || "").toLowerCase().startsWith("application/json")) { sendJson(res, 415, { error: "JSON 요청이 필요합니다." }); return; }
     if (!account) { sendJson(res, 401, { error: "Google 계정을 연결하면 이용할 수 있습니다." }); return; }
     const input = await readJson(req) || {};
+    if (action === "skin-order") { sendJson(res, 200, await skinShop.order(account, String(input.item || ""), session?.user?.email || "")); return; }
+    if (action === "skin-complete") { sendJson(res, 200, await skinShop.complete(account, String(input.paymentId || ""))); return; }
+    if (action === "skin-use") { sendJson(res, 200, await skinShop.use(account, String(input.slot || ""), input.id === null ? null : String(input.id || ""))); return; }
     if (action === "order") {
       sendJson(res, 200, await shop.order(account, session?.user?.email || ""));
       return;
@@ -399,6 +405,15 @@ async function handleShop(req, res, action, url) {
   }
 }
 
+const skinShop = createSkinShop({
+  progress,
+  durable: SUPABASE_CONSENT_ENABLED,
+  mode: process.env.PORTONE_MODE,
+  storeId: process.env.PORTONE_STORE_ID,
+  channelKey: process.env.PORTONE_CHANNEL_KEY,
+  apiSecret: process.env.PORTONE_API_SECRET,
+  publicOrigin: process.env.PUBLIC_ORIGIN || "https://ragugaracha.app",
+});
 const reports = createReports({
   store: SUPABASE_CONSENT_ENABLED ? supabaseReportStore({ url: SUPABASE_URL, headers: supabaseHeaders }) : fileReportStore(path.join(AUDIT_DIR, "reports.json")),
   // 게스트는 접속한 곳으로 구분한다. 주소는 알아볼 수 없게 바꿔서 저장한다.
@@ -500,6 +515,7 @@ const server = http.createServer(async (req, res) => {
     } catch (error) { sendJson(res, error.status || 503, { error: error.status ? error.message : "consent store unavailable" }); }
     return;
   }
+  if (Object.hasOwn(SKIN_ACTIONS, url.pathname)) { await handleShop(req, res, SKIN_ACTIONS[url.pathname], url); return; }
   const shopAction = { "/api/shop": "status", "/api/shop/frame": "frame", "/api/shop/order": "order", "/api/shop/complete": "complete", "/api/shop/result": "result" }[url.pathname];
   if (shopAction) { await handleShop(req, res, shopAction, url); return; }
   if (req.method === "GET" && url.pathname === "/api/auth/config") {

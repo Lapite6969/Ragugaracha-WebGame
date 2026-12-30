@@ -112,7 +112,7 @@ function wallpaperSettings() {
   return `<ul class="skin-list">${photo}${skin ? skinTile(skin) : ""}</ul>`;
 }
 // 패스에서 받은 스킨은 보관함에서 고른다. 배경화면 설정에는 지금 스킨만 보인다.
-function skinBag() { return `<ul class="skin-list">${(progressUi.data?.skins || []).filter((skin) => skin.open).map(skinTile).join("")}</ul>`; }
+function skinBag() { return `<ul class="skin-list">${(progressUi.data?.skins || []).filter((skin) => skin.open).map(skinTile).join("")}<li class="is-bought"><b>산 스킨 ${progressUi.data?.looks?.owned.length || 0}개</b><button type="button" class="secondary-button" data-skin-store>${progressUi.data?.looks?.owned.length ? "고르기" : "상점"}</button></li></ul>`; }
 function skinTile(skin) {
   const now = skin.id === progressUi.data.skin && !(wallpaper.on && wallpaper.photo) && uiStyle() === "classic";
   return `<li class="${now ? "is-now" : ""}">${skinSample(skin.id)}<b>${skin.name}</b>${now ? "<i>쓰는 중</i>" : `<button type="button" class="secondary-button" data-skin-use="${skin.id}">쓰기</button>`}</li>`;
@@ -190,7 +190,7 @@ function renderRankScreen() {
   const points = progressUi.rankTab === "points";
   const rows = points ? state.onlineRanking.slice(0, 10) : progressUi.ranks;
   setMarkup($("rankBoard"), `${rows.length
-    ? `<ol class="rank-rows">${rows.map((row, index) => `<li class="${row.isSelf || row.id === state.accountId ? "is-me" : ""}"><b>${index + 1}</b>${avatarMarkup(row.nickname, null, "rank-avatar", row.frame)}<span>${esc(row.nickname)}</span>${points ? "" : tierImage(row.tier)}<strong>${Number(points ? row.score || 0 : row.mmr).toLocaleString()}${points ? "P" : ""}</strong></li>`).join("")}</ol>`
+    ? `<ol class="rank-rows">${rows.map((row, index) => `<li class="${row.isSelf || row.id === state.accountId ? "is-me" : ""}"><b>${index + 1}</b>${avatarMarkup(row.nickname, null, "rank-avatar", row.frame, "", row.look)}<span>${nameMark(row.nickname, row.look)}</span>${points ? "" : tierImage(row.tier)}<strong>${Number(points ? row.score || 0 : row.mmr).toLocaleString()}${points ? "P" : ""}</strong></li>`).join("")}</ol>`
     : `<p class="progress-note">${points ? "아직 점수를 얻은 사람이 없습니다." : "아직 랭킹전을 한 사람이 없습니다."}</p>`}
     ${points ? '<p class="progress-note">이기면 받습니다. 마피아 100P, 시민 20P</p>' : ""}`);
 }
@@ -298,7 +298,9 @@ function applyProgress(data) {
   // 게스트로 있다가 Google 계정을 연결하면 다른 사람의 기록이 되므로 견주지 않는다.
   const before = progressUi.data?.owner === data.owner ? progressUi.data : null;
   progressUi.data = data;
+  if (location.hash === "#skins" && state.screen === "homeScreen") { history.replaceState(null, "", location.pathname); void showSkinStore("mine"); }
   if (data.skin !== document.documentElement.dataset.skin) applySkin(data.skin);
+  if (JSON.stringify(before?.looks) !== JSON.stringify(data.looks)) updateProfileUI();
   const opened = before ? Object.keys(data.jobs).filter((id) => data.jobs[id].open && before.jobs[id] && !before.jobs[id].open) : [];
   // 선택권으로 연 직업은 보고 있는 창에서 바로 나타난다.
   if (opened.includes(jobPicker.openedId)) { playSfx("fanfare"); FX.win(JOB_ART.color(jobPicker.openedId)); }
@@ -347,6 +349,9 @@ function promoSlides() {
   if (next) slides.splice(1, 0, { key: `pass-${next.level}`, skin: next.reward, tag: `패스 ${next.level}단계`, title: next.name, text: next.open ? "지금 받을 수 있습니다" : `별 ${next.level * data.levelStars - data.stars}개를 더 모으면 받습니다`, value: Math.min(data.stars, next.level * data.levelStars), need: next.level * data.levelStars, go: () => openMissionScreen("pass") });
   // 받을 별이 있으면 맨 앞에 나온다. 미션 창은 이 배너로만 들어가므로 다 받은 뒤에도 남겨 둔다.
   if (task) slides.splice(isReady(task) ? 0 : 1, 0, { key: `task-${task.id}`, star: task.stars, tag: task.tag, title: task.text, text: task.got ? "모두 받았습니다" : isReady(task) ? "다 했습니다. 별을 받으세요" : `하면 별 ${task.stars}개를 받습니다`, value: task.count, need: task.need, go: () => openMissionScreen("basic") });
+  // 배너의 마지막은 스킨 상점이다. 날마다 다른 캐릭터가 나온다.
+  const faces = ["pink-mochi", "pirate-marie", "cyber-neon", "horror-eve", "space-luna", "dungeon-serena", "dev-ruby"], face = faces[dayTurn % faces.length];
+  slides.push({ key: `shop-${face}`, face, tag: "스킨 상점", title: "다른 테마의 캐릭터", text: "내 얼굴과 이름표, 승리 장면을 바꿉니다", go: () => showSkinStore(face.split("-")[0]) });
   return slides;
 }
 function renderPromo(step = 0) {
@@ -358,14 +363,14 @@ function renderPromo(step = 0) {
   promo.index = (promo.index + step + promo.slides.length) % promo.slides.length;
   promo.timer = setTimeout(() => renderPromo(document.hidden ? 0 : 1), 6_500);
   const slide = promo.slides[promo.index];
-  $("promo").dataset.kind = slide.job ? "job" : slide.skin ? "skin" : "star";
+  $("promo").dataset.kind = slide.job ? "job" : slide.skin || slide.face ? "skin" : "star";
   $("promo").style.setProperty("--promo-color", slide.job ? JOB_ART.color(slide.job) : slide.skin === "ticket" ? "#ffd23f" : slide.skin ? "#5ad1ff" : "#ffd23f");
   setMarkup($("promoDots"), promo.slides.map((item, index) => `<button type="button" data-promo="${index}" aria-label="${index + 1}번째 보기" aria-pressed="${index === promo.index}"></button>`).join(""));
-  setMarkup($("promoCopy"), `<i>${slide.tag}</i><b>${slide.title}</b><span>${slide.text}</span>${progressBar(slide.value, slide.need)}`);
+  setMarkup($("promoCopy"), `<i>${slide.tag}</i><b>${slide.title}</b><span>${slide.text}</span>${slide.face ? "" : progressBar(slide.value, slide.need)}`);
   if (promo.shown === slide.key) return;
   promo.shown = slide.key;
   $("promoStage").classList.toggle("hidden", !slide.job);
-  setMarkup($("promoPicture"), slide.job ? "" : slide.skin === "ticket" ? '<span class="job-ticket">♟</span>' : slide.skin ? skinSample(slide.skin) : `<span class="promo-star">★<small>${slide.star}</small></span>`);
+  setMarkup($("promoPicture"), slide.job ? "" : slide.face ? `<img class="promo-face" src="./assets/cast/face/${slide.face}.webp" alt="" />` : slide.skin === "ticket" ? '<span class="job-ticket">♟</span>' : slide.skin ? skinSample(slide.skin) : `<span class="promo-star">★<small>${slide.star}</small></span>`);
   if (slide.job) { promo.stage ||= JOB_ART.createStage($("promoStage")); promo.stage.play(slide.job); } else promo.stage?.stop();
   // 새 내용이 빛과 함께 미끄러져 들어온다.
   $("promoCard").classList.remove("is-in");
@@ -563,6 +568,7 @@ function setupProgress() {
     else if (photoUse !== undefined) showWallpaper(true);
     else if (uiStyleChoice) { setUiStyle(uiStyleChoice); renderSettingsScreen(); }
     else if (skinUse) useSkin(skinUse);
+    else if (button.hasAttribute("data-skin-store")) void showSkinStore(progressUi.data?.looks?.owned.length ? "mine" : "");
   });
   $("wallpaperFile").addEventListener("change", (event) => {
     const [file] = event.target.files;

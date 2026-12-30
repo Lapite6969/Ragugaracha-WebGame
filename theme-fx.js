@@ -200,9 +200,13 @@ const THEME_FX = (() => {
   const light = (color, amount) => hex(parse(color).map((value) => value + (255 - value) * amount));
 
   // fx.js 가 물어본다. 원래 화면이거나 어린이 화면이면 null 이라 원래 이펙트가 나온다.
-  function current() {
+  // 연출 스킨을 쓰면 화면 스타일 대신 그 스타일의 이펙트가 나온다. wear 는 상점에서 잠깐 미리 볼 때 쓴다.
+  let worn = "";
+  function wear(style) { worn = style; }
+  function current(skin = "") {
     if (typeof uiStyle !== "function" || (typeof kids === "object" && kids.on)) return null;
-    return LOOKS[uiStyle()] ? uiStyle() : null;
+    const style = worn || skin || myLook()?.fx || uiStyle();
+    return LOOKS[style] ? style : null;
   }
   const bitOf = (look, list, color, size) => {
     const bit = pick(list);
@@ -374,8 +378,8 @@ const THEME_FX = (() => {
   }
 
   // 컷인 한 번에 쓸 붓. 원래 화면이면 null 이라 game.js 의 픽셀 커튼이 쓰인다.
-  function curtain(canvas, look) {
-    const style = current(); if (!style) return null;
+  function curtain(canvas, look, skin = "") {
+    const style = current(skin); if (!style) return null;
     const scale = Math.min(window.devicePixelRatio || 1, innerWidth < 760 ? 1.25 : 1.5), w = innerWidth, h = innerHeight, g = canvas.getContext("2d");
     canvas.width = Math.round(w * scale); canvas.height = Math.round(h * scale);
     let frame = 0;
@@ -387,5 +391,5 @@ const THEME_FX = (() => {
       stop() { cancelAnimationFrame(frame); },
     };
   }
-  return Object.freeze({ current, effects: Object.freeze(effects), curtain, styles: Object.freeze(Object.keys(LOOKS)) });
+  return Object.freeze({ current, wear, effects: Object.freeze(effects), curtain, styles: Object.freeze(Object.keys(LOOKS)) });
 })();

@@ -5,6 +5,7 @@
 const crypto = require("crypto");
 const fs = require("fs/promises");
 const path = require("path");
+const SKIN_SHOP = require("./skins.js");
 
 // loss: 그 티어에서 진 편이 잃는 점수. 브론즈와 실버는 져도 깎이지 않는다.
 const TIERS = Object.freeze([
@@ -237,6 +238,33 @@ function createProgress({ store, now = () => Date.now() }) {
     return data;
   }
 
+  /* ---------- 산 스킨 ---------- */
+
+  // looks: { orders: { 주문 번호: { item, price, gives, at, status, paidAt } }, use: { plate, who, fx } }
+  // 가진 스킨은 따로 적지 않고 결제된 주문에서 셈한다. 환불되면 저절로 빠진다.
+  const looksIn = (data) => {
+    const orders = data.looks?.orders || {}, owned = [...new Set(Object.values(orders).filter((order) => order.status === "paid").flatMap((order) => order.gives))];
+    const use = Object.fromEntries(["plate", "who", "fx"].map((slot) => { const id = data.looks?.use?.[slot]; return [slot, owned.includes(id) && SKIN_SHOP.contains(id).length ? id : null]; }));
+    return { orders, owned, use };
+  };
+  // 새 버전을 올릴 때는 서버 두 대가 잠깐 함께 돈다. 결제는 늘 저장된 최신 기록을 보고 처리한다.
+  async function looks(id) { await load(id, { again: true }); return structuredClone(looksIn(cache.get(id)?.data || fresh())); }
+  // 돈이 걸린 변경이라 바로 저장하고, 저장된 것을 확인하지 못하면 알린다.
+  async function keepLooks(id, apply) {
+    await load(id);
+    change(id, (data) => { data.looks ||= { orders: {}, use: {} }; data.looks.orders ||= {}; data.looks.use ||= {}; apply(data.looks); });
+    const entry = entryOf(id), mine = entry.waiting.at(-1);
+    for (let attempt = 0; attempt < 3 && entry.waiting.includes(mine); attempt += 1) await flush();
+    if (!isSaved(id) || entry.waiting.includes(mine)) throw problem("저장하지 못했습니다. 잠시 뒤 다시 시도해 주세요.", 503);
+  }
+  // 다른 사람에게 보일 내 모습. 아직 불러오지 않았으면 아무것도 보이지 않는다.
+  function look(id) {
+    const data = cache.get(id)?.data;
+    if (!data?.looks) return null;
+    const { use } = looksIn(data);
+    return use.plate || use.who || use.fx ? { plate: use.plate?.slice(6) || null, who: use.who ? SKIN_SHOP.pictureOf(use.who) : null, fx: use.fx?.slice(3) || null } : null;
+  }
+
   /* ---------- 미션과 패스 ---------- */
 
   function count(id, event, amount = 1) {
@@ -358,6 +386,7 @@ function createProgress({ store, now = () => Date.now() }) {
       tickets: data.tickets,
       jobs: Object.fromEntries(Object.entries(JOB_MISSIONS).map(([jobId, item]) => [jobId, { text: item.text, need: item.need, count: Math.min(item.need, data.counts[item.event] || 0), open: data.jobs.includes(jobId) }])),
       skins: Object.entries(SKINS).map(([skin, name]) => ({ id: skin, name, open: skin === "classic" || data.skins.includes(skin) })), skin: data.skin,
+      looks: { owned: looksIn(data).owned, use: looksIn(data).use },
     };
   }
 
@@ -367,7 +396,7 @@ function createProgress({ store, now = () => Date.now() }) {
     setInterval(flush, RETRY_MS).unref();
   }
   return {
-    start, load, flush, refreshLeaders, isReady: () => ready, isLoaded: (id) => !isSaved(id) || Boolean(cache.get(id)?.loadedAt), count, claimMission, claimLevel, useSkin, hasJob, openJob, mmr, recordRanked, ranking, moveGuest, view,
+    start, load, flush, refreshLeaders, isReady: () => ready, isLoaded: (id) => !isSaved(id) || Boolean(cache.get(id)?.loadedAt), count, claimMission, claimLevel, useSkin, hasJob, openJob, looks, keepLooks, look, mmr, recordRanked, ranking, moveGuest, view,
     rename: (id, nickname) => { if (cache.has(id)) cache.get(id).nickname = nickname; },
     onChange: (listener) => { listeners.add(listener); },
   };
