@@ -3351,7 +3351,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     for (const death of falls.slice(mind.deaths)) {
       // 암살 자리에 가까웠는지는 넣지 않는다. 가까이 있던 사람만 흔들리면 그것이 단서가 되어 버린다.
       const close = death.targetId === mind.dear ? 0.3 : 0;
-      BotMind.hurt(bot, 0.16 + close * 0.5, 0.42 + close);
+      BotMind.hurt(bot, 0.16 + close * 0.5, 0.42 + close), BotMind.drift(bot, 0.22);
       // 매달리던 것에서 새 단서가 나오면 의욕이 솟는다.
       if (["record", "clock", "blood", "scene", "tip"].includes(play.obsess)) BotMind.cheer(bot, 0.16);
     }
@@ -3359,27 +3359,28 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     if (vote.lastOutcome && mind.outcome !== vote.lastOutcome) {
       mind.outcome = vote.lastOutcome;
       // 모두에게 보이는 투표 결과에만 반응한다. 마피아도 겉으로는 똑같이 기뻐하고 괴로워한다.
-      if (vote.lastOutcome.kind === "wrong") { mind.wrongs += 1; BotMind.hurt(bot, play.obsess === "vote" ? 0.24 : 0.16, play.obsess === "vote" ? 0.45 : 0.3); }
-      if (vote.lastOutcome.kind === "mafia") BotMind.cheer(bot, play.obsess === "vote" ? 0.4 : 0.3);
+      if (vote.lastOutcome.kind === "wrong") { mind.wrongs += 1; BotMind.hurt(bot, play.obsess === "vote" ? 0.24 : 0.16, play.obsess === "vote" ? 0.45 : 0.3); BotMind.drift(bot, 0.2); }
+      if (vote.lastOutcome.kind === "mafia") BotMind.cheer(bot, play.obsess === "vote" ? 0.4 : 0.3), BotMind.drift(bot, -0.4);
     }
     if (vote.draft?.accusedId === bot.id && mind.vote !== vote.draft) { mind.vote = vote.draft; BotMind.hurt(bot, 0.18, 0.35); }
-    if (game.powerActiveUntil > now) mind.stress += seconds * (play.obsess === "power" || play.view === "fear" ? 0.006 : 0.002);
+    if (game.powerActiveUntil > now) mind.stress += seconds * (play.obsess === "power" || play.view === "fear" ? 0.006 : 0.002), BotMind.drift(bot, seconds * 0.003);
     const beside = livingPlayers(game).some((player) => player !== bot && distanceBetween(bot.position, player.position) <= 120);
+    BotMind.drift(bot, seconds * 0.0004);
     // 빠져들거나 가라앉은 것이 말로 드러난다. 말이 없는 사람은 속으로만 겪는다.
     const change = BotMind.pass(bot, now, seconds);
     if (change && !isSnapped(bot, now) && !bot.quirksSaid?.includes(change) && Math.random() < BotBrain.voiceOf(bot).talk + 0.2) botSay(game, bot, botLine(game, bot, change), { now, readMs: 900 });
     if (isSnapped(bot, now)) {
       mind.near += beside ? seconds : 0;
       if (mind.called || mind.near >= 15) {
-        Object.assign(mind, { until: 0, stress: 0.2, low: mind.low * 0.4, near: 0, called: false, restUntil: now + 240_000 });
+        Object.assign(mind, { until: 0, stress: 0.2, far: 0, low: mind.low * 0.4, near: 0, called: false, restUntil: now + 240_000 });
         botSay(game, bot, botLine(game, bot, "calm"), { now, readMs: 1_200 });
       }
       return;
     }
-    if (mind.until) Object.assign(mind, { until: 0, stress: 0.4, restUntil: now + 240_000 });
+    if (mind.until) Object.assign(mind, { until: 0, stress: 0.4, far: 0.3, restUntil: now + 240_000 });
     mind.stress = Math.max(0, mind.stress - seconds * 0.0018);
     // 실력이 아주 높은 봇은 흔들려도 무너지지는 않는다.
-    if (mind.stress < 1 || mind.snaps >= 2 || now < mind.restUntil || bot.skill > 0.7) return;
+    if (!BotMind.isBroken(bot) || mind.snaps >= 2 || now < mind.restUntil || bot.skill > 0.7) return;
     Object.assign(mind, { until: now + randomInt(60_000, 90_000), snaps: mind.snaps + 1, near: 0, called: false });
     botSay(game, bot, botLine(game, bot, "snap"), { now, readMs: 600 });
   }
@@ -3393,6 +3394,8 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       if (bot.transit) return false;
       return incident && distanceBetween(bot.position, incident) > 60 ? routeTo(game, bot, { x: incident.x, y: incident.y }, now, 30) : (assignBotTransitDestination(game, bot, now), true);
     }
+    // drift: 아무도 알아보지 못한 채 멈춰 있거나 정처 없이 걷는다.
+    if (shape === "drift") return Math.random() < 0.5 ? false : routeTo(game, bot, clampToWorld({ x: bot.position.x + randomInt(-500, 500), y: bot.position.y + randomInt(-500, 500) }), now, 30);
     // repeat: 같은 자리를 왔다 갔다 한다.
     bot.botPaceSide = !bot.botPaceSide;
     return routeTo(game, bot, clampToWorld({ x: bot.position.x + (bot.botPaceSide ? 70 : -70), y: bot.position.y }), now, 5);

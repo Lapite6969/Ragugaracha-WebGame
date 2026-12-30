@@ -56,16 +56,21 @@ const PATTERNS = Object.freeze({
   abandoned: type("버려질까 하는 두려움", { base: 0.55, gain: 1.6, loss: 1.6, heal: 1.4, need: -0.06, heed: 1.2, goals: { watch: 2, place: 1, guard: 6, hide: 0 } }),
 });
 const OF = Object.freeze({
-  "classic-seoyun": "checking", "horror-eve": "numb", "space-stella": "attention", "cyber-arc": "wordless", "extra-lena": "steady", "dev-lint": "caring", "cyber-neon": "adhd", "dev-ruby": "perfection",
-  "dungeon-ria": "rescuer", "classic-yuna": "burnout", "classic-hanbyeol": "sleepless", "space-luna": "dreaming", "pink-mochi": "masked", "dungeon-serena": "vivid", "dungeon-miel": "scruples", "pink-latte": "rejection",
+  "classic-mio": "checking", "horror-eve": "numb", "space-stella": "attention", "cyber-arc": "wordless", "extra-lena": "steady", "dev-lint": "caring", "cyber-neon": "adhd", "dev-ruby": "perfection",
+  "dungeon-ria": "rescuer", "classic-yuzu": "rejection", "classic-shiro": "sleepless", "space-luna": "dreaming", "pink-mochi": "masked", "dungeon-serena": "vivid", "dungeon-miel": "scruples", "pink-latte": "rejection",
   "pink-pudding": "separation", "horror-mori": "panic", "dev-pi": "hypomania", "extra-mina": "mute", "pirate-shiori": "regret", "pirate-nagi": "grandiose", "space-nova": "trauma", "pirate-hanabi": "abandoned",
   "cyber-yuki": "shy", "extra-eri": "leaping", "extra-karin": "worry", "horror-lea": "trauma", "extra-coco": "depression",
 });
 const patternOf = (bot) => PATTERNS[OF[bot?.castId]] || NORMAL;
 
 const clamp = (value) => Math.max(0, Math.min(1, value));
+// 핑크핑크의 사람들은 겉으로 늘 밝다. 흔들려도 티를 내지 않고 속으로만 쌓다가 한꺼번에 무너진다.
+// 모두가 똑같이 겪는 일에만 쌓인다. 혼자 있던 시간이나 지목당한 일을 넣으면 마피아가 더 자주 무너져 정체가 드러난다.
+const hides = (bot) => /^pink-/.test(bot?.castId || "");
+function drift(bot, amount) { if (bot.mind && hides(bot)) bot.mind.far = clamp(bot.mind.far + amount); }
+const isBroken = (bot) => hides(bot) ? bot.mind.far >= bot.mind.edge : bot.mind.stress >= 1;
 function open(bot, now) {
-  return bot.mind ||= { drive: patternOf(bot).base, low: 0, stress: 0, flow: 0, focusUntil: 0, wrongs: 0, looks: 0, goal: null, at: now, deaths: 0, snaps: 0, until: 0, restUntil: 0, near: 0, called: false, vote: null, outcome: null };
+  return bot.mind ||= { drive: patternOf(bot).base, low: 0, stress: 0, far: 0, edge: 0.7 + Math.random() * 0.3, flow: 0, focusUntil: 0, wrongs: 0, looks: 0, goal: null, at: now, deaths: 0, snaps: 0, until: 0, restUntil: 0, near: 0, called: false, vote: null, outcome: null };
 }
 // 좋은 일은 도파민을 올리고, 나쁜 일은 도파민을 내리고 우울을 쌓는다.
 function cheer(bot, amount, relief = true) {
@@ -90,7 +95,7 @@ function pass(bot, now, seconds) {
   const ready = mind.goal && mind.drive >= 0.52 && mind.drive <= 0.9 && mind.low < 0.5;
   mind.flow = ready ? mind.flow + seconds * own.focus : Math.max(0, mind.flow - seconds * 0.5);
   if (mind.flow >= 45) { mind.focusUntil = now + 75_000; return "focus"; }
-  if (mind.low > 0.6 && !mind.sunk) { mind.sunk = true; return "low"; }
+  if (mind.low > 0.6 && !mind.sunk) { mind.sunk = true; return hides(bot) ? "" : "low"; }
   if (mind.low < 0.3) mind.sunk = false;
   return "";
 }
@@ -120,4 +125,4 @@ function chooseGoal(bot, random = Math.random) {
   return goals.find(([, weight]) => (left -= weight) < 0)?.[0] || "watch";
 }
 
-module.exports = { PATTERNS, OF, NORMAL, patternOf, open, cheer, hurt, pass, shift, restless, caution, chooseGoal };
+module.exports = { PATTERNS, OF, NORMAL, patternOf, open, cheer, hurt, pass, shift, restless, caution, chooseGoal, hides, drift, isBroken };

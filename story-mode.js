@@ -17,6 +17,8 @@ function loadStory() {
 /* ---------- 무비 ---------- */
 
 let movieReady = null;
+// 새 이야기 가운데 무비 그림이 있는 세계
+const FILMED = ["pirate"];
 function loadMovie() {
   const add = (name) => new Promise((done, fail) => { document.head.append(Object.assign(document.createElement("script"), { src: fileUrl(name), onload: done, onerror: fail })); });
   // 새 이야기의 무비는 원화를 잇는 film.js, 아직 옛 이야기인 스타일은 movie.js 를 쓴다.
@@ -25,7 +27,7 @@ function loadMovie() {
 }
 const LETTER_SECONDS = { ko: 0.085, en: 0.05, ja: 0.095 };
 const wait = (time) => new Promise((done) => setTimeout(done, time));
-// 끝까지 보았으면 true, 건너뛰었거나 보여 줄 수 없으면 false
+// 끝까지 보았으면 true, 건너뛰었거나 보여 줄 수 없으면 false, 아직 그림이 없는 무비면 null
 // 벌하지 않고 보내 주는 보스: 친구의 언니인 미라, 그리고 함선의 또 다른 목소리였던 제로
 const MERCY = { pirate: 14, space: 20 };
 // judge: 보스를 투표로 내보낸 뒤의 심판 장면. { name: 보스였던 사람, text: 정체를 밝히는 말 }
@@ -37,7 +39,8 @@ async function playMovie(number, stage = 0, judge = null) {
     await Promise.race([loadMovie(), wait(6_000).then(() => { throw new Error("늦음"); })]);
     const world = story.world, lines = judge ? [["n", MOVIE_WORDS[world].judge], ["n", judge.text], ["b", storyBoss(stage)[2]]] : MOVIE_WORDS[world]?.[number], hero = storyHero();
     const film = !judge && FILM.has(world, number);
-    if (!lines || (!film && (bookKey(world) !== "all" || !globalThis.MOVIE_SET))) return false;
+    if (!lines) return false;
+    if (!film && (bookKey(world) !== "all" || !globalThis.MOVIE_SET)) return null;
     const say = (text) => STORY.at(text, LANG.code), name = storyName, boss = storyBoss(stage)?.[0] || "", guide = storyTale().guide;
     const friend = storyMate(), other = storyFriends().find((person) => person !== friend);
     if (!film) await Promise.race([Promise.all([hero, friend, other].map((person) => CAST.live(world, person)).filter(Boolean).map((art) => LIVE.picture(art.url).catch(() => {}))), wait(2_500)]);
@@ -163,7 +166,7 @@ function storyMapMarkup() {
       <div class="story-cover-copy"><h2 data-raw>${storyText(bookOf().title)}</h2><p class="story-lead" data-raw>${storyText(bookOf().lead)}</p>
         ${people}
         <article class="story-pick">${boss ? `<img class="story-boss-face" src="${storyPicture(boss, true)}" alt="" width="72" height="72" />` : ""}<div><small>${fresh ? "첫 장면" : done.includes(picked) ? "지난 장면" : "지금 장면"}</small><h3 data-raw>${storyText(part.t)}</h3></div>
-          ${done.includes(picked) && part.m ? '<button type="button" class="secondary-button" data-story-go="movie">무비 보기</button>' : ""}<button type="button" class="primary-button" data-story-go="play"${open ? "" : " disabled"}>${fresh ? "시작하기" : going || !done.includes(picked) ? "이어서 보기" : "다시 보기"}</button></article>
+          ${done.includes(picked) && part.m && (bookKey(story.world) === "all" || FILMED.includes(story.world)) ? '<button type="button" class="secondary-button" data-story-go="movie">무비 보기</button>' : ""}<button type="button" class="primary-button" data-story-go="play"${open ? "" : " disabled"}>${fresh ? "시작하기" : going || !done.includes(picked) ? "이어서 보기" : "다시 보기"}</button></article>
         ${seek}</div></div>`;
 }
 function storyClick(event) {
@@ -172,7 +175,7 @@ function storyClick(event) {
   if (who && !SKINS.hasStory(story.world, who, myThings())) void showSkinStore(story.world, `who-${story.world}-${who}`);
   else if (who) { storyChoose(who); story.part = 0; void openStoryMode().then(() => $("storyBody").querySelector(`[data-story-hero="${who}"]`)?.focus()); }
   else if (go === "play") void playStory(story.picked);
-  else if (go === "movie") void (async () => { for (const [name, stage] of partOf(story.picked).m) if (!await playMovie(name, stage)) return; })();
+  else if (go === "movie") void (async () => { for (const [name, stage] of partOf(story.picked).m) if (await playMovie(name, stage) === false) return; })();
 }
 
 // 막대를 끌면 고른 장면이 바로 바뀐다. 아직 못 본 장면으로는 넘어가지 않는다.

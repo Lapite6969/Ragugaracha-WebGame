@@ -137,11 +137,11 @@
       },
       boss: {
         4: ["시그널|Signal|シグナル", "빨간불이야. 여기서부터는 아무도 못 지나가.|Red light. No one passes beyond this point.|赤信号よ。ここから先は誰も通さない。", "신호가… 바뀌었네.|The light… changed.|信号が…変わったのね。"],
-        8: ["블라인드|Blind|ブラインド", "불을 끌게. 비명은 어두울 때 더 잘 들리거든.|I will turn off the lights. Screams carry better in the dark.|明かりを消すわ。悲鳴は暗いほうがよく聞こえるもの。", "눈이… 부셔.|It is… too bright.|まぶしい…。"],
-        12: ["하운드|Hound|ハウンド", "거짓말은 눈에 다 보여. 넌 이미 내 손 안이야.|I can see every lie. You are already in my hands.|嘘は目を見ればわかる。あなたはもう私の手の中よ。", "증거가… 없어. 이번만 놓아준다.|No… evidence. I will let you go this once.|証拠が…ない。今回だけは見逃す。"],
+        8: ["블라인드|Blind|ブラインド", "불을 끌게. 어두우면 아무도 나를 못 보니까.|I will turn off the lights. In the dark, no one can see me.|明かりを消すね。暗ければ、誰も私を見られないから。", "눈이… 부셔.|It is… too bright.|まぶしい…。"],
+        12: ["하운드|Hound|ハウンド", "냄새로 다 알아. 너 지금, 무서워하고 있지.|I can smell it. You are scared right now.|匂いで全部わかる。今、怖がってるね。", "증거가… 없어. 이번만 놓아준다.|No… evidence. I will let you go this once.|証拠が…ない。今回だけは見逃す。"],
         14: ["네로|Nero|ネロ", "뒤를 봐. 아니, 이미 늦었어.|Look behind you. No, too late.|後ろを見て。いいえ、もう遅い。", "발소리를… 들켰네.|You heard… my steps.|足音を…聞かれたのね。"],
-        18: ["해피|Happy|ハッピー", "째깍, 째깍. 다 같이 하늘로 가자, 응?|Tick, tock. Let us all go up to the sky, okay?|チク、タク。みんなで空へ行こう、ね？", "심지가… 꺼졌어. 재미없어.|The fuse… went out. How boring.|導火線が…消えちゃった。つまんない。"],
-        20: ["검은 우산|Black Umbrella|黒い傘", "네가 본 기록은 전부 내가 남긴 거야.|Every record you saw was left by me.|お前が見た記録は、すべて私が残したものよ。", "비가… 그쳤나.|Has the rain… stopped?|雨が…やんだのか。"],
+        18: ["해피|Happy|ハッピー", "와 줬구나! 선물은 두 개야. 셋을 세면 열려!|You came! There are two presents. They open on three!|来てくれたんだ！プレゼントは二つ。三つ数えたら開くよ！", "심지가… 꺼졌어. 재미없어.|The fuse… went out. How boring.|導火線が…消えちゃった。つまんない。"],
+        20: ["검은 우산|Black Umbrella|黒い傘", "기록은 전부 형사님이 쓰신 거예요. 저는 커피만 드렸고요.|You wrote every record, Detective. I only served the coffee.|記録は全部、刑事さんが書いたものです。僕はコーヒーを出しただけ。", "…비가, 그쳤네요.|...The rain has stopped.|…雨が、やみましたね。"],
       },
     },
     horror: {

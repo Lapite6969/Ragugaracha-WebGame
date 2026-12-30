@@ -177,6 +177,10 @@
   // assets/cast 에 그림이 있는 캐릭터는 그 그림을 쓰고, 없으면 아래의 도형으로 그린다.
   // size: 그림 크기, face: 얼굴이 들어가는 네모, box: 표정 조각의 자리(모두 픽셀), moods: 따로 그린 표정, 아이디는 "스타일-캐릭터"
   const ART = {/*그림 시작*/
+    "classic-mio": { size: [1248, 1824], face: [393, 38, 660], box: [532, 300, 375, 345], moods: [] },
+    "classic-yuzu": { size: [1248, 1824], face: [210, 150, 675], box: [412, 420, 330, 300], moods: [] },
+    "classic-yuzu-worry": { size: [1248, 1824], face: [210, 112, 660], box: [368, 429, 345, 300], moods: [] },
+    "classic-shiro": { size: [1248, 1824], face: [458, 225, 630], box: [622, 435, 315, 285], moods: [] },
     "horror-lea": { size: [1248, 1824], face: [390, 375, 660], box: [570, 660, 330, 270], moods: [] },
     "pink-mochi": { size: [1248, 1824], face: [360, 90, 645], box: [502, 345, 360, 285], moods: [] },
     "classic-hanbyeol": { size: [1248, 1824], face: [345, 135, 660], box: [495, 465, 375, 270], moods: [] },
@@ -372,6 +376,7 @@
   };
   // 주인공마다 이야기가 다르다. [주인공, 늘 곁에 있는 사람, 또 한 친구]. 새 이야기가 아직 없는 스타일은 처음의 세 사람 가운데 한 명이 주인공이고 이야기는 같다.
   const ROUTES = { ...Object.fromEntries(Object.entries(HEROES).map(([world, three]) => [world, Object.fromEntries(three.map((hero) => [hero.id, [hero, ...three.filter((one) => one !== hero).sort((one) => one.type === (hero.type === "kind" ? "bold" : "kind") ? -1 : 1)].map((one) => one.id)]))])),
+    classic: { mio: ["mio", "yuzu", "shiro"] },
     pirate: { nagi: ["nagi", "shiori", "hanabi"], shiori: ["shiori", "nagi", "hanabi"] },
   };
   const crewOf = (world, role, hero) => {
@@ -387,7 +392,7 @@
   const IDS = new Map([...Object.entries(CREW).flatMap(([world, people]) => people.map((one) => [one.name[0], `${world}-${one.id}`])), ...Object.entries(HEROES).flatMap(([world, heroes]) => heroes.map((hero) => [hero.name[0], `${world}-${hero.id}`])), ...Object.entries(NEIGHBORS)]);
   // 봇으로 만나는 인물의 소개. habit 은 게임하는 버릇(참가자 창), mind 는 속마음(게임이 끝난 뒤). bot-engine.js 의 PLAY, bot-mind.js 와 뜻이 같아야 한다.
   const NOTES = {
-    "classic-seoyun": { habit: ["확실해질 때까지 같은 기록을 다시 본다", "Rereads the same records until certain", "確信できるまで同じ記録を見直す"], mind: ["확인을 멈추지 못한다", "Cannot stop checking", "確認をやめられない"] },
+    "classic-mio": { habit: ["확실해질 때까지 같은 기록을 다시 보고, 문은 세 번 확인한다", "Rereads the same records until certain, and checks every lock three times", "確信できるまで同じ記録を見直し、鍵は三回たしかめる"], mind: ["한 번 확인하지 않은 밤에 사람을 잃었다", "Lost someone on the one night she did not check", "一度だけたしかめなかった夜に、人を失った"] },
     "horror-eve": { habit: ["교회에 혼자 머물고, 무슨 일에도 잘 놀라지 않는다", "Stays alone in the church, hardly ever startled", "教会に一人でいて、何があってもあまり驚かない"], mind: ["자기를 멀리서 보는 느낌이 든다", "Feels like watching herself from far away", "自分を遠くから見ている感じがする"] },
     "space-stella": { habit: ["사람 많은 곳으로 가고, 말을 걸어 주면 힘이 난다", "Goes where people are, and lights up when spoken to", "人の多い所へ行き、話しかけられると元気になる"], mind: ["보는 사람이 없으면 사라질 것 같다", "Feels she would vanish with no one watching", "見る人がいないと消えてしまいそう"] },
     "cyber-arc": { habit: ["사건 사이의 시간을 재고, 여럿의 의견에 흔들리지 않는다", "Times the gaps between cases, unmoved by the crowd", "事件の間隔を測り、多数の意見に流されない"], mind: ["자기 감정의 이름을 모른다", "Doesn't know the names of his own feelings", "自分の感情の名前を知らない"] },
@@ -396,8 +401,8 @@
     "cyber-neon": { habit: ["가만있지 못하고, 전기가 끊기면 제일 먼저 뛰어간다", "Can't sit still, first to run when the power goes", "じっとしていられず、停電すると真っ先に走る"], mind: ["생각보다 손이 먼저 나간다", "Hands move before the thought does", "考えるより先に手が出る"] },
     "dev-ruby": { habit: ["투표를 가장 늦게 정하고, 틀리면 더 신중해진다", "Last to decide a vote, and warier after a mistake", "投票を決めるのが一番遅く、外すとさらに慎重になる"], mind: ["하나라도 틀리면 전부 틀린 것 같다", "One mistake feels like everything is wrong", "一つ間違えると全部間違いに思える"] },
     "dungeon-ria": { habit: ["사건이 난 곳으로 달려가고, 마피아가 와도 버틴다", "Runs to the scene, and stands her ground against the mafia", "事件の場所へ走り、マフィアが来ても踏みとどまる"], mind: ["모두를 구하지 못하면 자기를 용서하지 못한다", "Can't forgive herself unless everyone is saved", "全員を救えないと自分を許せない"] },
-    "classic-yuna": { habit: ["말없이 곁에 있어 주고, 여럿의 의견을 따른다", "Stays quietly beside people and goes with the group", "黙ってそばにいて、みんなの意見に合わせる"], mind: ["남의 말만 듣다 자기 말을 잃었다", "Listened to others until her own words were gone", "人の話ばかり聞いて自分の言葉をなくした"] },
-    "classic-hanbyeol": { habit: ["핏자국을 쫓아다니고, 틀려도 금방 또 의심한다", "Chases bloodstains, and soon suspects again even when wrong", "血の跡を追い、外してもすぐまた疑う"], mind: ["사건이 끝나기 전에는 잠들지 못한다", "Can't sleep until the case is closed", "事件が終わるまで眠れない"] },
+    "classic-shiro": { habit: ["멈추지 않고 돌아다니며, 여럿이 모인 곳은 피한다", "Never stops moving, and stays away from crowds", "止まらずに走り回り、人の集まる所は避ける"], mind: ["멈추면 생각이 따라와서 집에 가지 못한다", "Can't go home, because thoughts catch up when she stops", "止まると考えが追いついてくるので、家に帰れない"] },
+    "classic-yuzu": { habit: ["인사보다 “죄송합니다”가 먼저 나오고, 칭찬받으려고 핏자국부터 쫓는다", "Says sorry before hello, and chases bloodstains to be praised", "挨拶より先に「すみません」が出て、ほめられたくて血の跡を追う"], mind: ["칭찬받지 못하면 쓸모없는 사람 같다", "Feels useless without praise", "ほめられないと、自分には価値がない気がする"] },
     "space-luna": { habit: ["오래 멈춰 있다가 느릿하게 움직인다", "Stays still for long, then drifts along slowly", "長く止まっていて、ゆっくり動く"], mind: ["꿈과 지금이 자주 섞인다", "Dreams and the present often blur", "夢と今がよく混ざる"] },
     "pink-mochi": { habit: ["속상한 일이 생기면 식당으로 가서 더 크게 웃는다", "When upset, goes to the diner and laughs louder", "つらいことがあると食堂へ行って、もっと大きく笑う"], mind: ["슬플수록 더 크게 웃는다", "Laughs louder the sadder she gets", "悲しいほど大きく笑う"] },
     "dungeon-serena": { habit: ["모두의 기록을 외우고, 혼자 있으려 한다", "Memorises everyone's records and keeps to herself", "全員の記録を覚え、一人でいようとする"], mind: ["아무것도 잊지 못한다", "Cannot forget anything", "何も忘れられない"] },

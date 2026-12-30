@@ -411,11 +411,11 @@ test("봇은 이름을 줄여 불러도, 이름 없이 이어 말해도 자기�
   const heroes = BotEngine.catalog.map(({ id, nickname }) => ({ id, nickname }));
   const heard = (text) => BotBrain.mentionedPlayers(text, heroes).map((player) => player.nickname);
   for (const { nickname } of heroes) for (const text of [`${nickname} 어디야`, `${nickname}님 도와줘`, `내 생각엔 ${nickname}가 마피아야`, `${nickname}?`]) assert.deepEqual(heard(text), [nickname], text);
-  assert.deepEqual(heard("다온아 로완 봤어?"), ["다온", "로완"]);
-  for (const text of ["모카포트 샀어", "라디오네 집", "제이담당 어디", "이담에 보자"]) assert.deepEqual(heard(text), [], text);
+  assert.deepEqual(heard("유즈야 로완 봤어?"), ["유즈", "로완"]);
+  for (const text of ["모카포트 샀어", "라디오네 집", "제이담당 어디", "택시로 갔어"]) assert.deepEqual(heard(text), [], text);
   // 줄임 호칭과 다른 언어 이름
   for (const { nickname } of heroes) for (const word of BotBrain.CALL_NAMES[nickname]) assert.deepEqual(heard(`${word} ${/[가-힣]/.test(word) ? "어디야" : "?"}`), [nickname], word);
-  assert.deepEqual(heard("솔이야 도와줘"), ["해솔"]);
+  assert.deepEqual(heard("미옹아 도와줘"), ["미오"]);
   assert.deepEqual(heard("델린은 마피아야"), ["에델린"]);
   assert.deepEqual(heard("where is rowan?"), ["로완"]);
   assert.deepEqual(heard("クララはどこ"), ["클라라"]);
@@ -1943,8 +1943,28 @@ test("봇이 빠져들면 티어 한 단계 위, 가라앉거나 무너지면 �
   for (const one of [sad, wild]) { BotMind.open(one, now); BotMind.cheer(one, 0.2); BotMind.hurt(one, 0.4); }
   assert.ok(wild.mind.drive > sad.mind.drive && BotMind.restless(sad) > BotMind.restless(wild));
   // 확인을 되풀이하는 사람은 볼수록 확신이 줄고, 성급한 사람은 적은 확신으로도 나선다.
-  const checker = { castId: "classic-seoyun" }, leaper = { castId: "extra-eri" };
+  const checker = { castId: "classic-mio" }, leaper = { castId: "extra-eri" };
   for (const one of [checker, leaper]) { BotMind.open(one, now); one.mind.drive = 0.5; }
   const before = BotMind.caution(checker); checker.mind.looks = 6;
   assert.ok(BotMind.caution(checker) > before && BotMind.caution(leaper) < 0);
+});
+
+test("핑크핑크의 봇은 겉으로 티를 내지 않다가 한꺼번에 무너지고, 그동안 입버릇이 사라진다", () => {
+  const BotMind = require("./bot-mind.js"), now = Date.now(), pink = BotEngine.catalog.filter((bot) => bot.castId.startsWith("pink-"));
+  assert.ok(pink.length >= 3);
+  for (const { castId, personality } of pink) {
+    const bot = { id: castId, castId, botPersonality: personality };
+    BotMind.open(bot, now);
+    // 스트레스와 우울이 가득해도 겉으로는 드러나지 않는다.
+    Object.assign(bot.mind, { stress: 5, low: 0.9 });
+    assert.equal(BotMind.pass(bot, now, 1), ""); assert.equal(BotMind.isBroken(bot), false);
+    BotMind.drift(bot, 1);
+    assert.equal(BotMind.isBroken(bot), true);
+    const before = BotBrain.voiceOf(bot).habit;
+    bot.mind.until = Date.now() + 60_000;
+    assert.ok(before > 0 && BotBrain.voiceOf(bot).habit === 0 && BotBrain.voiceOf(bot).laugh === 0);
+  }
+  const other = { castId: "dev-pi" };
+  BotMind.open(other, now); BotMind.drift(other, 1);
+  assert.equal(other.mind.far, 0);
 });

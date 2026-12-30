@@ -50,6 +50,7 @@ test("무비는 스타일마다 열 편이고, 모든 줄에 세 언어와 화�
 });
 
 test("새 무비는 모든 원화가 있고, 대사가 차례대로 하나씩 모두 나온다", () => {
+  assert.deepEqual(JSON.parse(/FILMED = (\[.*?\])/.exec(read("story-mode.js"))[1]), Object.keys(FILM.FILMS));
   for (const [style, films] of Object.entries(FILM.FILMS)) for (const [number, cuts] of Object.entries(films)) {
     for (const name of new Set(cuts.flatMap((cut) => [cut.p].flat()))) assert.ok(has(FILM.urlOf(style, number, name)), `${style} ${number} ${name}`);
     assert.deepEqual(cuts.filter((cut) => cut.line !== undefined).map((cut) => cut.line), MOVIES[style][number].map((_, index) => index), `${style} ${number}`);

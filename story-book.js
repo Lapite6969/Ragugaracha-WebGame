@@ -84,7 +84,12 @@ async function playPart(number, from = 0, skip = false) {
     if (kind === "k") { story.names[one] = two; continue; }
     closePage();
     run.skip = false;
-    if (kind === "m") { closeScene(); await playMovie(one, two); if (!alive()) return; }
+    if (kind === "m") {
+      closeScene();
+      const shown = await playMovie(one, two);
+      if (!alive()) return;
+      if (shown === null) { await movieTalk(one, two, run); if (!alive()) return; }
+    }
     else if (kind === "a") { if (!knownElsewhere(one)) { await sceneOf(storyAsks(one, storyFriends()[1])); if (!alive()) return; } }
     else if (kind === "l") {
       const lessons = storyStage(one).lessons || [], jobs = lessons.some(([course]) => course === "job");
@@ -123,6 +128,14 @@ async function playPart(number, from = 0, skip = false) {
   closeScene();
   renderStory();
   showStoryEnd();
+}
+// 그림이 아직 없는 무비는 같은 장면을 대화로 이어 준다. 무비의 말은 첫 번째 주인공의 눈으로 쓰여 있어서 그 사람의 이야기에서만 쓴다.
+async function movieTalk(number, stage, run) {
+  const world = story.world, lines = MOVIE_WORDS[world]?.[number];
+  if (!lines || storyRoute(world) !== Object.keys(CAST.ROUTES[world])[0]) return;
+  if (stage) story.stage = stage;
+  const moodOf = (text) => /\?!|!\?/.test(text) ? "surprise" : /!/.test(text) ? "firm" : /^…/.test(text) ? "worry" : "normal";
+  await sceneOf(lines.map(([who, text]) => lineOf(["s", who, moodOf(text.split("|")[0]), STORY.at(text, LANG.code)], run)));
 }
 const personOf = (code) => ({ n: "story", g: "guide", b: "boss", h: storyHero().id, f: storyMate().id, a: storyFriends().find((one) => one.id !== storyMate().id).id })[code] || code;
 // 대본의 말 한 줄을 대화창의 줄로 바꾼다. 처음 나오는 시설에는 그 시설의 그림을 함께 보인다.

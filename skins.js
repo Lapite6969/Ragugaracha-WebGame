@@ -6,7 +6,7 @@
   const WORLDS = Object.freeze({ classic: "클래식", horror: "호러", pink: "핑크핑크", cyber: "사이버펑크", dungeon: "던전", pirate: "해적", space: "우주", dev: "개발자" });
   // 스타일마다 고를 수 있는 캐릭터(assets/cast 의 그림 이름)
   const PEOPLE = Object.freeze({
-    classic: ["classic-hanbyeol", "classic-seoyun", "classic-yuna"], horror: ["horror-lea", "horror-eve", "horror-mori"], pink: ["pink-mochi", "pink-latte", "pink-pudding"],
+    classic: ["classic-mio", "classic-yuzu", "classic-shiro", "classic-hanbyeol", "classic-seoyun", "classic-yuna"], horror: ["horror-lea", "horror-eve", "horror-mori"], pink: ["pink-mochi", "pink-latte", "pink-pudding"],
     cyber: ["cyber-neon", "cyber-arc", "cyber-yuki"], dungeon: ["dungeon-ria", "dungeon-serena", "dungeon-miel"], pirate: ["pirate-nagi", "pirate-shiori", "pirate-marie", "pirate-coral", "pirate-isla"],
     space: ["space-nova", "space-luna", "space-stella"], dev: ["dev-pi", "dev-ruby", "dev-lint"],
   });
@@ -27,7 +27,7 @@
   const bossesOf = (world) => (BOSSES[world] || []).map((stage) => `boss-${world}-${stage}`);
   const bossSale = () => BOSS_OPEN;
   // 자기 이야기가 따로 있는 주인공. 첫 번째 사람의 이야기가 그 테마의 기본 이야기다. 여기 없는 테마는 이야기 하나를 모두가 함께 쓴다.
-  const STORIES = Object.freeze({ pirate: ["nagi", "shiori"] });
+  const STORIES = Object.freeze({ classic: ["mio"], pirate: ["nagi", "shiori"] });
   const FREE = "classic"; // 처음부터 누구나 쓰는 테마. 첫 이야기에서 게임을 배우므로 이야기도 무료다.
   // 캐릭터를 사면 그 테마의 화면, 이야기, 음악이 함께 열린다. 의상과 보스를 산 사람도 같다.
   const peopleOf = (world, owned) => owned.filter((id) => ["who", "dress", "boss"].includes(kindOf(id)) && worldOf(id) === world).map((id) => pictureOf(id).split("-")[1]);

@@ -190,7 +190,9 @@ function voiceOf(bot) {
   const seed = hash(String(bot?.id || "")) % 100 / 100;
   // 랭킹전 봇은 티어에 맞춘 실력(skill)만큼 기록을 꼼꼼히 본다.
   const skill = skillOf(bot), sharp = skill === undefined ? base.sharp : Math.min(1, 0.15 + base.sharp * 0.35 + skill * 0.6);
-  return { ...base, sharp, msPerChar: base.msPerChar * (0.85 + seed * 0.35), laugh: base.laugh * (0.6 + seed * 0.8) };
+  const said = { ...base, sharp, msPerChar: base.msPerChar * (0.85 + seed * 0.35), laugh: base.laugh * (0.6 + seed * 0.8) };
+  // 밝던 사람이 무너지면 입버릇과 웃음이 사라지고 말이 느려진다.
+  return Date.now() < Number(bot?.mind?.until || 0) && BotMind.hides(bot) ? { ...said, habit: 0, laugh: 0, typo: 0, msPerChar: said.msPerChar * 1.5 } : said;
 }
 
 // 캐릭터의 마음에서 나온 게임 방식. 실력이 높은 봇일수록 마음보다 기록을 따른다.
@@ -503,7 +505,7 @@ function suspicions(game, bot, now = Date.now()) {
 
 // 봇 캐릭터를 줄여 부르거나 귀엽게 부르는 말. 봇은 헷갈리지 않게 늘 제 이름을 쓰고, 사람이 이렇게 불러도 알아듣기만 한다.
 const CALL_NAMES = Object.freeze({
-  "해솔": ["솔이", "Sol"], "이담": ["담담"], "다온": ["온이"], "로완": ["로로"], "오딜리": ["딜리", "Odi"], "네티": ["티티"],
+  "미오": ["미옹"], "유즈": ["유쥬"], "시로": ["시롱"], "로완": ["로로"], "오딜리": ["딜리", "Odi"], "네티": ["티티"],
   "묘미": ["묘묘", "Myo-chan"], "라비타": ["비타", "라비"], "포멜": ["멜멜", "Pome"], "지안": ["지앙"], "미르": ["미르링"], "루체": ["체체"],
   "에델린": ["에델", "델린", "Edel"], "윌로": ["윌윌"], "아넬": ["넬넬"], "나기": ["나깅"], "시오리": ["시오", "Shio"], "하나비": ["하나빙", "Hana"],
   "카시아": ["카시", "시아", "Cass"], "디오네": ["디오"], "라이라": ["라잉", "ライラン"], "모카": ["모캉"], "에이다": ["에다"], "헬렌": ["렌렌"],

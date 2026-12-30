@@ -16,9 +16,9 @@ const personalities = Object.freeze({
 //  polite 존댓말 · talk 말수 · msPerChar 타자 속도 · laugh 웃음 · typo 급하게 치는 버릇 · eye/nerves 눈썰미와 배짱의 작은 차이
 //  open/close 입버릇(한국어|영어|일본어)과 그 버릇이 나오는 정도(habit) · favorite 자주 들르는 시설
 const CHARACTERS = Object.freeze({
-  "classic-hanbyeol": { label: "앞장서는 탐정", polite: false, talk: 0.85, msPerChar: 95, laugh: 0.2, typo: 0.05, eye: 0, nerves: -0.02, open: ["좋아,|Okay,|よし、", "잠깐,|Wait,|待って、"], close: ["!|!|！"], habit: 0.45, favorite: "garage" },
-  "classic-seoyun": { label: "메모하는 분석가", polite: true, talk: 0.5, msPerChar: 135, laugh: 0.02, typo: 0, eye: 0.03, nerves: 0, open: ["음,|Hmm,|うーん、", "정리하면,|To sum up,|まとめると、"], close: [".|.|。"], habit: 0.45, favorite: "church" },
-  "classic-yuna": { label: "다독이는 상담가", polite: true, talk: 0.6, msPerChar: 125, laugh: 0.15, typo: 0.02, eye: 0, nerves: 0.02, open: ["저기요,|Excuse me,|あの、"], close: ["~|~|〜"], habit: 0.5, favorite: "church" },
+  "classic-yuzu": { label: "사과가 먼저인 신입", polite: true, talk: 0.85, msPerChar: 95, laugh: 0.2, typo: 0.05, eye: 0, nerves: 0.02, open: ["죄송합니다,|Sorry,|すみません、", "저기, 선배님들,|Um, everyone,|あの、先輩方、"], close: ["!|!|！"], habit: 0.45, favorite: "garage" },
+  "classic-mio": { label: "받아 적는 형사", polite: true, talk: 0.5, msPerChar: 135, laugh: 0.02, typo: 0, eye: 0.03, nerves: 0, open: ["잠깐만요,|One moment,|少し待って、", "적어 둔 걸 보면,|According to my notes,|メモを見ると、"], close: [".|.|。"], habit: 0.45, favorite: "church" },
+  "classic-shiro": { label: "멈추지 않는 배달원", polite: false, talk: 0.45, msPerChar: 110, laugh: 0.05, typo: 0.02, eye: 0, nerves: -0.02, open: ["지나가다 봤는데,|I was passing by,|通りすがりだけど、"], close: [".|.|。"], habit: 0.45, favorite: "garage" },
   "horror-lea": { label: "겁 없는 생존자", polite: false, talk: 0.75, msPerChar: 95, laugh: 0.08, typo: 0.04, eye: 0, nerves: -0.03, open: ["쉿,|Shh,|しっ、", "가자,|Let's go,|行こう、"], close: ["!|!|！"], habit: 0.45, favorite: "garage" },
   "horror-eve": { label: "속삭이는 소녀", polite: false, talk: 0.22, msPerChar: 175, laugh: 0, typo: 0, eye: 0.03, nerves: 0, open: ["……|……|……"], close: ["…|…|…"], habit: 0.7, favorite: "church" },
   "horror-mori": { label: "촛불 든 겁쟁이", polite: true, talk: 0.45, msPerChar: 145, laugh: 0, typo: 0.03, eye: 0, nerves: 0.03, open: ["저, 저기…|U-um…|あ、あの…", "후…|Phew…|ふう…"], close: ["…|…|…"], habit: 0.55, favorite: "church" },
@@ -51,7 +51,7 @@ const CHARACTERS = Object.freeze({
 //  obsess 집착하는 게임 시스템 · view 마피아를 보는 눈 · snap 무너졌을 때의 모양(freeze 얼어붙음, rush 뛰쳐나감, cling 매달림, isolate 숨음, repeat 되풀이, silent 말을 잃음)
 //  pace 쉬는 시간의 배수(작을수록 가만있지 못함) · near 사람 곁에 있으려는 마음(음수면 피함) · crowd 다수를 따르는 마음(음수면 거스름) · hold 능력을 쓰기 전에 망설이는 초
 const PLAY = Object.freeze({
-  "classic-seoyun": { obsess: "record", view: "pattern", snap: "repeat", pace: 1.2, near: 0, crowd: -0.1, hold: 12 },
+  "classic-mio": { obsess: "record", view: "pattern", snap: "repeat", pace: 1.2, near: 0, crowd: -0.1, hold: 12 },
   "horror-eve": { obsess: "church", view: "mirror", snap: "silent", pace: 1.7, near: -0.4, crowd: 0, hold: 15 },
   "space-stella": { obsess: "chat", view: "rival", snap: "cling", pace: 0.8, near: 0.7, crowd: 0.25, hold: 0 },
   "cyber-arc": { obsess: "clock", view: "pattern", snap: "freeze", pace: 1, near: -0.2, crowd: -0.15, hold: 0 },
@@ -60,14 +60,14 @@ const PLAY = Object.freeze({
   "cyber-neon": { obsess: "power", view: "hunter", snap: "rush", pace: 0.4, near: 0, crowd: 0.05, hold: 0 },
   "dev-ruby": { obsess: "vote", view: "pattern", snap: "silent", pace: 1.3, near: -0.1, crowd: -0.2, hold: 18 },
   "dungeon-ria": { obsess: "scene", view: "hunter", snap: "rush", pace: 0.7, near: 0.3, crowd: 0, hold: 0 },
-  "classic-yuna": { obsess: "person", view: "pity", snap: "silent", pace: 1.1, near: 0.5, crowd: 0.2, hold: 6 },
-  "classic-hanbyeol": { obsess: "blood", view: "hunter", snap: "rush", pace: 0.5, near: 0, crowd: -0.1, hold: 0 },
+  "classic-shiro": { obsess: "bus", view: "denial", snap: "rush", pace: 0.5, near: -0.2, crowd: -0.1, hold: 0 },
+  "classic-yuzu": { obsess: "blood", view: "hunter", snap: "cling", pace: 0.6, near: 0.5, crowd: 0.2, hold: 0 },
   "space-luna": { obsess: "clock", view: "denial", snap: "freeze", pace: 1.8, near: 0, crowd: 0.1, hold: 18 },
-  "pink-mochi": { obsess: "restaurant", view: "denial", snap: "repeat", pace: 0.7, near: 0.5, crowd: 0.15, hold: 0 },
+  "pink-mochi": { obsess: "restaurant", view: "denial", snap: "drift", pace: 0.7, near: 0.5, crowd: 0.15, hold: 0 },
   "dungeon-serena": { obsess: "record", view: "personal", snap: "isolate", pace: 1.5, near: -0.3, crowd: -0.15, hold: 12 },
   "dungeon-miel": { obsess: "church", view: "pity", snap: "repeat", pace: 1.2, near: 0.4, crowd: 0.15, hold: 6 },
-  "pink-latte": { obsess: "person", view: "personal", snap: "isolate", pace: 0.9, near: -0.5, crowd: -0.1, hold: 4 },
-  "pink-pudding": { obsess: "person", view: "fear", snap: "cling", pace: 0.8, near: 1, crowd: 0.25, hold: 0 },
+  "pink-latte": { obsess: "person", view: "personal", snap: "drift", pace: 0.9, near: -0.5, crowd: -0.1, hold: 4 },
+  "pink-pudding": { obsess: "person", view: "fear", snap: "drift", pace: 0.8, near: 1, crowd: 0.25, hold: 0 },
   "horror-mori": { obsess: "power", view: "fear", snap: "freeze", pace: 1.4, near: 0.7, crowd: 0.2, hold: 12 },
   "dev-pi": { obsess: "record", view: "bug", snap: "repeat", pace: 0.5, near: 0.1, crowd: 0.05, hold: 0 },
   "extra-mina": { obsess: "scene", view: "mirror", snap: "silent", pace: 1.4, near: -0.2, crowd: 0, hold: 10 },
@@ -83,7 +83,7 @@ const PLAY = Object.freeze({
 });
 // 봇은 모두 이야기에 나오는 캐릭터다. castId 는 cast.js 의 "스타일-캐릭터"이고, 성격은 그 캐릭터의 성격에 맞춘다.
 const catalog = Object.freeze([
-  ["이담", "observer", "civilian", "classic-seoyun"],
+  ["미오", "observer", "civilian", "classic-mio"],
   ["오딜리", "quiet", "ninja", "horror-eve"],
   ["라이라", "social", "influencer", "space-stella"],
   ["미르", "skeptic", "impersonator", "cyber-arc"],
@@ -92,8 +92,8 @@ const catalog = Object.freeze([
   ["지안", "bold", "agitator", "cyber-neon"],
   ["에이다", "skeptic", "social_admin", "dev-ruby"],
   ["에델린", "bold", "politician", "dungeon-ria"],
-  ["다온", "cautious", "civilian", "classic-yuna"],
-  ["해솔", "curious", "civilian", "classic-hanbyeol"],
+  ["시로", "cautious", "civilian", "classic-shiro"],
+  ["유즈", "curious", "civilian", "classic-yuzu"],
   ["디오네", "observer", "dimension_walker", "space-luna"],
   ["묘미", "playful", "civilian", "pink-mochi"],
   ["윌로", "quiet", "watcher", "dungeon-serena"],

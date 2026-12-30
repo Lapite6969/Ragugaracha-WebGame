@@ -9,21 +9,21 @@
   const OPENING = {
     classic: {
       before: [
-        ["n", "밤 9시, 편의점 앞. 피코가 우산을 건네며 웃었다. “내일 돌려줘.”|9 p.m., outside the corner store. Pico handed me an umbrella and smiled. “Give it back tomorrow.”|夜9時、コンビニの前。ピコが傘を差し出して笑った。「明日返してね」"],
-        ["n", "그날 밤, 피코가 쓰러진 채 발견됐다. 그리고 모두가 나를 돌아봤다.|That night, Pico was found on the ground. And everyone turned to look at me.|その夜、ピコが倒れているのが見つかった。そして全員が私を見た。"],
-        ["n", "“마지막으로 같이 있던 사람, 저 사람이잖아요.”|“That's the last person who was with Pico.”|「最後に一緒にいたの、あの人ですよね」"],
-        ["h", "firm", "아니야. 난 그때 도곡동에 있었어.|No. I was in Dogok at that time.|違う。私はその時、トゴク洞にいた。"],
-        ["f", "normal", "그럼 보여 주자. 버스 카드에는 언제 어디서 내렸는지 다 남거든.|Then let's prove it. Bus cards record when and where you got off.|じゃあ見せよう。バスのカードには、いつどこで降りたか全部残るから。"],
+        ["n", "밤 9시, 비 오는 편의점 앞. 점원이 우산을 건네며 웃었다. “내일 돌려주세요.”|9 p.m., rain outside the corner store. The clerk handed me an umbrella and smiled. “Give it back tomorrow.”|夜9時、雨のコンビニ前。店員が傘を差し出して笑った。「明日返してください」"],
+        ["n", "그날 밤, 편의점 손님 피코가 쓰러진 채 발견됐다. 그리고 모두가 나를 돌아봤다.|That night, Pico, a customer from the store, was found on the ground. And everyone turned to look at me.|その夜、コンビニの客のピコが倒れているのが見つかった。そして全員が私を見た。"],
+        ["n", "“그 시간에 비를 맞고 돌아다닌 사람, 저 형사잖아요.”|“That detective was the one out in the rain at that hour.”|「あの時間に雨の中を歩いてたの、あの刑事さんですよね」"],
+        ["h", "firm", "아니요. 저는 그때 도곡동에 있었어요. 적어 뒀거든요.|No. I was in Dogok at that time. I wrote it down.|いいえ。私はその時、トゴク洞にいました。書いてあります。"],
+        ["f", "worry", "죄송합니다! 신입 형사 유즈입니다! 버스 카드에는 언제 어디서 내렸는지 다 남습니다!|I'm so sorry! I'm Yuzu, the new detective! Bus cards record when and where you got off!|すみません！新人刑事のユズです！バスのカードには、いつどこで降りたか全部残ります！"],
       ],
       goal: "카드를 뒤집어, 9시에 누가 어디 있었는지 보세요|Flip the cards to see who was where at 9|カードをめくって、9時に誰がどこにいたか見てください",
       after: [
-        ["f", "smile", "봐, 넌 도곡동이었어. 이제 아무도 널 의심 못 해.|See? You were in Dogok. Nobody can suspect you now.|ほら、トゴク洞だった。もう誰も疑えないよ。"],
-        ["f", "firm", "그런데 메이벨은… 피코가 쓰러진 역삼동에 있었어.|But Mabel... was in Yeoksam, right where Pico fell.|でもメイベルは…ピコが倒れたヨクサム洞にいた。"],
-        ["h", "firm", "우산, 아직 못 돌려줬어. 내가 찾아낼게.|I never got to return that umbrella. I'll find out who did it.|傘、まだ返せてない。私が見つける。"],
+        ["f", "happy", "보십시오! 선배는 도곡동이었습니다! …죄송합니다. 너무 크게 말했습니다.|Look! You were in Dogok! ...Sorry. That was too loud.|見てください！先輩はトゴク洞でした！…すみません。声が大きすぎました。"],
+        ["f", "firm", "그런데 메이벨 씨는… 피코 씨가 쓰러진 역삼동에 있었습니다.|But Mabel... was in Yeoksam, right where Pico fell.|でもメイベルさんは…ピコさんが倒れたヨクサム洞にいました。"],
+        ["h", "firm", "21시, 역삼동, 메이벨. 적었어. 이제 직접 확인하러 가자.|9 p.m., Yeoksam, Mabel. Written down. Now let's go check it ourselves.|21時、ヨクサム洞、メイベル。書いた。じゃあ、直接たしかめに行こう。"],
       ],
       end: [
-        ["n", "메이벨이 떠난 뒤 빗소리만 남았다. 집 앞에는, 누가 두고 갔는지 모를 검은 우산이 하나 놓여 있었다.|With Mabel gone, only the rain remained. At my door lay a black umbrella nobody had seen before.|メイベルが去ると、雨の音だけが残った。家の前には、誰のものか分からない黒い傘が一本。"],
-        ["f", "worry", "…이거, 아직 끝난 게 아닌 것 같아.|...I don't think this is over.|…これ、まだ終わってないみたい。"],
+        ["n", "빌린 우산은 현관 우산꽂이에 꽂아 두었다. 내일 돌려주면 된다.|I put the borrowed umbrella in the stand by the door. I could return it tomorrow.|借りた傘は玄関の傘立てに立てておいた。明日返せばいい。"],
+        ["f", "worry", "선배… 본 사람들이 다 같은 말을 합니다. ‘검은 우산을 봤다’고요.|Everyone who saw it says the same thing. “I saw a black umbrella.”|先輩…見た人がみんな同じことを言うんです。「黒い傘を見た」って。"],
       ],
     },
     horror: {
