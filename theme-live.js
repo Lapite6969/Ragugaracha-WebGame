@@ -17,7 +17,7 @@ const THEME_LIVE = (() => {
     space() {
       for (const name of ["live-strut is-left", "live-strut is-right", "live-beam", "live-side", "live-desk"]) add("div", name);
       const radar = canvas("live-radar", 168), orbit = canvas("live-orbit", 168);
-      const lock = add("div", "live-lock"), far = add("b", "", lock);
+      const lock = add("div", "live-lock");
       const blips = Array.from({ length: 9 }, (_, k) => ({ a: k * 2.4 + 0.7, r: 18 + (k * 37) % 54, go: ((k * 13) % 7 - 3) * 0.012 }));
       return (time) => {
         const home = document.body.classList.contains("game-immersive") === false;
@@ -49,7 +49,6 @@ const THEME_LIVE = (() => {
         lock.style.transform = `translate(${((sx / ratio + 0.5) * innerWidth).toFixed(1)}px, ${((0.5 - sy) * innerHeight).toFixed(1)}px)`;
         const wide = (0.012 + 0.408 * near) * 2.5 * innerHeight; lock.style.width = `${wide.toFixed(0)}px`; lock.style.height = `${(wide * 0.36).toFixed(0)}px`;
         lock.classList.toggle("is-seen", seen);
-        if (seen) far.textContent = `${(180 + 9200 * (1 - k) ** 2).toFixed(0)} km`;
       };
     },
     cyber() {

@@ -241,7 +241,7 @@ const THEME_FX = (() => {
 
   /* ---------- 컷인: 게임 시작, 투표, 게임 끝 ---------- */
   // paint(g, w, h, amount, opening, t, tone): amount 0 이면 다 열리고 1 이면 다 덮인다. t 는 덮인 뒤 흐른 초.
-  const TONES = { start: "#4f9bff", boss: "#ff4a5f", vote: "#ffb43c", voteEnd: "#9db0d8", win: "#45d796", lose: "#ff4a5f" };
+  const TONES = { start: "#4f9bff", boss: "#ff4a5f", vote: "#ffb43c", win: "#45d796", lose: "#ff4a5f" };
   const fillAll = (g, w, h, stops) => { const back = g.createLinearGradient(0, 0, 0, h); stops.forEach(([at, color]) => back.addColorStop(at, color)); g.fillStyle = back; g.fillRect(0, 0, w, h); };
   const spot = (g, x, y, r, color, alpha) => { const glow = g.createRadialGradient(x, y, 0, x, y, r); glow.addColorStop(0, color); glow.addColorStop(1, `${color}00`); g.globalAlpha = alpha; g.fillStyle = glow; g.fillRect(x - r, y - r, r * 2, r * 2); g.globalAlpha = 1; };
   const plate = (g, points, fill, line, wide) => { g.beginPath(); points.forEach(([x, y]) => g.lineTo(x, y)); g.closePath(); g.fillStyle = fill; g.fill(); if (line) { g.strokeStyle = line; g.lineWidth = wide; g.stroke(); } };

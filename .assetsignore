@@ -39,6 +39,11 @@
 !/theme-live.js
 !/story-mode.js
 !/story-words.js
+!/story-tales.js
+!/first-case.js
+!/welcome.js
+!/welcome.css
+!/first-case.css
 !/story.css
 !/movie.js
 !/movie-words.js

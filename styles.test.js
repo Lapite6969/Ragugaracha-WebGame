@@ -15,19 +15,23 @@ test("무비는 스타일마다 열 편이고, 모든 줄에 세 언어와 화�
   assert.deepEqual(Object.keys(MOVIES).sort(), [...STYLES].sort());
   for (const style of STYLES) {
     assert.equal(MOVIES[style].title.split("|").length, 3);
-    assert.deepEqual(Object.keys(MOVIES[style]).filter((key) => key !== "title").map(Number), Object.keys(MOVIE_SET.PLAN_OF).map(Number));
+    assert.deepEqual(Object.keys(MOVIES[style]).filter((key) => /^\d+$/.test(key)).map(Number), Object.keys(MOVIE_SET.SCRIPT).filter((key) => /^\d+$/.test(key)).map(Number));
+    assert.equal(MOVIES[style].judge.split("|").length, 3);
+    assert.ok(MOVIE_SET.planOf("judge", [["n"], ["n"], ["b"]]).every((shot) => typeof shot.act === "function"));
     for (const [number, lines] of Object.entries(MOVIES[style])) {
-      if (number === "title") continue;
+      if (!/^\d+$/.test(number)) continue;
       const shots = MOVIE_SET.planOf(Number(number), lines);
-      assert.equal(shots.length, lines.length);
+      // 대사보다 움직이는 장면이 더 많다. 맺음 장면(21)만 예외다.
+      if (Number(number) !== 21) assert.ok(shots.length > lines.length, `${style} ${number}`);
+      for (const shot of shots) assert.ok(shot.mood in MOVIE_SET.MOODS && shot.secs > 0 && typeof shot.act === "function", `${style} ${number}`);
       lines.forEach(([who, text], index) => {
         assert.match(who, /^[nghfab]$/);
         assert.equal(text.split("|").length, 3, `${style} ${number}: ${text}`);
         assert.ok(text.split("|").every((part) => part.trim()));
-        const shot = shots[index];
-        assert.ok(MOVIE_SET.MOODS[shot.mood], `${style} ${number}-${index}: ${shot.mood}`);
+        const own = shots.filter((shot) => shot.line === index);
+        assert.ok(own.length, `${style} ${number}-${index}: 화면이 없음`);
         // 말하는 사람은 화면에 있어야 한다. 해설만 예외다.
-        if (who !== "n") assert.ok(shot.cast.some((item) => item.who === who), `${style} ${number}-${index}: ${who} 가 화면에 없음`);
+        if (who !== "n") assert.ok(own.some((shot) => shot.cast.includes(who)), `${style} ${number}-${index}: ${who} 가 화면에 없음`);
         if (who === "b" && Number(number) !== 21) assert.ok(STORY.WORLDS[style].boss[number], `${style} ${number}: 보스 이름이 없음`);
       });
     }

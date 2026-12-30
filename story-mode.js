@@ -2,13 +2,13 @@
 
 // 스토리 모드: 스타일마다 다른 이야기 20편. 홀수 편에서 배우고, 바로 다음 짝수 편의 실전에서 써 본다.
 // 대화는 서 있는 인물, 아래 대사창, 선택지로 이루어진다. 선택지는 게임에서 이기는 데 필요한 생각만 묻는다.
-// 글은 story-words.js, 그림은 cast.js, 배우는 문제는 tutorial.js 를 쓴다. 글과 꾸밈 파일은 처음 열 때만 받는다.
+// 규칙과 이름은 story-words.js, 이어지는 이야기는 story-tales.js, 그림은 cast.js, 배우는 문제는 tutorial.js 를 쓴다. 글과 꾸밈 파일은 처음 열 때만 받는다.
 
 const story = { movie: false, world: "", stage: 0, picked: 0, trying: "", scene: null, auto: false, fighting: false };
 let storyReady = null;
 function loadStory() {
   storyReady ||= Promise.all([
-    globalThis.STORY || new Promise((done, fail) => { const script = Object.assign(document.createElement("script"), { src: fileUrl("story-words.js"), onload: done, onerror: fail }); document.head.append(script); }),
+    ...["story-words.js", "story-tales.js", "first-case.js"].map((name) => new Promise((done, fail) => { document.head.append(Object.assign(document.createElement("script"), { src: fileUrl(name), onload: done, onerror: fail })); })),
     new Promise((done, fail) => { const sheet = Object.assign(document.createElement("link"), { rel: "stylesheet", href: fileUrl("story.css"), onload: done, onerror: fail }); document.head.append(sheet); }),
   ]).catch((error) => { storyReady = null; throw error; });
   return storyReady;
@@ -27,27 +27,30 @@ const MOVIE_STAGES = new Set([1, 4, 8, 11, 12, 14, 16, 18, 20, 21]);
 const LETTER_SECONDS = { ko: 0.085, en: 0.05, ja: 0.095 };
 const wait = (time) => new Promise((done) => setTimeout(done, time));
 // 끝까지 보았으면 true, 건너뛰었거나 보여 줄 수 없으면 false
-async function playMovie(number) {
+// 벌하지 않고 보내 주는 보스: 친구의 언니인 미라, 그리고 함선의 또 다른 목소리였던 제로
+const MERCY = { pirate: 14, space: 20 };
+// judge: 보스를 투표로 내보낸 뒤의 심판 장면. { name: 보스였던 사람, text: 정체를 밝히는 말 }
+async function playMovie(number, judge = null) {
   if (!MOVIE_STAGES.has(number) || story.movie) return false;
   story.movie = true;
   try {
     await Promise.race([loadMovie(), wait(6_000).then(() => { throw new Error("늦음"); })]);
-    const world = story.world, lines = MOVIE_WORDS[world]?.[number], hero = storyHero(), { hearts } = storyOwn(world);
+    const world = story.world, lines = judge ? [["n", MOVIE_WORDS[world].judge], ["n", judge.text], ["b", storyBoss(number)[2]]] : MOVIE_WORDS[world]?.[number], hero = storyHero(), { hearts } = storyOwn(world);
     if (!lines) return false;
     const say = (text) => STORY.at(text, LANG.code), name = (person) => person.name[storyLang()], boss = storyBoss(number)?.[0] || "", guide = storyTale().guide;
-    // 둘만의 장면에는 더 친해진 친구가 나온다.
-    const [friend, other] = [11, 18, 21].includes(number) ? storyFriends().sort((one, two) => (hearts[two.id] || 0) - (hearts[one.id] || 0)) : storyFriends();
+    // 둘만의 장면에는 더 친해진 친구가, 다른 장면에는 이야기에서 늘 곁에 있던 친구가 나온다.
+    const [friend, other] = [11, 18, 21].includes(number) ? storyFriends().sort((one, two) => (hearts[two.id] || 0) - (hearts[one.id] || 0)) : [storyMate(), storyFriends().find((person) => person !== storyMate())];
     await Promise.race([Promise.all([hero, friend, other].map((person) => CAST.live(world, person)).filter(Boolean).map((art) => LIVE.picture(art.url).catch(() => {}))), wait(2_500)]);
     document.body.classList.add("movie-on");
     MUSIC.setScene([11, 21].includes(number) ? `${world}-love` : number === 1 || number === 14 ? world : `${world}-act`);
     const ids = { h: hero.id, f: friend.id, a: other.id };
     return await MOVIE_SET.play({
-      world, number, lines, still: FX.still, label: LANG.t("스토리 무비"), skip: LANG.t("건너뛰기"),
+      world, number: judge ? (MERCY[world] === number ? "mercy" : "judge") : number, lines, still: FX.still, label: LANG.t("스토리 무비"), skip: LANG.t("건너뛰기"),
       title: number === 1 ? say(MOVIE_WORDS[world].title) : "", end: number === 21 ? ["끝", "The End", "おわり"][storyLang()] : "",
-      people: { h: hero, f: friend, a: other }, pictures: { b: storyPicture(number), g: storyPicture("guide") },
+      people: { h: hero, f: friend, a: other, s: judge && (CAST.byName(judge.name, world) || CAST.extra(judge.name, world)) }, pictures: { b: boss && storyPicture(number), g: number === 20 && storyPicture("guide") },
       names: { h: name(hero), f: name(friend), a: name(other), b: say(boss), g: say(guide) },
-      text: ([who, text]) => petTalk(ids[who], storyText(text)),
-      long: ([, text]) => Math.max(2.4, 1.5 + say(text).length * LETTER_SECONDS[LANG.code]),
+      text: ([who, text]) => petTalk(ids[who], storyText(text)), say, lang: storyLang(),
+      long: ([, text]) => Math.max(2, 1 + say(text).length * LETTER_SECONDS[LANG.code]),
       sound: (kind) => playSfx(kind),
     });
   } catch { return false; } finally {
@@ -87,6 +90,8 @@ function storyFriends(world = story.world || uiStyle()) {
   const hero = storyHero(world), first = hero.type === "kind" ? "bold" : "kind";
   return CAST.HEROES[world].filter((person) => person !== hero).sort((one) => one.type === first ? -1 : 1);
 }
+// 배우는 동안 곁에서 말해 주는 친구. 반말을 하는 사람으로 정해 말투가 바뀌지 않게 한다.
+const storyMate = (world) => storyFriends(world).find((person) => person.type !== "kind");
 const storyStage = (number) => STORY.STAGES[number - 1];
 const storyTale = () => STORY.WORLDS[story.world];
 const storyBoss = (number) => storyTale().boss[number];
@@ -149,7 +154,15 @@ function storyClick(event) {
   else if (stage) { story.picked = Number(stage.dataset.storyStage); renderStory(); $("storyBody").querySelector(".story-tile.is-on")?.focus(); }
   else if (go === "casting") { story.trying = storyHero().id; renderStory(); }
   else if (go === "map") { story.trying = ""; renderStory(); }
-  else if (go === "cast") { storyKeep({ hero: story.trying }); story.trying = ""; playSfx("turn"); renderStory(); }
+  else if (go === "cast") {
+    // 처음이면 지도를 거치지 않고 바로 1편이 시작된다.
+    const { hero: before, done } = storyOwn();
+    storyKeep({ hero: story.trying });
+    story.trying = "";
+    playSfx("turn");
+    renderStory();
+    if (!before && !done.length) void playStory(1);
+  }
   else if (go === "play") void playStory(story.picked);
   else if (go === "movie") void playMovie(story.picked).then((seen) => { if (seen && story.picked === 20) return playMovie(21); });
 }
@@ -181,17 +194,6 @@ function drawWay(track, total, filled) {
   track.style.setProperty("--at", String(filled / total));
   track.lastElementChild.textContent = STORY.at(way.count, LANG.code).replace("{n}", filled).replace("{t}", total).replace("{p}", Math.round(filled / total * 100));
 }
-// 답을 고른 순간. 맞으면 채워진 것이 크게 나타나고, 틀리면 흔들리기만 한다.
-function wayBeat(ok, index) {
-  document.querySelector(".way-beat")?.remove();
-  const beat = document.createElement("div"), way = STORY.WAYS[uiStyle()];
-  beat.className = `way-beat is-${ok ? "ok" : "no"}`;
-  beat.setAttribute("role", "status");
-  beat.innerHTML = `<div class="way-big${ok ? " on" : ""}">${wayMark(Math.max(0, index), Number($("tutorialProgress").querySelectorAll("li").length) || 1)}${ok ? "<i></i>".repeat(8) : ""}</div><b data-raw>${storyText(ok ? way.ok : way.no)}</b>`;
-  document.body.append(beat);
-  setTimeout(() => beat.remove(), ok ? 1_700 : 1_300);
-}
-
 /* ---------- 시설 ---------- */
 
 const PLACE_NAMES = { power: "[전력 관리소]|[power station]|[電力管理所]", water: "[상수도 관리소]|[water works]|[水道管理所]", garage: "[정비소]|[garage]|[整備所]", restaurant: "[식당]|[restaurant]|[食堂]", church: "[교회]|[church]|[教会]" };
@@ -207,42 +209,51 @@ async function playStory(number) {
   if (!storyOpen(number) || story.movie) return;
   story.world = uiStyle();
   story.stage = story.picked = number;
-  const stage = storyStage(number), tale = storyTale(), [friend, asker] = storyFriends(), learns = stage.lessons || [];
+  if (number === 1) { playOpening(); return; }
+  const stage = storyStage(number), [, asker] = storyFriends(), learns = stage.lessons || [];
   const seen = number !== 11 && await playMovie(number);
-  const told = number === 1 ? tale.citizen.intro : number === 9 ? tale.mafia.intro : tale.tale[number];
-  const lines = [{ who: "guide", text: told, card: number === 1 ? storySides("citizen") : number === 9 ? storySides("mafia") : STORY.SITES[number] ? placeCard(STORY.SITES[number]) : "" }];
+  const lines = taleLines(number, 0);
+  // 찾아갈 시설이 있으면, 그 이름이 처음 나오는 말에 시설 그림을 함께 보인다.
+  if (STORY.SITES[number]) lines.find((line) => /^[^|]*\[/.test(line.text)).card = placeCard(STORY.SITES[number]);
   // 무비에서 이미 만난 보스는 다시 인사하지 않는다.
   if (stage.boss && !seen) lines.push({ who: "boss", text: storyBoss(number)[1], note: "!" });
-  lines.push({ who: friend.id, mood: stage.boss ? "firm" : friend.type === "bold" ? "happy" : "smile", text: STORY.LINES[number][friend.type], note: stage.boss ? "" : "♪" });
-  // 직업부터 배우는 편은 안내역이 그 직업을 소개하고 시작한다. 배우는 편의 질문은 배운 다음에 한다.
-  if (learns[0]?.[0] === "job") lines.push(storyJobLine(number));
+  if (number === 9) lines.push({ who: "guide", text: storyTale().mafia.intro, card: storySides("mafia") });
   if (!learns.length) lines.push(...storyAsks(number, asker));
-  playScene(lines, () => { if (stage.fight) showFightCard(number); else if (learns.length) startStoryLesson(number, 0); else void storyLearned(number, true); });
+  playScene(lines, () => { if (stage.fight) showFightCard(number); else if (learns.length) startStoryLesson(number, 0); else void storyLearned(number); });
 }
-const storyAsks = (number, asker) => STORY.ASKS[number].map((ask) => ({ who: asker.id, mood: "think", text: ask[0], ask, both: number === 20, note: "?" }));
+// 1편은 규칙 설명 없이 사건부터 시작한다. 내가 의심받고, 기록으로 벗어난 다음, 진짜 화면에서 범인을 찾는다(first-case.js).
+const openingLine = ([who, ...rest]) => ({ who: who === "n" ? "story" : who === "g" ? "guide" : who === "h" ? storyHero().id : who === "a" ? storyFriends().find((one) => one.id !== storyMate().id).id : storyMate().id, mood: rest.length > 1 ? rest[0] : "normal", text: rest.at(-1) });
+// part: 0 은 시작하기 전, 1 은 끝난 다음의 이야기
+const taleLines = (number, part) => STORY_TALES[story.world][number][part].map((line) => openingLine(line === "*" ? ["n", storyStage(number).fact] : line));
+const sceneOf = (lines) => new Promise((done) => playScene(lines, done));
+const OPENING_SAYS = { 0: ["이제 진짜 화면에서 찾아봅시다.", "SNS부터 열어 볼까요?"] };
+function playOpening() {
+  const { before, after } = FIRST_CASE.OPENING[story.world];
+  playScene(before.map(openingLine), () => { closeScene(); FIRST_CASE.play(story.world, storyText, () => playScene(after.map(openingLine), () => startStoryLesson(1, 0))); });
+}
+const storyAsks = (number, asker) => STORY.ASKS[number].map((ask) => ({ who: asker.id, mood: "think", text: ask[0], ask, note: "?" }));
 function storySides(mine) {
   const side = (role, name, about) => `<li class="is-${role}"><i aria-hidden="true"></i><b>${name}</b>${uiStyle() === "classic" ? "" : `<small data-plain>= ${name}</small>`}<span>${about}</span></li>`;
   return `<ul class="story-sides">${side("citizen", "시민", mine === "citizen" ? "나 · 마피아를 찾아 투표로 내보내기" : "내가 줄여야 할 상대")}${side("mafia", "마피아", mine === "mafia" ? "나 · 들키지 않고 시민 줄이기" : "시민인 척 숨어 있는 상대")}</ul>`;
 }
 const storyJob = (number) => STORY.jobAt(story.world, number);
-const storyJobLine = (number) => ({ who: "guide", text: STORY.JOB_TALES[story.world][number], note: "!" });
 function startStoryLesson(number, index) {
-  const { lessons } = storyStage(number), [course, steps] = lessons[index];
+  const { lessons } = storyStage(number), [course, steps] = lessons[index], job = course === "job";
   closeScene();
-  startTutorial(course === "job" ? `job-${storyJob(number)}` : course, { steps: steps.length ? steps : null, done: () => {
-    if (index + 1 >= lessons.length) { void storyLearned(number); return; }
-    showScreen("storyScreen");
-    renderStory();
-    playScene([storyJobLine(number)], () => startStoryLesson(number, index + 1));
-  } });
+  startTutorial(job ? `job-${storyJob(number)}` : course, {
+    steps: steps.length ? steps : null, intro: job ? STORY.JOB_TALES[story.world][number] : "", says: number === 1 ? OPENING_SAYS : null,
+    done: () => { if (index + 1 < lessons.length) startStoryLesson(number, index + 1); else void storyLearned(number); },
+  });
 }
-// 배우기를 마쳤을 때. asked 는 질문까지 끝낸 편이다.
-async function storyLearned(number, asked = false) {
-  const [friend, asker] = storyFriends();
+// 배우기를 마쳤을 때. 배운 것을 짧게 되새기고 다음 사건을 예고한다. 1편은 이어서 이야기의 제목이 나온다.
+async function storyLearned(number) {
   showScreen("storyScreen");
   renderStory();
-  if (number === 11) await playMovie(number);
-  playScene([...(asked ? [] : storyAsks(number, asker)), { who: friend.id, mood: "happy", text: STORY.AFTER.learn[friend.type], note: "♪" }], () => { storyFinish(number); showStoryResult(number, "learn"); });
+  await sceneOf(number === 1 ? FIRST_CASE.OPENING[story.world].end.map(openingLine) : taleLines(number, 1));
+  closeScene();
+  if (number === 1 || number === 11) await playMovie(number);
+  storyFinish(number);
+  showStoryResult(number, "learn");
 }
 function showFightCard(number) {
   const stage = storyStage(number), boss = stage.boss ? storyBoss(number) : null;
@@ -274,10 +285,17 @@ async function storyFightEnd(game, number, bossId) {
   resetToRoomList();
   showScreen("storyScreen");
   renderStory();
-  if (won && number === 20) await playMovie(21);
-  if (body) lines.push({ who: "boss", text: storyReveal(body, boss[0]), aside: true, note: "!" });
-  if (boss && won) lines.push({ who: "boss", text: boss[2] });
-  lines.push(won ? { who: asker.id, mood: "happy", text: STORY.AFTER.win[asker.type], note: "♪" } : { who: friend.id, mood: friend.type === "kind" ? "worry" : "firm", text: STORY.AFTER.lose[friend.type] });
+  // 이기면 투표로 정체가 드러나고 심판을 받는 장면이 나온다. 건너뛰면 정체만 글로 알려 준다.
+  const judged = body && won && await playMovie(number, { name: body, text: storyReveal(body, boss[0]) });
+  if (body && !judged) lines.push({ who: "boss", text: storyReveal(body, boss[0]), aside: true, note: "!" });
+  if (boss && won && !judged) lines.push({ who: "boss", text: boss[2] });
+  if (!won) lines.push({ who: friend.id, mood: friend.type === "kind" ? "worry" : "firm", text: STORY.AFTER.lose[friend.type] });
+  if (won && number === 20) {
+    // 마지막 편은 보스와 헤어진 다음 맺음 무비가 나오고, 첫날의 일로 돌아와 끝난다.
+    if (lines.length) { await sceneOf(lines.splice(0)); closeScene(); }
+    await playMovie(21);
+  }
+  if (won) lines.push(...taleLines(number, 1));
   if (won && number === 20) {
     const { hearts } = storyOwn(), closest = [friend, asker].sort((one, two) => (hearts[two.id] || 0) - (hearts[one.id] || 0))[0];
     lines.push({ who: "guide", text: storyTale().citizen.end }, { who: closest.id, mood: "shy", text: STORY.AFTER.end[closest.type], note: "♥" });
@@ -286,8 +304,8 @@ async function storyFightEnd(game, number, bossId) {
 }
 // 봇의 이름은 화면의 언어로 바꿔 보여 준다.
 function storyReveal(nickname, boss) {
-  const names = boss.split("|"), who = LANG.t(nickname);
-  return `${who}의 정체는 바로 ‘${names[0]}’였습니다!|${who} was "${names[1]}" all along!|${who}の正体は「${names[2]}」でした！`;
+  const names = boss.split("|"), who = LANG.t(nickname), closed = (names[0].charCodeAt(names[0].length - 1) - 0xac00) % 28;
+  return `${who}의 정체는 바로 ‘${names[0]}’${closed ? "이었" : "였"}습니다!|${who} was "${names[1]}" all along!|${who}の正体は「${names[2]}」でした！`;
 }
 function showStoryResult(number, result, game = null) {
   const stage = storyStage(number), last = number === 20, friends = storyFriends(), gained = story.scene?.gained || 0;
@@ -295,7 +313,7 @@ function showStoryResult(number, result, game = null) {
   const text = result === "learn" ? "다음 편에서 바로 써 봅니다." : result === "win" ? last ? "이제 온라인 대전에서 실력을 보여 주세요." : "다음 편으로 갈 수 있습니다." : "다시 해도 되고, 그냥 넘어가도 됩니다.";
   const faces = (last && result === "win" ? [storyHero(), ...friends] : [storyHero()]).map((person) => `<span>${CAST.draw(person, { mood: result === "lose" ? "worry" : "smile", crop: "bust", world: story.world })}</span>`).join("");
   const next = last ? [["map", "지도로"], ["online", "온라인 대전 하러 가기", true]] : [["map", "지도로"], ["next", "다음 편", true]];
-  showStoryCard(`<div class="story-end is-${result}">${result === "learn" ? `<div class="way is-full"><ol>${uiStyle() === "pirate" ? WAY_RIDE : ""}${Array.from({ length: 5 }, (_, index) => `<li class="on">${wayMark(index, 5)}</li>`).join("")}</ol></div><h2 data-raw>${storyText(STORY.WAYS[story.world].end)}</h2>` : `<div class="story-end-art">${faces}</div><h2>${title}</h2>`}${game?.endReason ? `<p>${esc(game.endReason)}</p>` : ""}<p>${text}</p>${gained ? `<p class="story-gain">♥ +${gained}</p>` : ""}${result === "learn" || !stage.goal ? "" : `<p class="story-goal" data-raw>${storyText(stage.goal)}</p>`}</div>`,
+  showStoryCard(`<div class="story-end is-${result}">${result === "learn" ? `<div class="way is-full"><ol>${uiStyle() === "pirate" ? WAY_RIDE : ""}${Array.from({ length: 5 }, (_, index) => `<li class="on">${wayMark(index, 5)}</li>`).join("")}</ol></div><h2 data-raw>${storyText(STORY.WAYS[story.world].end)}</h2>${number === 1 ? storySides("citizen") : ""}` : `<div class="story-end-art">${faces}</div><h2>${title}</h2>`}${game?.endReason ? `<p>${esc(game.endReason)}</p>` : ""}<p>${text}</p>${gained ? `<p class="story-gain">♥ +${gained}</p>` : ""}${result === "learn" || !stage.goal ? "" : `<p class="story-goal" data-raw>${storyText(stage.goal)}</p>`}</div>`,
     result === "lose" ? [["skip", "그냥 넘어가기"], ["again", "다시 하기", true]] : next);
 }
 function storyCardAction(action) {
@@ -314,13 +332,13 @@ function storyCardAction(action) {
 // lines: { who, mood, text, note(머리 위 말풍선), card(함께 보일 그림), ask(질문과 답), aside(이름 없이 보일 말) }
 function playScene(lines, done) {
   clearSceneTimers();
+  // 실전을 시작할 때의 카드가 남아 있으면 끝난 뒤의 대화를 가린다.
+  hideStoryCard();
   story.scene = { lines: [...lines], index: -1, done, said: [], gained: 0, shown: false, right: "", timer: 0, wait: 0 };
   const hero = storyHero(), layer = $("storyTalk");
   layer.dataset.world = story.world;
   layer.classList.remove("hidden", "has-card", "is-asking", "is-logging");
   layer.classList.toggle("is-auto", story.auto);
-  layer.classList.toggle("is-lesson", Boolean(state.tutorialMode));
-  document.querySelector(".way-beat")?.remove();
   showTalker($("talkLeft"), hero, "normal");
   $("talkLeft").className = "talk-person is-left is-away";
   $("talkRight").innerHTML = "";
@@ -366,8 +384,8 @@ function sceneNext() {
   scene.index += 1;
   const line = scene.lines[scene.index];
   if (!line) { const done = scene.done; scene.done = null; done?.(); return; }
-  const mine = line.who === storyHero().id, person = CAST.heroOf(story.world, line.who), left = $("talkLeft"), right = $("talkRight");
-  if (!mine && scene.right !== line.who) {
+  const mine = line.who === storyHero().id, tale = line.who === "story", person = CAST.heroOf(story.world, line.who), left = $("talkLeft"), right = $("talkRight");
+  if (!mine && !tale && scene.right !== line.who) {
     scene.right = line.who;
     if (person) showTalker(right, person, line.mood || "normal");
     else { talkers.get(right.id)?.stop(); talkers.delete(right.id); right.innerHTML = `<img src="${storyPicture(line.who === "boss" ? story.stage : "guide")}" alt="" />`; }
@@ -377,13 +395,14 @@ function sceneNext() {
   if (person) setTalkFace(mine ? left : right, person, line.mood || "normal");
   left.classList.remove("is-away");
   left.classList.toggle("is-on", mine);
-  right.classList.toggle("is-on", !mine);
+  right.classList.toggle("is-on", !mine && !tale);
+  $("storyTalk").classList.toggle("is-tale", tale);
   setTalking(left, false);
   setTalking(right, false);
   $("talkNote").textContent = $("talkNote").dataset.note = line.note || "";
   $("talkNote").className = line.note ? `talk-note is-${mine ? "left" : "right"}` : "talk-note hidden";
   $("talkName").innerHTML = line.aside ? "" : talkName(line.who);
-  $("talkName").classList.toggle("hidden", Boolean(line.aside));
+  $("talkName").classList.toggle("hidden", Boolean(line.aside) || tale);
   $("talkCard").innerHTML = line.card || "";
   $("storyTalk").classList.toggle("has-card", Boolean(line.card));
   $("storyTalk").classList.remove("is-asking");
@@ -403,7 +422,12 @@ function petTalk(who, html) {
     const plain = html.replace(/, meow(?=[.!?~])/g, "");
     return bark ? plain.replace(/(\w(?:<\/\w+>)*)([.!?~]+)((?:<\/\w+>|\s)*)$/, `$1, ${bark}$2$3`) : plain;
   }
-  const plain = html.replace(/(다|라|까)냥(?![가-힣])/g, "$1").replace(/냐옹(?![가-힣])/g, "냐");
+  // "어디냥?"은 "어디야?", "있었냥?"은 "있었어?", "이진우가냥?"은 "이진우가?"로 푼다. 냥체를 쓰는 친구의 말은 그대로 둔다.
+  const human = sound === "냥" ? html : html.replace(/([가-힣])냥(?=[?!])/g, (_, end) => {
+    const code = (end.charCodeAt(0) - 0xac00) % 28;
+    return /[다라까자가는도고]/.test(end) ? end : code === 20 ? `${end}어` : code ? `${end}이야` : `${end}야`;
+  });
+  const plain = human.replace(/(다|라|까|자)냥(?![가-힣])/g, "$1").replace(/냐옹(?![가-힣])/g, "냐");
   // "응.", "좋아!" 같은 짧은 대답에는 붙이지 않는다.
   return sound ? plain.replace(/([^.!?~…<>]*[가-힣])((?:<\/\w+>)*)(?=[.!?~…]+(?:\s|<|$)|$)/g, (all, said, close) => said.replace(/[^가-힣]/g, "").length < 3 || said.endsWith(sound) ? all : `${said}${sound}${close}`) : plain;
 }
@@ -457,14 +481,11 @@ function showChoices(line) {
 function chooseTalk(index) {
   const scene = story.scene, line = scene?.lines[scene.index];
   if (!line?.ask || !scene.shown) return;
-  const right = index === 0 || line.both, [, good, goodReply, other, otherReply] = line.ask;
-  if (right) {
-    const { hearts } = storyOwn(story.world);
-    storyKeep({ hearts: { ...hearts, [line.who]: (hearts[line.who] || 0) + 1 } }, story.world);
-    scene.gained += 1;
-  }
-  playSfx(right ? "turn" : "click");
-  scene.lines.splice(scene.index + 1, 0, { who: storyHero().id, mood: right ? "happy" : "normal", text: index ? other : good }, { who: line.who, mood: right ? "smile" : "worry", text: index ? otherReply : goodReply, note: right ? "♥" : "…" });
+  const [, good, goodReply, other, otherReply] = line.ask, { hearts } = storyOwn(story.world);
+  storyKeep({ hearts: { ...hearts, [line.who]: (hearts[line.who] || 0) + 1 } }, story.world);
+  scene.gained += 1;
+  playSfx("turn");
+  scene.lines.splice(scene.index + 1, 0, { who: storyHero().id, mood: "firm", text: index ? other : good }, { who: line.who, mood: "smile", text: index ? otherReply : goodReply, note: "♥" });
   sceneNext();
 }
 function talkForward() {

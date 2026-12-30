@@ -6,9 +6,9 @@
 // 배우는 순서와 질문은 모든 스타일이 같고, 이야기·등장인물·보스는 스타일마다 다르다.
 (function attach(root) {
   const STAGES = [
-    { n: 1, title: "단서 찾기|Find the Clue|手がかりを探す", lessons: [["citizen",[0,1,2]]] },
+    { n: 1, title: "단서 찾기|Find the Clue|手がかりを探す", lessons: [["citizen",[0,2,7]]] },
     { n: 2, title: "첫 출동|First Case|初出動", fight: true, tier: "bronze", goal: "SNS에서 시각과 장소를 보고, [참가자]에서 그때 그곳에 있던 사람 찾기|Read the time and place on the Feed, then check [Players] for who was there|SNSで時刻と場所を見て、[参加者]からその時そこにいた人を探す" },
-    { n: 3, title: "거짓말 찾기|Spot the Lie|うそを見抜く", lessons: [["citizen",[3,4,6,7]]] },
+    { n: 3, title: "거짓말 찾기|Spot the Lie|うそを見抜く", lessons: [["citizen",[3,4,6]]] },
     { n: 4, title: "첫 번째 보스|The First Boss|最初のボス", fight: true, boss: true, tier: "bronze", goal: "말과 기록이 다른 사람 찾기|Find the player whose words do not match the record|言葉と記録が違う人を探す", trait: "버스를 모두 멈춥니다|Stops every bus|バスを全部止めます" },
     { n: 5, title: "살아남기|Stay Alive|生き残る", lessons: [["citizen",[5]], ["job",[]]] },
     { n: 6, title: "혼자 있지 않기|Never Alone|1人にならない", fight: true, tier: "silver", goal: "빨간 핀이 보이면 사람이 있는 곳으로 가기|When a red pin appears, go where people are|赤いピンが見えたら、人がいる所へ行く" },
@@ -18,7 +18,7 @@
     { n: 10, title: "오늘은 마피아|Mafia for a Day|今日はマフィア", fight: true, mafia: true, tier: "gold", goal: "혼자 있는 시민을 고르고, 본 사람을 막고, 피 씻기|Pick a citizen who is alone, stop witnesses, wash the blood|1人でいる市民を選び、目撃者を止めて、血を洗う" },
     { n: 11, title: "의심 피하기|Avoid Suspicion|疑いを避ける", lessons: [["mafia",[4,5]]] },
     { n: 12, title: "끈질긴 추적자|The Relentless Hunter|しつこい追跡者", fight: true, boss: true, mafia: true, tier: "gold", goal: "물어보면 기록과 맞는 말로 대답하기|When asked, answer in line with your record|聞かれたら、記録と合う言葉で答える", trait: "한 칸을 골라 모두에게 보여 줍니다|Watches one area and shows it to everyone|1マスを選んで全員に見せます" },
-    { n: 13, title: "시간 읽기|Reading Time|時間を読む", lessons: [["job",[]]] },
+    { n: 13, title: "시간 읽기|Reading Time|時間を読む", fact: "사람을 암살한 마피아는 1분을 쉬어야 한다. 30초 사이에 사건이 두 번 났다면, 마피아는 둘이다.|After killing a person, the Mafia must wait one minute. Two cases within 30 seconds means there are two of them.|人を暗殺したマフィアは1分休まなければならない。30秒の間に事件が二つ起きたなら、マフィアは二人だ。", lessons: [["job",[]]] },
     { n: 14, title: "보이지 않는 상대|The Unseen|見えない相手", fight: true, boss: true, tier: "platinum", goal: "사건 앞뒤의 기록을 비교해 범위 좁히기|Compare records before and after each incident|事件の前後の記録を比べて絞り込む", trait: "25초 동안 모습을 감춥니다|Hides for 25 seconds|25秒間、姿を消します" },
     { n: 15, title: "알림 걸어 두기|Set Alerts|通知をかけておく", lessons: [["alerts",[]]] },
     { n: 16, title: "두 명의 마피아|Two Mafia|2人のマフィア", fight: true, tier: "diamond", goal: "[참가자] 창 아래 [알림 설정]으로 지켜보며 두 명 모두 찾기|Use [Alerts] at the bottom of [Players] to keep watch and find both|[参加者]の下にある[通知設定]で見張りながら2人とも見つける" },
@@ -27,86 +27,34 @@
     { n: 19, title: "마피아의 눈으로|Through Mafia Eyes|マフィアの目で" },
     { n: 20, title: "마지막 싸움|The Final Fight|最後の戦い", fight: true, boss: true, tier: "master", goal: "배운 것을 모두 쓰기. 마피아는 두 명|Use everything you learned. There are two Mafia|習ったことを全部使う。マフィアは2人", trait: "위치 기록을 속입니다|Fakes the location records|位置記録をごまかします" },
   ];
-  // 친구가 먼저 거는 말. 주인공과 성격이 다른 친구가 말한다.
-  const LINES = {
-    1: { bold: "사건이래! 같이 가 보자!|There has been an incident! Let us go!|事件だって！一緒に行こう！", kind: "괜찮아요. 같이 보면 하나도 안 무서워요.|It is okay. It is not scary if we look together.|大丈夫ですよ。一緒に見れば怖くありません。" },
-    2: { bold: "드디어 첫 출동! 나도 들어갈게. 난 확실히 네 편이야!|Our first case at last! I am coming too. I am on your side for sure!|ついに初出動！私も入るね。私は絶対にあなたの味方！", kind: "저도 같이 들어갈게요. 저는 확실히 우리 편이에요.|I will join you. I am on your side for sure.|私も一緒に入ります。私は絶対に味方ですよ。" },
-    3: { bold: "말로는 누구나 착한 척하지!|Anyone can sound nice!|口では誰でもいい人ぶるよね！", kind: "거짓말은 기록 앞에서 꼭 티가 나요.|A lie always shows next to the record.|うそは記録の前で必ずばれます。" },
-    4: { bold: "보스다! 배운 대로만 하면 돼!|A boss! Just do what you learned!|ボスだ！習ったとおりにやればいいよ！", kind: "떨리지만 응원할게요. 배운 대로만 하면 돼요.|I am nervous, but I am cheering for you. Just do what you learned.|どきどきしますが応援しています。習ったとおりで大丈夫です。" },
-    5: { bold: "도망치는 것도 실력이야. 부끄러운 거 아니야!|Running away is a skill too. No shame in it!|逃げるのも実力。恥ずかしくないよ！", kind: "다치지 않는 게 제일 중요해요.|Staying safe matters most.|けがをしないことが一番大事です。" },
-    6: { bold: "나도 들어갈게. 둘이면 무서울 거 없어!|I am coming too. Nothing to fear with two of us!|私も入るね。2人なら怖くない！", kind: "저도 들어갈게요. 되도록 붙어 다녀요.|I will join you. Let us stick together.|私も入ります。なるべく一緒にいましょう。" },
-    7: { bold: "오, 건물마다 할 수 있는 게 다르네!|Oh, every building does something different!|おお、建物ごとにできることが違う！", kind: "어디에 뭐가 있는지 알아 두면 든든해요.|It feels safer to know what is where.|どこに何があるか知っておくと安心です。" },
-    8: { bold: "어두워도 괜찮아. 불은 다시 켜면 돼!|Dark is fine. We just turn the lights back on!|暗くても平気。また明かりをつければいい！", kind: "지도가 어두워져도 놀라지 마요. 고칠 수 있어요.|Do not panic if the map goes dark. It can be fixed.|地図が暗くなっても驚かないで。直せますよ。" },
-    9: { bold: "이번엔 반대편이야? 재밌겠다!|The other side this time? Sounds fun!|今度は反対側？面白そう！", kind: "마피아의 마음을 알면, 막는 방법도 보여요.|Once you know how the Mafia thinks, you see how to stop them.|マフィアの気持ちが分かれば、止め方も見えてきます。" },
-    10: { bold: "오늘은 네가 마피아야. 멋지게 해 봐!|Today you are the Mafia. Make it stylish!|今日はあなたがマフィア。かっこよく決めて！", kind: "오늘만 맡은 역할이에요. 끝나면 다시 우리 편이에요.|It is just a role for today. After this you are back with us.|今日だけの役ですよ。終わったらまた私たちの味方です。" },
-    11: { bold: "들키지 않는 게 진짜 실력이지!|Not getting caught is the real skill!|ばれないのが本当の実力だよね！", kind: "보내기 전에 기록과 맞는지 꼭 확인해요.|Always check the record before you send.|送る前に、記録と合うか必ず確かめましょう。" },
-    12: { bold: "이번 상대는 끈질겨. 제대로 붙어 보자!|This one does not give up. Let us do this!|今度の相手はしつこいよ。しっかり勝負しよう！", kind: "서두르지 않으면 괜찮아요. 천천히 해요.|You will be fine if you do not rush.|急がなければ大丈夫。ゆっくりいきましょう。" },
-    13: { bold: "시간만 잘 봐도 범인이 보인대!|They say time alone can reveal the culprit!|時間をよく見るだけで犯人が見えるんだって！", kind: "시계를 같이 보면서 하나씩 세어 봐요.|Let us watch the clock and count together.|時計を一緒に見ながら、1つずつ数えましょう。" },
-    14: { bold: "안 보이는 상대라니, 더 잡고 싶어지는데?|An unseen enemy? Now I want to catch them even more.|見えない相手？ますます捕まえたくなるね。", kind: "모습은 숨겨도 시간은 못 숨겨요.|They can hide themselves, but not the time.|姿は隠せても、時間は隠せません。" },
-    15: { bold: "우리가 다 따라다닐 순 없잖아?|We cannot follow everyone around, right?|全員にはついて回れないよね？", kind: "눈이 여러 개면 좋을 텐데… 방법이 있어요.|If only we had more eyes... There is a way.|目がたくさんあればいいのに…方法がありますよ。" },
-    16: { bold: "이번엔 나도 들어갈게. 둘 다 잡자!|I am in this time. Let us catch both!|今回は私も入るね。2人とも捕まえよう！", kind: "저도 들어갈게요. 한 명을 잡아도 방심하지 마요.|I will join you. Do not relax after catching one.|私も入ります。1人捕まえても油断しないで。" },
-    17: { bold: "새 능력이라니, 최고잖아!|A new ability? That is the best!|新しい力なんて最高だね！", kind: "좋은 힘일수록 쓸 때를 잘 골라야 해요.|The better the power, the more the timing matters.|いい力ほど、使う時をよく選びましょう。" },
-    18: { bold: "폭탄이 보이면 일단 뛰어!|If you see a bomb, run first!|爆弾が見えたら、まず走って！", kind: "지도에 폭탄이 보이면 그 칸에서 바로 나와요.|If a bomb shows on the map, leave that area at once.|地図に爆弾が見えたら、すぐそのマスから出て。" },
-    19: { bold: "마지막 연습이야. 마피아 머릿속으로 들어가자!|Last practice. Let us get inside the Mafia's head!|最後の練習だよ。マフィアの頭の中に入ろう！", kind: "상대가 뭘 바라는지 알면 속지 않아요.|If you know what they want, you will not be fooled.|相手が何を望むか分かれば、だまされません。" },
-    20: { bold: "여기까지 왔네. 끝까지 함께야!|We made it this far. Together to the end!|ここまで来たね。最後まで一緒だよ！", kind: "함께해서 여기까지 왔어요. 마지막도 같이 가요.|We came this far together. Let us finish together.|一緒だからここまで来られました。最後も一緒に。" },
-  };
   // 친구의 질문: [질문, 좋은 답, 그 대답, 다른 답, 그 대답]. 게임에서 이기는 데 꼭 필요한 생각만 묻는다.
   const ASKS = {
-    1: [
-      ["다음에 또 사건이 나면 뭘 먼저 볼까?|What do we check first next time?|次に事件が起きたら、まず何を見る？", "사건이 난 시각과 장소|The time and place|事件の時刻と場所", "좋아. 그때 거기 있던 사람을 찾으면 돼.|Good. Then find who was there at that time.|いいね。その時そこにいた人を探せばいい。", "수상한 이름|A suspicious name|怪しい名前", "이름으로는 몰라. 시각과 장소부터 보자.|A name tells nothing. Start with the time and place.|名前では分からない。時刻と場所から見よう。"],
-    ],
     2: [
-      ["SNS에 목격 글이 떴어. 다음은?|A witness post is up. What next?|SNSに目撃の投稿が出た。次は？", "참가자 창에서 위치 기록 보기|Check records in the players window|参加者の画面で位置記録を見る", "맞아. 같은 시각, 같은 곳. 그것만 찾아.|Right. Same time, same place. Look only for that.|そう。同じ時刻、同じ場所。それだけ探して。", "바로 투표 열기|Open a vote right away|すぐ投票を開く", "잘못 찍으면 시민이 줄어. 기록부터 보자.|A wrong pick costs us a citizen. Records first.|間違えると市民が減る。まず記録を見よう。"],
-    ],
-    3: [
-      ["둘 다 자기가 아니래. 누굴 믿을까?|Both deny it. Who do we trust?|2人とも違うと言ってる。どちらを信じる？", "말과 기록이 맞는 사람|The one whose words match the record|言葉と記録が合う人", "그래. 기록은 아무도 못 고치니까.|Yes. Nobody can change the record.|そう。記録は誰にも直せないから。", "먼저 말한 사람|The one who spoke first|先に話した人", "먼저 말했다고 진실은 아니야. 기록을 봐.|Speaking first proves nothing. Look at the record.|先に話しても本当とは限らない。記録を見て。"],
+      ["그 근처에 두 명이 있었어. 누구부터 볼까?|Two people were around there. Who first?|近くに二人いたよ。誰から見る？", "사건이 난 그 시각에 있던 사람|Whoever was there at that very time|事件のその時刻にいた人", "맞아. 시각이랑 장소가 둘 다 맞아야 해.|Right. Both the time and the place must match.|そう。時刻と場所、両方合わないとね。", "조금 뒤에 지나간 사람|Whoever passed by a bit later|少し後に通った人", "나중에 온 사람은 그냥 지나간 걸 수도 있어. 시각부터 맞춰 보자.|Someone who came later may just be passing by. Match the time first.|後から来た人はただ通っただけかも。まず時刻を合わせよう。"],
     ],
     4: [
-      ["보스도 시민인 척하고 있어. 뭘 볼까?|The boss is posing as a citizen. What do we look for?|ボスも市民のふりをしてる。何を見る？", "말과 기록이 다른 사람|Words that do not match the record|言葉と記録が違う人", "좋아. 찾으면 이유를 적어서 투표하자.|Good. When you find them, write your reason and vote.|いいね。見つけたら理由を書いて投票しよう。", "말이 없는 사람|Whoever is quiet|静かな人", "조용하다고 다 마피아는 아니야. 기록을 비교해.|Quiet does not mean Mafia. Compare the records.|静かでもマフィアとは限らない。記録を比べて。"],
-    ],
-    5: [
-      ["채팅에 ‘나 혼자 있어’라고 써도 될까?|Is it okay to write 'I am alone' in chat?|チャットに「今1人だよ」と書いてもいい？", "안 돼. 마피아도 봐|No. The Mafia reads it too|だめ。マフィアも見る", "맞아. 채팅은 마피아도 같이 읽어.|Right. The Mafia reads the chat too.|そう。チャットはマフィアも読んでる。", "괜찮아. 도와주러 올 거야|Sure. Someone will help|大丈夫。助けに来てくれる", "도와줄 사람보다 마피아가 먼저 올지도 몰라.|The Mafia might get there before any help.|助けより先にマフィアが来るかもしれない。"],
+      ["채팅에서 한마디도 안 하는 사람은 어떻게 할까?|What about someone who never says a word?|チャットで一言も話さない人はどうする？", "어디 있었는지 물어본다|Ask where they were|どこにいたか聞く", "좋아. 대답이 나오면 기록이랑 맞춰 보면 돼.|Good. Then check the answer against the record.|いいね。答えが出たら記録と合わせればいい。", "바로 투표에 올린다|Put them up for a vote|すぐ投票にかける", "조용하다고 다 마피아는 아니야. 먼저 물어보자.|Quiet doesn't always mean Mafia. Let's ask first.|静かだからってマフィアとは限らない。まず聞いてみよう。"],
     ],
     6: [
       ["누가 둘이서만 가자고 해. 어떻게 할까?|Someone wants to go with just you. What do we do?|誰かが2人だけで行こうって。どうする？", "한 명 더 불러서 셋이 간다|Bring one more and go as three|もう1人呼んで3人で行く", "그래. 셋이면 한 명이 나빠도 본 사람이 남아.|Yes. With three, someone is left to tell even if one is bad.|そう。3人なら、1人が悪くても見た人が残る。", "둘이서 조용히 간다|Go quietly, just us two|2人で静かに行く", "그 사람이 마피아면 큰일이야. 한 명 더 부르자.|What if they are the Mafia? Bring one more.|その人がマフィアなら大変。もう1人呼ぼう。"],
     ],
-    7: [
-      ["정전됐어. 시민은 어디로 가야 해?|The power is out. Where should a citizen go?|停電した。市民はどこへ行けばいい？", "전력 관리소|The power station|電力管理所", "맞아. 거기서 고치면 지도가 다시 밝아져.|Right. Repair it there and the map lights up again.|そう。そこで直せば地図がまた明るくなる。", "식당|The restaurant|食堂", "밥은 나중에. 전력 관리소에서 고쳐야 해.|Food later. It is repaired at the power station.|ご飯は後で。電力管理所で直さないと。"],
-    ],
     8: [
-      ["불을 고치러 갈 때는 어떻게 갈까?|How should we go to fix the lights?|明かりを直しに行く時は？", "여럿이 같이 간다|Go as a group|みんなで一緒に行く", "좋아. 불을 끈 사람이 근처에 있을지도 몰라.|Good. Whoever cut the power may be nearby.|いいね。消した人が近くにいるかもしれない。", "혼자 얼른 다녀온다|Go alone, quickly|1人で急いで行く", "기다리던 마피아를 만날 수도 있어. 같이 가자.|The Mafia could be waiting. Let us go together.|待ち伏せのマフィアに会うかも。一緒に行こう。"],
-    ],
-    9: [
-      ["마피아가 제일 싫어하는 건 뭘까?|What does the Mafia hate most?|マフィアが一番嫌がるものは？", "지켜보는 눈|Watching eyes|見ている目", "맞아. 그래서 시민은 같이 다녀야 해.|Right. That is why citizens should stay together.|そう。だから市民は一緒にいないと。", "긴 채팅|Long chats|長いチャット", "채팅보다 눈이 무서워. 누가 보면 글이 올라오니까.|Eyes are worse than chat. Anyone who sees it will post.|チャットより目が怖い。見られたら投稿されるから。"],
+      ["불이 꺼졌는데, 의심스러운 사람이 생겼어. 뭐부터 할까?|It's dark, and someone looks suspicious. What first?|暗い中で、怪しい人が出た。何からする？", "불부터 고친다|Fix the lights first|まず明かりを直す", "맞아. 불이 켜져야 멀리 있는 사람의 기록도 다시 보여.|Right. We can't see faraway records again until the lights are on.|そう。明かりが戻らないと、遠くの人の記録も見えないからね。", "바로 투표를 연다|Open a vote right away|すぐ投票を開く", "지금은 기록이 안 보여서 확인할 수가 없어. 불부터 켜자.|We can't see the records now, so we can't check. Lights first.|今は記録が見えなくて確かめられない。まず明かりをつけよう。"],
     ],
     10: [
       ["암살한 다음에는 뭘 먼저 할까?|What comes first after an assassination?|暗殺した後、まず何をする？", "본 사람이 있는지 살핀다|Check for witnesses|見た人がいないか確かめる", "맞아. 본 행인을 막고, 그다음 피를 씻어.|Right. Stop the witness, then wash the blood.|そう。見た通行人を止めて、次に血を洗って。", "바로 다음 사람을 찾는다|Look for the next target|すぐ次の人を探す", "1분은 쉬어야 해. 그동안 흔적부터 지우자.|You must wait 1 minute anyway. Clean up first.|1分は待たないと。その間に跡を消そう。"],
     ],
-    11: [
-      ["어디 있었냐고 물으면?|What if they ask where you were?|どこにいたか聞かれたら？", "기록에 남은 곳을 말한다|Say the place on your record|記録に残った場所を言う", "맞아. 기록과 맞으면 아무도 못 따져.|Right. If it matches, nobody can argue.|そう。記録と合えば誰も責められない。", "모른다고 한다|Say you do not know|分からないと言う", "얼버무리면 더 의심받아. 기록대로 말해.|Dodging looks worse. Say what the record says.|ごまかすともっと疑われる。記録のとおりに。"],
-    ],
     12: [
       ["상대가 한 칸을 계속 지켜보고 있어.|They keep watching one area.|相手が1マスをずっと見張ってる。", "다른 동네에서 움직인다|Move in another part of town|別の町で動く", "좋아. 안 보는 곳이 네 무대야.|Good. Your stage is where they are not looking.|いいね。見ていない場所があなたの舞台。", "그 칸에서 빨리 끝낸다|Finish quickly right there|そのマスで素早く終わらせる", "거기 있으면 모두에게 보여. 자리를 옮겨.|Everyone can see you there. Move somewhere else.|そこにいると全員に見える。場所を変えて。"],
     ],
-    13: [
-      ["사건 두 개가 30초 간격으로 났어. 한 명이 했을까?|Two incidents, 30 seconds apart. Could one person do it?|事件が2つ、30秒の間に起きた。1人でできる？", "아니. 1분은 쉬어야 해|No. They must wait 1 minute|無理。1分は待たないと", "맞아. 그럼 마피아가 둘이거나 스킬을 쓴 거야.|Right. So there are two Mafia, or a skill was used.|そう。ならマフィアが2人か、スキルを使ったか。", "빠르면 할 수 있어|Yes, if they are fast|速ければできる", "사람을 암살하면 1분을 쉬어야 해. 혼자서는 못 해.|After an assassination they must wait 1 minute. Not alone.|暗殺したら1分は待つ決まり。1人では無理。"],
-      ["마피아의 순간이동은 얼마나 자주 될까?|How often can the Mafia teleport?|マフィアの瞬間移動はどのくらいの間隔？", "6분에 한 번|Once every 6 minutes|6分に1回", "그래. 갑자기 나타났다면 한동안은 버스로만 다녀.|Yes. After that, it is only buses for a while.|そう。使った後はしばらくバスだけ。", "언제든지|Any time|いつでも", "6분에 한 번이야. 쓰고 나면 버스를 타야 해.|Once every 6 minutes. After that they need the bus.|6分に1回。使った後はバスに乗るしかない。"],
-      ["사건 뒤 첫 채팅이 딱 다섯 글자야. 어떻게 할까?|The first chat after an incident is exactly five letters.|事件の後、最初のチャットがぴったり5文字。", "기록까지 맞춰 본다|Check the record too|記録とも照らし合わせる", "좋아. 마피아는 첫 채팅 글자 수가 정해지거든. 우연일 수도 있고.|Good. The Mafia gets a set length. It could also be chance.|いいね。マフィアは最初の文字数が決まるから。偶然かもしれないけど。", "바로 투표한다|Vote right away|すぐ投票する", "우연일 수도 있어. 기록까지 보고 정하자.|It could be chance. Check the record first.|偶然かもしれない。記録も見て決めよう。"],
-    ],
     14: [
-      ["모습을 감춘 상대는 어떻게 찾지?|How do we find someone who hides?|姿を消した相手はどう探す？", "사건 앞뒤의 기록을 본다|Look at records before and after|事件の前後の記録を見る", "맞아. 숨는 건 25초뿐이야. 앞뒤 기록은 남아.|Right. They hide for only 25 seconds. The rest is recorded.|そう。消えるのは25秒だけ。前後の記録は残る。", "나타날 때까지 기다린다|Wait until they appear|現れるまで待つ", "기다리면 시민이 줄어. 앞뒤 기록을 보자.|Waiting costs citizens. Check the records.|待つと市民が減る。前後の記録を見よう。"],
-    ],
-    15: [
-      ["투표로 시민을 내보내면 어떻게 될까?|What if we vote out a citizen?|投票で市民を追い出したら？", "투표 기회도 시민도 줄어|We lose a vote and a citizen|投票の機会も市民も減る", "맞아. 그래서 확실할 때 열어야 해.|Right. So open a vote only when you are sure.|そう。だから確かな時に開かないと。", "다시 하면 돼|We just try again|またやればいい", "기회는 정해져 있어. 확실할 때 열자.|Votes are limited. Open one when you are sure.|機会は決まってる。確かな時に開こう。"],
+      ["사건 직전에는 가까이 있다가, 바로 멀리 가 버린 사람이 있어.|Someone was close just before it happened, then went far away at once.|事件の直前は近くにいて、すぐ遠くへ行った人がいる。", "왜 급히 떠났는지 물어본다|Ask why they left in a hurry|なぜ急いで離れたか聞く", "좋아. 대답이 기록과 다르면 그 사람이야.|Good. If the answer doesn't fit the record, that's the one.|いいね。答えが記録と違えば、その人だよ。", "지금은 멀리 있으니 괜찮다|They're far away now, so it's fine|今は遠くにいるから大丈夫", "떠나기 전에 거기 있었잖아. 이유는 물어보자.|They were there before leaving. Let's ask why.|離れる前はそこにいたんだよ。理由は聞いてみよう。"],
     ],
     16: [
-      ["마피아 한 명을 내보냈어. 이제 끝?|We voted out one Mafia. Is it over?|マフィアを1人追い出した。これで終わり？", "아직 한 명이 남았어|One is still left|まだ1人残ってる", "그래. 방금 그 사람을 감싼 사람부터 봐.|Yes. Look at who defended them first.|そう。その人をかばった人から見て。", "이제 쉬어도 돼|Now we can rest|もう休んでいい", "오늘은 둘이야. 누가 그 사람을 감쌌는지 봐.|There are two today. See who defended them.|今日は2人。誰がかばったか見て。"],
-    ],
-    17: [
-      ["내 직업을 채팅에 말할까?|Should you say your job in chat?|自分の職業をチャットで言う？", "말하지 않는다|Keep it secret|言わない", "맞아. 쓸모 있는 직업일수록 마피아가 먼저 노리거든.|Right. The Mafia goes for useful jobs first.|そう。役に立つ職業ほどマフィアが先に狙うから。", "모두에게 알린다|Tell everyone|みんなに知らせる", "그러면 네가 먼저 노려져. 조용히 있자.|Then you become the first target. Keep it quiet.|そうすると先に狙われる。静かにしよう。"],
+      ["두 사람이 서로 같이 있었다고 말해. 믿어도 될까?|Two people say they were together. Can we trust that?|二人がお互いに一緒にいたって言ってる。信じていい？", "두 사람의 기록을 따로 본다|Check each record separately|二人の記録を別々に見る", "맞아. 말은 맞춰도 기록까지 맞추기는 어려워.|Right. Matching words is easy. Matching records isn't.|そう。言葉は合わせられても、記録まで合わせるのは難しい。", "둘이 말이 같으니 믿는다|Their stories match, so trust them|話が同じだから信じる", "둘 다 마피아라면 서로 감싸 줄 거야. 기록도 보자.|If both are Mafia, they'd cover for each other. Check the records too.|二人ともマフィアなら、かばい合うはず。記録も見よう。"],
     ],
     18: [
-      ["네가 있는 칸에 폭탄이 놓였어!|A bomb was planted in your area!|あなたのマスに爆弾が置かれた！", "그 칸에서 바로 나온다|Leave the area at once|すぐそのマスから出る", "맞아. 18초 안에 나오면 괜찮아.|Right. You are fine if you leave within 18 seconds.|そう。18秒以内に出れば大丈夫。", "누가 놓았는지 찾는다|Find who planted it|誰が置いたか探す", "일단 살고 보자. 18초 안에 나와야 해.|Survive first. You have 18 seconds.|まず生き残ろう。18秒以内に出ないと。"],
+      ["폭탄을 피해서 나왔어. 그다음엔 어디로 갈까?|You got away from the bomb. Where to next?|爆弾から逃げられた。次はどこへ行く？", "사람들이 있는 곳|Where people are|人のいる所", "맞아. 혼자 도망친 사람을 노릴 수도 있으니까.|Right. They may go after someone who ran off alone.|そう。一人で逃げた人を狙うかもしれないから。", "아무도 없는 먼 곳|Far away, where nobody is|誰もいない遠い所", "혼자 있으면 더 위험해. 사람들 곁으로 가자.|Being alone is more dangerous. Let's go where people are.|一人の方が危ないよ。みんなの所へ行こう。"],
     ],
     19: [
       ["네가 마피아라면 투표 때 어떻게 할래?|If you were the Mafia, what would you do in a vote?|あなたがマフィアなら、投票でどうする？", "시민끼리 의심하게 둔다|Let citizens suspect each other|市民同士で疑わせておく", "그렇지. 그러니까 남을 몰아가는 사람도 살펴봐.|Exactly. So watch whoever pushes blame on others.|そうだね。だから人を追い込む人も見て。", "제일 먼저 나선다|Take the lead|真っ先に前に出る", "눈에 띄면 위험해. 불만 붙이고 물러날 거야.|Standing out is risky. They stir things up and step back.|目立つと危ない。火だけつけて下がるはず。"],
@@ -114,12 +62,10 @@
       ["사건이 한참 없어. 왜일까?|No incident for a while. Why?|しばらく事件がない。なぜだろう？", "우리가 흩어지길 기다린다|They are waiting for us to split up|私たちが散らばるのを待ってる", "맞아. 조용할 때일수록 붙어 있어.|Right. The quieter it is, the closer we stay.|そう。静かな時ほど一緒にいよう。", "마피아가 포기했다|The Mafia gave up|マフィアがあきらめた", "포기는 없어. 흩어지기를 기다리는 거야.|They never give up. They are waiting for us to split up.|あきらめはしない。散らばるのを待ってる。"],
     ],
     20: [
-      ["마지막이야. 준비됐어?|This is the last one. Ready?|これが最後。準備はいい？", "함께라면 할 수 있어|Together, we can do it|一緒ならできる", "응. 네가 있어서 든든해.|Yes. I feel safe with you here.|うん。あなたがいて心強い。", "조금 떨려|I am a little nervous|少し緊張する", "나도 그래. 그래도 같이 있잖아.|Me too. But we are together.|私も。でも一緒にいるから。"],
+      ["이번 상대는 위치 기록까지 속인대. 뭘 더 봐야 할까?|This one can even fake location records. What else should we check?|今度の相手は位置記録までごまかすって。ほかに何を見る？", "목격 글과 사람들의 말|The witness posts and what people say|目撃の投稿とみんなの話", "맞아. 하나가 이상하면 다른 걸로 확인하자. 끝까지 같이 가.|Right. If one thing looks off, we check another. Together to the end.|そう。ひとつが変なら、ほかで確かめよう。最後まで一緒に。", "그래도 위치 기록만|Still just the location records|それでも位置記録だけ", "이번만은 하나로는 부족해. 목격 글이랑 사람들 말도 같이 보자.|This time one clue isn't enough. Check the posts and what people say too.|今回はひとつじゃ足りない。目撃の投稿とみんなの話も見よう。"],
     ],
   };
   const AFTER = {
-    learn: { bold: "좋아, 이제 써먹으러 가자!|Great, let us go use it!|よし、さっそく使いに行こう！", calm: "잘 이해했네. 다음은 실전이야.|You got it. Next is the real thing.|よく分かったね。次は実戦だよ。", kind: "잘했어요. 이제 같이 해 봐요.|Well done. Let us try it together.|よくできました。次は一緒にやってみましょう。" },
-    win: { bold: "해냈다! 역시 너랑 하면 돼!|We did it! It always works with you!|やった！あなたとならできる！", calm: "깔끔했어. 네 판단이 맞았어.|Clean work. Your call was right.|見事だった。あなたの判断が正しかった。", kind: "다행이에요. 정말 멋졌어요.|What a relief. You were wonderful.|よかった。本当に素敵でした。" },
     lose: { bold: "아깝다! 한 번만 더 해 보자!|So close! One more try!|惜しい！もう1回だけやろう！", calm: "괜찮아. 어디서 놓쳤는지는 알았잖아.|It is fine. Now you know where it slipped.|大丈夫。どこで逃したかは分かったよね。", kind: "괜찮아요. 저는 계속 같이 있을게요.|It is okay. I will stay with you.|大丈夫。私はずっと一緒にいます。" },
     end: { bold: "다음 사건도 나랑 가자. 약속!|Come with me on the next case too. Promise!|次の事件も一緒に行こう。約束！", calm: "너랑 있으면 조용한 날도 나쁘지 않아.|With you, even a quiet day is not bad.|あなたといると、静かな日も悪くない。", kind: "내일도, 모레도 곁에 있을게요.|I will be by your side tomorrow, and the day after.|明日も、あさっても、そばにいます。" },
   };
@@ -157,7 +103,6 @@
     classic: {
       guide: "라꾸|Raku|ラク",
       citizen: {
-        intro: "안녕하세요, 안내를 맡은 라꾸입니다. 마피아 한 명이 시민인 척 숨어 있습니다. 누군지 찾아 투표로 내보내면 이깁니다.|Hi, I am Raku, your guide. One Mafia is hiding among the citizens. Find out who it is and vote them out to win.|案内役のラクです。マフィアが1人、市民のふりをして隠れています。見つけて投票で追い出せば勝ちです。",
         clue: [
           "방금 수빈이 암살당했습니다. 누가 그랬는지 아직 아무도 모릅니다.|Subin was just assassinated. Nobody knows who did it yet.|たった今、スビンが暗殺されました。犯人はまだ誰にも分かりません。",
           "지나가던 행인이 본 것을 글로 올렸습니다.|A passerby posted what they saw.|通りすがりの通行人が、見たことを投稿しました。",
@@ -165,7 +110,7 @@
           "그때 그곳에 있던 사람은 이진우뿐입니다. 하지만 우연일 수도 있습니다.|Only Jinwoo was there at that time. But it could be a coincidence.|その時そこにいたのはジヌだけです。でも偶然かもしれません。",
           "이진우는 대치동에 있었다고 합니다. 그런데 기록에는 역삼동입니다.|Jinwoo claims to have been in Daechi. But the record says Yeoksam.|ジヌはテチ洞にいたと言います。でも記録ではヨクサム洞です。",
           "마피아가 다가옵니다! 지도의 [빨간 핀]이 마피아입니다. 250m 안에 들어오면 보입니다.|The Mafia is coming! The [red pin] on the map is the Mafia. It shows within 250m.|マフィアが近づいています！地図の[赤いピン]がマフィアです。250m以内に入ると見えます。",
-          "무사히 피했습니다. 이제 모두에게 이유를 알리고 투표를 제안할 차례입니다.|You got away. Now tell everyone your reason and propose a vote.|無事に逃げました。次はみんなに理由を伝えて、投票を提案する番です。",
+          "이제 모두에게 이유를 알리고 투표를 제안할 차례입니다.|Now tell everyone your reason and propose a vote.|次はみんなに理由を伝えて、投票を提案する番です。",
           "투표가 열렸습니다. 2분 안에 절반이 넘는 표가 모이면 바로 끝납니다.|The vote is open. It ends as soon as more than half agree within 2 minutes.|投票が始まりました。2分以内に過半数の票が集まれば、すぐ終わります。",
         ],
         end: "거리에 다시 조용한 밤이 왔습니다.|The streets are quiet again.|街に静かな夜が戻りました。",
@@ -182,26 +127,6 @@
         ],
         end: "끝까지 아무도 당신을 의심하지 않았습니다.|Nobody suspected you to the very end.|最後まで誰もあなたを疑いませんでした。",
       },
-      tale: {
-        2: "편의점 앞에서 첫 신고가 들어왔습니다. 방금 배운 대로 찾아봅시다.|The first call comes from outside a convenience store. Use what you just learned.|コンビニの前から最初の通報です。習ったとおりに探しましょう。",
-        3: "범인은 태연하게 거짓말을 합니다. 말과 기록을 맞춰 봅시다.|The culprit lies with a straight face. Compare words with records.|犯人は平気でうそをつきます。言葉と記録を照らし合わせましょう。",
-        4: "버스가 모두 멈췄습니다. [정비소] 앞에 붉은 불이 켜졌습니다.|Every bus has stopped. A red light is on at the [garage].|バスが全部止まりました。[整備所]の前に赤い灯がともっています。",
-        5: "사건을 풀수록 당신도 표적이 됩니다.|The more cases you solve, the more you become a target.|事件を解くほど、あなたも標的になります。",
-        6: "밤길에 누군가 따라옵니다. 혼자 있지 마세요.|Someone is following you tonight. Do not stay alone.|夜道で誰かがついてきます。1人にならないでください。",
-        7: "거리의 시설을 잘 쓰면 싸움이 쉬워집니다.|Use the facilities around town and the fight gets easier.|街の施設をうまく使えば、戦いが楽になります。",
-        8: "거리의 불이 꺼졌습니다. 누군가 [전력 관리소]에 다녀갔습니다.|The street lights went out. Someone has been to the [power station].|街の明かりが消えました。誰かが[電力管理所]に来たようです。",
-        10: "조직에 들어가려면 솜씨를 보여야 합니다. 잠입 수사 시작입니다.|To join the gang you must show your skill. The undercover work begins.|組織に入るには腕前を見せる必要があります。潜入捜査の始まりです。",
-        11: "잠입한 당신을 의심하는 눈이 생겼습니다.|Someone has begun to suspect you.|潜入したあなたを疑う目が出てきました。",
-        12: "하필 오 형사가 당신을 쫓습니다. [상수도 관리소]에서 물부터 끊을지도 모릅니다.|Of all people, Detective Oh is after you. The water may be cut at the [water works] first.|よりによってオ刑事に追われています。まず[水道管理所]で水を止めるかもしれません。",
-        13: "조직에서 중요한 것을 알아냈습니다. 마피아도 쉬는 시간이 있습니다.|You learned something inside. Even the Mafia has to wait between moves.|組織で大事なことを知りました。マフィアにも待ち時間があります。",
-        14: "[교회]에서 기도하던 사람이 사라졌습니다. 아무도 범인의 얼굴을 못 봤습니다.|Someone praying at the [church] is gone. Nobody saw the culprit's face.|[教会]で祈っていた人が消えました。誰も犯人の顔を見ていません。",
-        15: "이제 적이 많습니다. 지켜보는 눈을 늘립시다.|You have many enemies now. Let us add more eyes.|敵が増えました。見張りの目を増やしましょう。",
-        16: "이번에는 두 명이 함께 움직입니다.|This time two of them move together.|今度は2人が一緒に動きます。",
-        17: "다친 사람을 살릴 의사가 필요합니다. 오늘은 당신이 의사입니다.|We need a Doctor to save the wounded. Today that is you.|けが人を救う医者が必要です。今日はあなたが医者です。",
-        18: "[식당]에서 들린 건 폭죽 소리가 아닙니다. 폭탄입니다.|That sound at the [restaurant] was not fireworks. It was a bomb.|[食堂]から聞こえたのは花火の音ではありません。爆弾です。",
-        19: "검은 우산을 잡으려면 그의 눈으로 봐야 합니다.|To catch the Black Umbrella, see through those eyes.|黒い傘を捕まえるには、相手の目で見る必要があります。",
-        20: "비가 옵니다. 검은 우산이 직접 나왔습니다.|It is raining. The Black Umbrella has come in person.|雨です。黒い傘が自ら現れました。",
-      },
       boss: {
         4: ["적신호 루비|Red Light Ruby|赤信号のルビー", "빨간불이야. 여기서부터는 아무도 못 지나가.|Red light. No one passes beyond this point.|赤信号よ。ここから先は誰も通さない。", "신호가… 바뀌었네.|The light… changed.|信号が…変わったのね。"],
         8: ["암전의 베라|Vera of the Blackout|暗転のベラ", "불을 끌게. 비명은 어두울 때 더 잘 들리거든.|I will turn off the lights. Screams carry better in the dark.|明かりを消すわ。悲鳴は暗いほうがよく聞こえるもの。", "눈이… 부셔.|It is… too bright.|まぶしい…。"],
@@ -214,7 +139,6 @@
     horror: {
       guide: "촛불지기 할멈|The Candle Keeper|ろうそく守の老婆",
       citizen: {
-        intro: "어서 오너라. 안개가 걷힐 때까지 아무도 나갈 수 없다. 너희 가운데 마피아가 하나 숨어 있다. 찾아내서 투표로 몰아내면 산다.|Come in, child. No one leaves until the fog lifts. One Mafia hides among you. Find them and vote them out, and you live.|よく来たね。霧が晴れるまで誰も出られない。お前たちの中にマフィアが1人隠れている。見つけて投票で追い出せば助かる。",
         clue: [
           "비명이 들렸다. 수빈이 암살당했다. 누구 짓인지 아무도 모른다.|A scream. Subin was assassinated. No one knows by whom.|悲鳴が聞こえた。スビンが暗殺された。誰の仕業か誰も知らない。",
           "겁에 질린 행인이 본 것을 적어 두었다.|A frightened passerby wrote down what they saw.|怯えた通行人が、見たことを書き残した。",
@@ -222,7 +146,7 @@
           "그 시각 그곳에 있던 자는 이진우뿐이다. 하지만 우연히 지나갔을 수도 있다.|Only Jinwoo was there at that hour. But maybe it was just a passing visit.|その時そこにいたのはジヌだけだ。だが偶然通っただけかもしれない。",
           "이진우는 대치동에 있었다고 한다. 기록에는 역삼동이라고 적혀 있다.|Jinwoo claims to have been in Daechi. The record says Yeoksam.|ジヌはテチ洞にいたと言う。記録にはヨクサム洞と書かれている。",
           "뒤를 봐라. 마피아가 다가온다! 지도의 [빨간 핀]이 마피아다. 250m 안에 들어오면 보인다.|Look behind you. The Mafia is coming! The [red pin] on the map is the Mafia. It shows within 250m.|後ろを見ろ。マフィアが来る！地図の[赤いピン]がマフィアだ。250m以内に入ると見える。",
-          "살아남았구나. 이제 모두에게 이유를 알리고 투표를 제안할 때다.|You survived. Now tell everyone your reason and propose a vote.|生き延びたね。さあ、みんなに理由を伝えて投票を提案する時だ。",
+          "이제 모두에게 이유를 알리고 투표를 제안할 때다.|Now tell everyone your reason and propose a vote.|さあ、みんなに理由を伝えて投票を提案する時だ。",
           "투표가 열렸다. 2분 안에 절반이 넘는 표가 모이면 바로 끝난다.|The vote is open. It ends as soon as more than half agree within 2 minutes.|投票が始まった。2分以内に過半数の票が集まれば、すぐ終わる。",
         ],
         end: "촛불이 다시 밝아졌다. 곧 아침이 온다.|The candles burn bright again. Morning is near.|ろうそくが再び明るくなった。もうすぐ朝だ。",
@@ -239,39 +163,18 @@
         ],
         end: "안개가 더 짙어졌다. 이제 이곳은 네 것이다.|The fog grows thicker. This place is yours now.|霧がさらに濃くなった。ここはもうお前のものだ。",
       },
-      tale: {
-        2: "낡은 우물가에서 비명이 들렸다. 배운 대로 찾아라.|A scream by the old well. Use what you learned.|古井戸のそばで悲鳴が聞こえた。習ったとおりに探せ。",
-        3: "그것은 사람의 목소리로 거짓말을 한다. 말과 기록을 맞춰 보아라.|It lies in a human voice. Compare words with records.|それは人の声でうそをつく。言葉と記録を照らし合わせろ。",
-        4: "[정비소]에 멈춘 수레 옆에 누군가 서 있다. 목 위가 없다.|Someone stands by the stopped cart at the [garage]. There is nothing above the neck.|[整備所]に止まった車のそばに誰かが立っている。首から上がない。",
-        5: "이제 그것이 네 이름을 안다.|Now it knows your name.|それはもうお前の名を知っている。",
-        6: "발소리가 하나 더 들린다. 혼자 있지 마라.|You hear one more set of footsteps. Do not stay alone.|足音がもう1つ聞こえる。1人になるな。",
-        7: "버려진 건물들이 아직 쓸모가 있다.|The abandoned buildings still have their uses.|捨てられた建物も、まだ役に立つ。",
-        8: "[전력 관리소]에서부터 불빛이 하나씩 꺼진다. 먹히고 있다.|From the [power station], the lights go out one by one. Something is eating them.|[電力管理所]から灯りが1つずつ消える。喰われている。",
-        10: "괴물의 무리에 섞여 들어가라. 의심받지 않으려면 똑같이 해야 한다.|Slip in among the monsters. To avoid suspicion, act as they do.|化け物の群れに紛れ込め。疑われぬよう、同じことをするのだ。",
-        11: "산 자들이 너를 쳐다보기 시작했다.|The living have begun to stare at you.|生者たちがお前を見つめ始めた。",
-        12: "잠들지 않는 파수꾼이 [상수도 관리소] 위에서 너를 내려다본다.|The watchman who never sleeps looks down at you from the [water works].|眠らない見張りが[水道管理所]の上からお前を見下ろしている。",
-        13: "괴물도 숨을 고른다. 그 틈을 세어라.|Even monsters catch their breath. Count the gaps.|化け物も息を整える。その間を数えろ。",
-        14: "[교회]의 안개 속에 무언가 서 있다. 눈을 깜빡이면 사라진다.|Something stands in the fog of the [church]. Blink and it is gone.|[教会]の霧の中に何かが立っている。瞬きすると消える。",
-        15: "눈이 모자란다. 덫에 방울을 달아라.|Two eyes are not enough. Hang bells on the traps.|目が足りない。罠に鈴をつけろ。",
-        16: "그림자가 둘이다.|There are two shadows.|影が2つある。",
-        17: "죽은 자를 부르는 법을 가르쳐 주마.|I will teach you how to call back the dead.|死者を呼び戻す術を教えよう。",
-        18: "[식당]에서 타는 냄새가 난다. 마루 밑에서 웃음소리가 들린다.|You smell burning in the [restaurant]. Laughter rises from under the floor.|[食堂]から焦げた匂いがする。床の下から笑い声が聞こえる。",
-        19: "백면을 부수려면 그 가면을 써 봐야 한다.|To break the White Mask, you must wear it once.|白面を砕くには、一度その仮面をかぶらねばならぬ。",
-        20: "안개가 갈라진다. 백면이 걸어 나온다.|The fog parts. The White Mask walks out.|霧が割れる。白面が歩いてくる。",
-      },
       boss: {
         4: ["머리 없는 마부|The Headless Coachman|首なし御者", "마지막 마차는 떠났다. 이제 걸어서 도망쳐 보아라.|The last coach has left. Now try to run on foot.|最後の馬車は出た。さあ、歩いて逃げてみよ。", "바퀴가… 부서졌다.|The wheel… is broken.|車輪が…壊れた。"],
         8: ["등불 먹는 자|The Lantern Eater|灯りを喰う者", "마지막 불빛이구나. 맛있게… 먹어 주마.|The last light. I will… savor it.|最後の灯りだな。おいしく…いただこう。", "뜨거워… 불이 뜨거워…|It burns… the fire burns…|熱い…火が熱い…。"],
-        12: ["외눈 파수꾼|The One-Eyed Watcher|隻眼の番人", "이 눈은 잠들지 않는다. 숨을 곳은 없다.|This eye never sleeps. There is nowhere to hide.|この目は眠らぬ。隠れる場所はない。", "눈이… 흐려진다.|My eye… grows dim.|目が…かすむ。"],
+        12: ["외눈 파수꾼|The One-Eyed Sentinel|隻眼の番人", "이 눈은 잠들지 않는다. 숨을 곳은 없다.|This eye never sleeps. There is nowhere to hide.|この目は眠らぬ。隠れる場所はない。", "눈이… 흐려진다.|My eye… grows dim.|目が…かすむ。"],
         14: ["안개걸음|The Mistwalker|霧歩き", "눈을 깜빡이지 마. 그때마다 한 걸음씩 가까워지니까.|Do not blink. I come one step closer each time.|まばたきしないで。そのたびに一歩ずつ近づくから。", "안개가… 걷힌다.|The mist… is clearing.|霧が…晴れていく。"],
-        18: ["불꽃 광대|The Flame Clown|炎の道化師", "웃어 봐. 터질 때 우는 얼굴은 보기 싫거든.|Smile. I hate crying faces when it blows.|笑って。爆発する時の泣き顔は嫌いなの。", "심지가… 젖었어…|The fuse… is wet…|導火線が…濡れた…。"],
+        18: ["불꽃 삐에로|The Flame Pierrot|炎のピエロ", "웃어 봐. 터질 때 우는 얼굴은 보기 싫거든.|Smile. I hate crying faces when it blows.|笑って。爆発する時の泣き顔は嫌いなの。", "심지가… 젖었어…|The fuse… is wet…|導火線が…濡れた…。"],
         20: ["백면|The White Mask|白面", "네가 본 발자국은 모두 내 거짓말이다.|Every footprint you saw was my lie.|お前が見た足跡は、すべて私の嘘だ。", "가면이… 깨졌다.|The mask… broke.|仮面が…割れた。"],
       },
     },
     pink: {
       guide: "나비 선생님|Miss Nabi|ナビ先生",
       citizen: {
-        intro: "안녕, 나비 선생님이다냥! 우리 사이에 마피아가 하나 숨어들었다냥. 누군지 찾아서 투표로 내보내면 이긴다냥!|Hi, I am Miss Nabi, meow! One Mafia sneaked in among us. Find out who it is and vote them out to win, meow!|こんにちは、ナビ先生だにゃ！みんなの中にマフィアが1人まぎれこんだにゃ。見つけて投票で追い出せば勝ちだにゃ！",
         clue: [
           "큰일이다냥! 방금 수빈이 암살당했다냥. 누가 그랬는지 아무도 모른다냥.|Oh no! Subin was just assassinated. Nobody knows who did it, meow.|大変だにゃ！たった今スビンが暗殺されたにゃ。誰がやったか誰も知らないにゃ。",
           "지나가던 행인이 본 것을 써 놓았다냥.|A passerby wrote down what they saw, meow.|通りすがりの通行人が、見たことを書いてくれたにゃ。",
@@ -279,7 +182,7 @@
           "그때 그곳에 있던 건 이진우뿐이다냥. 하지만 우연히 지나갔을 수도 있다냥.|Only Jinwoo was there at that time. But maybe it was just a passing visit, meow.|その時そこにいたのはジヌだけだにゃ。でも偶然通っただけかもしれないにゃ。",
           "이진우는 대치동에 있었다고 한다냥. 그런데 기록에는 역삼동이다냥!|Jinwoo claims to have been in Daechi. But the record says Yeoksam, meow!|ジヌはテチ洞にいたと言うにゃ。でも記録ではヨクサム洞だにゃ！",
           "조심해라냥! 마피아가 다가온다냥. 지도의 [빨간 핀]이 마피아다냥. 250m 안에 들어오면 보인다냥.|Careful! The Mafia is coming. The [red pin] on the map is the Mafia. It shows within 250m, meow.|気をつけるにゃ！マフィアが来るにゃ。地図の[赤いピン]がマフィアだにゃ。250m以内に入ると見えるにゃ。",
-          "휴, 잘 피했다냥. 이제 모두에게 이유를 알리고 투표를 제안하자냥.|Phew, you got away. Now tell everyone your reason and propose a vote, meow.|ふう、うまく逃げたにゃ。次はみんなに理由を伝えて投票を提案するにゃ。",
+          "이제 모두에게 이유를 알리고 투표를 제안하자냥.|Now tell everyone your reason and propose a vote, meow.|次はみんなに理由を伝えて投票を提案するにゃ。",
           "투표가 열렸다냥. 2분 안에 절반이 넘는 표가 모이면 바로 끝난다냥.|The vote is open. It ends as soon as more than half agree within 2 minutes, meow.|投票が始まったにゃ。2分以内に過半数の票が集まれば、すぐ終わるにゃ。",
         ],
         end: "만세! 다 같이 딸기 케이크를 먹는다냥.|Hooray! Strawberry cake for everyone, meow.|やったにゃ！みんなでいちごケーキを食べるにゃ。",
@@ -296,39 +199,18 @@
         ],
         end: "히히, 아무도 몰랐다냥. 간식은 다 네 거다냥!|Hehe, nobody knew. All the snacks are yours, meow!|ふふ、誰も気づかなかったにゃ。おやつは全部きみのだにゃ！",
       },
-      tale: {
-        2: "솜사탕 가게 앞에서 첫 사건이다냥! 배운 대로 찾아보자냥.|The first case is at the cotton candy shop, meow! Use what you learned.|わたあめ屋さんの前で最初の事件だにゃ！習ったとおりに探すにゃ。",
-        3: "범인은 시치미를 뚝 뗀다냥. 말과 기록을 맞춰 보자냥.|The culprit plays innocent, meow. Compare words with records.|犯人はとぼけるにゃ。言葉と記録を照らし合わせるにゃ。",
-        4: "[정비소] 앞에 누가 드러누웠다냥! 아무도 못 지나간다냥.|Someone is lying down in front of the [garage], meow! Nobody can pass.|[整備所]の前で誰かが寝転んだにゃ！誰も通れないにゃ。",
-        5: "네가 똑똑해서 심술쟁이들이 노린다냥. 조심하자냥.|You are so clever that the bullies are after you, meow. Be careful.|きみが賢いから、いじめっ子にねらわれてるにゃ。気をつけるにゃ。",
-        6: "뒤에서 사뿐사뿐 소리가 난다냥. 꼭 붙어 다니자냥.|Soft paws behind you, meow. Let us stick together.|後ろでそっと足音がするにゃ。くっついて歩くにゃ。",
-        7: "마을 가게들을 구경하자냥. 쓸모가 많다냥.|Let us visit the shops, meow. They are very useful.|村のお店を見て回るにゃ。役に立つにゃ。",
-        8: "[전력 관리소]의 별빛이 다 꺼졌다냥! 누가 자자고 한다냥.|All the starlight at the [power station] went out, meow! Someone wants nap time.|[電力管理所]の星明かりが全部消えたにゃ！誰かが寝ようって言うにゃ。",
-        10: "비밀 작전이다냥! 심술쟁이인 척하고 들어가 보자냥.|A secret mission, meow! Pretend to be a bully and sneak in.|ひみつ作戦だにゃ！いじめっ子のふりをして入りこむにゃ。",
-        11: "친구들이 너를 갸우뚱 쳐다본다냥.|Your friends tilt their heads at you, meow.|お友だちがきみを見て首をかしげてるにゃ。",
-        12: "코가 좋은 탐정이 [상수도 관리소]에서 킁킁거린다냥. 들키면 간식 압수다냥!|A sharp-nosed detective is sniffing around the [water works], meow. Get caught and lose your snacks!|鼻のきく探偵が[水道管理所]でくんくんしてるにゃ。見つかったらおやつ没収だにゃ！",
-        13: "비밀을 알아냈다냥! 심술쟁이도 쉬어야 한다냥.|I found a secret, meow! Even bullies need a rest.|ひみつが分かったにゃ！いじめっ子も休まないとだめだにゃ。",
-        14: "[교회]에서 종이 울렸는데 아무도 없다냥. 살금살금 사라지는 아이다냥.|The bell rang at the [church], but nobody is there, meow. That one tiptoes out of sight.|[教会]で鐘が鳴ったのに誰もいないにゃ。そっと消える子だにゃ。",
-        15: "방울을 달아 두면 누가 왔는지 바로 안다냥.|Hang a bell and you will know who came by, meow.|鈴をつけておけば、誰が来たかすぐ分かるにゃ。",
-        16: "이번엔 심술쟁이가 둘이다냥!|This time there are two bullies, meow!|今度はいじめっ子が2人だにゃ！",
-        17: "반창고 붙이는 법을 배우자냥. 친구를 살릴 수 있다냥.|Let us learn how to use bandages, meow. You can save a friend.|ばんそうこうの貼り方を習うにゃ。お友だちを助けられるにゃ。",
-        18: "펑! [식당]에 색종이가 날린다냥. 다음은 어디냥?|Pop! Confetti all over the [restaurant], meow. Where is the next one?|ポン！[食堂]に紙ふぶきが舞うにゃ。次はどこにゃ？",
-        19: "솜사탕 대마왕의 마음을 알아보자냥.|Let us find out how the Cotton Candy King thinks, meow.|わたあめ大魔王の気持ちを調べるにゃ。",
-        20: "하늘이 온통 솜사탕이다냥! 대마왕이 왔다냥.|The whole sky is cotton candy, meow! The King is here.|空が全部わたあめだにゃ！大魔王が来たにゃ。",
-      },
       boss: {
-        4: ["떼쟁이 뭉치|Bratty Moongchi|だだっこムンチ", "안 비켜 준다냥. 영원히, 나랑 놀아야 한다냥.|I will not move, meow. You must play with me. Forever.|どかないニャ。永遠に、私と遊ぶニャ。", "알았다냥… 같이 타자냥.|Fine, meow… let us ride together.|わかったニャ…一緒に乗るニャ。"],
-        8: ["잠의 올빼미 모르페|Morphe the Sleep Owl|眠りのフクロウ モルフェ", "불 끄고, 눈 감고… 다시는 일어나지 말자냥.|Lights off, eyes closed… and never wake up, meow.|明かりを消して、目を閉じて…もう二度と起きないニャ。", "하암… 내가 먼저 잠들었다냥.|Yawn… I fell asleep first, meow.|ふぁ…先に寝ちゃったニャ。"],
-        12: ["탐정 뾰족귀|Pointy-Ear the Detective|とんがり耳の探偵", "냄새가 난다냥. 네 거짓말 냄새다냥.|I smell it, meow. The smell of your lie.|においがするニャ。お前の嘘のにおいニャ。", "이상하다냥… 분명 너였는데냥.|Strange, meow… I was sure it was you.|おかしいニャ…確かにお前だったのにニャ。"],
-        14: ["살금이|Sneaky Salgum|こっそりサルグム", "숨바꼭질하자냥. 지면… 평생 술래다냥.|Let us play hide and seek, meow. Lose, and you are it… for life.|かくれんぼするニャ。負けたら…一生オニだニャ。", "꼬리가… 보였다냥.|My tail… was showing, meow.|しっぽが…見えてたニャ。"],
-        18: ["팡팡이|Pang-Pang|パンパン", "하나, 둘… 셋은 네 발밑에서 센다냥!|One, two… three goes off under your feet, meow!|いち、に…さんはお前の足元で数えるニャ！", "폭죽이 다 떨어졌다냥…|I ran out of crackers, meow…|クラッカーがなくなったニャ…。"],
-        20: ["솜사탕 마왕|The Cotton Candy Overlord|綿あめの魔王", "달콤하지냥? 그 발자국은 전부 내 덫이다냥.|Sweet, meow? Every footprint was my trap.|甘いニャ？その足跡は全部、私の罠ニャ。", "미안하다냥… 나도 끼워 줘라냥.|Sorry, meow… let me join you.|ごめんニャ…私も仲間に入れてニャ。"],
+        4: ["떼쟁이 뭉치|Bratty Moongchi|だだっこムンチ", "안 비켜 준다냥. 영원히, 나랑 놀아야 한다냥.|I will not move, meow. You must play with me. Forever.|どかないにゃ。永遠に、私と遊ぶにゃ。", "알았다냥… 같이 타자냥.|Fine, meow… let us ride together.|わかったにゃ…一緒に乗るにゃ。"],
+        8: ["잠의 올빼미 모르페|Morphe the Sleep Owl|眠りのフクロウ モルフェ", "불 끄고, 눈 감고… 다시는 일어나지 말자냥.|Lights off, eyes closed… and never wake up, meow.|明かりを消して、目を閉じて…もう二度と起きないにゃ。", "하암… 내가 먼저 잠들었다냥.|Yawn… I fell asleep first, meow.|ふぁ…先に寝ちゃったにゃ。"],
+        12: ["탐정 뾰족귀|Pointy-Ear the Detective|とんがり耳の探偵", "냄새가 난다냥. 네 거짓말 냄새다냥.|I smell it, meow. The smell of your lie.|においがするにゃ。お前の嘘のにおいにゃ。", "이상하다냥… 분명 너였는데냥.|Strange, meow… I was sure it was you.|おかしいにゃ…確かにお前だったのににゃ。"],
+        14: ["살금이|Sneaky Salgum|こっそりサルグム", "숨바꼭질하자냥. 지면… 평생 술래다냥.|Let us play hide and seek, meow. Lose, and you are it… for life.|かくれんぼするにゃ。負けたら…一生オニだにゃ。", "꼬리가… 보였다냥.|My tail… was showing, meow.|しっぽが…見えてたにゃ。"],
+        18: ["팡팡이|Pang-Pang|パンパン", "하나, 둘… 셋은 네 발밑에서 센다냥!|One, two… three goes off under your feet, meow!|いち、に…さんはお前の足元で数えるにゃ！", "폭죽이 다 떨어졌다냥…|I ran out of crackers, meow…|クラッカーがなくなったにゃ…。"],
+        20: ["솜사탕 마왕|The Cotton Candy Overlord|綿あめの魔王", "달콤하지냥? 그 발자국은 전부 내 덫이다냥.|Sweet, meow? Every footprint was my trap.|甘いにゃ？その足跡は全部、私の罠にゃ。", "미안하다냥… 나도 끼워 줘라냥.|Sorry, meow… let me join you.|ごめんにゃ…私も仲間に入れてにゃ。"],
       },
     },
     cyber: {
       guide: "오퍼레이터 제로|Operator Zero|オペレーター・ゼロ",
       citizen: {
-        intro: "여기는 오퍼레이터 제로. 마피아 하나가 시민으로 위장해 접속했어. 누군지 찾아서 투표로 끊어 내면 우리가 이겨.|This is Operator Zero. One Mafia logged in disguised as a citizen. Find out who and vote them out. Then we win.|こちらオペレーター・ゼロ。マフィアが1人、市民になりすまして接続した。見つけて投票で切断すれば、こっちの勝ちだ。",
         clue: [
           "경고. 수빈의 신호가 끊겼어. 암살당한 거야. 누구 짓인지는 아직 몰라.|Warning. Subin's signal is gone. Assassinated. We do not know by whom yet.|警告。スビンの信号が途絶えた。暗殺された。誰の仕業かはまだ分からない。",
           "지나가던 행인이 본 걸 올렸어.|A passerby posted what they saw.|通りすがりの通行人が、見たことを投稿した。",
@@ -336,7 +218,7 @@
           "그 시각 그곳에 있던 건 이진우뿐이야. 하지만 우연일 수도 있어.|Only Jinwoo was there at that time. But it could be a coincidence.|その時そこにいたのはジヌだけ。でも偶然かもしれない。",
           "이진우는 대치동에 있었다고 해. 그런데 기록에는 역삼동이야.|Jinwoo claims to have been in Daechi. But the record says Yeoksam.|ジヌはテチ洞にいたと言う。でも記録ではヨクサム洞だ。",
           "조심해, 마피아가 다가오고 있어! 지도의 [빨간 핀]이 마피아야. 250m 안에 들어오면 보여.|Watch out, the Mafia is coming! The [red pin] on the map is the Mafia. It shows within 250m.|気をつけろ、マフィアが来る！地図の[赤いピン]がマフィアだ。250m以内に入ると見える。",
-          "잘 따돌렸어. 이제 모두에게 이유를 알리고 투표를 제안해.|You shook them off. Now tell everyone your reason and propose a vote.|うまくまいたな。次はみんなに理由を伝えて投票を提案しろ。",
+          "이제 모두에게 이유를 알리고 투표를 제안해.|Now tell everyone your reason and propose a vote.|次はみんなに理由を伝えて投票を提案しろ。",
           "투표가 열렸어. 2분 안에 절반이 넘는 표가 모이면 바로 끝나.|The vote is open. It ends as soon as more than half agree within 2 minutes.|投票が始まった。2分以内に過半数の票が集まれば、すぐ終わる。",
         ],
         end: "차단 완료. 네온 불빛이 다시 켜졌어.|Connection cut. The neon is back on.|遮断完了。ネオンがまた灯った。",
@@ -353,26 +235,6 @@
         ],
         end: "기록 정리 완료. 아무도 널 못 봤어.|All clear. Nobody saw you.|記録の整理完了。誰もお前を見ていない。",
       },
-      tale: {
-        2: "뒷골목에서 첫 신호가 잡혔어. 배운 대로 추적해.|First signal from the back alley. Track it the way you learned.|裏路地で最初の信号を拾った。習ったとおりに追え。",
-        3: "놈은 거짓말도 암호처럼 해. 말과 기록을 맞춰 봐.|They lie like it is encrypted. Compare words with records.|やつは暗号みたいにうそをつく。言葉と記録を照らし合わせろ。",
-        4: "[정비소] 앞 도로가 전부 멈췄어. 누가 신호를 쥐고 있어.|Every road by the [garage] has stopped. Someone holds the signals.|[整備所]の前の道路が全部止まった。誰かが信号を握ってる。",
-        5: "네 이름이 현상금 목록에 올랐어.|Your name is on the bounty list.|お前の名前が賞金リストに載った。",
-        6: "꼬리가 붙었어. 혼자 다니지 마.|You have a tail. Do not travel alone.|尾行されてる。1人で動くな。",
-        7: "도시 설비를 쥐는 쪽이 이겨.|Whoever holds the city's systems wins.|街の設備を握ったほうが勝つ。",
-        8: "[전력 관리소]에서 경보가 울려. 도시가 통째로 꺼졌어.|Alarms at the [power station]. The whole city went dark.|[電力管理所]で警報が鳴ってる。街が丸ごと落ちた。",
-        10: "놈들 조직에 위장 접속한다. 솜씨를 보여 줘.|We are logging into their crew undercover. Show your skill.|連中の組織に偽装接続する。腕を見せろ。",
-        11: "널 스캔하는 눈이 늘었어.|More eyes are scanning you.|お前をスキャンする目が増えた。",
-        12: "수사관이 떴어. [상수도 관리소]에도 카메라를 깔았어. 절대 들키지 마.|An inspector is online. There are cameras at the [water works] too. Do not get caught.|捜査官が来た。[水道管理所]にもカメラを仕掛けてる。絶対に見つかるな。",
-        13: "놈들 장비도 식혀야 돌아가. 그 시간을 계산해.|Their gear needs to cool down too. Do the math.|やつらの装備も冷却が要る。その時間を計算しろ。",
-        14: "[교회]에 접속 기록은 있는데 사람이 없어. 레이더에도 안 잡혀.|The [church] shows a login, but nobody is there. The radar sees nothing.|[教会]に接続記録はあるのに人がいない。レーダーにも映らない。",
-        15: "센서를 깔아. 넌 다른 걸 보면 돼.|Place sensors. You can watch something else.|センサーを仕掛けろ。お前は別のものを見ればいい。",
-        16: "신호가 둘이야. 둘이 짜고 움직여.|Two signals. They are working together.|信号が2つ。組んで動いてる。",
-        17: "끊긴 사람을 다시 연결하는 법을 알려 줄게.|I will show you how to reconnect the lost.|切断された人をつなぎ直す方法を教える。",
-        18: "[식당]에서 카운트다운이 들려. 서둘러.|I hear a countdown at the [restaurant]. Hurry.|[食堂]からカウントダウンが聞こえる。急いで。",
-        19: "널을 잡으려면 널처럼 생각해야 해.|To catch NULL, think like NULL.|ヌルを捕まえるには、ヌルのように考えろ。",
-        20: "모든 화면에 같은 얼굴이 떴어. 널이야.|The same face on every screen. It is NULL.|全ての画面に同じ顔が出た。ヌルだ。",
-      },
       boss: {
         4: ["교통 마비자 잼|Jam the Gridlocker|交通麻痺のジャム", "이 도시의 신호는 전부 내 손끝에 있어. 멈춰.|Every signal in this city is at my fingertips. Stop.|この街の信号は全部、私の指先にある。止まれ。", "신호가… 풀렸어.|The signals… are free.|信号が…解けた。"],
         8: ["블랙아웃 베티|Blackout Betty|ブラックアウト・ベティ", "도시가 꺼지는 소리, 들려? 아름답지.|Do you hear the city going dark? Beautiful.|街が消える音、聞こえる？美しいでしょう。", "눈부셔…|Too bright…|まぶしい…。"],
@@ -385,7 +247,6 @@
     dungeon: {
       guide: "길드장 바론|Guildmaster Baron|ギルド長バロン",
       citizen: {
-        intro: "어서 오시오, 나는 길드장 바론이오. 마피아 하나가 동료로 변장해 숨어들었소. 정체를 밝혀 투표로 쫓아내면 우리가 이기오.|Welcome, I am Guildmaster Baron. One Mafia has joined us in disguise. Unmask them and vote them out, and we win.|よく来た、わしがギルド長バロンじゃ。マフィアが1人、仲間に化けて紛れ込んだ。正体を暴いて投票で追い出せば、我らの勝ちじゃ。",
         clue: [
           "급보요! 수빈이 암살당했소. 누구의 짓인지 아직 아무도 모르오.|Dire news! Subin was assassinated. No one knows by whom yet.|急報じゃ！スビンが暗殺された。誰の仕業かまだ誰も知らぬ。",
           "지나가던 행인이 본 것을 적어 두었소.|A passerby wrote down what they saw.|通りすがりの通行人が、見たことを書き残した。",
@@ -393,7 +254,7 @@
           "그 시각 그곳에 있던 자는 이진우뿐이오. 허나 우연일 수도 있소.|Only Jinwoo was there at that hour. Yet it may be a coincidence.|その時そこにいたのはジヌだけじゃ。だが偶然かもしれぬ。",
           "이진우는 대치동에 있었다고 하오. 그런데 기록에는 역삼동이오.|Jinwoo claims to have been in Daechi. But the record says Yeoksam.|ジヌはテチ洞にいたと言う。だが記録ではヨクサム洞じゃ。",
           "조심하시오, 마피아가 다가오고 있소! 지도의 [빨간 핀]이 마피아요. 250m 안에 들어오면 보이오.|Beware, the Mafia is coming! The [red pin] on the map is the Mafia. It shows within 250m.|気をつけよ、マフィアが近づいておる！地図の[赤いピン]がマフィアじゃ。250m以内に入ると見える。",
-          "무사히 피했소. 이제 모두에게 이유를 알리고 투표를 제안할 때요.|You escaped. Now tell everyone your reason and propose a vote.|無事に逃げたな。次は皆に理由を伝え、投票を提案する時じゃ。",
+          "이제 모두에게 이유를 알리고 투표를 제안할 때요.|Now tell everyone your reason and propose a vote.|次は皆に理由を伝え、投票を提案する時じゃ。",
           "투표가 열렸소. 2분 안에 절반이 넘는 표가 모이면 바로 끝나오.|The vote is open. It ends as soon as more than half agree within 2 minutes.|投票が始まった。2分以内に過半数の票が集まれば、すぐ終わる。",
         ],
         end: "변장이 벗겨졌소. 오늘 저녁은 길드가 사겠소!|The disguise is off. Dinner is on the guild tonight!|変装が解けた。今夜の夕食はギルドのおごりじゃ！",
@@ -410,26 +271,6 @@
         ],
         end: "끝내 아무도 가면 뒤를 보지 못했소.|No one ever saw behind the mask.|ついに誰も仮面の裏を見なかった。",
       },
-      tale: {
-        2: "첫 의뢰요. 배운 대로 범인을 찾아보시오.|Your first quest. Find the culprit the way you learned.|最初の依頼じゃ。習ったとおりに犯人を探すがよい。",
-        3: "혀는 거짓을 말해도 장부는 그러지 못하오. 둘을 맞춰 보시오.|Tongues lie, ledgers do not. Compare the two.|舌はうそをつくが、帳簿はつかぬ。2つを照らし合わせるのじゃ。",
-        4: "[정비소]으로 가는 철문이 닫혔소. 누가 문 앞을 지키고 섰소.|The iron gate to the [garage] is shut. Someone stands guard before it.|[整備所]へ続く鉄の門が閉ざされた。門の前に誰か立っておる。",
-        5: "이름이 알려지면 칼도 따라오는 법이오.|When your name spreads, blades follow.|名が知れれば、刃もついてくるものじゃ。",
-        6: "횃불 하나로는 부족하오. 동료 곁에 머무시오.|One torch is not enough. Stay near your comrades.|たいまつ1本では足りぬ。仲間のそばにおるのじゃ。",
-        7: "던전 안의 방마다 쓸모가 있소.|Every chamber in the dungeon has its use.|ダンジョンの部屋には、それぞれ使い道がある。",
-        8: "[전력 관리소]의 불길이 꺼졌소. 박쥐 떼요!|The fire of the [power station] went out. Bats!|[電力管理所]の火が消えた。コウモリの群れじゃ！",
-        10: "적의 무리에 숨어드시오. 그들처럼 굴어야 믿을 것이오.|Slip into the enemy ranks. Act like them to earn trust.|敵の群れに忍び込むのじゃ。同じように振る舞えば信じるであろう。",
-        11: "모험가들이 그대를 수상히 여기기 시작했소.|The party has begun to doubt you.|皆がそなたを怪しみ始めた。",
-        12: "성기사가 그대를 쫓고 있소. [상수도 관리소]까지 지키고 섰소.|A paladin hunts you, and watches even the [water works].|聖騎士がそなたを追っておる。[水道管理所]まで見張っておるぞ。",
-        13: "사악한 마법에도 기다림이 있소. 그 틈을 세어 보시오.|Even dark magic needs time. Count the gaps.|邪悪な魔法にも待ち時間がある。その間を数えるのじゃ。",
-        14: "[교회] 벽에 비친 그림자가 하나 많소.|There is one shadow too many on the wall of the [church].|[教会]の壁に映る影が1つ多い。",
-        15: "문마다 경보 마법을 걸어 둡시다.|Let us set alarm spells on the doors.|扉ごとに警報の魔法をかけておこう。",
-        16: "변장한 자가 둘이오. 서로를 감싸 줄 것이오.|Two are in disguise. They will cover for each other.|化けた者が2人おる。互いにかばい合うであろう。",
-        17: "쓰러진 자를 일으키는 기도를 가르쳐 드리겠소.|I shall teach you the prayer that raises the fallen.|倒れた者を起こす祈りを教えよう。",
-        18: "[식당] 마루 밑에서 심지 타는 소리가 나오!|A fuse is burning under the floor of the [restaurant]!|[食堂]の床下で導火線の燃える音がする！",
-        19: "천 개의 얼굴을 벗기려면 그 얼굴이 되어 봐야 하오.|To unmask Thousand Faces, become one of them.|千の顔をはがすには、その顔になってみねばならぬ。",
-        20: "마지막 문이 열렸소. 천 개의 얼굴이 기다리고 있소.|The last gate is open. Thousand Faces awaits.|最後の扉が開いた。千の顔が待っておる。",
-      },
       boss: {
         4: ["철문의 브룬|Brun of the Iron Gate|鉄門のブルン", "이 문을 지나려면, 뼈를 두고 가라.|To pass this gate, leave your bones.|この門を通りたければ、骨を置いていけ。", "문이… 열렸다.|The gate… has opened.|門が…開いた。"],
         8: ["박쥐 여왕|The Bat Queen|コウモリの女王", "빛은 내가 모두 가져간다. 너희의 피도 함께.|I take all light. And your blood with it.|光はすべて奪う。お前たちの血とともに。", "눈이… 부시다!|My eyes… the light!|目が…くらむ！"],
@@ -442,7 +283,6 @@
     pirate: {
       guide: "앵무새 코코|Coco the Parrot|オウムのココ",
       citizen: {
-        intro: "까악! 나는 앵무새 코코일세. 이 배에 마피아가 하나 숨어 탔네. 누군지 찾아 투표로 쫓아내면 우리가 이기네!|Squawk! I be Coco the Parrot. One Mafia sneaked aboard. Find out who and vote them off, and we win!|カァー！わしはオウムのココだ。この船にマフィアが1人もぐり込んだ。見つけて投票で追い出せば俺たちの勝ちだ！",
         clue: [
           "큰일 났네! 수빈이 암살당했네. 누구 짓인지 아무도 모르네.|Trouble! Subin was assassinated. Nobody knows who did it.|大変だ！スビンが暗殺された。誰の仕業か誰も知らねえ。",
           "지나가던 행인이 본 것을 적어 두었네.|A passerby wrote down what they saw.|通りすがりの通行人が、見たことを書き残したぜ。",
@@ -450,7 +290,7 @@
           "그 시각 그곳에 있던 자는 이진우뿐일세. 하지만 우연일 수도 있네.|Only Jinwoo was there at that time. But it could be a coincidence.|その時そこにいたのはジヌだけだ。だが偶然かもしれねえ。",
           "이진우는 대치동에 있었다고 하네. 그런데 기록에는 역삼동일세.|Jinwoo claims to have been in Daechi. But the record says Yeoksam.|ジヌはテチ洞にいたと言う。だが記録ではヨクサム洞だ。",
           "까악, 마피아가 다가오네! 지도의 [빨간 핀]이 마피아일세. 250m 안에 들어오면 보이네.|Squawk, the Mafia is coming! The [red pin] on the map is the Mafia. It shows within 250m.|カァー、マフィアが来るぞ！地図の[赤いピン]がマフィアだ。250m以内に入ると見えるぜ。",
-          "잘 피했네. 이제 모두에게 이유를 알리고 투표를 제안하게.|Ye got away. Now tell everyone yer reason and propose a vote.|うまく逃げたな。次はみんなに理由を伝えて投票を提案しな。",
+          "이제 모두에게 이유를 알리고 투표를 제안하게.|Now tell everyone yer reason and propose a vote.|次はみんなに理由を伝えて投票を提案しな。",
           "투표가 열렸네. 2분 안에 절반이 넘는 표가 모이면 바로 끝나네.|The vote is open. It ends as soon as more than half agree within 2 minutes.|投票が始まった。2分以内に過半数の票が集まれば、すぐ終わるぜ。",
         ],
         end: "숨어 탄 놈은 바다로! 오늘은 잔치일세.|Overboard with the stowaway! Tonight we feast.|もぐり込んだやつは海へ！今夜は宴だ。",
@@ -467,26 +307,6 @@
         ],
         end: "이제 깃발을 바꿔 달게. 이 배는 자네 것일세!|Raise yer own flag now. The ship be yours!|さあ旗を替えな。この船はお前のものだ！",
       },
-      tale: {
-        2: "첫 항구일세. 배운 대로 범인을 찾아보게.|Our first port. Find the culprit the way ye learned.|最初の港だ。習ったとおりに犯人を探しな。",
-        3: "뱃사람은 허풍이 심하지. 말과 기록을 맞춰 보게.|Sailors love tall tales. Compare words with records.|船乗りはほら吹きだ。言葉と記録を照らし合わせな。",
-        4: "[정비소] 앞바다에 닻이 내려졌네. 모두 멈춰 섰어.|An anchor blocks the water by the [garage]. Everyone is stuck.|[整備所]の沖に錨が下ろされた。みんな立ち往生だ。",
-        5: "자네 목에 현상금이 붙었네. 이제 조심하게.|There be a bounty on yer head. Watch out.|お前の首に賞金がかかった。気をつけな。",
-        6: "뒤따르는 배가 있네. 홀로 떠다니지 말게.|A ship follows us. Do not drift alone.|後をつける船がいる。1人で漂うな。",
-        7: "섬마다 쓸 만한 곳이 있네.|Every island has something useful.|島ごとに使える場所があるぜ。",
-        8: "[전력 관리소]가 꺼졌네! 별도 안 보이는 밤일세.|The [power station] went dark! Not even stars tonight.|[電力管理所]が消えた！星も見えない夜だ。",
-        10: "놈들의 배에 숨어들게. 의심받지 않으려면 똑같이 굴어야 하네.|Sneak onto their ship. Act like them or be found.|やつらの船に忍び込め。疑われたくなきゃ同じように振る舞え。",
-        11: "갑판에서 수군거리는 소리가 들리네. 자네 이야기일세.|Whispers on deck. They speak of ye.|甲板でひそひそ話が聞こえる。お前の話だ。",
-        12: "해군 제독이 [상수도 관리소]에 망원경을 겨눴네. 들키면 끝일세!|The admiral has a spyglass on the [water works]. Get caught and it is over!|海軍提督が[水道管理所]に望遠鏡を向けた。見つかったら終わりだ！",
-        13: "바람도 쉬었다 부네. 놈들이 쉬는 때를 세어 보게.|Even the wind rests. Count when they rest.|風だって休む。やつらが休む間を数えな。",
-        14: "[교회] 쪽에서 노래가 들리네. 배는 안 보이는데 말일세.|A song from the [church], yet no ship in sight.|[教会]のほうから歌が聞こえる。船は見えねえのに。",
-        15: "돛대 위에 망보는 이를 세우세.|Let us put a lookout on the mast.|マストの上に見張りを立てよう。",
-        16: "배신자가 둘일세. 서로 편을 들 걸세.|Two traitors. They will back each other.|裏切り者が2人だ。互いにかばい合うぞ。",
-        17: "물에 빠진 이를 살리는 법을 알려 주지.|I will teach ye to save the drowned.|溺れたやつを助ける方法を教えてやる。",
-        18: "[식당]에서 화약 냄새가 나네. 통에 든 게 술이 아니었어!|I smell gunpowder in the [restaurant]. Those barrels never held rum!|[食堂]で火薬の匂いがする。樽の中身は酒じゃなかった！",
-        19: "블랙코트를 잡으려면 그자의 뱃길로 가 봐야 하네.|To catch Blackcoat, sail that course yerself.|ブラックコートを捕まえるには、やつの航路を行くしかねえ。",
-        20: "검은 돛이 보이네. 블랙코트 선장일세!|Black sails ahead. It be Captain Blackcoat!|黒い帆が見える。ブラックコート船長だ！",
-      },
       boss: {
         4: ["닻의 모르간|Morgan of the Anchor|錨のモルガン", "닻을 내렸다. 이 바다에서 움직이는 건 나뿐이다.|The anchor is down. Only I move on this sea.|錨を下ろした。この海で動けるのは私だけだ。", "닻줄이… 끊어졌군.|The chain… snapped.|錨の鎖が…切れたか。"],
         8: ["심해등 앙글라|Angla of the Deep|深海灯のアングラ", "등대는 꺼졌다. 이제 내 불빛을 따라오렴.|The lighthouse is out. Now follow my light.|灯台は消えた。さあ、私の光についておいで。", "저 불빛은… 뭐야!|What is… that light!|あの光は…なんだ！"],
@@ -499,7 +319,6 @@
     space: {
       guide: "함선 AI 노바|NOVA, Ship AI|艦AIノヴァ",
       citizen: {
-        intro: "함선 AI 노바입니다. 마피아 1명이 시민으로 위장해 탑승했습니다. 신원을 밝혀 투표로 내보내면 승리합니다.|This is NOVA, the ship AI. One Mafia has boarded disguised as a citizen. Identify them and vote them out to win.|艦AIのノヴァです。マフィア1人が市民に変装して乗り込みました。正体を突き止め、投票で追い出せば勝利です。",
         clue: [
           "경보. 수빈이 암살당했습니다. 누구의 소행인지 아직 알 수 없습니다.|Alert. Subin was assassinated. The culprit is still unknown.|警報。スビンが暗殺されました。誰の仕業かはまだ不明です。",
           "지나가던 행인이 본 것을 올렸습니다.|A passerby posted what they saw.|通りすがりの通行人が、見たことを投稿しました。",
@@ -507,7 +326,7 @@
           "그 시각 그곳에 있던 사람은 이진우뿐입니다. 다만 우연일 수도 있습니다.|Only Jinwoo was there at that time. It could be a coincidence.|その時そこにいたのはジヌだけです。ただし偶然の可能性もあります。",
           "이진우는 대치동에 있었다고 합니다. 기록에는 역삼동입니다.|Jinwoo claims to have been in Daechi. The record says Yeoksam.|ジヌはテチ洞にいたと言います。記録ではヨクサム洞です。",
           "경고. 마피아가 다가옵니다! 지도의 [빨간 핀]이 마피아입니다. 250m 안에 들어오면 보입니다.|Warning. The Mafia is coming! The [red pin] on the map is the Mafia. It shows within 250m.|警告。マフィアが接近中です！地図の[赤いピン]がマフィアです。250m以内に入ると見えます。",
-          "회피했습니다. 이제 모두에게 이유를 알리고 투표를 제안하십시오.|Evasion complete. Now tell everyone your reason and propose a vote.|回避しました。次は全員に理由を伝えて、投票を提案してください。",
+          "이제 모두에게 이유를 알리고 투표를 제안하십시오.|Now tell everyone your reason and propose a vote.|次は全員に理由を伝えて、投票を提案してください。",
           "투표가 열렸습니다. 2분 안에 절반이 넘는 표가 모이면 바로 끝납니다.|The vote is open. It ends as soon as more than half agree within 2 minutes.|投票が始まりました。2分以内に過半数の票が集まれば、すぐ終わります。",
         ],
         end: "함선이 안전해졌습니다. 항해를 계속합니다.|The ship is safe. Resuming course.|艦の安全を確認。航行を続けます。",
@@ -524,26 +343,6 @@
         ],
         end: "훈련 종료. 함선의 주인이 바뀌었습니다.|Drill over. The ship has a new owner.|訓練終了。艦の主が替わりました。",
       },
-      tale: {
-        2: "첫 실전입니다. 배운 절차대로 추적하십시오.|First live exercise. Follow the procedure you learned.|最初の実戦です。習った手順で追跡してください。",
-        3: "거짓말은 기록과 비교하면 드러납니다.|A lie shows when compared with the records.|うそは記録と比べれば分かります。",
-        4: "[정비소]의 문이 모두 잠겼습니다. 원인은 사람입니다.|Every door of the [garage] is locked. The cause is a person.|[整備所]の扉が全て閉じました。原因は人です。",
-        5: "당신을 노리는 신호가 감지되었습니다.|A signal targeting you has been detected.|あなたを狙う信号を検知しました。",
-        6: "뒤쪽 구역에 미확인 접근. 혼자 이동하지 마십시오.|Unknown contact behind you. Do not move alone.|後方に未確認の接近。1人で移動しないでください。",
-        7: "함선 설비의 사용법을 안내합니다.|This is how to use the ship's systems.|艦の設備の使い方を案内します。",
-        8: "[전력 관리소]이 정지했습니다. 고의로 판단됩니다.|The [power station] is down. It appears deliberate.|[電力管理所]が停止しました。故意と判断します。",
-        10: "적 조직에 위장 잠입합니다. 들키지 마십시오.|You will infiltrate the enemy group. Do not be detected.|敵組織に偽装潜入します。見つからないでください。",
-        11: "승무원들이 당신을 주시하고 있습니다.|The crew is watching you.|乗組員たちがあなたを注視しています。",
-        12: "보안관이 [상수도 관리소]에서 추적을 시작했습니다. 끝까지 정체를 숨기십시오.|A marshal has begun the pursuit from the [water works]. Stay hidden to the end.|保安官が[水道管理所]から追跡を始めました。最後まで正体を隠してください。",
-        13: "적의 장비에도 재충전 시간이 있습니다.|Enemy gear needs time to recharge.|敵の装備にも再充電の時間があります。",
-        14: "[교회]에서 숨소리가 들립니다. 센서에는 아무도 없습니다.|There is breathing in the [church]. The sensors show nobody.|[教会]で呼吸音がします。センサーには誰も映りません。",
-        15: "감시 구역을 지정하면 자동으로 알려 드립니다.|Mark a watch zone and I will alert you.|監視区域を指定すれば、自動でお知らせします。",
-        16: "침입 신호 2개. 서로 협력하고 있습니다.|Two intruder signals. They are cooperating.|侵入信号が2つ。互いに協力しています。",
-        17: "의무실 교육입니다. 쓰러진 사람을 되살릴 수 있습니다.|Medbay training. You can revive the fallen.|医務室の講習です。倒れた人を蘇生できます。",
-        18: "[식당]에서 폭발물 반응이 있습니다.|Explosives detected in the [restaurant].|[食堂]で爆発物の反応があります。",
-        19: "제로를 이해하지 못하면 잡을 수 없습니다.|You cannot catch Zero without understanding Zero.|ゼロを理解しなければ、捕まえられません。",
-        20: "최종 경보. 제로가 함교에 있습니다.|Final alert. Zero is on the bridge.|最終警報。ゼロが艦橋にいます。",
-      },
       boss: {
         4: ["셔틀 사냥꾼 볼트|Volt the Shuttle Hunter|シャトル狩りのボルト", "셔틀은 전부 묶었다. 우주에서 걸어갈 텐가?|Every shuttle is locked. Will you walk through space?|シャトルは全部止めた。宇宙を歩いて行くか？", "엔진이… 꺼졌어.|The engine… died.|エンジンが…止まった。"],
         8: ["암흑 기관사|The Dark Engineer|暗黒の機関士", "산소도, 빛도 내가 끈다. 조용히 잠들어라.|Oxygen and light, I cut both. Sleep quietly.|酸素も光も私が切る。静かに眠れ。", "비상등이… 켜졌다.|The emergency lights… are on.|非常灯が…点いた。"],
@@ -556,7 +355,6 @@
     dev: {
       guide: "senior-bot|senior-bot|senior-bot",
       citizen: {
-        intro: "senior-bot임. 마피아 하나가 시민인 척 숨어 들어왔음. 누군지 찾아서 투표로 내보내면 이김.|senior-bot here. One Mafia is running under a citizen name. Find it and vote it out to win.|senior-botです。マフィアが1つ、市民のふりをして紛れ込みました。見つけて投票で追い出せば勝ち。",
         clue: [
           "장애 발생. 수빈이 암살당했음. 누구 짓인지 아직 모름.|Incident: Subin was assassinated. Cause unknown.|障害発生。スビンが暗殺されました。誰の仕業かは不明。",
           "지나가던 행인이 본 것을 남겼음.|A passerby left a note about what they saw.|通りすがりの通行人が、見たことを残しました。",
@@ -564,7 +362,7 @@
           "그 시각 그곳에 있던 건 이진우뿐임. 우연일 수도 있음.|Only Jinwoo was there at that time. Could be a coincidence.|その時そこにいたのはジヌだけ。偶然の可能性もあり。",
           "이진우는 대치동에 있었다고 함. 그런데 기록에는 역삼동임.|Jinwoo claims to have been in Daechi. The record says Yeoksam.|ジヌはテチ洞にいたと言っています。記録ではヨクサム洞。",
           "경고: 마피아가 다가오는 중! 지도의 [빨간 핀]이 마피아임. 250m 안에 들어오면 보임.|WARN: the Mafia is coming! The [red pin] on the map is the Mafia. It shows within 250m.|警告：マフィアが接近中！地図の[赤いピン]がマフィアです。250m以内に入ると見えます。",
-          "피하기 성공. 이제 모두에게 이유를 알리고 투표를 제안할 것.|Escaped. Now tell everyone your reason and propose a vote.|回避成功。次は全員に理由を伝えて投票を提案すること。",
+          "이제 모두에게 이유를 알리고 투표를 제안할 것.|Now tell everyone your reason and propose a vote.|次は全員に理由を伝えて投票を提案すること。",
           "투표가 열렸음. 2분 안에 절반이 넘는 표가 모이면 바로 끝남.|The vote is open. It ends as soon as more than half agree within 2 minutes.|投票が始まりました。2分以内に過半数の票が集まれば、すぐ終わります。",
         ],
         end: "정리 완료. 이제 배포해도 됨.|All clean. Ready to ship.|クリーン完了。デプロイ可能です。",
@@ -581,26 +379,6 @@
         ],
         end: "테스트 전부 실패. 아무도 원인을 못 찾았음.|All tests failed. Nobody found the cause.|テスト全滅。誰も原因を見つけられませんでした。",
       },
-      tale: {
-        2: "첫 티켓 배정됨. 배운 대로 원인을 찾을 것.|First ticket assigned. Find the cause the way you learned.|最初のチケットが割り当てられました。習ったとおりに原因を探すこと。",
-        3: "말과 기록이 다르면 기록이 맞음. 비교할 것.|If words and records differ, trust the records.|言葉と記録が違えば、記録が正しい。比べること。",
-        4: "[정비소]에서 전부 대기 중임. 누가 락을 잡고 안 놓음.|Everything is waiting at the [garage]. Someone will not release the lock.|[整備所]で全部が待機中。誰かがロックを離しません。",
-        5: "본인도 공격 대상에 올랐음.|You are on the target list now.|あなたも攻撃対象に入りました。",
-        6: "모르는 접속이 따라붙음. 혼자 실행되지 말 것.|An unknown connection follows you. Do not run alone.|見知らぬ接続がついてきます。1人で動かないこと。",
-        7: "서버 설비 사용법 문서임.|Docs: how to use the server facilities.|サーバー設備の使い方です。",
-        8: "[전력 관리소]부터 꺼졌음. 화면이 전부 파랗게 변했음.|The [power station] went first. Then all screens turned blue.|[電力管理所]から落ちました。画面は全部青です。",
-        10: "공격자 쪽에 테스트 계정으로 잠입함.|We infiltrate the attackers with a test account.|攻撃側にテストアカウントで潜入します。",
-        11: "코드 리뷰에서 본인 이름이 자꾸 나옴.|Your name keeps coming up in code review.|コードレビューであなたの名前が何度も出ています。",
-        12: "QA 팀장이 [상수도 관리소] 로그부터 뒤지는 중임. 들키면 반려됨.|The QA Lead is going through the [water works] logs. Get caught and you are rejected.|QAリーダーが[水道管理所]のログを調べています。見つかれば差し戻し。",
-        13: "공격에도 쿨타임이 있음. 간격을 잴 것.|Attacks have cooldowns. Measure the gaps.|攻撃にもクールタイムがあります。間隔を測ること。",
-        14: "[교회]의 오리가 봤다고 함. 관찰하면 사라지는 버그임.|The duck at the [church] saw it. A bug that vanishes when observed.|[教会]のアヒルが見たそうです。観察すると消えるバグです。",
-        15: "직접 보지 말고 알림을 걸 것.|Stop watching by hand. Set an alert.|自分で見張らず、通知を設定すること。",
-        16: "버그 2개가 서로를 가려 줌.|Two bugs are hiding each other.|バグが2つ、互いを隠しています。",
-        17: "죽은 프로세스를 다시 살리는 법임.|How to restart a dead process.|落ちたプロセスを復活させる方法です。",
-        18: "[식당]에서 메모리가 새는 중임. 곧 터짐.|Memory is leaking at the [restaurant]. It will blow soon.|[食堂]でメモリが漏れています。もうすぐ落ちます。",
-        19: "루트킷을 찾으려면 루트킷처럼 숨어 볼 것.|To find the Rootkit, hide like one.|ルートキットを見つけるには、同じように隠れてみること。",
-        20: "관리자 권한을 빼앗겼음. 루트킷임.|Admin rights are gone. It is the Rootkit.|管理者権限を奪われました。ルートキットです。",
-      },
       boss: {
         4: ["데드락|Deadlock|デッドロック", "전부 멈췄음. 영원히 서로를 기다리면 됨.|Everything halted. Wait for each other. Forever.|全部止めた。永遠に互いを待てばいい。", "락이… 해제됨.|Lock… released.|ロックが…解除された。"],
         8: ["블루스크린|Bluescreen|ブルースクリーン", "저장했음? 안 했으면, 이제 끝임.|Did you save? If not, it is over.|保存した？してないなら、もう終わり。", "재부팅… 됨.|Rebooting… done.|再起動…した。"],
@@ -611,12 +389,8 @@
       },
     },
   };
-  // 배우는 문제에서 친구가 받아 주는 말
-  const REACT = {
-    ok: { bold: "그거야!|That is it!|それだよ！", kind: "맞아요!|That is right!|そうです！" },
-    no: { bold: "앗, 잠깐!|Oh, wait!|あっ、待って！", kind: "음, 잠깐만요.|Hmm, one moment.|うーん、ちょっと待って。" },
-    done: { bold: "잘했어! 이것만 기억해!|Well done! Just remember these!|よくできた！これだけ覚えて！", kind: "잘했어요. 이것만 기억해요.|Well done. Just remember these.|よくできました。これだけ覚えましょう。" },
-  };
+  // 직업을 다 배웠을 때 친구가 하는 말
+  const DONE = "잘했어! 이것만 기억해!|Well done! Just remember these!|よくできた！これだけ覚えて！";
   // 핑크 세계에서 저마다 다르게 말하는 캐릭터: 묘미(고양이)는 냥체, 포멜(강아지)은 멍체. 라비타(토끼)는 토끼라서 보통 말로 한다.
   const PETS = { mochi: ["냥", "meow", "にゃ"], pudding: ["멍", "woof", "わん"], latte: ["", "", ""] };
   // 스타일마다 배우는 직업 세 개: [5편에서 배워 6·8편에, 13편에서 배워 14·16편에, 17편에서 배워 18·20편에 쓴다].
@@ -638,7 +412,7 @@
   const JOB_TALES = {
     classic: {
       5: "버스를 남보다 빨리 타는 법을 알려 드릴게요. 달아날 때도, 쫓을 때도 씁니다.|Let me show you how to ride faster than anyone. It helps you run and chase.|誰よりも速くバスに乗る方法を教えます。逃げる時も追う時も使えます。",
-      13: "시간을 읽게 됐으니, 이번에는 탈락한 사람을 되살리는 법입니다.|Now that you can read time, here is how to bring someone back.|時間を読めるようになったので、今度は脱落した人を生き返らせる方法です。",
+      13: "의사의 가방입니다. 탈락한 사람을 한 번 되살릴 수 있습니다.|This is a Doctor's bag. It can bring one person back, once.|医者のかばんです。脱落した人を一度だけ生き返らせます。",
       17: "조직이 드나드는 골목을 알아냈습니다. 감시자가 되어 한 칸을 지켜보세요.|We found the alley they use. Become a Watcher and keep an eye on one area.|組織が出入りする路地が分かりました。監視者になって1マスを見張りましょう。",
     },
     horror: {
@@ -647,9 +421,9 @@
       17: "그것을 묶을 사슬이다. 누구에게 채울지는 네가 정해라.|A chain to bind it. You decide who wears it.|あれを縛る鎖だ。誰にかけるかはお前が決めろ。",
     },
     pink: {
-      5: "친구를 잔뜩 부르는 법을 알려 주겠다냥. 보는 눈이 많으면 안전하다냥!|I will teach you to call lots of friends, nya. More eyes mean more safety!|友だちをたくさん呼ぶ方法を教えるニャ。見る目が多いと安全ニャ！",
-      13: "반짝이 반창고다냥. 쓰러진 친구를 한 번 일으킬 수 있다냥.|A sparkly bandage, nya. It can bring one friend back.|きらきらばんそうこうニャ。倒れた友だちを1回だけ起こせるニャ。",
-      17: "친구 카드를 모으자냥! 모은 친구는 곁으로 부를 수 있다냥.|Let us collect friend cards, nya! You can call them to your side.|友だちカードを集めるニャ！集めた友だちはそばに呼べるニャ。",
+      5: "친구를 잔뜩 부르는 법을 알려 주겠다냥. 보는 눈이 많으면 안전하다냥!|I will teach you to call lots of friends, nya. More eyes mean more safety!|友だちをたくさん呼ぶ方法を教えるにゃ。見る目が多いと安全にゃ！",
+      13: "반짝이 반창고다냥. 쓰러진 친구를 한 번 일으킬 수 있다냥.|A sparkly bandage, nya. It can bring one friend back.|きらきらばんそうこうにゃ。倒れた友だちを1回だけ起こせるにゃ。",
+      17: "친구 카드를 모으자냥! 모은 친구는 곁으로 부를 수 있다냥.|Let us collect friend cards, nya! You can call them to your side.|友だちカードを集めるにゃ！集めた友だちはそばに呼べるにゃ。",
     },
     cyber: {
       5: "은신 모듈을 깔아 줄게. 딱 한 번, 레이더에서 사라질 수 있어.|Installing a stealth module. Just once, you can drop off the radar.|ステルスモジュールを入れる。1回だけレーダーから消えられる。",
@@ -679,9 +453,9 @@
   };
   // 보스전의 단계가 바뀔 때 보스가 하는 말. 2단계는 보스마다 제 능력을 드러내고, 3단계는 그 스타일의 마지막 결전이다.
   const PHASES = {
-    classic: { 4: "버스 전부 세워! 이제 걸어 보시지!|Stop every bus! Try walking now!|バスを全部止めろ！歩いてみな！", 8: "불 끈다. 이제 나만 보이지.|Lights out. Now only I can see.|明かりを消す。見えるのは俺だけだ。", 12: "이 골목은 제가 지켜보겠습니다.|I will be watching this alley.|この路地は私が見張ります。", 14: "야옹. 방금 뒤에 있었는데.|Meow. I was right behind you.|ニャオ。今、後ろにいたのに。", 18: "발밑을 잘 봐. 불 붙였다!|Watch your feet. The fuse is lit!|足元に気をつけな。火をつけたぞ！", 20: "네 지도에 있는 나, 정말 나일까?|The me on your map. Is it really me?|地図の中の私は、本当に私かな？", 3: "여기까지 오다니. 이제 봐주지 않아!|You made it this far. No more mercy!|ここまで来たか。もう手加減はしない！" },
+    classic: { 4: "버스 전부 세워! 이제 걸어 보시지!|Stop every bus! Try walking now!|バスを全部止めろ！歩いてみな！", 8: "불 끈다. 이제 나만 보이지.|Lights out. Now only I can see.|明かりを消す。見えるのは俺だけだ。", 12: "이 골목은 제가 지켜보겠습니다.|I will be watching this alley.|この路地は私が見張ります。", 14: "야옹. 방금 뒤에 있었는데.|Meow. I was right behind you.|にゃオ。今、後ろにいたのに。", 18: "발밑을 잘 봐. 불 붙였다!|Watch your feet. The fuse is lit!|足元に気をつけな。火をつけたぞ！", 20: "네 지도에 있는 나, 정말 나일까?|The me on your map. Is it really me?|地図の中の私は、本当に私かな？", 3: "여기까지 오다니. 이제 봐주지 않아!|You made it this far. No more mercy!|ここまで来たか。もう手加減はしない！" },
     horror: { 4: "말들이 모두 멈췄다. 네 발소리만 남았어.|The horses have all stopped. Only your steps remain.|馬は皆止まった。残るはお前の足音だけ。", 8: "마지막 촛불도… 내 것이다.|The last candle… is mine too.|最後のろうそくも…私のものだ。", 12: "보인다. 그 문 뒤에 있구나.|I see you. Behind that door.|見えるぞ。その扉の後ろだな。", 14: "뒤를… 돌아보지 마라.|Do not… look back.|後ろを…振り返るな。", 18: "네 발밑에 선물을 두었단다.|I left a gift beneath your feet.|足元に贈り物を置いたよ。", 20: "그 발자국을 따라오너라. 끝까지.|Follow those footprints. To the end.|その足跡をたどれ。最後まで。", 3: "아침은… 오지 않는다.|Morning… will not come.|朝は…来ない。" },
-    pink: { 4: "길 전부 막을 거다냥! 메롱!|I will block every road, nya! Bleh!|道を全部ふさぐニャ！べーっ！", 8: "불 끄면 잠이 솔솔 온다냥~|Lights off, sleepy time, nya~|明かりを消すと眠くなるニャ〜", 12: "딱 걸렸다냥! 여기 지켜볼 거다냥!|Caught you, nya! I am watching this spot!|見つけたニャ！ここを見張るニャ！", 14: "숨바꼭질 시작이다냥!|Hide and seek starts now, nya!|かくれんぼ開始ニャ！", 18: "네 발밑에 팡팡이 놓았다냥!|I put a popper under your feet, nya!|足元にクラッカーを置いたニャ！", 20: "진짜 나는 어느 쪽이게냥~?|Which one is the real me, nya~?|本物の私はどっちニャ〜？", 3: "이제 진짜로 심술부릴 거다냥!|Now I will be really mean, nya!|もう本気でいじわるするニャ！" },
+    pink: { 4: "길 전부 막을 거다냥! 메롱!|I will block every road, nya! Bleh!|道を全部ふさぐにゃ！べーっ！", 8: "불 끄면 잠이 솔솔 온다냥~|Lights off, sleepy time, nya~|明かりを消すと眠くなるにゃ〜", 12: "딱 걸렸다냥! 여기 지켜볼 거다냥!|Caught you, nya! I am watching this spot!|見つけたにゃ！ここを見張るにゃ！", 14: "숨바꼭질 시작이다냥!|Hide and seek starts now, nya!|かくれんぼ開始にゃ！", 18: "네 발밑에 팡팡이 놓았다냥!|I put a popper under your feet, nya!|足元にクラッカーを置いたにゃ！", 20: "진짜 나는 어느 쪽이게냥~?|Which one is the real me, nya~?|本物の私はどっちにゃ〜？", 3: "이제 진짜로 심술부릴 거다냥!|Now I will be really mean, nya!|もう本気でいじわるするにゃ！" },
     cyber: { 4: "도시 신호 전부 빨간불이다.|Every light in the city is red now.|街の信号は全部赤だ。", 8: "정전 시작. 예쁘게 꺼져 줘.|Blackout time. Go dark for me.|停電開始。きれいに消えて。", 12: "구역 고정. 카메라 전부 돌려.|Zone locked. Turn every camera.|区域固定。カメラを全部向けろ。", 14: "신호 끊는다. 찾아봐.|Cutting my signal. Find me.|信号を切る。探してみろ。", 18: "네 자리에 타이머 걸었어. 18초.|Timer set on your spot. 18 seconds.|君の足元にタイマー。18秒。", 20: "가짜 좌표를 심었어. 믿어 봐.|Fake coordinates planted. Go on, trust them.|偽の座標を仕込んだ。信じてみな。", 3: "안전장치 해제. 끝까지 간다.|Safety off. All the way now.|安全装置解除。最後まで行く。" },
     dungeon: { 4: "마차 바퀴 다 뺐다! 킬킬!|I took all the wheels! Kihihi!|馬車の車輪を全部外したぞ！キヒヒ！", 8: "횃불이여, 꺼져라!|Torches, go out!|松明よ、消えよ！", 12: "이 땅에 심판의 눈을 세운다.|I raise the eye of judgment here.|この地に裁きの目を立てる。", 14: "그림자가 되어 주지.|I shall become shadow.|影となろう。", 18: "네 발밑이 제일 잘 타겠다!|Your spot will burn the best!|お前の足元が一番よく燃えるぞ！", 20: "어느 얼굴이 진짜인지 맞혀 보아라.|Guess which face is real.|どの顔が本物か当ててみよ。", 3: "겨우 몸풀기는 끝났다!|The warm-up is over!|準備運動は終わりだ！" },
     pirate: { 4: "모든 배, 닻을 내려라!|All ships, drop anchor!|全船、錨を下ろせ！", 8: "등대를 껐다. 암초나 조심해라!|The lighthouse is out. Mind the rocks!|灯台は消した。岩礁に気をつけな！", 12: "이 바다를 봉쇄한다. 망원경 조준!|I blockade these waters. Aim the spyglass!|この海を封鎖する。望遠鏡を向けろ！", 14: "안개야, 나를 덮어라.|Fog, cover me.|霧よ、私を包め。", 18: "네 배 밑에 화약통을 굴렸다!|I rolled a powder keg under your ship!|お前の船の下に火薬樽を転がしたぞ！", 20: "저 돛이 내 배로 보이나?|You think that sail is mine?|あの帆が私の船に見えるか？", 3: "전부 대포 장전! 끝을 내자!|Load every cannon! Let us end this!|全砲装填！決着をつけるぞ！" },
@@ -764,18 +538,18 @@
   const SITES = { 4: "garage", 8: "power", 12: "water", 14: "church", 18: "restaurant" };
   // 배우기의 진행 방식. 배우는 내용은 같고, 한 문제를 풀 때마다 채워지는 것이 세계마다 다르다. {n} 푼 수, {t} 모두, {p} 퍼센트
   const WAYS = {
-    classic: { name: "수사 수첩|Case notebook|捜査手帳", count: "{n} / {t}쪽|Page {n} / {t}|{n} / {t}ページ", ok: "수첩에 적었습니다|Noted|手帳に書きました", no: "지우고 다시 적습니다|Erase and try again|消して書き直します", end: "수첩을 다 채웠습니다|The notebook is full|手帳がうまりました" },
-    horror: { name: "촛불 밝히기|Light the candles|ろうそくをともす", count: "촛불 {n} / {t}|Candle {n} / {t}|ろうそく {n} / {t}", ok: "촛불이 켜졌다|A candle is lit|ろうそくがともった", no: "촛불이 흔들린다|The flame shakes|炎がゆれる", end: "모든 촛불이 켜졌다|Every candle is lit|すべてのろうそくがともった" },
-    pink: { name: "스티커 모으기|Sticker card|シール集め", count: "스티커 {n} / {t}|Sticker {n} / {t}|シール {n} / {t}", ok: "스티커를 받았다냥!|Got a sticker, meow!|シールをもらったにゃ！", no: "스티커가 떨어졌다냥|The sticker fell off, meow|シールがはがれたにゃ", end: "스티커판을 다 채웠다냥!|The sticker card is full, meow!|シールが全部そろったにゃ！" },
-    cyber: { name: "방화벽 뚫기|Break the firewall|ファイアウォール突破", count: "{p}%|{p}%|{p}%", ok: "한 겹 뚫었어|One layer down|1枚突破", no: "접속 거부|Access denied|接続拒否", end: "완전히 뚫었어|Full access|完全に突破" },
-    dungeon: { name: "문양 깨우기|Wake the runes|紋章を起こす", count: "문양 {n} / {t}|Rune {n} / {t}|紋章 {n} / {t}", ok: "문양이 빛나오|The rune glows|紋章が光ったぞ", no: "문양이 잠잠하오|The rune stays dark|紋章は眠ったままじゃ", end: "닫힌 문이 열렸소|The door is open|閉じた扉が開いたぞ" },
-    pirate: { name: "보물섬 항해|Voyage to the treasure|宝島への航海", count: "섬 {n} / {t}|Island {n} / {t}|島 {n} / {t}", ok: "다음 섬에 닿았네|We reached the next island|次の島に着いた", no: "암초에 걸렸네|We hit a reef|岩礁に乗り上げた", end: "보물섬에 닿았네!|We found the treasure!|宝島に着いた！" },
-    space: { name: "발사 준비|Launch checklist|発射準備", count: "점검 {n} / {t}|Check {n} / {t}|点検 {n} / {t}", ok: "이상 없음|All clear|異常なし", no: "다시 점검하십시오|Check again|再点検してください", end: "발사 준비 완료|Ready for launch|発射準備完了" },
-    dev: { name: "테스트 실행|Run tests|テスト実行", count: "{n} / {t} 통과|{n} / {t} passed|{n} / {t} 合格", ok: "통과함|PASS|合格", no: "실패함. 다시 실행함|FAIL. Run again|不合格。もう一度", end: "전부 통과함|All tests passed|全部合格" },
+    classic: { name: "수사 수첩|Case notebook|捜査手帳", count: "{n} / {t}쪽|Page {n} / {t}|{n} / {t}ページ", end: "수첩을 다 채웠습니다|The notebook is full|手帳がうまりました" },
+    horror: { name: "촛불 밝히기|Light the candles|ろうそくをともす", count: "촛불 {n} / {t}|Candle {n} / {t}|ろうそく {n} / {t}", end: "모든 촛불이 켜졌다|Every candle is lit|すべてのろうそくがともった" },
+    pink: { name: "스티커 모으기|Sticker card|シール集め", count: "스티커 {n} / {t}|Sticker {n} / {t}|シール {n} / {t}", end: "스티커판을 다 채웠다냥!|The sticker card is full, meow!|シールが全部そろったにゃ！" },
+    cyber: { name: "방화벽 뚫기|Break the firewall|ファイアウォール突破", count: "{p}%|{p}%|{p}%", end: "완전히 뚫었어|Full access|完全に突破" },
+    dungeon: { name: "문양 깨우기|Wake the runes|紋章を起こす", count: "문양 {n} / {t}|Rune {n} / {t}|紋章 {n} / {t}", end: "닫힌 문이 열렸소|The door is open|閉じた扉が開いたぞ" },
+    pirate: { name: "보물섬 항해|Voyage to the treasure|宝島への航海", count: "섬 {n} / {t}|Island {n} / {t}|島 {n} / {t}", end: "보물섬에 닿았네!|We found the treasure!|宝島に着いた！" },
+    space: { name: "발사 준비|Launch checklist|発射準備", count: "점검 {n} / {t}|Check {n} / {t}|点検 {n} / {t}", end: "발사 준비 완료|Ready for launch|発射準備完了" },
+    dev: { name: "테스트 실행|Run tests|テスト実行", count: "{n} / {t} 통과|{n} / {t} passed|{n} / {t} 合格", end: "전부 통과함|All tests passed|全部合格" },
   };
   const CHAPTERS = {citizen: [["단서", 2], ["기록", 1], ["대화", 2], ["피하기", 1], ["투표", 2]], mafia: [["암살", 2], ["목격자", 1], ["피 씻기", 1], ["대답", 1], ["투표", 1]]};
   const at = (text, lang = "ko") => { const values = String(text || "").split("|"); return values[Math.max(0, ["ko", "en", "ja"].indexOf(lang))] || values[0]; };
-  const api = { STAGES, LINES, ASKS, AFTER, TYPES, HELLO, REACT, WORLDS, JOBS, jobAt, JOB_TALES, PHASES, ADVICE, CHAPTERS, PLACES, SITES, WAYS, PETS, at };
+  const api = { STAGES, ASKS, AFTER, TYPES, HELLO, DONE, WORLDS, JOBS, jobAt, JOB_TALES, PHASES, ADVICE, CHAPTERS, PLACES, SITES, WAYS, PETS, at };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.STORY = api;
 }(typeof globalThis === "undefined" ? this : globalThis));

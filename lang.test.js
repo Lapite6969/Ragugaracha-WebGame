@@ -174,6 +174,12 @@ test("이야기의 글은 모두 세 언어로 있고, 시설과 진행 방식�
     } else if (value && typeof value === "object") for (const [key, inner] of Object.entries(value)) walk(inner, `${where}.${key}`);
   };
   walk(STORY, "STORY");
+  const CASE = require("./first-case.js"), TALES = require("./story-tales.js");
+  walk(TALES, "TALES");
+  assert.deepEqual(Object.keys(TALES).sort(), [...worlds].sort());
+  walk(CASE, "CASE");
+  assert.deepEqual(Object.keys(CASE.OPENING).sort(), [...worlds].sort());
+  assert.equal(new Set(worlds.map((world) => CASE.OPENING[world].goal)).size, worlds.length, "놀이는 세계마다 다르다");
   assert.ok(count > 800, `${count}`);
   for (const table of [STORY.PLACES, STORY.WAYS, STORY.PHASES, STORY.JOB_TALES]) assert.deepEqual(Object.keys(table).sort(), [...worlds].sort());
   // 소개하는 시설의 이름은 원래 이름으로 적어야 그 세계의 이름으로 바뀐다.
@@ -181,9 +187,11 @@ test("이야기의 글은 모두 세 언어로 있고, 시설과 진행 방식�
   for (const world of worlds) {
     assert.deepEqual(Object.keys(STORY.PLACES[world]), places, world);
     for (const id of places) assert.ok(STORY.PLACES[world][id].includes(names[id]), `${world} ${id}`);
-    for (const [stage, id] of Object.entries(STORY.SITES)) { assert.ok(STORY.WORLDS[world].boss[stage], world); assert.ok(STORY.WORLDS[world].tale[stage].includes(names[id]), `${world} ${stage}`); }
+    for (const [stage, id] of Object.entries(STORY.SITES)) { assert.ok(STORY.WORLDS[world].boss[stage], world); assert.ok(TALES[world][stage][0].some((line) => line.at(-1).includes(names[id])), `${world} ${stage}`); }
+    // 2편부터 20편까지 시작하는 이야기와 다음 편으로 이어지는 끝이 모두 있다.
+    for (const { n, fact } of STORY.STAGES.slice(1)) { assert.ok(TALES[world][n]?.every((part) => part.length), `${world} ${n}`); assert.equal(TALES[world][n][0].includes("*"), Boolean(fact), `${world} ${n}`); }
   }
-  for (const key of ["name", "ok", "end"]) assert.equal(new Set(worlds.map((world) => STORY.WAYS[world][key])).size, worlds.length, key);
+  for (const key of ["name", "end"]) assert.equal(new Set(worlds.map((world) => STORY.WAYS[world][key])).size, worlds.length, key);
   for (const id of places) assert.equal(new Set(worlds.map((world) => STORY.PLACES[world][id])).size, worlds.length, id);
   // 캐릭터의 이름은 안내자, 보스, 이야기 속 사람과 겹치지 않는다.
   const others = JSON.stringify(worlds.map((world) => { const { guide, citizen, boss } = STORY.WORLDS[world]; return [guide, citizen, Object.values(boss).map(([name]) => name)]; }));

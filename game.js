@@ -76,26 +76,27 @@ if (storeRead("blockout_ranking_reset_version", "") !== RANKING_RESET_VERSION) {
   storeWrite("blockout_ranking_reset_version", RANKING_RESET_VERSION);
 }
 const VOICE = Object.freeze({
-  gameStarted: "./assets/sfx/tts/game-started.wav",
+  gameStarted: "./assets/voice/classic/ko-start.mp3",
   voteStarted: "./assets/sfx/tts/vote-start.wav",
   assassinated: "./assets/sfx/tts/assassinated.wav",
   mafiaVictory: "./assets/sfx/tts/mafia-victory.wav",
   citizenVictory: "./assets/sfx/tts/citizen-victory.wav",
 });
 const VOICE_TEXT = Object.freeze({
-  gameStarted: "게임이 시작되었습니다.", voteStarted: "투표가 시작되었습니다.", mafiaVictory: "마피아 팀 승리", citizenVictory: "시민 팀 승리", assassinated: "참가자 한 명이 암살당했습니다.",
+  gameStarted: "게임이 시작되었습니다.", voteStarted: "투표가 시작되었습니다.", voteEnded: "투표가 종료되었습니다.", mafiaVictory: "마피아 팀 승리", citizenVictory: "시민 팀 승리", assassinated: "참가자 한 명이 암살당했습니다.",
 });
-// 화면 스타일마다 다른 캐릭터가 연기한 음성(assets/voice/<스타일>/<언어>-<이름>.mp3). 있는 것만 적는다.
-const STYLE_VOICES = Object.freeze({ horror: ["ko-start"] });
+// 화면 스타일마다 다른 캐릭터가 연기한 음성(assets/voice/<스타일>/ko-<이름>.mp3). 녹음이 있는 것만 적는다.
+const STYLE_VOICES = Object.freeze({ horror: ["start"], pink: ["start"], cyber: ["start"], dungeon: ["start"], pirate: ["start"], space: ["start"] });
 const STYLE_VOICE_OF = Object.freeze({
-  gameStarted: "start", voteStarted: "vote", assassinated: "kill", mafiaVictory: "mafiaWin", citizenVictory: "citizenWin",
+  gameStarted: "start", voteStarted: "vote", voteEnded: "voteEnd", assassinated: "kill", mafiaVictory: "mafiaWin", citizenVictory: "citizenWin",
   "마피아가 접근하고 있습니다.": "near",
 });
 function playStyleVoice(name) {
-  const style = uiStyle(), clip = `${LANG.code}-${STYLE_VOICE_OF[name]}`;
-  if (!STYLE_VOICES[style]?.includes(clip)) return Promise.resolve();
+  const clip = STYLE_VOICE_OF[name];
+  // 녹음은 한국어뿐이다. 다른 언어로 볼 때는 글자로만 알린다.
+  if (LANG.code !== "ko" || !STYLE_VOICES[uiStyle()]?.includes(clip)) return Promise.resolve();
   const job = newAnnouncement();
-  const playback = voiceQueueTail.then(() => announcementIsCurrent(job) ? playAudioToEnd(`./assets/voice/${style}/${clip}.mp3?v=1`, "speech", true) : undefined);
+  const playback = voiceQueueTail.then(() => announcementIsCurrent(job) ? playAudioToEnd(`./assets/voice/${uiStyle()}/ko-${clip}.mp3?v=2`, "speech", true) : undefined);
   voiceQueueTail = playback.catch(() => {});
   return playback;
 }
@@ -1033,7 +1034,9 @@ function disbandRoom() {
 function leaveLobby() {
   if (!state.room) { showScreen("roomsScreen"); return; }
   if (isOnlineRoom()) {
-    openModal({ title: "대기실 나가기", body: "현재 방에서 나올까요?", confirmText: "나가기", onConfirm: () => { if (state.room) sendLeaveRoom(state.room.id); resetToRoomList(); } });
+    // 다시 들어올 수 있으므로 묻지 않고 나간다. 방장이 나가면 다른 사람이 방장이 된다.
+    sendLeaveRoom(state.room.id);
+    resetToRoomList();
     return;
   }
   if (state.room.hostId === state.userId && state.room.members.length > 1) {
@@ -1119,9 +1122,9 @@ function queueGameCutin(kind, detail, after, resultSound = "win") {
 
 // 컷인 바탕: 어두운 픽셀이 가운데에서 바깥으로 한 번 퍼져 화면을 덮고, 끝나면 거꾸로 걷힌다.
 // 눈이 부시지 않게 밝은 색, 번쩍임, 되풀이되는 움직임은 쓰지 않는다.
-const CUTIN_TITLES = { start: "게임 시작!", boss: "보스 난입!", vote: "투표 시작!", voteEnd: "투표 종료", end: "게임 종료" };
+const CUTIN_TITLES = { start: "게임 시작!", boss: "보스 난입!", vote: "투표 시작!", end: "게임 종료" };
 const CUTIN_BASE = [8, 12, 28];
-const CUTIN_EDGES = { start: [24, 50, 102], boss: [92, 24, 42], vote: [62, 38, 96], voteEnd: [42, 50, 74], win: [16, 72, 60], lose: [92, 24, 42] };
+const CUTIN_EDGES = { start: [24, 50, 102], boss: [92, 24, 42], vote: [62, 38, 96], win: [16, 72, 60], lose: [92, 24, 42] };
 // 색이 바뀌는 곳을 바둑판처럼 섞어 주는 옛 게임의 점 무늬
 const CUTIN_DITHER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 const CUTIN_CURTAIN_MS = 560, CUTIN_FADE_MS = 200;
@@ -1187,11 +1190,11 @@ async function showGameCutin(kind, detail, after, resultSound = "win", job = new
     if (scene && FX.level === "full") scene.idle();
     const voiceName = ending
       ? detail.includes("마피아") ? "mafiaVictory" : detail.includes("시민") ? "citizenVictory" : null
-      : kind === "vote" ? "voteStarted" : kind === "start" ? "gameStarted" : null;
+      : kind === "vote" ? "voteStarted" : "gameStarted";
     const shownAt = performance.now();
     const audioPlayback = Promise.all([
       Promise.resolve().then(() => playVoice(voiceName)).catch(() => {}),
-      kind === "voteEnd" ? null : playSfxToEnd(ending ? resultSound : "start").catch(() => {}),
+      playSfxToEnd(ending ? resultSound : "start").catch(() => {}),
     ]);
     let audioTimeout;
     try {
@@ -1669,8 +1672,8 @@ function styleWorkArea(width, height) {
   const css = getComputedStyle(document.documentElement), [l, t, r, b] = ["l", "t", "r", "b"].map((side) => Number.parseFloat(css.getPropertyValue("--work-" + side)));
   // 배우는 동안에는 할 일 한 줄 아래에서 창을 연다.
   const guide = state.tutorialMode && $("tutorialGuide").classList.contains("is-slim") ? $("tutorialGuide").offsetHeight + 10 : 0;
-  if ([l, t, r, b].every(Number.isFinite)) return { left: l, top: t + guide, width: Math.max(320, width - l - r), height: Math.max(220, height - t - b - guide) };
-  return guide && width >= 900 ? { left: 326, top: 124 + guide, width: width - 346, height: height - 144 - guide } : null;
+  if ([l, t, r, b].every(Number.isFinite)) return { left: l, top: t + guide, width: Math.max(320, width - l - r), height: Math.max(220, height - t - guide - (guide ? 8 : b)) };
+  return guide && width >= 900 ? { left: 326, top: 12 + guide, width: width - 346, height: height - 24 - guide } : null;
 }
 // 사용자가 직접 옮기거나 크기를 바꾼 창의 자리
 const appWindowBoxes = new Map();
@@ -1732,11 +1735,15 @@ function placePhoneAppWindow(app, view) {
     if (own.top === undefined) top = free.top;
     if (!own.height) windowHeight = Math.min(620, free.bottom - top);
   }
+  // 기본 스타일: 창이 앱 단추를 덮지 않게 단추 오른쪽부터 연다.
+  const icons = !work && !smallScreen && !state.tutorialMode && document.querySelector("#phoneHome .phone-app-grid")?.getBoundingClientRect();
+  const free = icons?.width && parentBounds ? icons.right - parentBounds.left + 10 : 0;
+  if (free && own.left === undefined) left = Math.max(left, free);
   const panel = state.tutorialMode || work ? null : $("gameActionPanel")?.getBoundingClientRect();
   if (panel?.width && parentBounds) {
     const side = panel.left - parentBounds.left - 8, above = panel.top - parentBounds.top - 8;
     if (left + windowWidth > side && top + windowHeight > above) {
-      if (side >= 300) { windowWidth = Math.min(windowWidth, side); left = Math.min(left, side - windowWidth); }
+      if (side >= 300) { windowWidth = Math.min(windowWidth, own.width ? side : Math.max(300, side - free)); left = Math.min(left, side - windowWidth); }
       else if (above - top >= 260) windowHeight = above - top;
     }
   }
@@ -4903,7 +4910,8 @@ function renderVoteApp() {
   if (game.ended) { patchMarkup(body, "ended", '<div class="vote-empty-card"><b>투표가 종료되었습니다</b><p>이번 게임은 끝났습니다.</p></div>'); return; }
   if (game.phase !== "live") { patchMarkup(body, "waiting", '<div class="vote-empty-card"><b>게임 중에 투표할 수 있습니다</b></div>'); return; }
   if (vote.status === "draft") {
-    const candidates = game.players.filter((player) => player.alive).map((player) => `<label class="vote-nominee-option" data-vote-nominee="${esc(player.id)}"><input type="radio" name="voteNominee" value="${esc(player.id)}" ${vote.draft.nominees.includes(player.id) ? "checked" : ""} /><span>${esc(player.nickname)}${player.id === me.id ? " · 나" : ""}</span></label>`).join("");
+    // 나를 잘못 지목하지 않게 내 이름은 목록에서 뺀다.
+    const candidates = game.players.filter((player) => player.alive && player.id !== state.userId).map((player) => `<label class="vote-nominee-option" data-vote-nominee="${esc(player.id)}"><input type="radio" name="voteNominee" value="${esc(player.id)}" ${vote.draft.nominees.includes(player.id) ? "checked" : ""} /><span>${esc(player.nickname)}</span></label>`).join("");
     patchMarkup(body, "draft", `<div class="vote-intro"><b>투표 제안</b><p>마피아로 의심되는 사람을 고르고 이유를 적어 주세요.</p></div><div class="vote-nominee-list">${candidates}</div><label class="vote-evidence-label" for="voteEvidenceText">의심하는 이유</label><textarea id="voteEvidenceText" maxlength="300" placeholder="예: 사건 시각에 현장 근처에 있었음"></textarea><button type="button" class="vote-primary-button" data-vote-submit>투표 제안</button><button type="button" class="vote-secondary-button vote-cancel-button" data-vote-cancel>취소</button>`);
     keepFieldText("voteEvidenceText", vote.draft.evidenceText || "");
     return;
@@ -5228,6 +5236,13 @@ function renderGoogleSignInButton(attempt = 0) {
     return;
   }
   if (!window.google?.accounts?.id) {
+    // 로그인 단추를 볼 때 처음 받는다. 게임을 여는 데에는 필요 없다.
+    if (!attempt && !document.querySelector("script[data-google-sign-in]")) {
+      const script = document.createElement("script");
+      script.src = "https://accounts.google.com/gsi/client"; script.async = true; script.dataset.googleSignIn = "";
+      script.addEventListener("load", () => renderGoogleSignInButton(1)); script.addEventListener("error", () => script.remove());
+      document.head.append(script);
+    }
     if (attempt >= 24) {
       host.innerHTML = '<div class="google-setup-note"><b>Google 로그인에 연결할 수 없습니다</b><span>Google Identity Services를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.</span></div>';
       return;
@@ -5294,7 +5309,8 @@ async function disconnectGoogleProfile() {
     await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: "{}" });
   } catch { /* clear local display even if the local server is offline */ }
   applyGoogleProfile(null);
-  openModal({ title: "Google 연결 해제", kicker: "PROFILE / DISCONNECTED", body: "Google 프로필 사진과 계정 연결을 해제했습니다.", confirmText: "닫기", hideCancel: true });
+  $("modalBackdrop").classList.add("hidden");
+  toast("Google 연결을 해제했습니다.");
 }
 
 function showProviderInfo(provider) {
@@ -5482,6 +5498,8 @@ function showOnlineGameEnd(game) {
     });
   };
   const tale = state.room?.story;
+  // 보스를 이긴 스토리는 투표와 심판 장면이 바로 이어지므로 끝을 알리는 화면을 따로 띄우지 않는다.
+  if (tale && won && tale.boss) { void storyFightEnd(game, tale.stage, tale.boss); return; }
   queueGameCutin("end", title, tale ? () => void storyFightEnd(game, tale.stage, tale.boss) : showResult, won ? "win" : "lose");
 }
 
@@ -5575,11 +5593,11 @@ function applyOnlineSnapshot(snapshot) {
       const voteEndKey = `${nextGame.startedAt}:${nextGame.voteState.lastStartedAt || previousGame.voteState.startedAt}:${nextGame.voteState.lastResult}`;
       if (state.onlineShownVoteEndKey !== voteEndKey) {
         state.onlineShownVoteEndKey = voteEndKey;
-        if (gameIsOnScreen()) queueGameCutin("voteEnd", "투표가 종료되었습니다.", () => {
+        // 전체 화면으로 가리지 않고 결과 창 하나로만 알린다. 게임이 끝나는 투표면 끝나는 장면이 바로 나온다.
+        if (gameIsOnScreen() && !nextGame.ended) {
           if (appWindowIsOpen("vote")) closePhoneAppWindow($("voteApp"));
-          renderVoteResultApp();
-          focusPhoneAppWindow("voteResult");
-        }, "win");
+          state.showVoteResult = true;
+        }
       }
     }
   }
@@ -5713,14 +5731,15 @@ function applyOnlineSnapshot(snapshot) {
       state.quickActionsOpen = true;
       renderGame();
       startOnlineTicker();
-      queueGameCutin("start", "게임이 시작되었습니다.", null, "start");
+      // 시작을 알리는 전체 화면은 하나만 나온다. 스토리는 상대 소개를 이미 보았으므로 바로 시작한다.
       const boss = nextGame.players.find((player) => player.id === state.room?.boss?.id);
-      if (boss) queueGameCutin("boss", `${boss.nickname} 등장. 어느 편인지는 아직 모릅니다.`, null, "start");
+      if (!boss && !state.room?.story) queueGameCutin("start", "게임이 시작되었습니다.", null, "start");
+      if (boss && !state.room?.story) queueGameCutin("boss", `${boss.nickname} 등장. 어느 편인지는 아직 모릅니다.`, null, "start");
     } else {
       const priorSystemMessages = new Set((previousGame?.messages || []).filter((message) => message.system).map((message) => message.id));
       const newAssassinationNotice = (nextGame.messages || []).find((message) => message.system && !priorSystemMessages.has(message.id) && String(message.text || "").endsWith("님이 암살당했습니다."));
       if (newAssassinationNotice && previousGame && gameIsOnScreen()) speechToast(newAssassinationNotice.text, newAssassinationNotice.quiet ? null : "assassinated");
-      // 내 화면에만 뜨는 안내(버스 도착, 마피아 접근)는 90초 동안 채팅에 남긴다.
+      // 내 화면에만 뜨는 안내(마피아 접근, 나에게 쓴 능력)는 90초 동안 채팅에 남긴다.
       // 음성은 바로 움직이지 않으면 죽는 일(마피아 접근, 내 칸의 폭탄, 틱택토 신청)에만 쓰고, 나머지는 글자로만 알린다.
       const localNotices = (previousGame?.messages || []).filter((message) => message.localUntil > Date.now());
       const addLocalNotice = (kind, text, at, voice) => {
@@ -5749,16 +5768,13 @@ function applyOnlineSnapshot(snapshot) {
         state.warnedBombId = bomb.id;
         addLocalNotice("bomb", "여기에 폭탄이 있습니다. 터지기 전에 이 칸에서 벗어나세요.", Number(snapshot.serverNow) || Date.now(), true);
       }
-      const ownArrival = nextGame.world?.lastTransitArrival;
-      const previousOwnArrivalAt = Number(previousGame?.world?.lastTransitArrival?.at || 0);
-      if (previousGame && ownArrival?.at && Number(ownArrival.at) !== previousOwnArrivalAt) {
-        addLocalNotice("transit-arrival", "버스가 목적지에 도착했습니다.", Number(ownArrival.at), false);
-      }
+      // 버스 도착은 지도와 할 일 줄에 바로 보이므로 따로 알리지 않는다.
       if (localNotices.length) nextGame.messages = [...(nextGame.messages || []), ...localNotices].sort((first, second) => Number(first.at || 0) - Number(second.at || 0));
       if (!nextGame.ended && Object.hasOwn(DESK_WINDOWS, state.screen)) showScreen("gameScreen");
       // 투표가 시작되면 투표 창을 바로 띄운다.
       if (voteJustStarted && gameIsOnScreen() && currentPlayer()?.alive) focusPhoneAppWindow("vote");
       renderGame();
+      if (state.showVoteResult) { state.showVoteResult = false; renderVoteResultApp(); focusPhoneAppWindow("voteResult"); void playVoice("voteEnded"); }
       gameEffects(previousGame, nextGame);
       if (!nextGame.ended) startOnlineTicker();
       if (nextGame.ended && state.screen === "lobbyScreen") renderLobby();
@@ -5844,7 +5860,6 @@ function initializeOnlinePlay() {
     const lostMessage = elsewhere ? "다른 창에서 접속해 이 창의 연결을 끊었습니다." : "연결이 끊겨 다시 연결하는 중입니다.";
     setOnlineConnectionStatus(state.onlineConnected ? connectedText() : lostMessage, !state.onlineConnected);
     if (isOnlineRoom() && !state.onlineConnected && !state.onlineLostAt) toast(lostMessage);
-    if (isOnlineRoom() && state.onlineConnected && state.onlineLostAt) toast("다시 연결되었습니다.");
     state.onlineLostAt = state.onlineConnected ? 0 : state.onlineLostAt || Date.now();
     renderRoomList();
     if (state.onlineConnected) window.OnlineGame.send("rooms.list");
@@ -6005,7 +6020,9 @@ function setupEvents() {
   $("onlineMatchButton").addEventListener("click", () => enterMatchmaking());
   setupProgress();
   $("rulesButton").addEventListener("click", showRules);
-  $("creditsButton").addEventListener("click", showCredits);
+  $("creditsButton").addEventListener("click", (event) => { event.preventDefault(); showCredits(); });
+  // 한 번 누르면 아래의 사업자 정보로 내려가고, 다시 누르면 올라온다.
+  $("homeLegalButton").addEventListener("click", () => window.scrollTo({ top: window.scrollY > 40 ? 0 : document.documentElement.scrollHeight, behavior: FX.still ? "auto" : "smooth" }));
   $("gameTaskbarNotice").addEventListener("click", () => {
     if (state.gameActionPickerOpen) {
       closeGameActionPicker();
@@ -6029,9 +6046,6 @@ function setupEvents() {
     state.autoChoice = { startedAt: state.game.startedAt, mode: nextMode };
     if (window.OnlineGame?.connected) onlineSend("room.control.mode", { mode: nextMode });
     renderGameControlModeToggle(state.game, me);
-    toast(nextMode === "beginner"
-      ? "AUTO 모드 켜짐 · 채팅을 제외한 게임 조작을 AI가 대신합니다."
-      : "AUTO 모드 꺼짐 · 직접 게임을 조작합니다.");
   });
   $("gameQuestChooseButton")?.addEventListener("click", executeGameQuestCardAction);
   $("gameActionPickerClose").addEventListener("click", closeGameActionPicker);
@@ -6635,7 +6649,7 @@ loadGoogleAuthState();
 renderRoomList();
 initializeOnlinePlay();
 setupLeavePrompt();
-void askUiStyleOnce();
+askUiStyleOnce();
 window.VoiceChat?.setVolume(volume.voice / 100);
 renderVolumePanel();
 updateClock();

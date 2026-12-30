@@ -16,7 +16,7 @@
     mafia: [["마피아"], ["mafia"], ["マフィア"]],
     citizen: [["시민"], ["citizen", "citizens"], ["市民"]],
     passerby: [["행인"], ["passerby", "passersby"], ["通行人"]],
-    bus: [["버스", "대중교통"], ["bus", "buses"], ["バス", "公共交通"]],
+    bus: [["/버스(?!트)/", "대중교통"], ["bus", "buses"], ["バス", "公共交通"]],
     power: [["전력 관리소", "전력관리소", "전력 시설"], ["power station"], ["電力管理所", "電力施設"]],
     energy: [["전력"], [], ["電力"]],
     blackout: [["정전"], ["blackout", "blackouts"], ["停電"]],
@@ -30,7 +30,7 @@
     diner: [["식당"], ["diner", "diners"], ["食堂"]],
     soup: [["순두부찌개", "순두부"], ["soft tofu stew", "tofu stew", "soft tofu"], ["スンドゥブチゲ", "スンドゥブ"]],
     church: [["교회"], ["church", "churches"], ["教会"]],
-    pray: [["기도"], ["pray", "prays", "praying"], ["祈る", "祈っ", "祈れ", "祈り"]],
+    pray: [["/(?<![가-힣])기도/"], ["pray", "prays", "praying"], ["祈る", "祈っ", "祈れ", "祈り"]],
     cross: [["십자가"], ["cross"], ["十字架"]],
     sns: [["SNS"], ["feed"], ["SNS"]],
     kill: [["암살"], ["assassinate", "assassinates", "assassinated", "assassinating", "assassination", "kill", "kills", "killed", "killing", "killer"], ["暗殺"]],
@@ -156,6 +156,8 @@
   // 받침이 달라지면 조사도 맞춘다: 버스를 → 해적선을, 시민이 → 모험가가
   const CLOSED = [["는", "은"], ["를", "을"], ["가", "이"], ["와", "과"], ["나", "이나"], ["였", "이었"], ["예요", "이에요"], ["라", "이라"], ["로", "으로"]];
   function particle(from, to, rest) {
+    // "[화장실]을"처럼 묶인 낱말은 묶음 바로 뒤의 조사를 본다.
+    if (/^[\]"'”’)]/.test(rest)) return rest[0] + particle(from, to, rest.slice(1));
     const before = batchim(from), after = batchim(to);
     // SNS는 '에스'로 읽어 받침이 없는 것과 같다.
     const was = before < 0 ? 0 : before, now = after < 0 ? 0 : after;
@@ -435,7 +437,7 @@
     cache.set(text, result);
     return result;
   }
-  const SKIP = "script, style, textarea, template, #kidsGame, .business-info-footer, .business-info-dialog, .privacy-note, [data-plain]";
+  const SKIP = "script, style, textarea, template, #kidsGame, .home-legal, .business-info-dialog, [data-plain]";
   function applyText(node) {
     const parent = node.parentElement, value = node.nodeValue;
     if (!parent || !value || !/\S/.test(value)) return;

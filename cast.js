@@ -185,7 +185,7 @@
     "dev-pi": { size: [1248, 1824], face: [375, 375, 630], box: [525, 570, 315, 300], moods: [] },
     "horror-eve": { size: [1248, 1824], face: [292, 45, 660], box: [412, 420, 390, 255], moods: [] },
     "pink-pudding": { size: [1248, 1824], face: [285, 60, 645], box: [450, 352, 375, 255], moods: [] },
-    "dungeon-ria": { size: [1248, 1824], face: [255, 210, 780], box: [420, 480, 465, 300], moods: [] },
+    "dungeon-ria": { size: [1248, 1824], face: [382, 75, 675], box: [555, 375, 375, 285], moods: [] },
     "pirate-marie": { size: [1248, 1824], face: [308, 93, 660], box: [428, 435, 428, 270], moods: [] },
     "horror-mori": { size: [1248, 1824], face: [300, 82, 675], box: [458, 458, 405, 278], moods: [] },
     "cyber-arc": { size: [1248, 1824], face: [248, 0, 645], box: [393, 318, 375, 278], moods: [] },
@@ -194,8 +194,18 @@
     "pirate-isla": { size: [1248, 1824], face: [369, 112, 660], box: [502, 428, 368, 278], moods: [] },
     "dungeon-serena": { size: [1248, 1824], face: [300, 150, 645], box: [458, 405, 345, 270], moods: [] },
     "dungeon-miel": { size: [1248, 1824], face: [278, 165, 645], box: [435, 360, 345, 270], moods: [] },
+    "space-luna": { size: [1248, 1824], face: [270, 128, 660], box: [405, 352, 405, 338], moods: [] },
+    "space-stella": { size: [1248, 1824], face: [308, 68, 660], box: [435, 435, 405, 270], moods: [] },
+    "dev-ruby": { size: [1248, 1824], face: [405, 68, 660], box: [502, 405, 368, 248], moods: [] },
+    "dev-lint": { size: [1248, 1824], face: [322, 0, 660], box: [488, 322, 352, 255], moods: [] },
+    "classic-seoyun": { size: [1248, 1824], face: [308, 60, 660], box: [450, 412, 368, 240], moods: [] },
+    "pink-latte": { size: [1248, 1824], face: [294, 142, 660], box: [450, 495, 360, 240], moods: [] },
+    "extra-coco": { size: [1248, 1824], face: [315, 60, 675], box: [480, 390, 360, 255], moods: [] },
+    "extra-lena": { size: [1248, 1824], face: [368, 90, 675], box: [555, 435, 345, 225], moods: [] },
   /*그림 끝*/};
   const ART_FOLDER = "./assets/cast/";
+  // 휴대폰과 보통 모니터에는 작은 그림(assets/cast/m)이면 충분하다. 받는 양이 절반이다.
+  const whole = (id) => `${ART_FOLDER}${innerWidth < 900 || innerHeight * (devicePixelRatio || 1) <= 1000 ? "m/" : ""}${id}.webp`;
   // 비슷한 표정은 같은 그림을 쓴다.
   const LIKE = { smile: "happy", sad: "worry", think: "worry", shy: "happy", firm: "firm", surprise: "surprise" };
   const moodArt = (art, mood) => art.moods.includes(mood) ? mood : art.moods.includes(LIKE[mood]) ? LIKE[mood] : "";
@@ -203,7 +213,7 @@
   function painted(art, mood, crop, label) {
     const [w, h] = art.size, [fx, fy, fs] = art.face, part = moodArt(art, mood);
     const box = crop === "face" ? [fx, fy, fs, fs] : crop === "bust" ? [fx - fs * 0.35, fy - fs * 0.25, fs * 1.7, fs * 2.1] : [0, 0, w, h];
-    return `<svg class="cast-art is-painted" viewBox="${box.join(" ")}" ${label ? `role="img" aria-label="${label}"` : 'aria-hidden="true"'}><image href="${ART_FOLDER}${art.id}.webp" width="${w}" height="${h}"/>${part ? `<image href="${ART_FOLDER}${art.id}-${part}.webp" x="${art.box[0]}" y="${art.box[1]}" width="${art.box[2]}" height="${art.box[3]}"/>` : ""}</svg>`;
+    return `<svg class="cast-art is-painted" viewBox="${box.join(" ")}" ${label ? `role="img" aria-label="${label}"` : 'aria-hidden="true"'}><image href="${whole(art.id)}" width="${w}" height="${h}"/>${part ? `<image href="${ART_FOLDER}${art.id}-${part}.webp" x="${art.box[0]}" y="${art.box[1]}" width="${art.box[2]}" height="${art.box[3]}"/>` : ""}</svg>`;
   }
   // 움직이는 그림(cast-live.js)이 쓰는 모양. 자리는 그림 크기에 대한 비율이다.
   function live(world, who) {
@@ -211,7 +221,7 @@
     if (!art) return null;
     const [w, h] = art.size, [fx, fy, fs] = art.face, part = (name) => art.moods.includes(name) ? `${ART_FOLDER}${art.id}-${name}.webp` : "";
     return {
-      url: `${ART_FOLDER}${art.id}.webp`, ratio: w / h, face: [(fx + fs / 2) / w, (fy + fs / 2) / h, fs / 2 / w, fs / 2 / h], box: [art.box[0] / w, art.box[1] / h, art.box[2] / w, art.box[3] / h],
+      url: whole(art.id), ratio: w / h, face: [(fx + fs / 2) / w, (fy + fs / 2) / h, fs / 2 / w, fs / 2 / h], box: [art.box[0] / w, art.box[1] / h, art.box[2] / w, art.box[3] / h],
       closed: part("closed"), talk: part("talk"), closedMoods: ["happy", "shy"], moods: Object.fromEntries(Object.keys(BROWS).map((mood) => [mood, part(moodArt(art, mood))]).filter(([, url]) => url)),
       still: (mood) => painted(art, mood, "full", ""),
     };
@@ -307,7 +317,7 @@
     return made.get(key);
   }
   // 그림이 있는 보스. 없는 보스는 예전 그림을 그대로 쓴다. (studio/draw/bossart.py 가 고친다)
-  const BOSSES = new Set([/*보스 시작*/"pirate-20",/*보스 끝*/]);
+  const BOSSES = new Set([/*보스 시작*/"classic-4", "horror-4", "pirate-20",/*보스 끝*/]);
   const boss = (world, stage, small = false) => BOSSES.has(`${world}-${stage}`) ? `./assets/boss/${small ? "face/" : ""}${world}-${stage}.webp` : `./assets/themes/${world}-${stage}.svg`;
   const api = { HEROES, ART, IDS, BOSSES, boss, draw, face, extra, heroOf, byName, portrait, live, moods: Object.keys(BROWS) };
   if (typeof module !== "undefined" && module.exports) module.exports = api;

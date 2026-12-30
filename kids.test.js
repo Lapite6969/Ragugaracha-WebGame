@@ -1,35 +1,12 @@
 "use strict";
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
-const os = require("node:os");
 const path = require("node:path");
-const { spawn } = require("node:child_process");
 const test = require("node:test");
 const { createTranslator } = require("./lang.js");
 const words = require("./lang-words.js");
 
 const read = (name) => fs.readFileSync(path.join(__dirname, name), "utf8");
-
-test("화면 스타일은 처음 온 IP에게 한 번만 묻고, 참여 동의와는 따로 기억한다", async (t) => {
-  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "kids-"));
-  t.after(() => fs.rmSync(folder, { recursive: true, force: true }));
-  const code = `
-    const http = require("node:http"), listen = http.Server.prototype.listen;
-    http.Server.prototype.listen = function (...rest) { this.once("listening", () => run(this.address().port)); return listen.apply(this, rest); };
-    require("./server.js");
-    async function run(port) {
-      const origin = "http://127.0.0.1:" + port, ask = async (path, options) => { const reply = await fetch(origin + path, options); return [reply.status, await reply.json()]; };
-      const answer = (from) => ask("/api/first-visit", { method: "POST", headers: { Origin: from, "Content-Type": "application/json" }, body: "{}" });
-      const seen = [await ask("/api/first-visit"), (await answer("https://example.com"))[0], (await ask("/api/first-visit"))[1], (await answer(origin))[0], (await ask("/api/first-visit"))[1], (await ask("/api/consent/status"))[1].matches];
-      process.stdout.write("\\n@" + JSON.stringify(seen) + "\\n", () => process.exit(0));
-    }`;
-  const child = spawn(process.execPath, ["-e", code], { cwd: __dirname, env: { ...process.env, PORT: "0", AUDIT_DIR: folder, SUPABASE_URL: "", SUPABASE_SECRET_KEY: "" } });
-  let out = "";
-  for (const stream of [child.stdout, child.stderr]) stream.on("data", (chunk) => { out += chunk; });
-  await new Promise((resolve) => child.on("close", resolve));
-  const seen = JSON.parse(/^@(.*)$/m.exec(out)?.[1] || "null");
-  assert.deepEqual(seen, [[200, { seen: false }], 403, { seen: false }, 200, { seen: true }, { ip: false, google: false }], out);
-});
 
 test("어린이 화면의 글은 모두 영어와 일본어로 옮겨진다", () => {
   // 고르개(#, [data-...])와 사람 이름은 글이 아니다.

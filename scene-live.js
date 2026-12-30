@@ -46,7 +46,8 @@ c*=1.-.42*smoothstep(.45,1.05,length((v-.5)*vec2(1.15,1.)));c=mix(c,vec3(0.),dim
     space: { kind: 3, much: 0.7, lamp: [0.7, 0.88, 1], fogc: [0.12, 0.2, 0.42], fog: 0.12, flick: 0.10, wave: 0, way: [-0.3, 0.05, 0.1, 0] },
     dev: { kind: 4, much: 0.3, night: [0.030, 0.052, 0.056], lamp: [0.35, 1, 0.55], fogc: [0.03, 0.12, 0.06], fog: 0.16, flick: 0.22, wave: 0, way: [0, 1.6, 0, 0] },
   };
-  const address = (style, name = "bg") => `./assets/scene/${style}-${name}.webp?v=4`;
+  // 휴대폰은 작은 그림(assets/scene/m)을 쓴다. themes.css 의 --st-desk 도 같은 그림을 가리켜야 두 번 받지 않는다.
+  const address = (style, name = "bg") => `./assets/scene/${name !== "still" && innerWidth < 900 ? "m/" : ""}${style}-${name}.webp?v=4`;
   const calm = () => FX.still;
   let canvas = null, gl = null, at = null, texture = null, picture = null, programs = {}, slotOf = 0, rebuilt = 0, wanted = "", frame = 0, last = 0, slow = 0, scale = 1, push = 0, blackout = 0, fresh = false;
   const look = [0, 0], aim = [0, 0];

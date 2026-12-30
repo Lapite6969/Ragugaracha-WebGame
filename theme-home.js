@@ -47,7 +47,7 @@
         if (dark) { off(); talk(""); return; }
         const tip = nextTip(), wide = innerWidth > 1100;
         scrawl = layer("p", "home-scrawl"); scrawl.textContent = tip; scrawl.setAttribute("aria-hidden", "true");
-        scrawl.style.left = wide ? `${Math.random() < .5 ? 3 : 80}vw` : "8vw"; scrawl.style.top = wide ? `${24 + Math.random() * 30}vh` : "72px"; scrawl.style.maxWidth = wide ? "15vw" : "84vw";
+        scrawl.style.left = wide ? `calc(${Math.random() < .5 ? 3 : 80} * var(--vw, 1vw))` : "8vw"; scrawl.style.top = wide ? `calc(${24 + Math.random() * 30} * var(--vh, 1vh))` : "72px"; scrawl.style.maxWidth = wide ? "calc(15 * var(--vw, 1vw))" : "84vw";
         dark = document.createElement("div"); dark.className = "home-dark"; document.querySelector(".home-row").prepend(dark);
         addEventListener("pointermove", aim, { passive: true }); addEventListener("pointerdown", aim, { passive: true });
         talk("불빛으로 벽을 비춰 보세요.");

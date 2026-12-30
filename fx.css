@@ -6,16 +6,16 @@
 
 /* ---------- 바탕 화면 뒤로 흐르는 빛 ---------- */
 .app-shell > .fx-desk { position: fixed; z-index: -1; inset: 0; overflow: hidden; background: var(--desktop-teal); background-image: var(--desk-pattern); background-size: var(--desk-size); pointer-events: none; }
-.fx-desk i { position: absolute; display: block; width: 78vmax; height: 78vmax; border-radius: 50%; }
-.fx-desk i:nth-child(1) { top: -34vmax; left: -22vmax; background: radial-gradient(circle, rgba(120, 255, 236, .34), transparent 66%); }
-.fx-desk i:nth-child(2) { right: -30vmax; bottom: -38vmax; background: radial-gradient(circle, rgba(86, 128, 255, .42), transparent 66%); }
-.fx-desk i:nth-child(3) { top: 12vmax; left: 34vmax; width: 52vmax; height: 52vmax; background: radial-gradient(circle, rgba(190, 120, 255, .22), transparent 66%); }
+.fx-desk i { position: absolute; display: block; width: calc(78 * var(--vmax, 1vmax)); height: calc(78 * var(--vmax, 1vmax)); border-radius: 50%; }
+.fx-desk i:nth-child(1) { top: calc(-34 * var(--vmax, 1vmax)); left: calc(-22 * var(--vmax, 1vmax)); background: radial-gradient(circle, rgba(120, 255, 236, .34), transparent 66%); }
+.fx-desk i:nth-child(2) { right: calc(-30 * var(--vmax, 1vmax)); bottom: calc(-38 * var(--vmax, 1vmax)); background: radial-gradient(circle, rgba(86, 128, 255, .42), transparent 66%); }
+.fx-desk i:nth-child(3) { top: calc(12 * var(--vmax, 1vmax)); left: calc(34 * var(--vmax, 1vmax)); width: calc(52 * var(--vmax, 1vmax)); height: calc(52 * var(--vmax, 1vmax)); background: radial-gradient(circle, rgba(190, 120, 255, .22), transparent 66%); }
 .fx-desk::after { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 42%, transparent 46%, rgba(0, 18, 38, .42)); }
 body.game-immersive :is(.game-layout, .phone-area, .phone, .phone-device-row, .phone-device, .phone-frame, .phone-screen, .phone-home) { background-color: transparent !important; background-image: none !important; }
 [data-fx="full"] .fx-desk i { animation: fx-drift 26s ease-in-out infinite alternate; }
 [data-fx="full"] .fx-desk i:nth-child(2) { animation-duration: 34s; animation-direction: alternate-reverse; }
 [data-fx="full"] .fx-desk i:nth-child(3) { animation-duration: 21s; }
-@keyframes fx-drift { from { transform: translate3d(-9vmax, -5vmax, 0) scale(.92); } to { transform: translate3d(12vmax, 9vmax, 0) scale(1.14); } }
+@keyframes fx-drift { from { transform: translate3d(calc(-9 * var(--vmax, 1vmax)), calc(-5 * var(--vmax, 1vmax)), 0) scale(.92); } to { transform: translate3d(calc(12 * var(--vmax, 1vmax)), calc(9 * var(--vmax, 1vmax)), 0) scale(1.14); } }
 body.game-immersive .fx-desk i { animation-play-state: paused !important; }
 [data-fx="off"] .fx-desk i, [data-fx="off"] .fx-desk::after { display: none; }
 
@@ -101,7 +101,7 @@ html:not([data-fx="off"]) .map-nearby-pin.is-mafia { filter: drop-shadow(0 0 7px
 .game-cutin[data-look="vote"] { --cutin-line: #d9a441; --cutin-text: #f3e8d0; }
 .game-cutin[data-look="voteEnd"] { --cutin-line: #7f8fb5; --cutin-text: #dde4f2; }
 .game-cutin[data-look="win"] { --cutin-line: #3fa27a; --cutin-text: #d3efe2; }
-.cutin-boss { display: block; width: min(260px, 34vh); height: min(260px, 34vh); margin: 0 auto 10px; object-fit: contain; }
+.cutin-boss { display: block; width: min(260px, calc(34 * var(--vh, 1vh))); height: min(260px, calc(34 * var(--vh, 1vh))); margin: 0 auto 10px; object-fit: contain; }
 .cutin-boss.hidden { display: none; }
 .game-cutin.message-visible:not(.is-still) .cutin-boss { animation: cutin-boss .7s cubic-bezier(.2, .9, .3, 1) both; }
 @keyframes cutin-boss { from { opacity: 0; transform: scale(1.5); } }
@@ -113,9 +113,9 @@ html:not([data-fx="off"]) .map-nearby-pin.is-mafia { filter: drop-shadow(0 0 7px
 .cutin-curtain { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
 .cutin-stage { position: relative; max-width: 100%; color: #fff; text-align: center; word-break: keep-all; opacity: 0; transition: opacity .2s steps(4, end); }
 .game-cutin.message-visible .cutin-stage { opacity: 1; }
-.game-cutin .cutin-stage h2 { margin: 0; color: #f4f6fa; font: 700 clamp(40px, 7vw, 84px)/1.15 var(--font-display) !important; text-shadow: 4px 4px 0 rgba(0, 0, 0, .55); }
-.cutin-stage h2::after { content: ""; display: block; width: min(480px, 72vw); height: 4px; margin: 18px auto 0; background: repeating-linear-gradient(90deg, var(--cutin-line) 0 12px, transparent 12px 16px); }
-.game-cutin .cutin-stage p { margin: 16px 0 0; color: var(--cutin-text); font: 400 clamp(18px, 2vw, 24px)/1.5 var(--font-display) !important; }
+.game-cutin .cutin-stage h2 { margin: 0; color: #f4f6fa; font: 700 clamp(40px, calc(7 * var(--vw, 1vw)), 84px)/1.15 var(--font-display) !important; text-shadow: 4px 4px 0 rgba(0, 0, 0, .55); }
+.cutin-stage h2::after { content: ""; display: block; width: min(480px, calc(72 * var(--vw, 1vw))); height: 4px; margin: 18px auto 0; background: repeating-linear-gradient(90deg, var(--cutin-line) 0 12px, transparent 12px 16px); }
+.game-cutin .cutin-stage p { margin: 16px 0 0; color: var(--cutin-text); font: 400 clamp(18px, calc(2 * var(--vw, 1vw)), 24px)/1.5 var(--font-display) !important; }
 .game-immersive:not(.game-starting) .phone-device-row { animation: none; }
 
 /* ---------- 화면 효과 고르기 ---------- */

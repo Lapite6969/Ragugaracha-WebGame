@@ -1,0 +1,338 @@
+"use strict";
+
+// 1편의 시작. 처음 온 사람이 "내가 왜 이 일을 하는지"부터 겪는다.
+// 내가 범인으로 몰리고 → 기록이 나를 살려 주고 → 그때 그곳에 있던 진짜 범인을 찾으러 간다.
+// 기록을 찾아보는 방법은 스타일마다 다른 놀이다. 틀리는 답은 없고, 만지면 앞으로 나아간다.
+// 글은 "한국어|영어|일본어" 순서다. 역삼동 같은 이름은 화면에 나올 때 그 세계의 이름으로 바뀐다(worlds.js).
+(function attach(root) {
+  // [누가, 표정, 말]. n 은 이야기, h 는 나, f 는 친구.
+  const OPENING = {
+    classic: {
+      before: [
+        ["n", "밤 9시, 편의점 앞. 수빈이 우산을 건네며 웃었다. “내일 돌려줘.”|9 p.m., outside the corner store. Subin handed me an umbrella and smiled. “Give it back tomorrow.”|夜9時、コンビニの前。スビンが傘を差し出して笑った。「明日返してね」"],
+        ["n", "그날 밤, 수빈이 쓰러진 채 발견됐다. 그리고 모두가 나를 돌아봤다.|That night, Subin was found on the ground. And everyone turned to look at me.|その夜、スビンが倒れているのが見つかった。そして全員が私を見た。"],
+        ["n", "“마지막으로 같이 있던 사람, 저 사람이잖아요.”|“That's the last person who was with Subin.”|「最後に一緒にいたの、あの人ですよね」"],
+        ["h", "firm", "아니야. 난 그때 도곡동에 있었어.|No. I was in Dogok at that time.|違う。私はその時、トゴク洞にいた。"],
+        ["f", "normal", "그럼 보여 주자. 버스 카드에는 언제 어디서 내렸는지 다 남거든.|Then let's prove it. Bus cards record when and where you got off.|じゃあ見せよう。バスのカードには、いつどこで降りたか全部残るから。"],
+      ],
+      goal: "카드를 뒤집어, 9시에 누가 어디 있었는지 보세요|Flip the cards to see who was where at 9|カードをめくって、9時に誰がどこにいたか見てください",
+      after: [
+        ["f", "smile", "봐, 넌 도곡동이었어. 이제 아무도 널 의심 못 해.|See? You were in Dogok. Nobody can suspect you now.|ほら、トゴク洞だった。もう誰も疑えないよ。"],
+        ["f", "firm", "그런데 이진우는… 수빈이 쓰러진 역삼동에 있었어.|But Jinwoo... was in Yeoksam, right where Subin fell.|でもジヌは…スビンが倒れたヨクサム洞にいた。"],
+        ["h", "firm", "우산, 아직 못 돌려줬어. 내가 찾아낼게.|I never got to return that umbrella. I'll find out who did it.|傘、まだ返せてない。私が見つける。"],
+      ],
+      end: [
+        ["n", "이진우가 떠난 뒤 빗소리만 남았다. 집 앞에는, 누가 두고 갔는지 모를 검은 우산이 하나 놓여 있었다.|With Jinwoo gone, only the rain remained. At my door lay a black umbrella nobody had seen before.|ジヌが去ると、雨の音だけが残った。家の前には、誰のものか分からない黒い傘が一本。"],
+        ["f", "worry", "…이거, 아직 끝난 게 아닌 것 같아.|...I don't think this is over.|…これ、まだ終わってないみたい。"],
+      ],
+    },
+    horror: {
+      before: [
+        ["n", "산장에 모인 사람은 일곱. 종이 아홉 번 울리고, 촛불이 모두 꺼졌다.|Seven of us at the lodge. The bell rang nine times, and every candle went out.|山荘に集まったのは7人。鐘が9回鳴り、ろうそくが全部消えた。"],
+        ["n", "다시 불을 켰을 때 수빈의 의자는 비어 있었고, 내 손에는 흙이 묻어 있었다.|When the light returned, Subin's chair was empty, and there was dirt on my hands.|明かりが戻ると、スビンの椅子は空で、私の手には土がついていた。"],
+        ["n", "“문을 잠가. 저 사람부터 가둬.” 누군가 속삭였다.|“Lock the door. Lock that one up first.” Someone whispered.|「扉を閉めろ。まずあいつを閉じ込めろ」誰かがささやいた。"],
+        ["h", "worry", "난 도곡동에 있었어. 발자국을 보면 알 거야.|I was in Dogok. The footprints will show you.|私はトゴク洞にいた。足あとを見れば分かる。"],
+        ["f", "normal", "손전등 받아. 바닥은 거짓말을 안 해.|Take the flashlight. The floor doesn't lie.|懐中電灯を持って。床は嘘をつかない。"],
+      ],
+      goal: "빛을 움직여 발자국을 찾으세요|Move the light to find the footprints|光を動かして足あとを探してください",
+      after: [
+        ["f", "smile", "네 발자국은 도곡동에서 왔어. 넌 아니야.|Your footprints came from Dogok. It wasn't you.|あなたの足あとはトゴク洞から。あなたじゃない。"],
+        ["f", "worry", "저 붉은 흙은 역삼동 흙이야. 수빈이 사라진 곳. 신발 주인은… 이진우.|That red dirt is from Yeoksam, where Subin vanished. The shoes are... Jinwoo's.|あの赤い土はヨクサム洞の土。スビンが消えた場所。靴の主は…ジヌ。"],
+        ["h", "firm", "촛불이 다 타기 전에 찾아내자.|Let's find him before the candles burn out.|ろうそくが燃え尽きる前に見つけよう。"],
+      ],
+      end: [
+        ["n", "이진우가 문밖으로 끌려 나가자, 안개가 한 걸음 물러섰다.|As Jinwoo was dragged outside, the fog took one step back.|ジヌが外へ引きずり出されると、霧が一歩下がった。"],
+        ["n", "그런데 식탁의 의자가, 아직도 하나 남는다.|And yet, at the table, there is still one chair too many.|なのに食卓の椅子が、まだ一つ余っている。"],
+      ],
+    },
+    pink: {
+      before: [
+        ["n", "오늘은 수빈의 생일이다냥! 3단 딸기 케이크가 역삼동에 놓였다냥.|It's Subin's birthday, meow! A three-layer strawberry cake waits in Yeoksam, meow.|今日はスビンの誕生日だにゃ！3段のいちごケーキがヨクサム洞にあるにゃ。"],
+        ["n", "종이 아홉 번 울리자 케이크도 왕관도 사라졌다냥. 수빈은 엉엉 울었다냥.|The bell rang nine times, and the cake and the crown were gone, meow. Subin burst into tears, meow.|鐘が9回鳴ると、ケーキも冠も消えたにゃ。スビンはわんわん泣いたにゃ。"],
+        ["n", "그런데 내 볼에 크림이 묻어 있었다냥. 모두가 나를 빤히 봤다냥.|And there was cream on my cheek, meow. Everyone stared at me, meow.|なのに私のほっぺにクリームがついてたにゃ。みんながじーっと見たにゃ。"],
+        ["h", "worry", "이건 도곡동에서 먹은 간식이다냥! 내가 아니다냥!|This is from my snack in Dogok, meow! It wasn't me, meow!|これはトゴク洞で食べたおやつだにゃ！私じゃないにゃ！"],
+        ["f", "happy", "쿠키 부스러기가 떨어져 있다냥. 따라가 보자냥!|There are cookie crumbs here, meow. Let's follow them, meow!|クッキーのかけらが落ちてるにゃ。たどってみるにゃ！"],
+      ],
+      goal: "부스러기를 하나씩 눌러 따라가 보세요|Tap the crumbs one by one and follow them|かけらを一つずつ押してたどってください",
+      after: [
+        ["f", "happy", "네 자리는 도곡동 간식뿐이다냥. 너는 아니다냥!|Your seat only has snacks from Dogok, meow. It wasn't you, meow!|あなたの席はトゴク洞のおやつだけにゃ。あなたじゃないにゃ！"],
+        ["f", "firm", "부스러기는 역삼동에 있던 이진우 자리에서 끝났다냥!|The trail ends with Jinwoo, who was in Yeoksam, meow!|かけらはヨクサム洞にいたジヌの席で終わってるにゃ！"],
+        ["h", "firm", "수빈의 왕관, 내가 꼭 찾아 주겠다냥!|I'll get Subin's crown back, meow!|スビンの冠、私が必ず取り返すにゃ！"],
+      ],
+      end: [
+        ["n", "왕관을 돌려주자 수빈이 활짝 웃었다냥. 제일 큰 케이크 조각이 내 접시에 놓였다냥.|Subin beamed when the crown came back, meow. The biggest slice of cake landed on my plate, meow.|冠を返すとスビンがにっこり笑ったにゃ。いちばん大きいケーキが私のお皿に来たにゃ。"],
+        ["n", "그런데 창밖에, 까만 솜사탕이 하나 떠 있었다냥.|But outside the window, a single black cotton candy was floating, meow.|でも窓の外に、黒いわたあめが一つ浮かんでいたにゃ。"],
+      ],
+    },
+    cyber: {
+      before: [
+        ["n", "21시 정각. 룸메이트 수빈의 신호가 역삼동에서 끊겼다.|21:00 sharp. My roommate Subin's signal went dead in Yeoksam.|21時ちょうど。ルームメイトのスビンの信号がヨクサム洞で途切れた。"],
+        ["n", "3초 뒤, 도시의 모든 화면에 내 얼굴이 떴다. ‘용의자’.|Three seconds later, my face was on every screen in the city. SUSPECT.|3秒後、街じゅうの画面に私の顔が映った。「容疑者」"],
+        ["n", "10분 뒤 내 신분이 지워진다. 지워지면, 나는 없던 사람이 된다.|In ten minutes my identity gets wiped. Then I never existed.|10分後、私の身分は消される。消えれば、最初からいなかった人になる。"],
+        ["h", "firm", "난 도곡동에 있었어. 누가 내 이름을 쓴 거야.|I was in Dogok. Somebody used my name.|私はトゴク洞にいた。誰かが私の名前を使ったんだ。"],
+        ["f", "normal", "도시의 위치 로그를 되감자. 21시에 멈춰.|Let's rewind the city's location log. Stop at 21:00.|街の位置ログを巻き戻そう。21時で止めて。"],
+      ],
+      goal: "막대를 끌어 21:00으로 되감으세요|Drag the bar back to 21:00|バーを動かして21:00まで巻き戻してください",
+      after: [
+        ["f", "smile", "21시, 너는 도곡동. 용의자 해제, 삭제 취소.|21:00, you were in Dogok. Suspect status cleared. Wipe cancelled.|21時、あなたはトゴク洞。容疑者解除、消去は中止。"],
+        ["f", "firm", "그 시각 역삼동에 있던 신호는 하나뿐이야. 이진우.|Only one other signal was in Yeoksam at that moment. Jinwoo.|その時刻、ヨクサム洞にいた信号は一つだけ。ジヌ。"],
+        ["h", "firm", "내 이름을 쓴 값, 받으러 가자.|Let's go collect for the use of my name.|私の名前を使った代金、もらいに行こう。"],
+      ],
+      end: [
+        ["n", "이진우의 접속이 끊기고, 거리의 화면에서 내 얼굴이 사라졌다.|Jinwoo's connection dropped, and my face vanished from the streets.|ジヌの接続が切れ、街の画面から私の顔が消えた。"],
+        ["n", "마지막 로그에 한 글자가 남아 있었다. ∅|One character remained in the last log. ∅|最後のログに一文字だけ残っていた。∅"],
+      ],
+    },
+    dungeon: {
+      before: [
+        ["n", "아홉 번째 종이 울린 직후, 함께 온 수빈이 역삼동에서 쓰러졌다.|Right after the ninth bell, our companion Subin fell in Yeoksam.|9つ目の鐘が鳴った直後、仲間のスビンがヨクサム洞で倒れた。"],
+        ["n", "“내가 봤어. 네가 그랬잖아.” 하린이 나를 가리켰다. 분명히 내 얼굴이었다고 했다.|“I saw it. It was you.” Harin pointed at me. It had my face, no doubt about it.|「見たの。あなただった」ハリンが私を指した。確かに私の顔だったという。"],
+        ["h", "worry", "난 도곡동에 있었어. 그건 내가 아니야.|I was in Dogok. That wasn't me.|私はトゴク洞にいた。それは私じゃない。"],
+        ["f", "firm", "마피아가 네 얼굴을 훔친 거야. 하지만 발자취는 못 훔치지. 문을 열어 보자.|The mafia stole your face. But footprints can't be stolen. Let's open the doors.|マフィアがあなたの顔を盗んだのよ。でも足あとは盗めない。扉を開けてみましょう。"],
+      ],
+      goal: "문을 열어, 종이 울릴 때 누가 있었는지 보세요|Open the doors to see who was there when the bell rang|扉を開けて、鐘が鳴った時に誰がいたか見てください",
+      after: [
+        ["f", "smile", "도곡동에 네 횃불이 아직 따뜻해. 넌 진짜야.|Your torch in Dogok is still warm. You're the real one.|トゴク洞のあなたのたいまつ、まだ温かい。あなたは本物よ。"],
+        ["f", "firm", "수빈이 쓰러진 역삼동에는 이진우의 발자취뿐이야.|In Yeoksam, where Subin fell, there are only Jinwoo's footprints.|スビンが倒れたヨクサム洞には、ジヌの足あとだけ。"],
+        ["h", "firm", "내 얼굴을 훔친 녀석, 끌어내자.|Let's drag out the one who stole my face.|私の顔を盗んだやつを引きずり出そう。"],
+      ],
+      end: [
+        ["n", "이진우의 얼굴이 촛농처럼 흘러내렸다. 그 아래에는 아무 얼굴도 없었다.|Jinwoo's face ran down like candle wax. There was no face beneath it.|ジヌの顔がろうのように流れ落ちた。その下に、顔はなかった。"],
+        ["n", "어둠 속에서 누군가 웃었다. “하나쯤은 내줘도 되지.”|Someone laughed in the dark. “I can spare one.”|闇の中で誰かが笑った。「一つくらい、くれてやる」"],
+      ],
+    },
+    pirate: {
+      before: [
+        ["n", "첫 항해 사흘째. 나를 배에 태워 준 수빈이 역삼동 앞에서 사라졌다.|Day three of my first voyage. Subin, who got me aboard, vanished off Yeoksam.|初航海の3日目。私を船に乗せてくれたスビンが、ヨクサム洞の沖で消えた。"],
+        ["n", "모두가 제일 만만한 신참을 골랐다. 나는 지금 널빤지 끝에 서 있다.|They picked the easiest target, the rookie. Now I'm standing at the end of the plank.|みんなは一番弱い新入りを選んだ。私は今、板の先に立っている。"],
+        ["n", "발밑에서 상어가 돈다. “마지막으로 할 말 있나?”|Sharks circle below. “Any last words?”|足元でサメが回る。「最後に言うことは？」"],
+        ["h", "worry", "아홉 번째 종이 칠 때 난 도곡동에 있었어!|When the ninth bell rang, I was at Dogok!|9つ目の鐘の時、私はトゴク洞にいた！"],
+        ["f", "firm", "잠깐, 밀지 마! 해도에 뱃길이 다 남아 있어!|Wait, don't push! Every route is on the chart!|待って、押さないで！海図に航路が全部残ってる！"],
+      ],
+      goal: "배를 눌러 뱃길을 따라가 보세요|Tap a ship to follow its route|船を押して航路をたどってください",
+      after: [
+        ["f", "happy", "봐, 도곡동이잖아! 얼른 내려와, 떨어지겠어!|Look, Dogok! Now get down before you fall!|ほら、トゴク洞！早く降りて、落ちちゃう！"],
+        ["f", "firm", "그때 역삼동으로 간 배는 하나뿐이야. 이진우.|Only one ship went to Yeoksam then. Jinwoo's.|その時ヨクサム洞へ行った船は一隻だけ。ジヌ。"],
+        ["h", "firm", "날 상어 밥으로 만들 뻔했겠다? 잡으러 가자!|So he nearly made me shark food? Let's get him!|危うくサメのエサだったじゃない？捕まえに行こう！"],
+      ],
+      end: [
+        ["n", "이진우의 주머니에서 검은 천 조각이 나왔다. 돛을 찢은 조각이었다.|A scrap of black cloth fell from Jinwoo's pocket. A piece of a sail.|ジヌのポケットから黒い布切れが出てきた。帆の切れ端だった。"],
+        ["n", "겁먹은 선장은 그날 밤 작은 배로 달아났다. 선원들은 남은 모자를 내 머리에 씌웠다.|That night the scared captain fled in a rowboat. The crew put the hat left behind on my head.|怖くなった船長はその夜、小舟で逃げた。船員たちは残された帽子を私の頭にかぶせた。"],
+        ["f", "firm", "검은 돛… 전설이 아니었네. 어때, 새 선장. 끝까지 쫓아가 볼래?|Black sails... so the legend is real. Well, new captain? Shall we chase it to the end?|黒い帆…伝説じゃなかったのね。どう、新しい船長。最後まで追ってみる？"],
+      ],
+    },
+    space: {
+      before: [
+        ["n", "21시. 기관사 수빈의 심장 신호가 역삼동에서 멈췄다.|21:00. Engineer Subin's heartbeat stopped at Yeoksam.|21時。機関士スビンの心拍がヨクサム洞で止まった。"],
+        ["n", "함선이 나를 ‘위험’으로 표시했다. 5분 뒤, 내 방의 산소가 끊긴다.|The ship marked me as DANGER. In five minutes, the air in my cabin gets cut.|艦が私を「危険」と表示した。5分後、私の部屋の酸素が止まる。"],
+        ["h", "worry", "난 도곡동에 있었어. 다시 확인해 줘!|I was at Dogok. Check it again!|私はトゴク洞にいた。もう一度確認して！"],
+        ["f", "firm", "스캐너를 돌리자. 심장 신호는 거짓말을 못 해.|Let's run the scanner. A heartbeat can't lie.|スキャナーを回そう。心拍は嘘をつけない。"],
+      ],
+      goal: "[스캔]을 누르고 있으세요|Hold down [Scan]|[スキャン]を押し続けてください",
+      after: [
+        ["f", "happy", "도곡동에 네 신호. 산소 차단 취소! 숨 쉬어도 돼.|Your signal, at Dogok. Air cutoff cancelled! You can breathe.|トゴク洞にあなたの信号。酸素停止は中止！息していいよ。"],
+        ["f", "firm", "수빈이 멈춘 역삼동에 신호가 하나 더 있었어. 이진우야.|At Yeoksam, where Subin stopped, there was one more signal. Jinwoo.|スビンが止まったヨクサム洞に、信号がもう一つ。ジヌだよ。"],
+        ["h", "firm", "이 배에서 나갈 문은 없어. 찾자.|There's no way off this ship. Let's find him.|この艦に逃げ道はない。探そう。"],
+      ],
+      end: [
+        ["n", "이진우가 격리실로 들어가자 경보가 꺼졌다.|The alarm went quiet once Jinwoo was in quarantine.|ジヌが隔離室に入ると、警報が止まった。"],
+        ["n", "그런데 노바의 화면 구석에서, 심장 신호가 하나 더 깜빡였다.|But in a corner of NOVA's screen, one more heartbeat was blinking.|でもノヴァの画面の隅で、心拍がもうひとつ点滅していた。"],
+      ],
+    },
+    dev: {
+      before: [
+        ["n", "21:00. 서비스가 죽었다. 옆자리 수빈의 계정도 역삼동에서 끊겼다.|21:00. The service went down. So did the account of Subin, my desk mate, in Yeoksam.|21:00。サービスが落ちた。隣の席のスビンのアカウントもヨクサム洞で切れた。"],
+        ["n", "로그에 남은 이름은 나. 내일 아침이면 내 자리는 없다.|The name in the log is mine. By morning, my desk will be gone.|ログに残った名前は私。明日の朝には、私の席はない。"],
+        ["h", "firm", "그때 난 도곡동에 있었어. 누가 내 이름으로 한 거야.|I was in Dogok then. Someone did it under my name.|その時私はトゴク洞にいた。誰かが私の名前でやったんだ。"],
+        ["f", "normal", "그럼 기록을 뽑자. 명령어 네 줄이면 돼.|Then let's pull the records. Four commands, that's all.|じゃあ記録を出そう。コマンド4行で済む。"],
+      ],
+      goal: "명령어를 눌러 21:00의 기록을 확인할 것|Tap the commands to check the 21:00 records|コマンドを押して21:00の記録を確認すること",
+      after: [
+        ["f", "smile", "너는 도곡동. 무죄 확정, 자리 유지.|You were in Dogok. Cleared. You keep your desk.|あなたはトゴク洞。無罪確定、席も無事。"],
+        ["f", "firm", "수빈이 끊긴 역삼동에는 이진우 하나.|In Yeoksam, where Subin dropped, there was only Jinwoo.|スビンが切れたヨクサム洞には、ジヌ一人。"],
+        ["h", "firm", "내 이름으로 저지른 일, 내가 되돌린다.|It was done in my name. I'll be the one to undo it.|私の名前でやったこと、私が元に戻す。"],
+      ],
+      end: [
+        ["n", "이진우의 권한이 사라지자 서비스가 다시 살아났다.|With Jinwoo's access gone, the service came back to life.|ジヌの権限が消えると、サービスが復活した。"],
+        ["n", "새 기록이 한 줄 올라왔다. “나 아직 여기 있는데?”|One new line appeared. “I'm still here, you know.”|新しい記録が一行。「まだここにいるけど？」"],
+      ],
+    },
+  };
+  // 그 시각에 있던 곳. 배우기(tutorial.js)의 기록과 같다. 마지막 사람이 사건이 난 곳에 있었다.
+  const PEOPLE = [["", "도곡동|Dogok|トゴク洞"], ["재민|Jaemin|ジェミン", "삼성동|Samseong|サムソン洞"], ["하린|Harin|ハリン", "대치동|Daechi|テチ洞"], ["이진우|Jinwoo|ジヌ", "역삼동|Yeoksam|ヨクサム洞"]];
+  const WORDS = { me: "나|Me|私", next: "계속|Continue|続ける", skip: "건너뛰기|Skip|スキップ", scan: "스캔|Scan|スキャン", card: "버스 카드|Bus card|バスカード", here: "사건이 난 곳|Where it happened|事件の場所" };
+  root.FIRST_CASE = { OPENING, PEOPLE, WORDS };
+  if (typeof document === "undefined") { if (typeof module === "object") module.exports = root.FIRST_CASE; return; }
+
+  /* ---------- 놀이 여덟 가지 ---------- */
+
+  const make = (tag, name, html = "") => Object.assign(document.createElement(tag), { className: name, innerHTML: html });
+  const button = (name, html) => Object.assign(make("button", name, html), { type: "button" });
+  const PLAYS = {
+    // 버스 카드 네 장을 뒤집는다.
+    classic({ stage, people, found, word }) {
+      stage.append(...people.map((person, index) => {
+        const card = button("case-card", `<span class="case-card-front"><i></i>${word("card")}<b>${person.name}</b></span><span class="case-card-back"><b>${person.name}</b><time>21:00</time><strong>${person.place}</strong></span>`);
+        card.addEventListener("click", () => { card.classList.add("is-open"); found(index); });
+        return card;
+      }));
+    },
+    // 어두운 방에서 빛이 닿은 발자국만 보인다.
+    horror({ stage, people, found }) {
+      const SPOTS = [[24, 66], [47, 28], [63, 72], [82, 36]], dark = make("div", "case-dark"), marks = people.map((person, index) => {
+        const mark = button("case-foot", `<svg viewBox="0 0 60 60" aria-hidden="true"><path d="M14 26c-4-10 1-20 8-20s9 11 6 21-1 8-6 8-6-3-8-9zM17 39c5 2 9 1 11-1 1 7-1 12-6 12s-6-5-5-11zM35 32c-3-10-1-21 6-21s12 10 8 20-3 9-8 9-5-3-6-8zM35 43c2 2 7 3 11 1 1 6 0 11-5 11s-6-6-6-12z"/></svg><b>${person.name}</b><strong>${person.place}</strong>`);
+        mark.style.left = `${SPOTS[index][0]}%`; mark.style.top = `${SPOTS[index][1]}%`;
+        return mark;
+      });
+      stage.append(...marks, dark);
+      const see = (index) => { marks[index].classList.add("is-open"); found(index); };
+      const light = (x, y) => { dark.style.setProperty("--x", `${x}%`); dark.style.setProperty("--y", `${y}%`); SPOTS.forEach(([left, top], index) => { const box = stage.getBoundingClientRect(); if (Math.hypot((left - x) * box.width, (top - y) * box.height) < 7_500) see(index); }); };
+      const move = (event) => { const box = stage.getBoundingClientRect(); light((event.clientX - box.left) / box.width * 100, (event.clientY - box.top) / box.height * 100); };
+      stage.addEventListener("pointermove", move); stage.addEventListener("pointerdown", move);
+      marks.forEach((mark, index) => mark.addEventListener("focus", () => { if (mark.matches(":focus-visible")) light(...SPOTS[index]); }));
+      marks.forEach((mark, index) => mark.addEventListener("click", () => light(...SPOTS[index])));
+      light(6, 12);
+    },
+    // 부스러기를 하나씩 따라가면 친구들 자리를 지난다.
+    pink({ stage, people, found }) {
+      const TRAIL = [[9, 60], [20, 38], [31, 62], [42, 36], [54, 60], [65, 36], [76, 60], [88, 40]];
+      stage.append(make("span", "case-cake", '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M8 34h48v22H8z" fill="#fff"/><path d="M8 34h48v7q-4 6-8 0-4 6-8 0-4 6-8 0-4 6-8 0-4 6-8 0-4 6-8 0z" fill="#ff7db0"/><path d="M17 20h30v14H17z" fill="#ffd9e8"/><path d="M32 6q8 1 6 8-2 6-6 6t-6-6q-2-7 6-8z" fill="#f0305f"/><path d="M4 56h56v4H4z" fill="#e7b7cc"/></svg>'));
+      const crumbs = TRAIL.map(([x, y], step) => {
+        const crumb = button("case-crumb", '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M9 14q6-9 14-6t9 12-7 13-15-3-1-16z" fill="#d99a55" stroke="#9a5f2a" stroke-width="2"/><circle cx="17" cy="17" r="2.500" fill="#6b3d17"/><circle cx="24" cy="24" r="2.500" fill="#6b3d17"/></svg>');
+        crumb.setAttribute("aria-label", `${step + 1} / ${TRAIL.length}`);
+        crumb.style.left = `${x}%`; crumb.style.top = `${y}%`;
+        crumb.addEventListener("click", () => {
+          if (crumb.classList.contains("is-eaten")) return;
+          crumb.classList.add("is-eaten");
+          const index = step % 2 ? (step - 1) / 2 : -1;
+          if (index >= 0) { const seat = make("span", `case-seat${index === 3 ? " is-end" : ""}`, `<b>${people[index].name}</b><strong>${people[index].place}</strong>`); seat.style.left = `${x}%`; seat.style.top = `${y}%`; stage.append(seat); found(index); }
+          if (crumbs[step + 1]) { stage.append(crumbs[step + 1]); crumbs[step + 1].focus({ preventScroll: true }); }
+        });
+        return crumb;
+      });
+      stage.append(crumbs[0]);
+    },
+    // 시간을 되감으면 사람들이 그때 있던 곳으로 돌아간다.
+    cyber({ stage, people, found, word }) {
+      const AWAY = [[70, 26], [22, 74], [48, 82], [30, 24]], HOME = [[18, 36], [42, 62], [62, 34], [84, 62]];
+      const map = make("div", "case-city"), clock = make("time", "case-clock"), dots = people.map((person, index) => make("span", `case-dot${index ? "" : " is-me"}`, `<i></i><b>${person.name}</b>`));
+      map.append(...people.map((person, index) => { const block = make("span", `case-block${index === 3 ? " is-scene" : ""}`, `<strong>${person.place}</strong>${index === 3 ? `<small>${word("here")}</small>` : ""}`); block.style.left = `${HOME[index][0]}%`; block.style.top = `${HOME[index][1]}%`; return block; }), ...dots);
+      const bar = Object.assign(make("input", "case-bar"), { type: "range", min: "0", max: "20", value: "20", step: "1" });
+      let done = false;
+      const draw = () => {
+        const left = Number(bar.value), minutes = 21 * 60 + left;
+        clock.textContent = `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+        bar.setAttribute("aria-valuetext", clock.textContent);
+        dots.forEach((dot, index) => { const part = left / 20, sway = Math.sin(left * 0.9 + index * 2) * 7 * part; dot.style.left = `${HOME[index][0] + (AWAY[index][0] - HOME[index][0]) * part + sway}%`; dot.style.top = `${HOME[index][1] + (AWAY[index][1] - HOME[index][1]) * part}%`; });
+        if (left || done) return;
+        done = true; bar.disabled = true; stage.classList.add("is-locked");
+        people.forEach((_, index) => found(index));
+      };
+      bar.addEventListener("input", draw);
+      stage.append(map, clock, bar);
+      draw();
+    },
+    // 문마다 다른 방. 연 문 안에 그때 있던 사람의 흔적이 있다.
+    dungeon({ stage, people, found }) {
+      stage.append(...[1, 0, 3, 2].map((index) => {
+        const person = people[index], door = button("case-door", `<span class="case-room"><i></i><b>${person.name}</b></span><span class="case-leaf"></span><strong>${person.place}</strong>`);
+        door.addEventListener("click", () => { door.classList.add("is-open"); found(index); });
+        return door;
+      }));
+    },
+    // 해도의 배를 누르면 지나간 뱃길이 그려진다.
+    pirate({ stage, people, found, word }) {
+      const ROUTES = ["M60 60C150 40 150 150 250 130S330 60 400 82", "M60 140C140 170 170 60 280 70S420 190 520 208", "M60 220C160 240 200 170 300 210S360 300 250 306", "M60 300C170 320 240 260 360 290S560 150 690 118"];
+      const ISLES = [[400, 82], [520, 208], [250, 306], [690, 118]];
+      stage.innerHTML = `<svg class="case-chart" viewBox="0 0 780 360" role="group">${ISLES.map(([x, y], index) => `<g class="case-isle${index === 3 ? " is-scene" : ""}" transform="translate(${x} ${y})"><path d="M-34 8q-6-22 16-24 8-14 24-6 22-4 26 14 10 14-10 20-30 10-50 2-8-2-6-6z"/>${index === 3 ? '<path class="case-cross" d="M-11-11l22 22m0-22l-22 22"/>' : ""}<text y="42">${people[index].place}</text>${index === 3 ? `<text class="case-small" y="64">${word("here")}</text>` : ""}</g>`).join("")}${ROUTES.map((d, index) => `<path class="case-route" d="${d}"/><g class="case-ship" role="button" tabindex="0" aria-label="${people[index].name}" transform="translate(60 ${60 + index * 80})"><circle r="30"/><path d="M-20 5h40l-7 13h-26zM-2 1v-24l17 20zM-5 1v-19L-18-1z"/><text y="36">${people[index].name}</text></g>`).join("")}</svg>`;
+      const lines = [...stage.querySelectorAll(".case-route")], ships = [...stage.querySelectorAll(".case-ship")];
+      ships.forEach((ship, index) => {
+        const line = lines[index], long = line.getTotalLength();
+        line.style.strokeDasharray = `0 ${long}`;
+        const sail = () => {
+          if (ship.classList.contains("is-gone")) return;
+          ship.classList.add("is-gone");
+          const from = performance.now(), time = FX.still ? 1 : 1_300, step = (now) => {
+            const part = Math.min(1, (now - from) / time), spot = line.getPointAtLength(long * part), marks = [];
+            for (let at = 0; at < long * part; at += 14) marks.push(8, 6);
+            line.style.strokeDasharray = `${marks.join(" ")} 0 ${long}`;
+            ship.setAttribute("transform", `translate(${spot.x} ${spot.y})`);
+            if (part < 1) { if (stage.isConnected) requestAnimationFrame(step); return; }
+            ship.classList.add("is-there"); found(index);
+          };
+          requestAnimationFrame(step);
+        };
+        ship.addEventListener("click", sail);
+        ship.addEventListener("keydown", (event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); sail(); } });
+      });
+    },
+    // 누르고 있는 동안 빛줄기가 층을 훑는다. 톡톡 눌러도 한 층씩 내려간다.
+    space({ stage, people, found, word }) {
+      const decks = [2, 0, 1, 3].map((index) => { const person = people[index], deck = make("div", `case-deck${index === 3 ? " is-scene" : ""}`, `<strong>${person.place}</strong><span><svg viewBox="0 0 120 30" aria-hidden="true"><path d="M0 16h34l6-10 9 22 8-18 5 6h58"/></svg><b>${person.name}</b></span>${index === 3 ? '<span class="is-lost"><svg viewBox="0 0 120 30" aria-hidden="true"><path d="M0 16h120"/></svg><b></b></span>' : ""}`); deck.dataset.who = index; return deck; });
+      decks.at(-1).querySelector(".is-lost b").textContent = people.lost;
+      const hull = make("div", "case-hull"), beam = make("i", "case-beam"), scan = button("case-scan", word("scan"));
+      hull.append(...decks, beam);
+      stage.append(hull, scan);
+      let part = 0, held = false, last = 0;
+      const show = () => { beam.style.top = `${part * 100}%`; decks.forEach((deck, order) => { if (part >= (order + .8) / decks.length && !deck.classList.contains("is-open")) { deck.classList.add("is-open"); found(Number(deck.dataset.who)); } }); if (part >= 1) { scan.disabled = true; beam.hidden = true; } };
+      const run = (now) => { if (!held || part >= 1 || !stage.isConnected) return; part = Math.min(1, part + (now - last) / 2_600); last = now; show(); requestAnimationFrame(run); };
+      const press = () => { if (held || part >= 1) return; held = true; last = performance.now(); scan.classList.add("is-on"); requestAnimationFrame(run); };
+      const release = () => { held = false; scan.classList.remove("is-on"); };
+      scan.addEventListener("pointerdown", press);
+      for (const name of ["pointerup", "pointercancel", "pointerleave", "blur"]) scan.addEventListener(name, release);
+      scan.addEventListener("click", () => { part = Math.min(1, Math.ceil(part * decks.length + .01) / decks.length); show(); });
+    },
+    // 명령어를 누르면 한 줄씩 결과가 찍힌다.
+    dev({ stage, people, found }) {
+      const screen = make("pre", "case-screen"), row = make("div", "case-commands");
+      screen.append(make("span", "is-dim", "$ incident --time 21:00\n"), make("span", "is-hot", `  ${people.lost} · ${people[3].place} · LOST\n`));
+      row.append(...people.map((person, index) => {
+        const command = button("case-command", `whereis ${person.name}`);
+        command.addEventListener("click", () => {
+          command.disabled = true;
+          screen.append(make("span", "is-dim", `$ whereis ${person.name} --time 21:00\n`), make("span", index === 3 ? "is-hot" : "", `  ${person.place}${index === 3 ? "  ◀ MATCH" : ""}\n`));
+          screen.scrollTop = screen.scrollHeight;
+          found(index);
+        });
+        return command;
+      }));
+      stage.append(screen, row);
+    },
+  };
+
+  let layer = null;
+  // 놀이를 한 번 한다. 나와 범인의 기록을 모두 보면 [계속]이 나온다. 건너뛰어도 이야기는 이어진다.
+  root.FIRST_CASE.stop = () => { layer?.remove(); layer = null; };
+  root.FIRST_CASE.play = (world, text, done) => {
+    root.FIRST_CASE.stop();
+    const seen = new Set(), word = (key) => text(WORDS[key]);
+    layer = make("div", "first-case");
+    layer.dataset.world = world;
+    layer.setAttribute("role", "dialog");
+    layer.setAttribute("aria-modal", "true");
+    layer.hidden = true;
+    layer.classList.toggle("is-still", FX.still);
+    const inside = layer.attachShadow({ mode: "open" });
+    inside.innerHTML = `<link rel="stylesheet" href="${fileUrl("first-case.css")}" /><h2 class="case-goal" data-raw tabindex="-1">${text(OPENING[world].goal)}</h2><div class="case-stage is-${world}" data-raw></div><div class="case-end"><button type="button" class="case-skip" data-raw>${word("skip")}</button><button type="button" class="case-next" data-raw disabled>${word("next")}</button></div>`;
+    const people = PEOPLE.map(([name, place], index) => ({ name: index ? text(name) : word("me"), place: text(place) })), next = inside.querySelector(".case-next");
+    const show = () => { if (layer) layer.hidden = false; };
+    inside.querySelector("link").addEventListener("load", show);
+    inside.querySelector("link").addEventListener("error", show);
+    people.lost = text("수빈|Subin|スビン");
+    const leave = () => { root.FIRST_CASE.stop(); done(); };
+    next.addEventListener("click", leave);
+    inside.querySelector(".case-skip").addEventListener("click", leave);
+    document.body.append(layer);
+    PLAYS[world]({
+      stage: inside.querySelector(".case-stage"), people, word,
+      found(index) {
+        if (seen.has(index)) return;
+        seen.add(index);
+        playSfx("turn");
+        if (!seen.has(0) || !seen.has(3) || !next.disabled) return;
+        next.disabled = false;
+        layer.classList.add("is-solved");
+      },
+    });
+  };
+})(typeof globalThis === "undefined" ? this : globalThis);

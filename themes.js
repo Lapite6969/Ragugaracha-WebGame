@@ -1,5 +1,51 @@
 "use strict";
 
+/* ---------- 낮은 화면에 맞추기 ---------- */
+
+// 노트북은 글자 크기를 125~150%로 쓰는 일이 많아 브라우저 안의 높이가 550쯤밖에 안 된다. 그대로 두면 메뉴와 창이 서로 덮인다.
+// 그래서 높이 660, 너비 1180보다 좁은 PC 화면에서는 전체를 줄여 그린다. 휴대폰 배치(너비 900 미만)에는 쓰지 않는다.
+// 게임 코드는 줄어든 것을 몰라도 된다. 화면 크기와 누른 자리를 모두 줄이기 전의 길이로 바꿔서 알려 준다.
+const SCREEN_FIT = (() => {
+  const root = document.documentElement, SMALLEST = 0.75;
+  let scale = 1;
+  // currentCSSZoom 이 있는 브라우저만 좌표 규칙이 같다. 없으면 예전처럼 줄이지 않는다.
+  if (!("currentCSSZoom" in Element.prototype)) return { get scale() { return 1; } };
+  const real = (owner, name) => Object.getOwnPropertyDescriptor(owner, name);
+  const width = real(window, "innerWidth"), height = real(window, "innerHeight");
+  if (!width?.get || !height?.get || !width.configurable) return { get scale() { return 1; } };
+  const fit = () => {
+    const w = width.get.call(window), h = height.get.call(window);
+    scale = w < 900 ? 1 : Math.max(SMALLEST, Math.min(1, h / 660, w / 1180));
+    if (scale > 0.985) scale = 1;
+    root.style.zoom = scale === 1 ? "" : String(scale);
+    for (const unit of ["vh", "vw", "dvh", "svh", "lvh", "vmin", "vmax"]) {
+      if (scale === 1) root.style.removeProperty(`--${unit}`); else root.style.setProperty(`--${unit}`, `${1 / scale}${unit}`);
+    }
+  };
+  Object.defineProperty(window, "innerWidth", { configurable: true, get: () => width.get.call(window) / scale });
+  Object.defineProperty(window, "innerHeight", { configurable: true, get: () => height.get.call(window) / scale });
+  // 코드가 만든 누르기(AUTO 모드)는 이미 줄이기 전의 길이로 적혀 있다.
+  for (const [owner, names] of [[MouseEvent.prototype, ["clientX", "clientY", "x", "y", "pageX", "pageY"]], ...(window.Touch ? [[Touch.prototype, ["clientX", "clientY", "pageX", "pageY"]]] : [])]) {
+    for (const name of names) {
+      const found = real(owner, name);
+      if (found?.get) Object.defineProperty(owner, name, { ...found, get() { const value = found.get.call(this); return scale === 1 || this.isTrusted === false ? value : value / scale; } });
+    }
+  }
+  const smaller = (box) => scale === 1 ? box : new DOMRect(box.x / scale, box.y / scale, box.width / scale, box.height / scale);
+  const rect = Element.prototype.getBoundingClientRect, matrix = SVGGraphicsElement.prototype.getScreenCTM, at = Document.prototype.elementFromPoint;
+  Element.prototype.getBoundingClientRect = function getBoundingClientRect() { return smaller(rect.call(this)); };
+  SVGGraphicsElement.prototype.getScreenCTM = function getScreenCTM() {
+    const found = matrix.call(this);
+    if (found && scale !== 1) for (const key of ["a", "b", "c", "d", "e", "f"]) found[key] /= scale;
+    return found;
+  };
+  Document.prototype.elementFromPoint = function elementFromPoint(x, y) { return at.call(this, x * scale, y * scale); };
+  fit();
+  addEventListener("resize", fit);
+  return { get scale() { return scale; } };
+})();
+
+
 // 화면 스타일. 규칙은 같고 세계가 다르다. 색과 배치는 themes.css, 이름과 말투는 worlds.js, 메뉴의 놀이는 theme-home.js 에 있다.
 // 화면이 그려지기 전에 입혀야 하므로 index.html 의 머리에서 바로 불러온다.
 const UI_STYLES = Object.freeze([
@@ -73,36 +119,13 @@ function uiStyleTiles() {
 }
 function styleSettings() { return uiStyleTiles(); }
 
-/* ---------- 처음 온 사람에게 한 번만 묻기 ---------- */
+/* ---------- 처음 온 사람에게 묻기 ---------- */
 
-async function askUiStyleOnce() {
-  if (readUiStyle() || /bot|crawl|spider|lighthouse|slurp|yeti|daum/i.test(navigator.userAgent)) return;
-  try {
-    const response = await fetch("/api/first-visit", { cache: "no-store", credentials: "same-origin" });
-    if (!response.ok || (await response.json()).seen) return;
-  } catch { return; }
-  // 다른 창이 열려 있거나 첫 화면이 아니면 기다린다.
-  const waiting = setInterval(() => {
-    if (state.screen !== "homeScreen" || !$("modalBackdrop").classList.contains("hidden")) return;
-    clearInterval(waiting);
-    if (!readUiStyle()) showUiStyleQuestion();
-  }, 400);
-}
-function showUiStyleQuestion() {
-  const choose = (id) => {
-    setUiStyle(id);
-    void fetch("/api/first-visit", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: "{}" }).catch(() => {});
-  };
-  openModal({
-    title: "어떤 화면이 좋으세요?",
-    body: `<p>눌러 보면 바로 바뀝니다. 나중에 [설정]에서 다시 고를 수 있습니다.</p>${uiStyleTiles()}`,
-    confirmText: "이 화면으로 시작",
-    hideCancel: true,
-    onConfirm: () => choose(wantedStyle),
-    onCancel: () => choose("classic"),
-  });
-  $("modalBody").querySelector(".style-choices").addEventListener("click", (event) => {
-    const button = event.target.closest("[data-ui-style-choice]");
-    if (button) showUiStyle(button.dataset.uiStyleChoice);
-  });
+// 이 브라우저에 고른 스타일이 없으면 첫 화면보다 먼저 세계를 고르게 한다(welcome.js).
+// 친구가 보낸 초대 주소로 온 사람은 바로 방에 들어가야 하므로 묻지 않는다. 검색 로봇에게도 묻지 않는다.
+const firstVisit = !readUiStyle() && !new URLSearchParams(location.search).has("room") && !/bot|crawl|spider|lighthouse|slurp|yeti|daum/i.test(navigator.userAgent);
+if (firstVisit) document.documentElement.classList.add("is-welcome");
+function askUiStyleOnce() {
+  if (!firstVisit) return;
+  document.head.append(Object.assign(document.createElement("script"), { src: fileUrl("welcome.js"), onerror: () => document.documentElement.classList.remove("is-welcome") }));
 }

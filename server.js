@@ -66,7 +66,7 @@ const MIME = {
   ".txt": "text/plain; charset=utf-8",
   ".xml": "application/xml; charset=utf-8",
 };
-const PUBLIC_FILES = new Set(["/index.html", "/styles.css", "/game.js", "/profile-frames.js", "/job-art.js", "/progress-ui.js", "/progress.css", "/frames.css", "/pay.css", "/themes-classic.css", "/themes-horror.css", "/themes-pink.css", "/themes-cyber.css", "/themes-dungeon.css", "/themes-pirate.css", "/themes-space.css", "/themes-dev.css", "/themes.js", "/worlds.js", "/world-sounds.js", "/theme-home.js", "/theme-fx.js", "/cast.js", "/cast-live.js", "/scene-worlds.js", "/scene-live.js", "/theme-live.js", "/story-mode.js", "/story-words.js", "/story.css", "/movie.js", "/movie-words.js", "/music.js", "/business-info.js", "/ranked-prep.js", "/kids.js", "/kids.css", "/fx.js", "/sound.js", "/game-fx.js", "/fx.css", "/tutorial.js", "/online-client.js", "/voice-chat.js", "/lang.js", "/lang-words.js", "/about.html", "/privacy.html", "/pay.html", "/pay.js", "/about.css", "/robots.txt", "/sitemap.xml", "/google5cda92011db7db62.html"]);
+const PUBLIC_FILES = new Set(["/index.html", "/styles.css", "/game.js", "/profile-frames.js", "/job-art.js", "/progress-ui.js", "/progress.css", "/frames.css", "/pay.css", "/themes-classic.css", "/themes-horror.css", "/themes-pink.css", "/themes-cyber.css", "/themes-dungeon.css", "/themes-pirate.css", "/themes-space.css", "/themes-dev.css", "/themes.js", "/worlds.js", "/world-sounds.js", "/theme-home.js", "/theme-fx.js", "/cast.js", "/cast-live.js", "/scene-worlds.js", "/scene-live.js", "/theme-live.js", "/story-mode.js", "/story-words.js", "/story-tales.js", "/first-case.js", "/welcome.js", "/welcome.css", "/first-case.css", "/story.css", "/movie.js", "/movie-words.js", "/music.js", "/business-info.js", "/ranked-prep.js", "/kids.js", "/kids.css", "/fx.js", "/sound.js", "/game-fx.js", "/fx.css", "/tutorial.js", "/online-client.js", "/voice-chat.js", "/lang.js", "/lang-words.js", "/about.html", "/privacy.html", "/pay.html", "/pay.js", "/about.css", "/robots.txt", "/sitemap.xml", "/google5cda92011db7db62.html"]);
 
 // 예전 주소로 첫 화면을 열면 새 주소로 넘긴다. 이미 열려 있는 화면의 연결과 파일은 그대로 받아 준다.
 const MOVED_HOSTS = new Map([["ragugaracha.kro.kr", "https://ragugaracha.app"], ["ragugaracha-webgame.onrender.com", "https://ragugaracha.app"]]);
@@ -152,12 +152,6 @@ async function consentMatches(req) {
   const { ipHash, googleHash } = consentIdentityHashes(req);
   const found = await findHashes([ipHash, googleHash].filter(Boolean));
   return { ip: found.has(ipHash), google: found.has(googleHash) };
-}
-// 처음 온 사람에게 하는 질문을 이미 본 IP인지 기억하는 값. 동의 기록과 이어지지 않게 다른 종류로 만든다.
-// 종류 이름 "kids"는 예전 어린이 모드 질문 때의 것이다. 바꾸면 이미 답한 사람에게 다시 묻게 되므로 그대로 둔다.
-function firstVisitHashes(req) {
-  const address = remoteIp(req);
-  return [net.isIP(address) && consentHash("kids", address)].filter(Boolean);
 }
 
 async function recordHashes(hashes) {
@@ -504,19 +498,6 @@ const server = http.createServer(async (req, res) => {
       await recordHashes(Object.values(consentIdentityHashes(req)).filter(Boolean));
       sendJson(res, 200, { ok: true, storage: SUPABASE_CONSENT_ENABLED ? "supabase" : "local" });
     } catch (error) { sendJson(res, error.status || 503, { error: error.status ? error.message : "consent store unavailable" }); }
-    return;
-  }
-  // 화면 스타일은 처음 온 IP에게 한 번만 묻는다.
-  if (req.method === "GET" && url.pathname === "/api/first-visit") {
-    try { sendJson(res, 200, { seen: (await findHashes(firstVisitHashes(req))).size > 0 }); }
-    catch { sendJson(res, 503, { error: "store unavailable" }); }
-    return;
-  }
-  if (req.method === "POST" && url.pathname === "/api/first-visit") {
-    if (!validOrigin(req)) { sendJson(res, 403, { error: "origin rejected" }); return; }
-    if (!auditLimited(remoteIp(req))) { sendJson(res, 429, { error: "too many requests" }); return; }
-    try { await recordHashes(firstVisitHashes(req)); sendJson(res, 200, { ok: true }); }
-    catch { sendJson(res, 503, { error: "store unavailable" }); }
     return;
   }
   const shopAction = { "/api/shop": "status", "/api/shop/frame": "frame", "/api/shop/order": "order", "/api/shop/complete": "complete", "/api/shop/result": "result" }[url.pathname];
