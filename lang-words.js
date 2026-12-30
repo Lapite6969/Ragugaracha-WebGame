@@ -474,6 +474,8 @@ const LANG_WORDS = [
   ["지목할 사람을 한 명 선택해 주세요.","Pick one player to accuse.","指名する人を1人選んでください。"],
   ["투표가 시작되었습니다. 제한 시간은 2분입니다.","Voting has started. You have 2 minutes.","投票が始まりました。制限時間は2分です。"],
   ["생존자 과반이 건너뛰기를 선택했습니다. {0}","Most players chose to skip. {0}","生存者の過半数がスキップを選びました。{0}"],
+  ["채팅에서 그 사람이 사건 때 어디 있었는지 말하면 봇이 더 잘 믿습니다.","Say in chat where that person was when it happened and the bots will believe you more.","その人が事件のときどこにいたかをチャットで言うと、ボットが信じやすくなります。"],
+  ["생존자 과반이 건너뛰기를 선택했습니다. 채팅에서 그 사람이 사건 때 어디 있었는지 말하면 봇이 더 잘 믿습니다.","Most players chose to skip. Say in chat where that person was when it happened and the bots will believe you more.","生存者の過半数がスキップを選びました。その人が事件のときどこにいたかをチャットで言うと、ボットが信じやすくなります。"],
   ["재투표할 수 있습니다.","You can vote again.","もう一度投票できます。"],
   ["{0}님이 과반 표를 받아 탈락했습니다.","{0} got more than half the votes and is out.","{0}さんは過半数の票を集めて脱落しました。"],
   ["과반 표를 받은 사람이 없어 투표가 무효가 되었습니다.","Nobody got more than half the votes, so the vote is void.","過半数の票を集めた人がいないため、投票は無効になりました。"],

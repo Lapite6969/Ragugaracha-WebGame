@@ -1792,3 +1792,35 @@ test("스토리 실전에서 주인공은 두 번 다시 일어나고, 세 번�
   assert.equal(again.storyRaises, 5);
   internals.rooms.delete(again.id);
 });
+
+test("봇은 사람이 말한 근거를 기록과 맞춰 보고, 사실이면 따라 투표하고 거짓이면 믿지 않는다", () => {
+  const { room, internals } = makeHarness(), { game } = room, now = Date.now(), me = game.players[0], bots = game.players.filter((player) => player.isBot);
+  const spot = { x: 3_000, y: 3_000 }, [near, away, ...rest] = bots;
+  for (const player of game.players) Object.assign(player, { role: "citizen", jobId: "civilian", alive: true, skill: 0, position: { ...spot }, positionHistory: [{ at: now - 60_000, position: { x: 5_800, y: 5_800 } }], brain: { sightings: new Map(), influence: new Map(), lastClaim: null } });
+  near.positionHistory = [{ at: now - 60_000, position: { x: 3_100, y: 3_050 } }];
+  makeMafia(game, near);
+  game.phase = "live";
+  game.socialFeed = [{ id: "사건", kind: "witness", at: now - 60_000, seenAt: now - 60_000, ...spot, text: "" }];
+  const ask = (target) => {
+    game.botSpeech = [];
+    internals.handleGameAction(actAs(me), room, { action: "game.chat", data: { text: `${target.nickname} 의심돼요 사건 때 근처에 있었어요 왜 안 믿어요` } }, { broadcast: false });
+    internals.botInteractionTick(room, Date.now());
+    internals.openVoteProposal(game, me, target, "사건 때 근처에 있었어요", false, Date.now());
+    game.voteState.approvals = new Set(game.players.map((player) => player.id));
+    internals.beginVote(room);
+    for (const player of game.players) player.botNextBallotAt = player.isBot && player !== target && player.role === "citizen" ? 1 : 0;
+    const votes = [], set = game.voteState.ballots.set.bind(game.voteState.ballots);
+    game.voteState.ballots.set = (id, ballot) => { votes.push(ballot.choices[0]); return set(id, ballot); };
+    withRandom(.5, () => internals.botVoteTick(room, Date.now()));
+    const answers = game.botSpeech.map((item) => item.text).join(" ");
+    game.voteState.status = "idle";
+    return { yes: votes.filter((choice) => choice === target.id).length, no: votes.filter((choice) => choice !== target.id).length, answers };
+  };
+  const lie = ask(away);
+  assert.equal(lie.yes, 0, "기록과 다른 말로는 아무도 따라 찍지 않는다");
+  assert.ok(lie.answers.length > 0, "기록과 다르다고 대답한다");
+  game.leadRecord = new Map();
+  const truth = ask(near);
+  assert.ok(truth.yes > truth.no, "기록과 맞는 말이면 따라 찍는다");
+  assert.ok(rest.length > 0);
+});

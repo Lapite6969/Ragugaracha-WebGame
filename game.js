@@ -892,22 +892,22 @@ function resolvePointerActionAtPoint(pending, x, y) {
 
 function renderRoomList() {
   if (state.roomListConnectionFailed) {
-    $("roomList").innerHTML = '<div class="room-list-empty"><b>서버에 연결하지 못했습니다. 잠시 뒤 새로고침을 눌러 주세요.</b></div>';
+    setMarkup($("roomList"), '<div class="room-list-empty"><b>서버에 연결하지 못했습니다. 잠시 뒤 새로고침을 눌러 주세요.</b></div>');
     return;
   }
   if (!state.onlineReady && !state.onlineConnected) {
-    $("roomList").innerHTML = '<div class="room-list-empty"><b>방 목록을 불러오는 중입니다.</b></div>';
+    setMarkup($("roomList"), '<div class="room-list-empty"><b>방 목록을 불러오는 중입니다.</b></div>');
     return;
   }
   if (!state.rooms.length) {
-    $("roomList").innerHTML = '<div class="room-list-empty"><b>열려 있는 방이 없습니다.</b></div>';
+    setMarkup($("roomList"), '<div class="room-list-empty"><b>열려 있는 방이 없습니다.</b></div>');
     return;
   }
-  $("roomList").innerHTML = state.rooms.map((room) => {
+  setMarkup($("roomList"), state.rooms.map((room) => {
     const count = Number.isFinite(room.memberCount) ? room.memberCount : 0;
     const capacity = Number(room.capacity) || 30;
     return `<article class="room-row"><div class="room-row-info"><b>${room.secret ? '<i class="room-row-secret">비밀방</i> ' : ""}${esc(room.name)}</b><span>방장 ${esc(room.host)} · ${count} / ${capacity}명 · 코드 ${esc(room.id)}</span></div><button class="secondary-button compact-button" data-join-room="${esc(room.id)}" ${count >= capacity ? "disabled" : ""}>참가</button></article>`;
-  }).join("");
+  }).join(""));
 }
 
 function createUserMember() {
@@ -1006,7 +1006,7 @@ function renderLobby() {
   botButton.disabled = !isHost || !isOnlineRoom() || room.gameActive || room.members.length >= room.maxPlayers || botCount >= 29 || room.availableBotCount === 0;
   botButton.classList.toggle("hidden", !isHost || !isOnlineRoom());
   renderRoomPresetControls(room, isHost);
-  $("lobbyPlayerList").innerHTML = room.members.map((member) => {
+  setMarkup($("lobbyPlayerList"), room.members.map((member) => {
     const canEditJob = member.id === state.userId || (isHost && member.isBot);
     const drawsAtStart = !room.gameActive && (room.randomJobs || member.randomJob);
     const status = member.isBot ? `봇 · ${member.botStyle || "참가자"}` : member.connected === false ? "오프라인" : "";
@@ -1018,7 +1018,7 @@ function renderLobby() {
       : "";
     const playerColor = playerUiColor(member.id, room.members);
     return `<div class="lobby-player-row" data-ui-color="--player-color:${playerColor}">${avatarMarkup(member.nickname, member.avatarUrl, "avatar-block", member.frame, "", member.look)}<span class="lobby-person"><b>${nameMark(member.nickname, member.look)}${member.id === state.userId ? " · 나" : ""}</b>${status ? `<small>${esc(status)}</small>` : ""}</span>${jobControl}${member.id === room.hostId ? "<i class=\"host-chip\">방장</i>" : ""}${kickButton}</div>`;
-  }).join("");
+  }).join(""));
   applyUiColors($("lobbyPlayerList"));
   renderJobPicker();
   const hostSelect = $("hostSelect");
@@ -1048,7 +1048,7 @@ function renderLobby() {
   $("startMatchButton").title = "";
   const lobbyChatFeed = $("lobbyChatFeed");
   const lobbyChatViewport = captureFeedViewport(lobbyChatFeed);
-  lobbyChatFeed.innerHTML = room.chat.slice(-45).map((message) => `<div class="lobby-chat-message" data-feed-scroll-key="${esc(String(message.id || `${message.at || 0}-${message.nickname || ""}-${message.text || ""}`))}"><b>${esc(message.nickname)}</b><small>${new Date(message.at).toLocaleTimeString(LANG.locale, { hour: "2-digit", minute: "2-digit" })}</small><p${message.system ? "" : " data-raw data-talk"}>${esc(message.text)}</p></div>`).join("");
+  setMarkup(lobbyChatFeed, room.chat.slice(-45).map((message) => `<div class="lobby-chat-message" data-feed-scroll-key="${esc(String(message.id || `${message.at || 0}-${message.nickname || ""}-${message.text || ""}`))}"><b>${esc(message.nickname)}</b><small>${new Date(message.at).toLocaleTimeString(LANG.locale, { hour: "2-digit", minute: "2-digit" })}</small><p${message.system ? "" : " data-raw data-talk"}>${esc(message.text)}</p></div>`).join(""));
   restoreFeedViewport(lobbyChatFeed, lobbyChatViewport, "bottom", "bottom");
   restoreTextInputState($("lobbyScreen"), textInputs);
 }
@@ -2596,7 +2596,7 @@ function renderPlayersApp() {
   mafiaTargetPanel.classList.toggle("hidden", !bystanders.length);
   $("playersListHeading").classList.toggle("hidden", !bystanders.length || detailMode);
   if (me?.role === "mafia" && bystanders.length) {
-    $("mafiaBystanderList").innerHTML = bystanders.map((target) => {
+    setMarkup($("mafiaBystanderList"), bystanders.map((target) => {
       const closeEnough = Number(target.distance) <= 20;
       const transitPaused = Number(game.world?.transitPausedClientUntil || 0) > Date.now();
       const onRouteToTarget = game.world?.transit?.direction === "route" && game.world.transit.destination
@@ -2604,7 +2604,7 @@ function renderPlayersApp() {
       const witnessLabel = target.kind === "blood" ? "혈흔 목격 행인" : "암살 목격 행인";
       const approachButton = closeEnough ? "" : `<button class="secondary-button bystander-approach-button" type="button" data-bystander-approach data-target-x="${Number(target.x)}" data-target-y="${Number(target.y)}" ${!canAssassinate || transitPaused || onRouteToTarget ? "disabled" : ""}>${onRouteToTarget ? "행인 위치로 이동 중" : transitPaused ? "운행 중단" : "버스로 접근"}</button>`;
       return `<article class="mafia-bystander-row"><div><b>${witnessLabel}</b><small>${esc(target.location)} · ${target.distance}m</small></div><div class="player-app-actions">${approachButton}<button class="mafia-assassinate-button" type="button" data-assassinate-target="${esc(target.id)}" ${!canAssassinate || !closeEnough ? "disabled" : ""}>${closeEnough ? "암살하기" : "20m 밖"}</button></div></article>`;
-    }).join("");
+    }).join(""));
   } else $("mafiaBystanderList").innerHTML = "";
   $("openBlockedFromPlayers").classList.toggle("hidden", detailMode);
   $("openAlertsFromPlayers").classList.toggle("hidden", detailMode);
@@ -3379,10 +3379,10 @@ function renderGameActionPicker() {
   }));
   rows.unshift({ label: "할 일 안내 끄기", selector: "", urgent: false, recommended: !state.gameTaskbarQuestEnabled, none: true });
   if (state.gameActionNavigation?.event) rows.unshift({ label: actionNavigationLabel(), selector: state.gameActionNavigation.selector || "#openPlayers", urgent: true });
-  list.innerHTML = rows.length ? rows.map((row, index) => {
+  setMarkup(list, rows.length ? rows.map((row, index) => {
     const classes = "game-action-choice" + (row.urgent ? " urgent" : "") + (row.recommended ? " recommended" : "") + (row.none ? " no-quest-choice" : "");
     return "<button type=\"button\" class=\"" + classes + "\" data-game-action-index=\"" + index + "\" data-game-action-selector=\"" + esc(row.selector) + "\"" + (row.none ? " data-game-quest-none=\"true\"" : "") + "><b>" + esc(row.label) + "</b></button>";
-  }).join("") : "<p class=\"game-action-empty\">\uD604\uC7AC \uC120\uD0DD\uD560 \uC218 \uC788\uB294 \uD589\uB3D9\uC774 \uC5C6\uC2B5\uB2C8\uB2E4.</p>";
+  }).join("") : "<p class=\"game-action-empty\">\uD604\uC7AC \uC120\uD0DD\uD560 \uC218 \uC788\uB294 \uD589\uB3D9\uC774 \uC5C6\uC2B5\uB2C8\uB2E4.</p>");
 }
 
 function openGameActionPicker() {
@@ -3592,7 +3592,7 @@ function renderGameControlModeToggle(game, me) {
   toggle.classList.toggle("is-manual", !beginner);
   toggle.setAttribute("aria-pressed", String(beginner));
   toggle.setAttribute("aria-label", `AUTO 모드 ${beginner ? "켜짐" : "꺼짐"}`);
-  toggle.innerHTML = `<span class="mode-button-label">AUTO 모드</span><span class="mode-button-state ${beginner ? "is-on" : "is-off"}">${beginner ? "켜짐" : "꺼짐"}</span>`;
+  setMarkup(toggle, `<span class="mode-button-label">AUTO 모드</span><span class="mode-button-state ${beginner ? "is-on" : "is-off"}">${beginner ? "켜짐" : "꺼짐"}</span>`);
   toggle.title = beginner
     ? `켜짐 · 채팅을 제외한 게임 조작을 AI가 대신합니다. 현재: ${me.assistantStatus || "상황을 살피는 중"}`
     : "꺼짐 · 게임 조작을 직접 합니다. 누르면 AUTO 모드를 켭니다.";
@@ -4051,9 +4051,9 @@ function renderLiveChatApp() {
   const pinned = game.pinnedChatMessage;
   const pinnedNotice = $("gameChatPinnedNotice");
   pinnedNotice.classList.toggle("hidden", !pinned?.text);
-  pinnedNotice.innerHTML = pinned?.text
+  setMarkup(pinnedNotice, pinned?.text
     ? `<b>상단 고정 · ${esc(pinned.nickname || "SNS 관리자")}</b><span${writtenMark()}>${esc(pinned.text)}</span>`
-    : "";
+    : "");
   if (canPinChat) {
     $("chatPinStatus").textContent = pinned?.text ? "고정 메시지를 새 내용으로 바꿀 수 있습니다." : "원하는 안내를 입력해 전체 채팅 맨 위에 고정하세요.";
     $("chatPinInput").disabled = false;
@@ -4061,7 +4061,7 @@ function renderLiveChatApp() {
   }
   const feed = $("gameChatFeed");
   const viewport = captureFeedViewport(feed);
-  feed.innerHTML = (game.messages || []).map((message) => {
+  setMarkup(feed, (game.messages || []).map((message) => {
     const time = new Date(message.at).toLocaleTimeString(LANG.locale, { hour: "2-digit", minute: "2-digit", second: "2-digit" });
     const scrollKey = String(message.id || `${message.at || 0}-${message.nickname || ""}-${message.text || ""}`);
     if (message.system) return '<div class="live-chat-system" data-feed-scroll-key="' + esc(scrollKey) + '"><time>' + time + "</time><b>" + esc(message.text) + "</b></div>";
@@ -4070,7 +4070,7 @@ function renderLiveChatApp() {
     return '<article class="live-chat-message ' + (own ? "own-message" : "") + '" data-feed-scroll-key="' + esc(scrollKey) + '">' +
       avatarMarkup(message.nickname, message.avatarUrl, "live-chat-avatar", message.frame, playerUiColor(message.authorId), message.look) +
       '<div class="live-chat-message-copy"><header><b>' + name + "</b><time>" + time + "</time></header><p" + writtenMark() + ">" + esc(message.text) + "</p></div></article>";
-  }).join("") || '<div class="live-chat-empty">아직 대화가 없습니다.</div>';
+  }).join("") || '<div class="live-chat-empty">아직 대화가 없습니다.</div>');
   applyUiColors(feed);
   restoreFeedViewport(feed, viewport, "bottom", "bottom");
 }
@@ -4159,7 +4159,7 @@ function tidyMap(svg) {
   for (const { group, x, y, gap, order, key, old, picked, quiet } of marks) {
     const name = group.querySelector(":scope > text");
     if (!name) continue;
-    if (group.matches(".map-own-pin") && name.textContent.includes("·")) name.textContent = "나";
+    if ((group.matches(".map-own-pin") && name.textContent.includes("·")) || (group.matches(".map-vehicle-marker") && group.dataset.playerId === state.userId && name.textContent !== "나")) name.textContent = "나";
     const size = text * (key ? 1.1 : 1), wide = mapNameWidth(name.textContent) * size, tall = size * 1.1;
     name.style.setProperty("--name-scale", key ? 1.1 : 1);
     const spots = [
@@ -4464,9 +4464,7 @@ function renderMapApp() {
     + [me?.role === "mafia" ? water : power].filter((facility) => me?.alive && facility?.active).map((facility) => wave(facility, " is-trouble")).join("");
   const dynamicLayer = mapSvg.querySelector("#mapDynamicLayer");
   // 물결은 지도를 다시 그려도 끊기지 않게 시각에 맞춘다.
-  dynamicLayer.style.setProperty("--fx-phase", `${-Math.round(performance.now() % 2_400)}ms`);
-  dynamicLayer.style.setProperty("--fx-phase-route", `${-Math.round(performance.now() % 1_200)}ms`);
-  dynamicLayer.innerHTML = `<g class="map-interaction-layer">${mapCellHoverTargets}${activeRegionMarker}${regionHitTargets}${jobCells}</g>${mapWaves()}${routeLines}${restroomMarkers}${jobRangeMarker}${facilities}${incidentMarkers}${herbMarkers}${moveMarkers}${goldMarkers}${vehicleMarkers}${playerMarkers}${nearbyMarkers}${bystanderMarkers}${socialPinMarkers}${subscriptionPinMarkers}${ownMarker}${assistantDestinationMarker}${routePins}${illusionMarker}${jobPointMarker}`;
+  patchPins(dynamicLayer, `<g class="map-interaction-layer">${mapCellHoverTargets}${activeRegionMarker}${regionHitTargets}${jobCells}</g>${mapWaves()}${routeLines}${restroomMarkers}${jobRangeMarker}${facilities}${incidentMarkers}${herbMarkers}${moveMarkers}${goldMarkers}${vehicleMarkers}${playerMarkers}${nearbyMarkers}${bystanderMarkers}${socialPinMarkers}${subscriptionPinMarkers}${ownMarker}${assistantDestinationMarker}${routePins}${illusionMarker}${jobPointMarker}`);
   applyUiColors(dynamicLayer);
   mapRoot.classList.toggle("is-job-picking", Boolean(jobPick));
   mapRoot.classList.toggle("is-facility-picking", Boolean(jobPick && (ownJobAction(me).how === "facility" || (ownJobAction(me).needsFacility && !jobPick.facilityId))));
@@ -4926,13 +4924,13 @@ function renderSocialApp() {
   const viewport = captureFeedViewport(feed);
   const posts = game.socialFeed || [];
   const visiblePosts = [...posts].reverse().filter((post) => !query || `${LANG.t(post.author || "행인")} ${LANG.t(post.text)} ${LANG.t(post.location)} ${WORLD.t(`${LANG.t(post.author || "행인")} ${LANG.t(post.text)} ${LANG.t(post.location)}`)}`.toLocaleLowerCase(LANG.code).includes(query));
-  feed.innerHTML = visiblePosts.map((post) => {
+  setMarkup(feed, visiblePosts.map((post) => {
     const hasMapPoint = post.x !== null && post.x !== undefined && post.y !== null && post.y !== undefined && Number.isFinite(Number(post.x)) && Number.isFinite(Number(post.y));
     const pinned = state.socialMapPins.has(post.id);
     const pinButton = hasMapPoint ? `<button type="button" class="social-post-pin ${pinned ? "is-pinned" : ""}" data-social-pin="${esc(post.id)}" aria-pressed="${pinned}">${pinned ? "지도에 표시됨" : "지도에 표시"}</button>` : "";
     const scrollKey = String(post.id || `${post.at || 0}-${post.author || ""}-${post.text || ""}`);
     return `<article class="social-post-card ${esc(post.kind || "post")}" data-feed-scroll-key="${esc(scrollKey)}"><header>${avatarMarkup(post.author, post.avatarUrl, "social-avatar")}<div><b>${esc(post.author || "행인")}</b><small>${esc(clockLabel(post.at))} · ${esc(plainPlace(post.location) || "강남구")}</small></div><div class="social-post-actions">${pinButton}${picking ? `<button type="button" class="social-post-delete" data-delete-social-post="${esc(post.id)}">삭제</button>` : ""}</div></header><p>${esc(post.text)}</p></article>`;
-  }).join("") || `<div class="social-empty">${query ? "검색 결과가 없습니다." : "아직 목격 글이 없습니다."}</div>`;
+  }).join("") || `<div class="social-empty">${query ? "검색 결과가 없습니다." : "아직 목격 글이 없습니다."}</div>`);
   restoreFeedViewport(feed, viewport, "top", "top");
 }
 
@@ -4948,16 +4946,16 @@ function renderSubscriptionsApp() {
     : "아직 고른 칸이 없습니다.";
   const playerById = new Map(game.players.map((player) => [player.id, player]));
   const rules = game.subscriptions || [];
-  $("subscriptionRulesList").innerHTML = rules.map((rule) => {
+  setMarkup($("subscriptionRulesList"), rules.map((rule) => {
     const target = playerById.get(rule.targetId);
     const cells = (rule.cells || []).map((cell) => `${Number(cell.x) + 1}-${Number(cell.y) + 1}`).join(" · ");
     return `<article class="subscription-rule-row"><div><b>${esc(target?.nickname || "참가자")}</b><small>${esc(cells)}칸</small></div><button type="button" data-remove-subscription="${esc(rule.id)}">삭제</button></article>`;
-  }).join("") || '<p class="subscription-empty">아직 구독한 참가자와 칸이 없습니다.</p>';
+  }).join("") || '<p class="subscription-empty">아직 구독한 참가자와 칸이 없습니다.</p>');
   const alerts = [...(game.subscriptionAlerts || [])].reverse();
-  $("subscriptionAlertsList").innerHTML = alerts.slice(0, 30).map((alert) => {
+  setMarkup($("subscriptionAlertsList"), alerts.slice(0, 30).map((alert) => {
     const stamp = Number(alert.at) ? new Date(alert.at).toLocaleTimeString(LANG.locale, { hour: "2-digit", minute: "2-digit", second: "2-digit" }) : "";
     return `<button type="button" class="subscription-alert-row ${alert.kind === "social" ? "is-social" : "is-location"}" data-subscription-alert="${esc(alert.id)}" data-subscription-post="${esc(alert.postId || "")}"><b>${esc(alert.text || "알림")}</b><small>${stamp} · ${Number(alert.cellX) + 1}-${Number(alert.cellY) + 1}칸</small></button>`;
-  }).join("") || '<p class="subscription-empty">구독 알림이 여기에 표시됩니다.</p>';
+  }).join("") || '<p class="subscription-empty">구독 알림이 여기에 표시됩니다.</p>');
 }
 
 // 남은 시간 문구는 한 곳에서만 만든다. 서버 갱신과 1초 시계가 서로 다른 문구를 번갈아 쓰면 깜빡인다.
@@ -5002,6 +5000,9 @@ function patchChildren(current, next) {
   // append와 replaceWith는 노드를 옮겨 오므로 next의 개수가 줄어든다. 처음 개수를 따로 둔다.
   const nodes = [...next.childNodes];
   nodes.forEach((node, index) => {
+    // 순서만 바뀐 줄은 옮긴다. 새로 만들면 얼굴 그림이 깜빡인다.
+    const row = node.dataset?.row, moved = row && current.childNodes[index]?.dataset?.row !== row && [...current.children].find((child, place) => place > index && child.dataset.row === row);
+    if (moved) current.insertBefore(moved, current.childNodes[index]);
     const old = current.childNodes[index];
     if (!old) current.append(node);
     // 사람마다 다른 줄(data-row)은 고쳐 쓰지 않고 통째로 바꾼다. 누르는 사이에 다른 사람의 단추로 바뀌지 않게 한다.
@@ -5014,6 +5015,23 @@ function patchChildren(current, next) {
     }
   });
   while (current.childNodes.length > nodes.length) current.lastChild.remove();
+}
+// 지도의 핀은 달라진 것만 새로 그린다. 1초에 두 번씩 통째로 만들면 그림이 깜빡이고 물결이 끊긴다.
+function patchPins(layer, markup) {
+  const holder = document.createElementNS("http://www.w3.org/2000/svg", "g"), kept = new Map();
+  holder.innerHTML = markup;
+  for (const node of [...layer.children]) if (node.pinMarkup) kept.set(node.pinMarkup, [...(kept.get(node.pinMarkup) || []), node]); else node.remove();
+  const list = [...holder.children].map((node) => {
+    const raw = node.outerHTML, old = kept.get(raw)?.shift();
+    if (old) return old;
+    node.pinMarkup = raw;
+    node.style.setProperty("--fx-phase", `${-Math.round(performance.now() % 2_400)}ms`);
+    node.style.setProperty("--fx-phase-route", `${-Math.round(performance.now() % 1_200)}ms`);
+    return node;
+  });
+  for (const rest of kept.values()) for (const node of rest) node.remove();
+  let next = layer.firstChild;
+  for (const node of list) if (node === next) next = next.nextSibling; else layer.insertBefore(node, next);
 }
 function patchMarkup(element, view, markup) {
   if (element.renderedView !== view) { element.renderedView = view; return setMarkup(element, markup); }

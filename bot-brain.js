@@ -81,6 +81,14 @@ const LINES = Object.freeze({
   agree: { c: ["ㅇㅈ", "나도 {n} 보고 있었음", "ㄹㅇ {n} 수상함", "{n} 맞는 듯", "오 나도"], p: ["저도요", "저도 {n}님 보고 있었어요", "맞아요 {n}님 좀 그래요", "인정이요"] },
   disagree: { c: ["{n:은/는} 아닌 것 같은데", "음 난 {n} 아니라고 봄", "{n}? 그때 {q:이었/였}는데", "{n:은/는} 좀 억울할 듯"], p: ["{n}님은 아닌 것 같아요", "{n}님 그때 {q}에 계셨어요", "음 저는 {n}님은 아니라고 봐요"] },
   alibi: { c: ["{n} 그때 내 근처였음", "{n:은/는} 나랑 있었어", "{n} 아님 내가 봤음"], p: ["{n}님은 그때 제 근처에 계셨어요", "{n}님은 아니에요 제가 봤어요"] },
+  // 사람이 누군가를 의심한다고 말했을 때: 함께 투표하겠다, 증거가 더 필요하다, 기록을 보니 아니다, 지난번에 틀려서 못 믿겠다
+  persuaded: { c: ["ㅇㅋ {n} 투표하면 나도 찍음", "듣고 보니 {n} 맞네 투표 ㄱㄱ", "인정 {n} 찍을게"], p: ["맞는 말 같아요. {n}님 투표하면 저도 찍을게요", "듣고 보니 그래요. {n}님 투표해요", "저도 {n}님 찍을게요"] },
+  needProof: { c: ["{n}? 사건 때 어디 있었는지 말해 줘", "아직 모르겠음 {n} 기록에 뭐 있어?", "{n:이/가} 사건 때 근처였어?"], p: ["{n}님이 사건 때 어디 있었는지 말해 주세요", "아직 모르겠어요. {n}님 기록에 뭐가 있어요?", "{n}님이 사건 때 근처였나요?"] },
+  cleared: { c: ["{n} 아님 사건 때 {q} 기록 있음", "사건 때 {n} {q:이었/였}어 못 감"], p: ["{n}님은 아니에요. 사건 때 {q} 기록이 있어요", "사건 때 {n}님은 {q}에 있었어요. 거기까지 못 가요"] },
+  // 말한 근거를 기록과 맞춰 보니 맞을 때, 다를 때
+  trueFact: { c: ["기록 보니 맞네 {n} 근처였음", "{n} 진짜 가까웠네 하나만 더"], p: ["기록을 보니 맞아요. {n}님이 가까이 있었어요", "{n}님 기록이 맞네요. 조금만 더 말해 주세요"] },
+  wrongFact: { c: ["기록이랑 다른데? 사건 때 {n} {q:이었/였}어", "그 말 틀림 {n} {q}에 있었음"], p: ["기록과 달라요. 사건 때 {n}님은 {q}에 있었어요", "그 말은 기록과 안 맞아요. {n}님은 {q:이었/였}어요"] },
+  lostTrust: { c: ["아까 틀렸잖아 이번엔 기록 보여 줘", "또? {n} 증거부터"], p: ["아까는 시민이었잖아요. 이번엔 기록을 보여 주세요", "이번엔 {n}님 증거부터 듣고 싶어요"] },
   defend: {
     c: ["나 그때 {q:이었/였}음 기록 봐", "아니 왜 나야", "나 아님 {q} 있었어", "억까 ㄴㄴ", "기록 보고 말해", "나 시민인데"],
     p: ["저 그때 {q}에 있었어요 기록 보세요", "저 아니에요", "왜 저예요 ㅠ", "저 {q:이었/였}어요", "기록 한번만 봐 주세요"],
@@ -507,6 +515,16 @@ function mentionedPlayers(text, players) {
     return value.includes(short);
   });
 }
+// 누군가의 이름을 부르며 그 사람이 마피아라고 하거나, 사건 때의 기록을 들어 몰아가는 말. "왜 안 믿어요", "사건 때 근처에 있었어요" 같은 말이 섞여도 놓치지 않는다.
+const BLAMES = /마피아|범인|의심|수상|이상(해|한|함)|찍(자|어|으)|잡(자|아)|내보내|쫓아내|처형|죽였|죽인|거짓말|(사건|암살|제보|혈흔|현장).{0,14}(근처|옆|가까|같|겹|맞|있었)|(기록|위치).{0,14}(같|맞|겹|근처|가까|수상)|\b(?:mafia|sus|suspicious|guilty|killer|liar|lied|killed|vote (?:for|out))\b|マフィア|犯人|あやしい|怪しい|疑|嘘|殺した|近くにいた/i;
+const CLEARS = /(마피아|범인|의심|수상)[^.!?]{0,6}(아니야|아니에요|아닙|아님|아닌|아냐|안 ?되|안 ?돼)|(?:not|isn'?t|innocent|trust)\b.{0,12}(?:mafia|sus|guilty|killer)|innocent|(?:マフィア|犯人)じゃない|無実/i;
+const ASKS_WHO = /누구|누가|누굴|누군|\bwho\b|誰|だれ/i;
+// 기록으로 맞는지 가려낼 수 있는 말: 사건 때 가까이 있었다, 순간이동했다
+const SAYS_NEAR = /(사건|암살|제보|혈흔|현장).{0,14}(근처|옆|가까|같|겹|있었)|(기록|위치).{0,14}(같|겹|근처|가까)|근처에 (있|계)|\b(?:near|close|at the scene|there when)\b|近く|現場/i;
+const SAYS_JUMP = /순간 ?이동|기록이 튀|너무 빨|갑자기 (먼|멀)|teleport|too fast|jumped|瞬間移動|ワープ|速すぎ/i;
+function blames(text) { const value = String(text || ""); return BLAMES.test(value) && !CLEARS.test(value) && !ASKS_WHO.test(value); }
+function claimsIn(text) { const value = String(text || ""); return { near: SAYS_NEAR.test(value), jump: SAYS_JUMP.test(value) }; }
+
 function understand(text) {
   const value = String(text || "").trim();
   if (!/[ㄱ-ㅎ가-힣]/.test(value)) return BotWords.understandForeign(value) || "other";
@@ -532,5 +550,5 @@ module.exports = {
   rememberMafiaPin, guessMafiaPin, readPosts,
   CALL_NAMES, VOICES, LINES, EXACT_LINES, LIVE_RANGE,
   voiceOf, josa, fill, line, lineIn, reasonIn, spokenIn, exactLine, typingMs, readingMs, hash, distance,
-  incidentsOf, recordNear, remember, nudge, learnMafia, suspicions, mentionedPlayers, understand,
+  incidentsOf, recordNear, remember, nudge, learnMafia, suspicions, mentionedPlayers, understand, blames, claimsIn,
 };

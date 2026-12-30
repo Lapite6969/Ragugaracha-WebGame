@@ -4656,14 +4656,9 @@ body.game-immersive .phone-bottom #gameControlModeToggle:focus-visible { outline
   font-size: 14px;
   font-weight: 900;
   letter-spacing: .02em;
-  animation: mode-state-pulse 1.7s ease-in-out infinite;
 }
 .mode-button-state.is-on { color: #087b39; text-shadow: 0 0 7px rgba(23, 184, 83, .4); }
 .mode-button-state.is-off { color: #bd2734; text-shadow: 0 0 7px rgba(220, 45, 57, .35); }
-@keyframes mode-state-pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: .55; }
-}
 body.game-immersive #gameTaskbarNotice {
   display: inline-flex !important;
   flex: 1 1 auto !important;
