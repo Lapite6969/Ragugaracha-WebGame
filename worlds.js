@@ -112,7 +112,7 @@
       area: "변두리 은하|the Outer Galaxy|辺境の銀河", mafia: "침입자|Intruder|侵入者", citizen: "승무원|crewmate,crewmates|乗組員", passerby: "로봇|robot,robots|ロボット", bus: "셔틀|shuttle,shuttles|シャトル",
       power: "동력실|reactor room|動力室", energy: "동력||動力", water: "급수실|water bay,water bay|給水室", tap: "급수||給水", restroom: "세척실|wash room,wash rooms|洗浄室",
       garage: "격납고|hangar,hangars|格納庫", tire: "추진기|thruster,thrusters|推進器", wheel: "엔진 자리|engine spot|エンジンの場所", diner: "배식실|mess hall,mess halls|配食室", soup: "우주 수프|space soup,space soup,space soup|宇宙スープ", church: "명상실|calm room,calm rooms|瞑想室", pray: "명상|meditate,meditates,meditating|瞑想する,瞑想し,瞑想でき,瞑想", cross: "수정 구슬|crystal|水晶玉",
-      sns: "통신기|Comms|通信機", 
+      sns: "통신기|Signals|通信機", 
       boss_in: "미확인 개체 접근|unknown entity approaching|未確認個体接近", lobby: "승강장|docking bay|乗降場", new_room: "함선 띄우기|ready a ship|船を用意する", rooms: "대기 중인 함선", host: "함장|commander|艦長", begin: "발사|liftoff|発射", quit: "탈출정 타기|take the escape pod", quick: "제어판|control panel|制御盤", alerts: "레이더|radar|レーダー", desktop: "계기판|dashboard", map: "항성도|star chart|星図", player: "탑승자|passenger,passengers|搭乗者", chat: "교신|comms|交信", vote: "표결||表決", rules: "수칙|directives|規則", mission: "임무|assignment,assignments|任務", teleport: "워프|warp,warps,warping,warped|ワープ", game: "비행",
       dongs: ["붉은 행성|Red Planet|赤い惑星", "얼음 위성|Ice Moon|氷の衛星", "소행성 지대|Asteroid Belt|小惑星帯", "고리 행성|Ring Planet|環の惑星", "수송 정거장|Cargo Station|輸送ステーション", "모래 행성|Sand Planet|砂の惑星", "푸른 성운|Blue Nebula|青い星雲", "쌍둥이 달|Twin Moons|双子の月", "채굴 기지|Mining Base|採掘基地", "검은 별|Black Star|黒い星", "혜성 길|Comet Trail|彗星の道", "유리 행성|Glass Planet|ガラスの惑星", "관측소|Observatory|観測所", "난파 함선|Lost Cruiser|難破した艦"],
     },

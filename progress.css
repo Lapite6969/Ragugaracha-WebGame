@@ -512,3 +512,12 @@ body.is-matching:not(.tutorial-active) .modal-card { max-height: calc(calc(100 *
   body.is-matching .tutorial-guide:not(.finished) { max-height: calc(calc(100 * var(--dvh, 1dvh)) - 48px - 190px); }
   .tutorial-guide > .match-panel ~ .tutorial-progress { display: none; }
 }
+
+/* 참가자 창(PC): 아래 단추 둘을 한 줄에 나란히 두어 참가자가 한 줄 더 보이게 한다 */
+@media (min-width: 761px) {
+  body.game-immersive #playersApp .desktop-app-content { display: grid; grid-template: auto auto minmax(0, 1fr) auto / repeat(2, minmax(0, 1fr)); row-gap: 0; }
+  body.game-immersive #playersApp .desktop-app-content > * { grid-column: 1 / -1; min-width: 0; }
+  body.game-immersive #playersApp #mafiaTargetPanel { grid-row: 1; } body.game-immersive #playersApp #playersListHeading { grid-row: 2; } body.game-immersive #playersApp #gamePlayersAppList { grid-row: 3; margin-bottom: 8px; }
+  body.game-immersive #playersApp #openAlertsFromPlayers { grid-area: 4 / 1; } body.game-immersive #playersApp #openBlockedFromPlayers { grid-area: 4 / 2; }
+  body.game-immersive #playersApp .desktop-app-content > .wide-button { width: 100%; height: 100%; margin: 0; }
+}
