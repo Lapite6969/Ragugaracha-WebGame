@@ -4491,6 +4491,7 @@ body.game-immersive .phone-app .restaurant-soup-click { min-height: 0 !important
 .map-facility-marker-garage .map-facility-marker-base { fill: #c97a3b !important; }
 .map-facility-marker-restaurant .map-facility-marker-base { fill: #b85240 !important; }
 .map-facility-marker-church .map-facility-marker-base { fill: #658d5c !important; }
+.map-sign { fill: #fff; stroke: #18202a; stroke-width: 3px; paint-order: stroke; stroke-linejoin: round; pointer-events: none; } .map-restroom-base { fill: #4d6fae; stroke: #fff; stroke-width: 2px; }
 .map-facility-marker .map-facility-symbol { fill: #fff !important; stroke: #18202a !important; stroke-width: 2.5px !important; font-size: 11px !important; text-anchor: middle; }
 .map-player-pin text,
 .map-vehicle-marker text,

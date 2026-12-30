@@ -23,7 +23,7 @@ const MUSIC = (() => {
   }
   function load(name) {
     if (!files.has(name)) {
-      const job = fetch(`./assets/music/${name}.mp3?v=3`).then((response) => { if (!response.ok) throw new Error(String(response.status)); return response.arrayBuffer(); }).then((data) => context.decodeAudioData(data));
+      const job = fetch(`./assets/music/${name}.mp3?v=4`).then((response) => { if (!response.ok) throw new Error(String(response.status)); return response.arrayBuffer(); }).then((data) => context.decodeAudioData(data));
       job.catch(() => files.delete(name));
       files.set(name, job);
       // 풀어 놓은 소리는 자리를 많이 차지하므로 최근 세 곡만 둔다.
@@ -86,7 +86,7 @@ const MUSIC = (() => {
   // 무비와 보스전이 잠깐 다른 곡을 쓴다. 빈 이름이면 고른 곡으로 돌아간다.
   function setScene(name, seconds) { if (scene === name) return; scene = name; void update(seconds); }
   // 음성 안내가 나오는 동안에는 잠깐 작게 한다.
-  function duck(on) { if (playing) fade(playing, level() * (on ? 0.35 : 1), on ? 0.15 : 0.8); }
+  function duck(on) { if (playing) fade(playing, level() * (on ? 0.45 : 1), on ? 0.15 : 0.8); }
   function render() {
     const list = document.getElementById("musicList");
     if (!list) return;

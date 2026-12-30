@@ -140,7 +140,7 @@ const SOUND = (() => {
     turn: (kit) => { bell(kit, 880, 0, .18, .4); bell(kit, 1175, .1, .18, .4); bell(kit, 1760, .2, .16, .7); },
   };
   // 소리마다 크기를 고르게 맞추는 배율. 실제로 만들어 재어 본 값이다.
-  const TRIM = { error: 0.87, tick: 2.88, notice: 1.12, slash: 0.43, arrive: 0.61, dead: 0.48, danger: 0.56, boom: 0.46, skill: 1.28, gavel: 0.6, coin: 0.97, turn: 0.92, fanfare: 1.14, matched: 0.32 };
+  const TRIM = { error: 1.5, notice: 2.34, arrive: 0.85, slash: 0.62, dead: 0.56, danger: 0.8, tick: 8.85, boom: 0.48, skill: 1.4, gavel: 1.2, coin: 1.43, fanfare: 1.19, matched: 0.33, turn: 0.76 };
   // 이어서 울리면 시끄러운 소리는 잠깐 쉬었다가 다시 낸다(밀리초).
   const REST = { notice: 1_200, danger: 8_000, tick: 300 };
 

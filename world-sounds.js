@@ -28,6 +28,8 @@ globalThis.WORLD_SOUNDS = ({ tone, air, bell, pluck, thump, run }) => {
       arrive: (kit) => { tone(kit, { from: 58, to: 46, gain: .3, life: .8, type: "sawtooth", attack: .15 }); air(kit, { from: 300, to: 160, gain: .25, life: .8, attack: .1, q: .7 }); thump(kit, .62, .7, 140, 50, .25); },
       slash: (kit) => { air(kit, { from: 6500, to: 700, gain: .55, life: .2, q: 1.6, wet: .5 }); tone(kit, { from: 3300, to: 2300, at: .02, gain: .1, life: .5, ring: 1.4, ratio: 1.41, wet: .7 }); thump(kit, .12, .9, 110, 30, .6); },
       dead: (kit) => { metal(kit, 82, 0, 2.2, .4, 2.4); thump(kit, 0, .9, 120, 24, 1); air(kit, { from: 1800, to: 200, gain: .4, life: 1.2, attack: .1, wet: .7 }); [156, 165].forEach((note) => tone(kit, { from: note, to: note * .5, at: .1, gain: .1, life: 1.8, type: "sawtooth", wet: .7 })); },
+      danger: (kit) => { for (const at of [0, .24, .9, 1.14]) thump(kit, at, at === 0 || at === .9 ? .8 : .5, 70, 34, .24); air(kit, { from: 500, to: 1500, gain: .16, life: 1.3, attack: 1, q: 3, wet: .6 }); [311, 330].forEach((note) => tone(kit, { from: note, gain: .05, life: 1.4, attack: .4, type: "sawtooth", wet: .6 })); },
+      boom: (kit) => { thump(kit, 0, 1, 140, 20, 1.3); air(kit, { from: 2400, to: 70, gain: .8, life: 1.1, type: "lowpass", q: .6, wet: .6 }); metal(kit, 65, .05, 2, .3, 2.4); },
       tick: (kit) => { knock(kit, 0, 900, .3); },
       skill: (kit) => { air(kit, { from: 200, to: 3800, gain: .3, life: .55, attack: .42, wet: .5 }); [233, 277, 330].forEach((note) => tone(kit, { from: note, to: note * 1.06, at: .3, gain: .09, life: .9, attack: .12, wet: .7 })); },
       gavel: (kit) => { for (const at of [0, .22, .5]) { knock(kit, at, 210, .7); metal(kit, 740, at, .35, .06, 1.7); } },
@@ -71,6 +73,7 @@ globalThis.WORLD_SOUNDS = ({ tone, air, bell, pluck, thump, run }) => {
       slash: (kit) => { synth(kit, 3200, 0, .24, .22, 110); air(kit, { from: 8000, to: 700, gain: .35, life: .16, wet: .3 }); thump(kit, .1, .8, 130, 34, .4); },
       dead: (kit) => { synth(kit, 620, 0, 1.2, .18, 30); [.05, .16, .2, .36, .6].forEach((at) => air(kit, { from: 3000, at, gain: .35, life: .05, q: 1.5 })); thump(kit, 0, .9, 150, 26, .9); },
       danger: (kit) => { for (const at of [0, .34, .68]) synth(kit, 620, at, .28, .12, 930); },
+      boom: (kit) => { synth(kit, 900, 0, .5, .16, 30); thump(kit, .05, 1.1, 170, 24, 1); air(kit, { from: 5000, to: 90, at: .05, gain: .7, life: .8, type: "lowpass", wet: .4 }); [.3, .37, .5, .62].forEach((at) => air(kit, { from: 3600, at, gain: .2, life: .04, q: 3 })); },
       tick: (kit) => chip(kit, 2900, 0, .03, .2),
       skill: (kit) => { run(kit, [440, 660, 880, 1320, 1760], .045, (k, note, at) => synth(k, note, at, .16, .09)); air(kit, { from: 1500, to: 9000, gain: .16, life: .4, attack: .2 }); },
       gavel: (kit) => { for (const at of [0, .2]) { thump(kit, at, .7, 210, 60, .16); chip(kit, 196, at, .09, .14); } },
@@ -92,6 +95,7 @@ globalThis.WORLD_SOUNDS = ({ tone, air, bell, pluck, thump, run }) => {
       slash: (kit) => { metal(kit, 2100, 0, .7, .2, 1.47); air(kit, { from: 7000, to: 1200, gain: .45, life: .16, q: 1.3, wet: .3 }); thump(kit, .09, .7, 130, 40, .4); },
       dead: (kit) => { metal(kit, 98, 0, 2, .3, 2.4); [147, 175, 220].forEach((note) => choir(kit, note, .1, 1.8, .13)); thump(kit, 0, .8, 120, 30, .8); },
       danger: (kit) => { for (const at of [0, .16, .32, .72, .88, 1.04]) thump(kit, at, .7, 120, 58, .2); horn(kit, 156, 0, 1.1, .06); },
+      boom: (kit) => { thump(kit, 0, 1.1, 150, 24, 1.1); air(kit, { from: 1800, to: 80, gain: .8, life: .9, type: "lowpass", wet: .6 }); [.28, .4, .47, .62, .8].forEach((at, index) => knock(kit, at, 260 - index * 28, .4)); },
       tick: (kit) => knock(kit, 0, 720, .4),
       skill: (kit) => { run(kit, [392, 494, 587, 784, 988, 1175], .055, (k, note, at) => pluck(k, note, at, .2, .6, { wet: .5 })); air(kit, { from: 2000, to: 9000, gain: .1, life: .6, attack: .25, wet: .5 }); },
       gavel: (kit) => { for (const at of [0, .28]) { metal(kit, 1380, at, .55, .16); thump(kit, at, .6, 240, 90, .13); } },
@@ -168,13 +172,13 @@ globalThis.WORLD_SOUNDS = ({ tone, air, bell, pluck, thump, run }) => {
     },
   };
 };
-// 실제로 만들어 재어 본 배율. 기본 화면의 같은 소리와 크기가 같다.
+// 실제로 만들어 사람 귀에 들리는 크기를 재고 맞춘 배율. 같은 때에 울리는 소리는 어느 스타일이나 크기가 같다.
 globalThis.WORLD_SOUND_TRIM = {
-  horror: { error: 0.57, notice: 1.14, arrive: 0.25, slash: 0.32, dead: 0.35, tick: 1.41, skill: 0.84, gavel: 0.87, coin: 0.77, fanfare: 0.95, matched: 0.31, turn: 0.86, click: 3.22, key: 3.97, start: 0.77, win: 2.13, lose: 0.32 },
-  pink: { error: 1.13, notice: 0.56, arrive: 1.21, slash: 0.91, dead: 1.9, danger: 2.48, tick: 1.82, boom: 0.87, skill: 0.96, gavel: 1.49, coin: 0.93, fanfare: 0.87, matched: 1.38, turn: 0.95, click: 4.65, key: 5.96, start: 2.23, win: 2.46, lose: 3.21 },
-  cyber: { error: 1.17, notice: 1.62, arrive: 1.56, slash: 0.43, dead: 0.52, danger: 2.5, tick: 2.74, skill: 2.2, gavel: 0.43, coin: 1.49, fanfare: 1.57, matched: 0.32, turn: 1.75, click: 6, key: 6, start: 0.43, win: 0.58, lose: 0.57 },
-  dungeon: { error: 0.52, notice: 0.74, arrive: 0.8, slash: 0.46, dead: 0.68, danger: 0.52, tick: 1.06, skill: 0.75, gavel: 0.58, coin: 1.56, fanfare: 1.92, matched: 0.33, turn: 0.65, click: 3.46, key: 6, start: 0.76, win: 0.62, lose: 1.13 },
-  pirate: { error: 0.54, notice: 1.12, arrive: 0.69, slash: 0.44, dead: 0.59, danger: 0.51, tick: 1.07, boom: 0.4, skill: 1.3, gavel: 0.81, coin: 1.38, fanfare: 0.71, matched: 0.25, turn: 0.97, click: 4.28, key: 3.01, start: 2.49, win: 1.4, lose: 3.06 },
-  space: { error: 0.59, notice: 0.52, arrive: 0.31, slash: 0.46, dead: 0.29, danger: 1.85, tick: 1.68, boom: 0.38, skill: 1.2, gavel: 1.22, coin: 0.87, fanfare: 0.85, matched: 0.29, turn: 0.82, click: 5.63, key: 6, start: 0.91, win: 2.05, lose: 2.55 },
-  dev: { error: 2.02, notice: 2.22, arrive: 3.78, slash: 4.52, dead: 2.46, danger: 3.08, tick: 3, boom: 1.51, skill: 1.88, gavel: 1.83, coin: 1.04, fanfare: 1.31, matched: 1.92, turn: 1.13, click: 3.46, key: 3.61, start: 3.38, win: 2.79, lose: 2.93 },
+  horror: { click: 3.94, key: 5.91, start: 1.14, win: 4.02, lose: 0.5, error: 1, notice: 2.05, arrive: 0.54, slash: 0.46, dead: 0.42, danger: 0.72, boom: 0.39, tick: 5.55, skill: 1.4, gavel: 1.33, coin: 1.16, fanfare: 1.09, matched: 0.29, turn: 0.95 },
+  pink: { click: 5.93, key: 8.3, start: 1.96, win: 2.83, lose: 6.05, error: 2.1, notice: 0.87, arrive: 1.21, slash: 1.74, dead: 2.42, danger: 2.6, tick: 5.63, boom: 1.08, skill: 0.81, gavel: 1.43, coin: 1.24, fanfare: 1.13, matched: 0.81, turn: 0.83 },
+  cyber: { click: 10.72, key: 10.61, start: 0.82, win: 1.16, lose: 1.02, error: 1.53, notice: 3.65, arrive: 2.23, slash: 0.66, dead: 0.62, danger: 3.79, boom: 0.36, tick: 7.13, skill: 2.56, gavel: 0.86, coin: 2.24, fanfare: 2, matched: 0.32, turn: 2.37 },
+  dungeon: { click: 4.43, key: 17.73, start: 1.16, win: 1.29, lose: 1.64, error: 0.93, notice: 1.34, arrive: 1.07, slash: 0.73, dead: 0.65, danger: 0.53, boom: 0.44, tick: 4.3, skill: 0.8, gavel: 1, coin: 1.65, fanfare: 2.34, matched: 0.31, turn: 0.71 },
+  pirate: { click: 5.43, key: 4.38, start: 4.11, win: 2.6, lose: 4.72, error: 1, notice: 1.55, arrive: 0.94, slash: 0.65, dead: 0.61, danger: 0.6, tick: 4.29, boom: 0.41, skill: 1.98, gavel: 1.22, coin: 1.22, fanfare: 1.16, matched: 0.26, turn: 1.03 },
+  space: { click: 4.89, key: 7.55, start: 1.83, win: 2.27, lose: 3.67, error: 1.06, notice: 0.86, arrive: 0.69, slash: 0.74, dead: 0.41, danger: 3.32, tick: 4.57, boom: 0.36, skill: 1.73, gavel: 2.54, coin: 1.17, fanfare: 0.97, matched: 0.28, turn: 1.13 },
+  dev: { click: 4.32, key: 5.25, start: 6.4, win: 4.81, lose: 5.05, error: 3.45, notice: 4.98, arrive: 2.88, slash: 6.49, dead: 2.74, danger: 3.11, tick: 8.68, boom: 1.58, skill: 2.75, gavel: 2.91, coin: 1.82, fanfare: 1.94, matched: 1.9, turn: 1.78 },
 };

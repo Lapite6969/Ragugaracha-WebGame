@@ -97,7 +97,7 @@ function playStyleVoice(name) {
   // 녹음은 한국어뿐이다. 다른 언어로 볼 때는 글자로만 알린다.
   if (LANG.code !== "ko" || !STYLE_VOICES.includes(clip)) return Promise.resolve();
   const job = newAnnouncement();
-  const playback = voiceQueueTail.then(() => announcementIsCurrent(job) ? playAudioToEnd(`./assets/voice/${uiStyle()}/ko-${clip}.mp3?v=4`, "speech", true) : undefined);
+  const playback = voiceQueueTail.then(() => announcementIsCurrent(job) ? playAudioToEnd(`./assets/voice/${uiStyle()}/ko-${clip}.mp3?v=4`, `voice/${uiStyle()}/${clip}`, true) : undefined);
   voiceQueueTail = playback.catch(() => {});
   return playback;
 }
@@ -426,10 +426,18 @@ function shuffle(items) {
   }
   return result;
 }
-// 파일마다 녹음 크기가 달라서, [게임 소리]를 100으로 했을 때 음성 채팅과 비슷하게 들리도록 하나씩 맞춘 값이다.
-const SOUND_LEVEL = Object.freeze({
-  start: .29, win: .3, lose: .3, click: .22, key: .13, made: 1,
-  gameStarted: 1, voteStarted: .76, assassinated: .89, mafiaVictory: .69, citizenVictory: 1, speech: .85,
+// 사람 귀에 들리는 크기를 재서 맞춘 값이다. 처음 설정에서 음성 -18, 컷인 소리 -22, 브금 -27, 단추 소리 -38 (LUFS).
+const SOUND_LEVEL = Object.freeze({ start: 0.35, win: 0.34, lose: 0.36, click: 0.37, key: 0.32, made: 1, assassinated: 1.15, speech: .6 });
+// 녹음한 음성은 파일마다 크기가 달라 하나씩 맞춘다.
+const VOICE_LEVEL = Object.freeze({
+  classic: { start: .71, vote: .44, voteEnd: .61, mafiaWin: .83, citizenWin: .41 },
+  horror: { start: .48, vote: .56, voteEnd: .64, mafiaWin: .60, citizenWin: .51 },
+  pink: { start: .50, vote: .55, voteEnd: .66, mafiaWin: .46, citizenWin: .45 },
+  cyber: { start: .62, vote: .55, voteEnd: .56, mafiaWin: .58, citizenWin: .54 },
+  dungeon: { start: .52, vote: .50, voteEnd: .44, mafiaWin: .57, citizenWin: .56 },
+  pirate: { start: .60, vote: .48, voteEnd: .45, mafiaWin: .49, citizenWin: .53 },
+  space: { start: .51, vote: .50, voteEnd: .52, mafiaWin: .48, citizenWin: .60 },
+  dev: { start: .73, vote: .70, voteEnd: .59, mafiaWin: .56, citizenWin: .62 },
 });
 const DEFAULT_VOLUME = Object.freeze({ game: 70, music: 45, voice: 100 });
 const volume = (() => {
@@ -441,7 +449,8 @@ const volume = (() => {
 })();
 // 음성 채팅을 하는 동안에는 게임 소리를 절반으로 낮춰 말소리가 묻히지 않게 한다.
 function gameSoundVolume(name) {
-  return Math.max(0, Math.min(1, (SOUND_LEVEL[name] ?? .3) * volume.game / 100 * (window.VoiceChat?.live ? .5 : 1)));
+  const [, style, clip] = String(name).split("/");
+  return Math.max(0, Math.min(1, (VOICE_LEVEL[style]?.[clip] ?? SOUND_LEVEL[name] ?? .3) * volume.game / 100 * (window.VoiceChat?.live ? .5 : 1)));
 }
 function setVolume(kind, value) {
   volume[kind] = Math.max(0, Math.min(100, Math.round(Number(value) || 0)));
@@ -481,7 +490,8 @@ function playSfx(name) {
   // 화면 스타일마다 다른 소리. 울리는 때는 어디서나 같다.
   if (SOUND.has(name)) { SOUND.play(name, gameSoundVolume(SFX[name] ? name : "made")); return; }
   const url = SFX[name];
-  if (!url) return;
+  // 다른 스타일의 소리를 아직 못 받았으면 기본 화면의 소리로 대신하지 않고 조용히 넘어간다.
+  if (!url || (uiStyle() !== "classic" && !kids.on)) return;
   let audio = sfxPlayers.get(name);
   if (!audio) {
     audio = new Audio(url);
@@ -507,10 +517,11 @@ function playAudioToEnd(url, name, voice = false) {
     const finish = () => {
       if (finished) return;
       finished = true;
-      if (playingVoice?.audio === audio) playingVoice = null;
+      if (playingVoice?.audio === audio) { playingVoice = null; MUSIC.duck(false); }
       resolve();
     };
-    if (voice) playingVoice = { audio, stop: () => { audio.pause(); finish(); } };
+    // 음성이 나오는 동안에는 브금을 작게 한다.
+    if (voice) { playingVoice = { audio, stop: () => { audio.pause(); finish(); } }; MUSIC.duck(true); }
     audio.addEventListener("ended", finish, { once: true });
     audio.addEventListener("error", finish, { once: true });
     audio.play().catch(finish);
@@ -518,7 +529,8 @@ function playAudioToEnd(url, name, voice = false) {
 }
 
 function playSfxToEnd(name) {
-  return playAudioToEnd(SFX[name], name);
+  if (SOUND.has(name)) { playSfx(name); return new Promise((resolve) => setTimeout(resolve, 2_000)); }
+  return uiStyle() !== "classic" && !kids.on ? Promise.resolve() : playAudioToEnd(SFX[name], name);
 }
 
 // 제때 나오지 못한 안내는 버린다. 화면이 꺼졌거나 다른 탭에 있는 동안 밀린 안내가 나중에 몰아서 나오지 않게 한다.
@@ -546,7 +558,7 @@ function playVoice(name) {
   // 녹음된 음성은 한국어뿐이라, 다른 언어로 볼 때는 브라우저 음성으로 읽는다.
   if (LANG.code !== "ko") return speakSystemText(VOICE_TEXT[name]);
   const job = newAnnouncement();
-  const playback = voiceQueueTail.then(() => announcementIsCurrent(job) ? playAudioToEnd(url, name, true) : undefined);
+  const playback = voiceQueueTail.then(() => announcementIsCurrent(job) ? playAudioToEnd(url, STYLE_VOICES.includes(STYLE_VOICE_OF[name]) ? `voice/classic/${STYLE_VOICE_OF[name]}` : name, true) : undefined);
   voiceQueueTail = playback.catch(() => {});
   return playback;
 }
@@ -1189,7 +1201,7 @@ function moveCutinCurtain(paint, opening, time = CUTIN_CURTAIN_MS) {
     let done = false;
     const finish = () => { if (done) return; done = true; paint(opening ? 0 : 1, opening); resolve(); };
     const step = () => {
-      if (done) return;
+      if (done || document.hidden) return;
       const progress = (performance.now() - startedAt) / time;
       if (progress >= 1) return finish();
       paint(opening ? 1 - progress : progress, opening);
@@ -1212,7 +1224,15 @@ async function showGameCutin(kind, detail, after, resultSound = "win", job = new
   // 화면 스타일을 골랐으면 그 스타일의 장면(피, 하트, 성문, 파도 …)을 쓴다.
   // 이긴 사람 가운데 스킨을 쓰는 사람이 있으면 그 캐릭터들이 함께 서고, 연출 스킨이 있으면 그 장면으로 끝난다.
   const winners = ending ? winnersWithSkins(state.game) : [];
-  const look = ending ? resultSound : kind, scene = THEME_FX.curtain($("cutinCurtain"), look, winners.find((player) => player.look.fx)?.look.fx), paint = scene?.paint || cutinCurtainPainter(look);
+  const look = ending ? resultSound : kind;
+  let scene = null, spare = null;
+  try { scene = THEME_FX.curtain($("cutinCurtain"), look, winners.find((player) => player.look.fx)?.look.fx); } catch { /* 장면을 못 만들면 기본 커튼을 쓴다 */ }
+  // 장면을 그리다 실패해도(그림을 못 받았을 때 등) 컷인은 반드시 나오고, 다음 컷인의 줄도 막히지 않는다.
+  const paint = (...frame) => {
+    if (!spare && scene) try { scene.paint(...frame); return; } catch { scene.stop(); }
+    spare ||= cutinCurtainPainter(look);
+    spare(frame[0]);
+  };
   document.body.classList.toggle("game-starting", kind === "start");
   overlay.dataset.look = look;
   $("cutinTitle").textContent = CUTIN_TITLES[kind];
@@ -1234,14 +1254,14 @@ async function showGameCutin(kind, detail, after, resultSound = "win", job = new
     if (!still) await moveCutinCurtain(paint, false, scene?.time);
     if (job.epoch !== announcementEpoch) return;
     overlay.classList.add("message-visible");
-    if (scene && FX.level === "full") scene.idle();
+    if (scene && !spare && FX.level === "full") scene.idle();
     const voiceName = ending
       ? detail.includes("마피아") ? "mafiaVictory" : detail.includes("시민") ? "citizenVictory" : null
       : kind === "vote" ? "voteStarted" : "gameStarted";
     const shownAt = performance.now();
     const audioPlayback = Promise.all([
       Promise.resolve().then(() => playVoice(voiceName)).catch(() => {}),
-      playSfxToEnd(ending ? resultSound : "start").catch(() => {}),
+      playSfxToEnd(ending ? resultSound : kind === "vote" ? "gavel" : kind === "boss" ? "matched" : "start").catch(() => {}),
     ]);
     let audioTimeout;
     try {
@@ -4086,26 +4106,28 @@ const MAP_CLOSE = 1.8;
 const MAP_MARKS = ".map-player-pin, .map-vehicle-marker, .map-facility-marker, .map-route-pin, .map-nearby-pin, .map-incident-pin, .map-herb-pin, .map-restroom-marker, .map-bystander-pin";
 // 한글과 일본어 글자는 영어 글자보다 두 배쯤 넓다.
 const mapNameWidth = (name) => Array.from(name).reduce((sum, letter) => sum + (letter > "\u2e80" ? 1 : .6), 0);
+// 할 일 글에 나오는 시설 이름. 지도에서 가야 할 곳 하나만 노란 테와 이름으로 짚어 준다.
+const TASK_PLACE = { power: "전력", water: "상수도", garage: "정비소", restaurant: "식당", church: "교회" };
 function mapMarkRank(group) {
   const id = group.dataset.playerId, world = state.game?.world, me = currentPlayer(), chosen = state.selectedMapTransitDestination;
   const picked = chosen && Math.hypot(Number(group.dataset.mapPointX) - Number(chosen.x), Number(group.dataset.mapPointY) - Number(chosen.y)) < 1;
   const rank = (order, size, reach, extra = {}) => ({ order: picked ? Math.min(order, 1) : order, size, reach, picked, ...extra });
-  if (group.matches(".map-own-pin")) return rank(0, 1.9, 9, { key: true });
-  if (group.matches(".map-vehicle-marker")) return id === state.userId ? rank(0, 1.5, 15, { key: true }) : rank(4, 1.15, 15);
-  if (group.matches(".map-nearby-pin.is-mafia")) return rank(1, 1.9, 10, { key: true });
-  if (group.matches(".map-incident-pin")) return rank(1, 1.4, 12, { key: true });
+  if (group.matches(".map-own-pin")) return rank(0, 1.35, 9, { key: true });
+  if (group.matches(".map-vehicle-marker")) return id === state.userId ? rank(0, 1.2, 15, { key: true, quiet: true }) : rank(4, 1, 15, { quiet: true });
+  if (group.matches(".map-nearby-pin.is-mafia")) return rank(1, 1.25, 10, { key: true });
+  if (group.matches(".map-incident-pin")) return rank(1, 1.15, 12, { key: true });
   if (group.matches(".map-facility-marker")) {
     const facility = world?.facilities?.[group.dataset.facilityId], name = String(facility?.name || "").replace(/^가상\s*/, "");
-    const wanted = group.classList.contains("is-chosen") || group.classList.contains("recommended-navigation-target") || Boolean(name && state.gameTaskbarRecommendation?.includes(name)) || (facility?.active && me?.alive);
-    return wanted ? rank(2, 1.4, 18, { key: true, wanted: true }) : rank(4, 1.05, 18);
+    const wanted = group.classList.contains("is-chosen") || group.classList.contains("recommended-navigation-target") || Boolean(state.gameTaskbarQuestEnabled && state.gameTaskbarRecommendation && (state.gameTaskbarRecommendation.includes(TASK_PLACE[facility?.id]) || (name && state.gameTaskbarRecommendation.includes(name)))) || (facility?.active && me?.alive);
+    return wanted ? rank(2, 1.3, 16, { key: true, wanted: true }) : rank(4, 1, 16, { quiet: true });
   }
   if (group.matches(".map-player-pin")) {
     const player = (state.game?.nearbyCoordinates || state.game?.mafiaCoordinates || []).find((entry) => entry.id === id);
-    if (knownMafiaIds(state.game).has(id)) return rank(1, 1.7, 9, { key: true });
-    return player?.live === false ? rank(6, 1, 9, { old: true }) : rank(3, 1.6, 9);
+    if (knownMafiaIds(state.game).has(id)) return rank(1, 1.3, 9, { key: true });
+    return player?.live === false ? rank(6, .85, 9, { old: true }) : rank(3, 1.2, 9);
   }
-  if (group.matches(".map-restroom-marker")) return rank(5, 1.05, 13);
-  return rank(3, 1.25, 10);
+  if (group.matches(".map-restroom-marker")) return rank(5, .9, 13);
+  return rank(3, 1.05, 10);
 }
 function tidyMap(svg) {
   const layer = svg.querySelector("#mapDynamicLayer"), text = parseFloat(svg.style.getPropertyValue("--map-text"));
@@ -4132,12 +4154,14 @@ function tidyMap(svg) {
     mark.gap = mark.reach * scale;
     if (mark.order <= 4) taken.push([x - mark.gap * .8, y - mark.gap * .8, x + mark.gap * .8, y + mark.gap * .8]);
   }
-  for (const { group, x, y, gap, order, key, old, picked } of marks) {
+  // 시설은 그림만으로 알 수 있으므로 이름은 지금 갈 곳이거나, 고르는 중이거나, 지도를 키웠을 때만 쓴다.
+  const close = kids.on || state.mapCamera.scale >= 1.6 || Boolean(svg.closest(".is-facility-picking"));
+  for (const { group, x, y, gap, order, key, old, picked, quiet } of marks) {
     const name = group.querySelector(":scope > text");
     if (!name) continue;
     if (group.matches(".map-own-pin") && name.textContent.includes("·")) name.textContent = "나";
-    const size = text * (key ? 1.2 : 1), wide = mapNameWidth(name.textContent) * size, tall = size * 1.1;
-    name.style.setProperty("--name-scale", key ? 1.2 : 1);
+    const size = text * (key ? 1.1 : 1), wide = mapNameWidth(name.textContent) * size, tall = size * 1.1;
+    name.style.setProperty("--name-scale", key ? 1.1 : 1);
     const spots = [
       ["start", x + gap + 3, y + size * .36, [x + gap + 3, y - tall / 2, x + gap + 3 + wide, y + tall / 2]],
       ["end", x - gap - 3, y + size * .36, [x - gap - 3 - wide, y - tall / 2, x - gap - 3, y + tall / 2]],
@@ -4145,7 +4169,7 @@ function tidyMap(svg) {
       ["middle", x, y - gap - size * .3, [x - wide / 2, y - gap - 1 - tall, x + wide / 2, y - gap - 1]],
     ];
     const inside = ([, , , box]) => box[0] >= 0 && box[1] >= 0 && box[2] <= 600 && box[3] <= 600;
-    const spot = old && far && !picked ? null : spots.find((entry) => free(entry[3])) || (order <= 2 || picked ? spots.find(inside) || spots[0] : null);
+    const spot = (old && far || quiet && !close) && !picked ? null : spots.find((entry) => free(entry[3])) || (order <= 2 || picked ? spots.find(inside) || spots[0] : null);
     name.classList.toggle("is-tucked", !spot);
     if (!spot) continue;
     name.setAttribute("text-anchor", spot[0]);
@@ -4157,7 +4181,7 @@ function tidyMap(svg) {
 // 지도 글자는 창 크기가 달라도 화면에서 늘 읽을 수 있는 크기로 맞추고, 지도를 키우면 조금 더 커진다.
 const smallScreen = () => window.innerWidth <= 760 || window.innerHeight < 480;
 function mapTextSize(scale, unit) {
-  return Math.min(smallScreen() ? 18 : 22, (smallScreen() ? 13 : 16) * Math.sqrt(scale)) * unit;
+  return Math.min(smallScreen() ? 15 : 18, (smallScreen() ? 11 : 13) * Math.sqrt(scale)) * unit;
 }
 function setMapCamera(camera) {
   state.mapCamera = camera;
@@ -4204,6 +4228,9 @@ function onMapPlayerName(event) {
 }
 // 그림 한 장에 모아 둔 시설 그림의 차례
 const WORLD_THINGS = ["power", "water", "garage", "restaurant", "church", "restroom", "passerby"];
+// 시설 그림은 글꼴이나 그림 파일이 없어도 늘 보이도록 선으로 직접 그린다. 뜻이 바로 통하게 모든 스타일이 같은 그림을 쓴다.
+const MAP_SIGNS = { power: "M27 4L11 27h10l-4 17 19-25H25z", water: "M24 5q14 18 14 26a14 13 0 0 1-28 0q0-8 14-26z", garage: "M31 6a10 10 0 0 0-9 14L7 35l6 6 15-15a10 10 0 0 0 13-12l-6 6-6-2-2-6 6-6q-1 0-2 0z", restaurant: "M5 22h38q0 14-11 18v3H16v-3Q5 36 5 22zM15 6h3v11h-3zM23 4h3v13h-3zM31 6h3v11h-3z", church: "M20 5h8v9h9v8h-9v21h-8V22h-9v-8h9z", restroom: "M24 6L4 24h6v18h11V30h6v12h11V24h6z" };
+const mapSign = (id, x, y, size = 21) => `<path class="map-sign" d="${MAP_SIGNS[id] || MAP_SIGNS.church}" transform="translate(${Number(x) - size / 2} ${Number(y) - size / 2}) scale(${size / 48})"/>`;
 const worldThing = (id, x, y, size = 34) => `<use class="map-world-thing" href="#world-${id}" x="${Number(x) - 17}" y="${Number(y) - 17}"${size === 34 ? "" : ` transform="translate(${x} ${y}) scale(${size / 34}) translate(${-x} ${-y})"`}/>`;
 function mapDongLabels(world) {
   return (world.legalDongs || []).map((name, dongIndex) => {
@@ -4406,7 +4433,7 @@ function renderMapApp() {
     : [];
   const restroomMarkers = restroomPoints.map((restroom) => {
     const [x, y] = point(restroom.x, restroom.y).split(",");
-    return `<g class="map-restroom-marker" role="button" aria-label="목적지" data-transit-destination="true" data-map-destination-label="목적지" data-map-point-x="${restroom.x}" data-map-point-y="${restroom.y}"><circle class="map-destination-hit" cx="${x}" cy="${y}" r="20"/>${rideArt ? `<circle class="map-world-spot" cx="${x}" cy="${y}" r="13"/>${worldThing("restroom", x, y, 26)}` : `<path d="M${Number(x) - 8} ${Number(y) - 3} L${x} ${Number(y) - 11} L${Number(x) + 8} ${Number(y) - 3} Z"/><rect x="${Number(x) - 7}" y="${Number(y) - 3}" width="14" height="12" rx="1"/><rect class="map-restroom-door" x="${Number(x) - 2}" y="${Number(y) + 2}" width="4" height="7"/>`}</g>`;
+    return `<g class="map-restroom-marker" role="button" aria-label="목적지" data-transit-destination="true" data-map-destination-label="목적지" data-map-point-x="${restroom.x}" data-map-point-y="${restroom.y}"><circle class="map-destination-hit" cx="${x}" cy="${y}" r="20"/>${rideArt ? `<circle class="map-restroom-base" cx="${x}" cy="${y}" r="13"/>${mapSign("restroom", x, y, 18)}` : `<path d="M${Number(x) - 8} ${Number(y) - 3} L${x} ${Number(y) - 11} L${Number(x) + 8} ${Number(y) - 3} Z"/><rect x="${Number(x) - 7}" y="${Number(y) - 3}" width="14" height="12" rx="1"/><rect class="map-restroom-door" x="${Number(x) - 2}" y="${Number(y) + 2}" width="4" height="7"/>`}</g>`;
   }).join("");
   const [ownX, ownY] = point(coordinate.x, coordinate.y).split(",");
   const power = world.facilities?.power;
@@ -4414,10 +4441,9 @@ function renderMapApp() {
   const facilities = [power, water, world.facilities?.garage, world.facilities?.restaurant, world.facilities?.church].filter((facility) => facility && (!blackout || facility === power)).map((facility) => {
     const [x, y] = point(facility.x, facility.y).split(",");
     const name = String(facility.name || "시설").replace(/^가상\s*/, "");
-    const symbol = ({ power: "ϟ", water: "≈", garage: "⚒", restaurant: "●", church: "✚" })[facility.id] || "◆";
     // 이름은 아이콘 바로 오른쪽에, 지도 끝에서 잘리면 왼쪽에 붙인다.
-    const labelGap = rideArt ? 20 : 15, atEdge = Number(x) + labelGap + nameWidth(name) * Math.max(14, labelSize) > 600;
-    return `<g class="map-facility-marker map-facility-marker-${esc(facility.id)}${jobPick?.facilityId === facility.id ? " is-chosen" : ""}" data-facility-id="${esc(facility.id)}" data-transit-destination="true" data-map-destination-label="${esc(name)}" data-map-point-x="${facility.x}" data-map-point-y="${facility.y}"><circle class="map-destination-hit" cx="${x}" cy="${y}" r="20"/>${rideArt ? `<circle class="map-facility-marker-base map-world-spot" cx="${x}" cy="${y}" r="18"/>${worldThing(facility.id, x, y)}` : `<rect class="map-facility-marker-base" x="${Number(x) - 12}" y="${Number(y) - 12}" width="24" height="24" rx="6"/><text class="map-facility-symbol" x="${x}" y="${Number(y) + 5}">${symbol}</text>`}<text text-anchor="${atEdge ? "end" : "start"}" x="${Number(x) + (atEdge ? -labelGap : labelGap)}" y="${Number(y) + 4}">${esc(name)}</text></g>`;
+    const labelGap = 18, atEdge = Number(x) + labelGap + nameWidth(name) * Math.max(14, labelSize) > 600;
+    return `<g class="map-facility-marker map-facility-marker-${esc(facility.id)}${jobPick?.facilityId === facility.id ? " is-chosen" : ""}" data-facility-id="${esc(facility.id)}" data-transit-destination="true" data-map-destination-label="${esc(name)}" data-map-point-x="${facility.x}" data-map-point-y="${facility.y}"><circle class="map-destination-hit" cx="${x}" cy="${y}" r="20"/><circle class="map-facility-marker-base" cx="${x}" cy="${y}" r="16"/>${mapSign(facility.id, x, y)}<text text-anchor="${atEdge ? "end" : "start"}" x="${Number(x) + (atEdge ? -labelGap : labelGap)}" y="${Number(y) + 4}">${esc(name)}</text></g>`;
   }).join("");
   const ownColor = playerColor(state.userId);
   const ownMapName = `${me?.nickname || "나"} · 나`;
@@ -5633,8 +5659,6 @@ function showOnlineGameEnd(game) {
   const tale = state.room?.story;
   countStep("game_end", { kind: tale ? "story" : state.room?.ranked ? "ranked" : "room", won });
   if (!tale) state.lastResult = !won ? "방금 한 판 졌어요. 이번엔 같이 이겨요!" : player.role === "mafia" ? "방금 마피아로 끝까지 안 들키고 이겼어요. 나를 잡아 볼래요?" : "방금 숨은 마피아를 찾아냈어요. 다음 판은 같이 해요!";
-  // 보스를 이긴 스토리는 투표와 심판 장면이 바로 이어지므로 끝을 알리는 화면을 따로 띄우지 않는다.
-  if (tale && won && tale.boss) { void storyFightEnd(game, tale.stage, tale.boss); return; }
   // 끝을 알리는 장면이 어떤 까닭으로든 멈추어도 이야기는 반드시 이어진다.
   let told = false;
   const tellEnd = () => { if (told) return; told = true; void storyFightEnd(game, tale.stage, tale.boss); };
@@ -5871,10 +5895,10 @@ function applyOnlineSnapshot(snapshot) {
       state.quickActionsOpen = true;
       renderGame();
       startOnlineTicker();
-      // 시작을 알리는 전체 화면은 하나만 나온다. 스토리는 상대 소개를 이미 보았으므로 바로 시작한다.
+      // 시작을 알리는 전체 화면은 어느 판에서나 하나씩 나온다.
       const boss = nextGame.players.find((player) => player.id === state.room?.boss?.id);
       countStep("game_start", { kind: state.room?.story ? "story" : state.room?.ranked ? "ranked" : "room", people: nextGame.players.filter((player) => !player.isBot).length });
-      if (!boss && !state.room?.story) queueGameCutin("start", "게임이 시작되었습니다.", null, "start");
+      if (!boss || state.room?.story) queueGameCutin("start", "게임이 시작되었습니다.", null, "start");
       if (boss && !state.room?.story) queueGameCutin("boss", `${boss.nickname} 등장. 어느 편인지는 아직 모릅니다.`, null, "start");
     } else {
       const priorSystemMessages = new Set((previousGame?.messages || []).filter((message) => message.system).map((message) => message.id));
