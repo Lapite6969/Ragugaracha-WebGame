@@ -2492,7 +2492,11 @@ function setupGameAppWindowInteractions() {
 const plainPlace = (location) => String(location || "").replace(/^강남구 /, "");
 const dongName = (location) => plainPlace(location).replace(/ \d\d-\d\d$/, "");
 const locationCell = (location) => { const [, x, y] = /(\d\d)-(\d\d)$/.exec(location || "") || []; return x ? { x: x - 1, y: y - 1 } : null; };
-const clockLabel = (at) => new Date(at).toLocaleTimeString(LANG.locale, { hour: "2-digit", minute: "2-digit" });
+// 시각을 적는 도구는 만드는 데 오래 걸려 언어마다 하나만 만들어 둔다.
+const clockPens = {};
+const clockPen = (more = {}) => (clockPens[LANG.locale + Object.keys(more)] ||= new Intl.DateTimeFormat(LANG.locale, { hour: "2-digit", minute: "2-digit", ...more }));
+const clockLabel = (at) => clockPen().format(new Date(at));
+const secondLabel = (at) => clockPen({ second: "2-digit" }).format(new Date(at));
 // 영어처럼 직업 이름이 길면 얼굴 그림을 가리거나 판자 밖으로 나간다. 들어갈 때까지 글자를 줄인다.
 let badgeKey = "";
 function fitRoleBadge(text) {
@@ -4151,7 +4155,7 @@ function renderLiveChatApp() {
   const feed = $("gameChatFeed");
   const viewport = captureFeedViewport(feed);
   setMarkup(feed, (game.messages || []).map((message) => {
-    const time = new Date(message.at).toLocaleTimeString(LANG.locale, { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    const time = secondLabel(message.at);
     const scrollKey = String(message.id || `${message.at || 0}-${message.nickname || ""}-${message.text || ""}`);
     if (message.system) return '<div class="live-chat-system" data-feed-scroll-key="' + esc(scrollKey) + '"><time>' + time + "</time><b>" + esc(message.text) + "</b></div>";
     const own = Boolean(message.own);
@@ -5042,7 +5046,7 @@ function renderSubscriptionsApp() {
   }).join("") || '<p class="subscription-empty">아직 구독한 참가자와 칸이 없습니다.</p>');
   const alerts = [...(game.subscriptionAlerts || [])].reverse();
   setMarkup($("subscriptionAlertsList"), alerts.slice(0, 30).map((alert) => {
-    const stamp = Number(alert.at) ? new Date(alert.at).toLocaleTimeString(LANG.locale, { hour: "2-digit", minute: "2-digit", second: "2-digit" }) : "";
+    const stamp = Number(alert.at) ? secondLabel(alert.at) : "";
     return `<button type="button" class="subscription-alert-row ${alert.kind === "social" ? "is-social" : "is-location"}" data-subscription-alert="${esc(alert.id)}" data-subscription-post="${esc(alert.postId || "")}"><b>${esc(alert.text || "알림")}</b><small>${stamp} · ${Number(alert.cellX) + 1}-${Number(alert.cellY) + 1}칸</small></button>`;
   }).join("") || '<p class="subscription-empty">구독 알림이 여기에 표시됩니다.</p>');
 }

@@ -86,6 +86,8 @@ c*=1.-.42*smoothstep(.45,1.05,length((v-.5)*vec2(1.15,1.)));c=mix(c,vec3(0.),dim
     gl.vertexAttribPointer(slotOf, 2, gl.FLOAT, false, 0, 0);
     return true;
   }
+  // 화면 크기를 매번 물으면 그때마다 배치를 다시 셈한다. 1초에 한 번만 잰다.
+  let wide = 0, high = 0, sizedAt = -1e9;
   function draw(now) {
     frame = 0;
     if (!gl || !picture || document.hidden) return;
@@ -96,7 +98,8 @@ c*=1.-.42*smoothstep(.45,1.05,length((v-.5)*vec2(1.15,1.)));c=mix(c,vec3(0.),dim
     // 컴퓨터가 버거워하면 저절로 거칠게 그린다.
     slow = slow * 0.9 + (gap > 55 ? 1 : 0) * 0.1;
     if (slow > 0.6 && scale > 0.4) { scale *= 0.8; slow = 0; }
-    const width = Math.max(320, Math.round(innerWidth * Math.min(1.25, devicePixelRatio || 1) * scale)), height = Math.max(200, Math.round(width * innerHeight / innerWidth));
+    if (now - sizedAt > 1_000) { wide = innerWidth; high = innerHeight; sizedAt = now; }
+    const width = Math.max(320, Math.round(wide * Math.min(1.25, devicePixelRatio || 1) * scale)), height = Math.max(200, Math.round(width * high / wide));
     if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; gl.viewport(0, 0, width, height); }
     look[0] += (aim[0] - look[0]) * 0.05;
     look[1] += (aim[1] - look[1]) * 0.05;
@@ -112,7 +115,7 @@ c*=1.-.42*smoothstep(.45,1.05,length((v-.5)*vec2(1.15,1.)));c=mix(c,vec3(0.),dim
     gl.uniform2f(at.look, look[0], look[1]);
     // 사진에는 밤을 입히고, 손전등처럼 마우스를 따라오는 불빛으로 비춘다.
     gl.uniform3f(at.night, ...(own.night || [0, 0, 0]));
-    gl.uniform2f(at.spot, look[0] * innerWidth / innerHeight * 0.85 + Math.sin(now / 3100) * 0.03, look[1] * 0.7 + Math.cos(now / 2300) * 0.02 - 0.04);
+    gl.uniform2f(at.spot, look[0] * wide / high * 0.85 + Math.sin(now / 3100) * 0.03, look[1] * 0.7 + Math.cos(now / 2300) * 0.02 - 0.04);
     gl.uniform3f(at.fogc, ...own.fogc);
     gl.uniform3f(at.lamp, ...own.lamp);
     gl.uniform4f(at.way, ...own.way);
