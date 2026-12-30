@@ -1119,7 +1119,16 @@ body::before { display: none; }
 /* 일본어 글자. 일본어가 화면에 나올 때만 받는다. */
 @font-face {
   font-family: "DotGothic16";
-  src: url("./assets/fonts/dotgothic16-ja.woff2") format("woff2");
+  src: url("./assets/fonts/dotgothic16-ja.woff2?v=2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+2E80-30FF, U+4E00-9FFF, U+FF01-FF65;
+}
+/* 이야기, 봇 말, 채팅에 나오는 한자. 위 글꼴에 없는 글자가 화면에 나올 때만 받는다. */
+@font-face {
+  font-family: "DotGothic16 More";
+  src: url("./assets/fonts/dotgothic16-ja-more.woff2?v=2") format("woff2");
   font-style: normal;
   font-weight: 400;
   font-display: swap;
@@ -1128,7 +1137,7 @@ body::before { display: none; }
 :root {
   --font-display: "NeoDunggeunmo", "Malgun Gothic", system-ui, sans-serif;
   --font-body: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "Malgun Gothic", "Noto Sans KR", sans-serif;
-  --font-mono: ui-monospace, "Cascadia Code", Consolas, "DotGothic16", monospace;
+  --font-mono: ui-monospace, "Cascadia Code", Consolas, "DotGothic16", "DotGothic16 More", monospace;
   --sans: var(--font-body);
   --mono: var(--font-mono);
 }
@@ -1459,8 +1468,8 @@ body::before { display: none; }
   --orange: #e07000;
   --blue: var(--title-blue);
   --red: #bd2727;
-  --sans: "NeoDunggeunmo", "DotGothic16", "MS Sans Serif", Tahoma, sans-serif;
-  --font-display: "NeoDunggeunmo", "DotGothic16", Tahoma, sans-serif;
+  --sans: "NeoDunggeunmo", "DotGothic16", "DotGothic16 More", "MS Sans Serif", Tahoma, sans-serif;
+  --font-display: "NeoDunggeunmo", "DotGothic16", "DotGothic16 More", Tahoma, sans-serif;
 }
 body {
   color: #111;
