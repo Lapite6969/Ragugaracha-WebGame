@@ -4419,7 +4419,12 @@ body.game-immersive #mapApp .transit-map-picker {
 .facility-shortcut { min-height: 0; justify-self: stretch; align-self: stretch; grid-template-columns: minmax(0, 1fr) !important; grid-template-rows: minmax(30px, 1fr) 15px 11px !important; justify-items: center; align-items: center; gap: 0; padding: 2px; border: 1px solid transparent; background: transparent; color: #fff; text-align: center; }
 .facility-shortcut:hover, .facility-shortcut:focus-visible { border: 1px dotted #fff; background: rgba(0, 0, 128, .32); outline: 0; }
 .facility-shortcut .facility-shortcut-art { align-self: center; width: clamp(22px, calc(4.1 * var(--vh, 1vh)), 32px); height: clamp(22px, calc(4.1 * var(--vh, 1vh)), 32px); border-radius: 0; border: 3px outset #f5f5f5; background: #e2e2e2; color: #122c80; font: 19px var(--mono); box-shadow: 2px 2px 0 #333; }
+.phone-app-icon .facility-shortcut-art.facility-shortcut-art { position: relative; color: transparent !important; font-size: 0 !important; }
+.facility-shortcut-art::before { content: ""; position: absolute; inset: 2px; background: #122c80; -webkit-mask: var(--icon) center / contain no-repeat; mask: var(--icon) center / contain no-repeat; }
 .garage-shortcut-art { background-color: #d5c45c !important; }
+:is(#openGarageApp, #garageApp) { --icon: url("./assets/themes/icon-garage.svg"); }
+:is(#openRestaurantApp, #restaurantApp) { --icon: url("./assets/themes/icon-restaurant.svg"); }
+:is(#openChurchApp, #churchApp) { --icon: url("./assets/themes/icon-church.svg"); }
 .restaurant-shortcut-art { background-color: #f49b4c !important; }
 .church-shortcut-art { background-color: #b6a0e0 !important; }
 .facility-shortcut b { align-self: center; font-size: clamp(10px, calc(1.55 * var(--vh, 1vh)), 12px); line-height: 1.2; }
@@ -4427,17 +4432,18 @@ body.game-immersive #mapApp .transit-map-picker {
 .facility-app-body { display: grid; gap: 10px; padding: 14px; overflow: auto; color: #161914; }
 .facility-app-instruction { margin: 0; padding: 9px 10px; border: 2px inset #ddd; background: #fff1b8; color: #30372f; font-size: 13px; line-height: 1.45; }
 .facility-game-status { min-height: 24px; color: #314632; font: 700 12px var(--mono); line-height: 1.5; }
-.garage-scene { position: relative; width: min(100%, 540px); margin-inline: auto; aspect-ratio: 360 / 230; border: 4px ridge #efefef; background: linear-gradient(135deg, #c9c5b5, #f0ead7 48%, #c4c0b1); box-shadow: inset 0 0 0 4px #8c897d, 4px 5px 0 #56574e; overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none; }
-.garage-car-art { position: absolute; inset: 0; width: 100%; height: 100%; shape-rendering: crispEdges; }
-.garage-target-slot { position: absolute; z-index: 2; width: 14.4%; aspect-ratio: 1; box-sizing: border-box; transform: translate(-50%, -50%); border: 4px dashed #1fae4b; border-radius: 50%; background: rgba(85, 242, 124, .45); box-shadow: 0 0 0 2px #143522; pointer-events: none; }
-.garage-target-slot span { position: absolute; inset: 50% auto auto 50%; white-space: nowrap; transform: translate(-50%, -50%); padding: 2px 3px; background: #06280f; color: #9affae; font: 700 9px var(--mono); }
-.garage-tire-piece { position: absolute; z-index: 3; width: 14.4%; aspect-ratio: 1; display: grid; place-items: center; padding: 0; transform: translate(-50%, -50%); border: 0; background: transparent; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; pointer-events: auto; filter: drop-shadow(2px 3px 0 #222); }
+.garage-scene { position: relative; width: min(100%, 540px); margin-inline: auto; aspect-ratio: 832 / 528; border: 4px ridge #efefef; background: #3a3f44; box-shadow: 4px 5px 0 #56574e; overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none; }
+.garage-car { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; pointer-events: none; }
+.garage-gap { position: absolute; z-index: 1; transform: translate(-50%, -50%); object-fit: fill; pointer-events: none; }
+.garage-target-slot { position: absolute; z-index: 2; width: 14.4%; box-sizing: border-box; transform: translate(-50%, -50%); border: 4px dashed #3dff7a; border-radius: 50%; background: rgba(60, 255, 122, .16); box-shadow: 0 0 0 2px rgba(6, 40, 15, .75), inset 0 0 0 2px rgba(6, 40, 15, .5); pointer-events: none; }
+.garage-scene[data-world="pirate"] .garage-target-slot { border-radius: 8px; }
+.garage-target-slot span { position: absolute; inset: 50% auto auto 50%; white-space: nowrap; transform: translate(-50%, -50%); padding: 3px 8px; border-radius: 4px; background: #06280f; color: #9affae; font: 700 14px var(--sans); }
+.garage-tire-piece { position: absolute; z-index: 3; width: 14.4%; min-height: 0; display: block; padding: 0; transform: translate(-50%, -50%); border: 0; background: transparent; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; pointer-events: auto; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, .55)); }
 .garage-tire-piece:active { cursor: grabbing; transform: translate(-50%, -50%) !important; }
 body #garageTirePiece { border: 0 !important; background: none !important; box-shadow: none !important; }
 .garage-tire-piece:disabled { cursor: default; }
-.garage-tire-piece svg { width: 100%; height: 100%; shape-rendering: crispEdges; pointer-events: none; }
-.garage-scene[data-missing-wheel="0"] .garage-wheel:nth-last-of-type(2), .garage-scene[data-missing-wheel="1"] .garage-wheel:last-of-type { display: none; }
-.restaurant-soup-canvas { position: relative; display: block; width: min(100%, 420px); aspect-ratio: 21 / 13; margin-inline: auto; overflow: hidden; border: 3px ridge #f4f4f4; background: repeating-linear-gradient(0deg, #d4d0c0 0 17px, #c8c4b5 17px 18px), repeating-linear-gradient(90deg, transparent 0 17px, rgba(43, 44, 35, .08) 17px 18px); }
+.garage-tire-piece img { display: block; width: 100%; height: 100%; object-fit: fill; pointer-events: none; }
+.restaurant-soup-canvas { position: relative; container-type: inline-size; display: block; width: min(100%, 420px); aspect-ratio: 832 / 512; margin-inline: auto; overflow: hidden; border: 3px ridge #f4f4f4; background: #3b2a1c; }
 .restaurant-soup-targets { position: absolute; z-index: 2; inset: 0; }
 .restaurant-soup-click { position: absolute; inset: 0; display: block; width: 100%; height: 100%; min-height: 0; margin: 0; padding: 0; border: 0; background: transparent; color: transparent; cursor: pointer; touch-action: manipulation; }
 .restaurant-soup-click:disabled { cursor: default; }
@@ -4451,9 +4457,15 @@ body #garageTirePiece { border: 0 !important; background: none !important; box-s
 
 /* The full tire square is draggable, including transparent corners around the SVG art. */
 .garage-tire-piece { pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; }
-.garage-tire-piece svg, .garage-tire-piece svg * { pointer-events: none; }
 .garage-tire-piece:active { cursor: grabbing; }
-.restaurant-soup-stage-image { display: block; width: 100%; height: 100%; object-fit: fill; image-rendering: pixelated; pointer-events: none; -webkit-user-select: none; user-select: none; }
+/* 다 비웠을 때 그림 위에 뜨는 표시 */
+.restaurant-soup-stop { position: absolute; z-index: 4; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: rgba(0, 0, 0, .52); pointer-events: none; animation: soup-stop .16s ease-out; }
+.restaurant-soup-stop.hidden { display: none; }
+.restaurant-soup-canvas .restaurant-soup-stop.restaurant-soup-stop b { padding: 6px 26px 8px; border: 4px solid #fff; border-radius: 12px; background: #d3202c; color: #fff; font: 800 clamp(34px, 11cqw, 54px)/1.15 var(--sans) !important; }
+.restaurant-soup-canvas .restaurant-soup-stop.restaurant-soup-stop span { padding: 4px 14px; border-radius: 8px; background: rgba(0, 0, 0, .72); color: #fff; font: 700 18px/1.4 var(--sans) !important; }
+@keyframes soup-stop { from { opacity: 0; transform: scale(1.12); } }
+.restaurant-soup-bowl { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; pointer-events: none; }
+.restaurant-soup-stage-image { position: absolute; display: block; object-fit: fill; transform-origin: 50% 50%; transition: transform .16s ease-out, opacity .16s; pointer-events: none; -webkit-user-select: none; user-select: none; }
 body.game-immersive .phone-app .restaurant-soup-click { min-height: 0 !important; padding: 0 !important; }
 
 /* Clear map overlays. */
@@ -5641,6 +5653,9 @@ body.game-immersive #phoneHome .facility-app-icons {
     left: calc(8px + min(calc(46 * var(--vw, 1vw)), 350px) + 10px) !important;
     width: min(112px, calc(calc(100 * var(--vw, 1vw)) - 220px)) !important;
   }
+  body.game-immersive #phoneHome .facility-app-icons { transform: none !important; grid-template-rows: none; grid-auto-rows: 74px; }
+  body.game-immersive #phoneHome #facilityAppIcons .facility-shortcut-unavailable.facility-shortcut-unavailable { position: absolute !important; }
+  body.game-immersive #phoneHome #facilityAppIcons .facility-shortcut { grid-row: auto; }
 }
 body.game-immersive .phone-exit-button { border: 2px outset #eee !important; background: var(--window-gray) !important; color: #111 !important; }
 body.game-immersive .game-player-app-row { border-left: 7px solid var(--player-color, #286fb4) !important; }
@@ -5877,11 +5892,11 @@ body.game-immersive .phone-app[data-app-view="church"] .facility-app-body {
   overflow-y: auto;
 }
 body.game-immersive #garageApp .garage-scene {
-  width: min(100%, 540px, calc(70 * var(--vh, 1vh)));
+  width: min(100%, 540px, var(--scene-room, 540px));
   flex: 0 0 auto;
 }
 body.game-immersive #restaurantApp .restaurant-soup-canvas {
-  width: min(100%, 420px, calc(70 * var(--vh, 1vh)));
+  width: min(100%, 540px, var(--scene-room, 540px));
   flex: 0 0 auto;
 }
 body.game-immersive #churchApp .church-prayer-track {

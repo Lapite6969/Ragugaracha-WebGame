@@ -815,6 +815,12 @@ html[data-ui-style="dungeon"][data-ui-style] #playersApp .wide-button.wide-butto
 html[data-ui-style="dungeon"][data-ui-style] .kids-tools .kids-sound.kids-sound.kids-sound { background: #fff !important; color: #23303f !important; }
 html[data-ui-style="dungeon"][data-ui-style] .kids-tools .kids-sound.kids-sound.kids-sound:not(.is-muted)::before { background: #23303f !important; }
 html[data-ui-style="dungeon"][data-ui-style] .kids-tools .kids-sound.kids-sound.kids-sound::after { border-color: #23303f !important; }
+html[data-ui-style][data-ui-style] #openGarageApp { --gi: url("./assets/themes/icon-garage.svg") !important; }
+html[data-ui-style][data-ui-style] #openRestaurantApp { --gi: url("./assets/themes/icon-restaurant.svg") !important; }
+html[data-ui-style][data-ui-style] #openChurchApp { --gi: url("./assets/themes/icon-church.svg") !important; }
+@media (max-width: 760px) {
+html[data-ui-style][data-ui-style] body.game-immersive #phoneHome #facilityAppIcons .phone-app-icon.phone-app-icon.facility-shortcut-unavailable:nth-child(n) { position: absolute !important; }
+}
 }
 @keyframes pro-cut { from { opacity: 0; letter-spacing: .2em; filter: blur(8px); } }
 @keyframes ember { 0%, 100% { filter: brightness(.86) drop-shadow(0 12px 14px rgba(0, 0, 0, .8)); } 38% { filter: brightness(1.22) drop-shadow(0 0 26px rgba(255, 88, 16, .6)); } 52% { filter: brightness(1.04) drop-shadow(0 0 16px rgba(255, 88, 16, .4)); } 66% { filter: brightness(1.28) drop-shadow(0 0 30px rgba(255, 88, 16, .65)); } }

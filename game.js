@@ -1342,6 +1342,7 @@ function facilityAppAvailable(view) {
 function syncFacilityAppShortcuts() {
   const wrapper = $("facilityAppIcons");
   if (!wrapper) return;
+  if (state.game && !state.game.ended) prepareFacilityArt();
   let visible = 0;
   for (const view of Object.keys(FACILITY_APP_CONFIG)) {
     const config = FACILITY_APP_CONFIG[view];
@@ -1359,6 +1360,19 @@ function syncFacilityAppShortcuts() {
     }
   }
   wrapper.classList.toggle("hidden", visible === 0);
+  if (visible) placeFacilityShortcuts(wrapper);
+}
+// 휴대폰은 자리가 좁아 안내 창과 겹치기 쉽다. 비어 있는 가장 넓은 높이를 찾아 그 가운데에 시설 단추를 놓는다.
+function placeFacilityShortcuts(wrapper) {
+  if (innerWidth > 760) { wrapper.style.removeProperty("top"); return; }
+  const home = wrapper.offsetParent?.getBoundingClientRect();
+  if (!home) return;
+  const taken = [...document.querySelectorAll("#phoneHome .phone-app-icon:not(.facility-shortcut), #phoneHome .phone-home-heading, #gameActionPanel")]
+    .filter((item) => item.offsetParent !== null || getComputedStyle(item).position === "fixed").map((item) => item.getBoundingClientRect()).filter((box) => box.height > 0 && box.width > 0 && getComputedStyle(wrapper).visibility !== "hidden");
+  const own = wrapper.getBoundingClientRect(), side = taken.filter((box) => box.right > own.left && box.left < own.right).sort((a, b) => a.top - b.top);
+  let from = home.top, best = [home.top, 0];
+  for (const box of [...side, { top: home.bottom, bottom: home.bottom }]) { if (box.top - from > best[1]) best = [from, box.top - from]; from = Math.max(from, box.bottom); }
+  wrapper.style.setProperty("top", `${Math.round(best[0] - home.top + Math.max(4, (best[1] - own.height) / 2))}px`, "important");
 }
 // 시설을 벗어나거나 암살당하면 하던 미션을 버린다. 남겨 두면 돌아왔을 때 새로 시작할 수 없다.
 function cancelFacilityPuzzle(view) {
@@ -1386,14 +1400,28 @@ function initializeGaragePuzzle() {
   const existing = state.facilityPuzzles.garage;
   if (existing?.complete && Number(existing.refreshAt || 0) > Date.now()) return;
   if (existing && !existing.complete) return;
-  const wheelSlots = [{ x: 27.2, y: 75.7 }, { x: 73.9, y: 75.7 }];
-  const targetIndex = Math.floor(Math.random() * wheelSlots.length);
+  const world = uiStyle(), spots = GARAGE_SPOT[world].map(([left, top, width, height]) => ({ x: left + width / 2, y: top + height / 2, width, height }));
+  const targetIndex = Math.floor(Math.random() * spots.length);
   // 타이어는 자동차를 가리지 않는 곳(왼쪽 벽, 오른쪽 벽, 두 바퀴 사이 바닥)에 놓인다.
-  const [left, right, top, bottom] = [[9, 21, 15, 32], [74, 91, 15, 32], [43, 58, 87, 87]][Math.floor(Math.random() * 3)];
-  const initial = { x: left + Math.random() * (right - left), y: top + Math.random() * (bottom - top) };
+  // 큰 부품은 바닥에 두면 자리와 겹치므로 벽 쪽에만, 돛은 배 아래쪽 양옆에, 냉각 팬은 먼 쪽 책상 위에 둔다.
+  const places = world === "dev" ? [targetIndex ? [16, 17, 74, 75] : [83, 84, 74, 75]] : world === "pirate" ? [[12, 14, 80, 82], [86, 88, 80, 82]] : world === "space" || spots[targetIndex].height > 30 ? [[9, 21, 15, 32], [74, 91, 15, 32]] : [[9, 21, 15, 32], [74, 91, 15, 32], [43, 58, 87, 87]];
+  const [left, right, top, bottom] = places[Math.floor(Math.random() * places.length)];
+  const inside = (value, size) => Math.max(size / 2 + 1, Math.min(99 - size / 2, value)), { width: partWidth, height: partHeight } = spots[targetIndex];
+  const initial = { x: inside(left + Math.random() * (right - left), partWidth), y: inside(top + Math.random() * (bottom - top), partHeight) };
   state.facilityPuzzles.garage = { targetIndex, initial, complete: false, dragging: false };
-  const target = wheelSlots[targetIndex];
-  scene.dataset.missingWheel = String(targetIndex);
+  const target = spots[targetIndex];
+  prepareFacilityArt(world);
+  // 테마가 깔아 둔 예전 그림은 치운다.
+  scene.style.setProperty("background-image", "none", "important");
+  tire.style.setProperty("background", "none", "important");
+  scene.dataset.world = world;
+  showPicture($("garageCar"), `./assets/garage/${world}.webp`);
+  showPicture($("garageGap"), `./assets/garage/${world}-gap${targetIndex}.webp`);
+  showPicture($("garagePart"), `./assets/garage/${world}-part${targetIndex}.webp`);
+  $("garageGap").classList.remove("hidden");
+  for (const part of [$("garageGap"), slot, tire]) { part.style.width = `${target.width}%`; part.style.height = `${target.height}%`; }
+  $("garageGap").style.left = `${target.x}%`;
+  $("garageGap").style.top = `${target.y}%`;
   slot.classList.remove("hidden");
   slot.style.left = `${target.x}%`;
   slot.style.top = `${target.y}%`;
@@ -1402,14 +1430,54 @@ function initializeGaragePuzzle() {
   tire.disabled = false;
   $("garageFacilityStatus").textContent = "타이어를 초록 표시가 있는 바퀴 자리에 끌어다 놓으세요.";
 }
+// 음식과 차 그림. 자리는 그림 크기에 대한 퍼센트 [왼쪽, 위, 너비, 높이]이고, studio/draw 의 food.py 와 garage.py 가 알려 준다.
+const FOOD_SPOT = {/*음식 시작*/ classic: [20.91, 19.53, 57.93, 47.27], horror: [20.31, 32.23, 56.25, 31.25], pink: [23.32, 12.5, 53.61, 41.8], cyber: [23.56, 31.25, 53.12, 31.64], dungeon: [18.99, 21.68, 61.78, 41.41], pirate: [12.98, 15.04, 73.56, 57.42], space: [19.59, 23.05, 64.42, 34.38], dev: [20.91, 30.86, 58.65, 34.38] /*음식 끝*/};
+const GARAGE_SPOT = {/*차 시작*/ classic: [[10.7, 63.26, 15.99, 25.19], [74.04, 63.07, 16.23, 25.57]], horror: [[12.98, 58.33, 14.3, 22.54], [71.88, 58.33, 14.3, 22.54]], pink: [[2.16, 57.95, 22.24, 39.2], [68.27, 53.41, 28.97, 45.64]], cyber: [[18.63, 44.13, 13.1, 20.64], [72.48, 44.13, 13.1, 20.64]], dungeon: [[26.8, 54.36, 22.96, 41.48], [65.87, 55.11, 18.63, 36.93]], pirate: [[16.95, 32.39, 23.2, 30.49], [43.27, 26.33, 25.48, 34.47]], space: [[36.42, 58.33, 14.54, 22.92], [50.12, 58.33, 14.54, 22.92]], dev: [[17.07, 19.51, 30.65, 48.3], [52.04, 19.51, 30.65, 48.3]] /*차 끝*/};
+const facilityPictures = new Map();
+// 게임이 시작되면 시설 그림을 미리 받아 풀어 둔다. 누르는 순간에 받으면 잠깐 비어 보인다.
+function prepareFacilityArt(world = uiStyle()) {
+  if (facilityPictures.has(world)) return;
+  facilityPictures.set(world, [`food/${world}`, `food/${world}-soup`, `garage/${world}`, ...[0, 1].flatMap((index) => [`garage/${world}-part${index}`, `garage/${world}-gap${index}`])].map((name) => {
+    const image = new Image();
+    image.fetchPriority = "low";
+    image.src = `./assets/${name}.webp`;
+    image.decode?.().catch(() => { /* 화면에 낼 때 다시 받는다 */ });
+    return image;
+  }));
+}
+// 창이 낮아도 그림이 잘리지 않게, 글을 뺀 나머지 높이에 맞춰 그림 너비를 정한다.
+function fitFacilityScene(body) {
+  const scene = body.querySelector("#garageScene, #restaurantSoupCanvas");
+  if (!scene || !body.clientHeight) return;
+  const css = getComputedStyle(body), gap = Number.parseFloat(css.rowGap) || 0;
+  const rest = [...body.children].reduce((sum, item) => item === scene || !item.offsetHeight ? sum : sum + item.offsetHeight + gap, Number.parseFloat(css.paddingTop) + Number.parseFloat(css.paddingBottom) + 8);
+  body.style.setProperty("--scene-room", `${Math.max(220, Math.floor((body.clientHeight - rest) * (scene.id === "garageScene" ? 832 / 528 : 832 / 512)))}px`);
+}
+const facilitySceneWatch = typeof ResizeObserver === "function" ? new ResizeObserver((list) => { for (const { target } of list) fitFacilityScene(target); }) : null;
+for (const body of document.querySelectorAll("#garageApp .facility-app-body, #restaurantApp .facility-app-body")) facilitySceneWatch?.observe(body);
+// 같은 그림이면 건드리지 않고, 받지 못했으면 잠시 뒤 몇 번 더 받아 본다.
+function showPicture(image, url) {
+  if (image.dataset.url === url) return;
+  image.dataset.url = url;
+  let left = 4;
+  image.onerror = () => { if (left-- > 0) setTimeout(() => { if (image.dataset.url === url) image.src = `${url}?again=${left}`; }, 1_200); };
+  image.src = url;
+}
+function placeInScene(element, [left, top, width, height]) {
+  Object.assign(element.style, { left: `${left}%`, top: `${top}%`, width: `${width}%`, height: `${height}%` });
+}
+// 그릇은 그대로 두고 국물만 줄인다. 누를 때마다 그림을 바꾸지 않으므로 비어 보이는 때가 없다.
 function renderRestaurantSoupStage(level) {
-  const image = $("restaurantSoupStageImage");
-  if (!image) return;
+  const soup = $("restaurantSoupStageImage"), world = uiStyle();
+  if (!soup) return;
   const stage = Math.max(0, Math.min(15, Math.floor(Number(level) || 0)));
-  // 세계마다 다른 음식(#s0 ~ #s15)
-  const soup = uiStyle() === "classic" ? "./assets/soup-stages/soup-" + String(stage).padStart(2, "0") + ".svg?v=soup-empty-click-clock-20261223q" : `./assets/themes/${uiStyle()}-soup.svg#s${stage}`;
-  if (image.getAttribute("src") !== soup) image.src = soup;
-  image.alt = stage === 0 ? "\uAD6D\uBB3C\uC774 \uBE44\uC6CC\uC9C4 \uADF8\uB987" : "\uAD6D\uBB3C\uC774 " + stage + "\uB2E8\uACC4 \uB0A8\uC740 \uC21C\uB450\uBD80\uCC0C\uAC1C";
+  prepareFacilityArt(world);
+  showPicture($("restaurantSoupBowl"), `./assets/food/${world}.webp`);
+  showPicture(soup, `./assets/food/${world}-soup.webp`);
+  placeInScene(soup, FOOD_SPOT[world]);
+  soup.style.transform = `translateY(${(1 - stage / 15) * 9}%) scale(${stage ? .5 + .5 * (stage / 15) ** .8 : .42})`;
+  soup.style.opacity = stage ? "1" : "0";
+  soup.alt = stage === 0 ? "국물이 비워진 그릇" : `국물이 ${stage}단계 남은 순두부찌개`;
 }
 function randomRestaurantSoupLevel() {
   return 5 + Math.floor(Math.random() * 11);
@@ -1421,8 +1489,12 @@ function updateRestaurantRefillCountdown(seconds = 0) {
   countdown.textContent = remaining > 0 ? `${remaining}초` : "";
   countdown.classList.toggle("hidden", remaining <= 0);
   setSoupHint(remaining > 0);
+  if (remaining > 0) $("restaurantSoupStopText").textContent = `${remaining}초 뒤 새 그릇`;
 }
+// 다 비우면 그림 한가운데에 그만 누르라는 표시를 띄운다. 표시가 있는 동안에는 눌러도 아무 일이 없다.
 function setSoupHint(empty) {
+  $("restaurantSoupStop").classList.toggle("hidden", !empty);
+  if (empty) $("restaurantSoupStopText").textContent = "다 비웠습니다";
   const hint = $("restaurantSoupHint");
   if (hint) hint.textContent = empty ? "다 비웠습니다! 다시 찰 때까지 누르지 마세요." : "빠르게 눌러 국물을 비우세요. 다 비우면 그만 누르세요.";
 }
@@ -1463,7 +1535,7 @@ function initializeRestaurantPuzzle(force = false, reason = "") {
 function scheduleFacilityPuzzleRefresh(view) {
   const timers = state.facilityPuzzleRefreshTimers;
   if (timers?.[view]) clearInterval(timers[view]);
-  const refillMs = view === "restaurant" ? 3_000 + Math.floor(Math.random() * 3_001) : 5_000;
+  const refillMs = view === "restaurant" ? 2_000 + Math.floor(Math.random() * 1_001) : 5_000;
   let seconds = Math.ceil(refillMs / 1_000);
   const status = $(view === "garage" ? "garageFacilityStatus" : "restaurantFacilityStatus");
   const puzzle = state.facilityPuzzles[view];
@@ -1510,16 +1582,6 @@ function facilityPuzzleActionComplete(action) {
     if (tire) tire.disabled = false;
     if (appWindowIsOpen("garage") && facilityAppAvailable("garage")) initializeGaragePuzzle();
     if (status) status.textContent = "버스가 조금 빨라졌습니다. 다음 타이어를 놓으세요.";
-    return;
-  }
-  if (view === "restaurant" && puzzle?.refillClickedWhilePending) {
-    puzzle.complete = false;
-    puzzle.phase = "eating";
-    puzzle.refillClickedWhilePending = false;
-    puzzle.refreshAt = 0;
-    puzzle.lastClickAt = 0;
-    $("restaurantSoupClick").disabled = false;
-    if (status) status.textContent = "";
     return;
   }
   if (status) status.textContent = view === "garage" ? `타이어 교체 완료! 강화가 적용되었습니다. 잠시 뒤 다시 할 수 있습니다.` : `한 그릇 완료! 강화가 적용되었습니다. 잠시 뒤 다시 할 수 있습니다.`;
@@ -1665,6 +1727,7 @@ function setupFacilityPuzzleInteractions() {
       if (accepted) {
         tire.style.left = $("garageTargetSlot").style.left;
         tire.style.top = $("garageTargetSlot").style.top;
+        $("garageTargetSlot").classList.add("hidden");
         submitFacilityPuzzle("garage.tire");
       } else {
         tire.style.left = `${puzzle.initial.x}%`;
@@ -1687,27 +1750,7 @@ function setupFacilityPuzzleInteractions() {
   soupClick?.addEventListener("click", () => {
     let puzzle = state.facilityPuzzles.restaurant;
     if (!puzzle || !facilityAppAvailable("restaurant")) return;
-    if (puzzle.phase === "submitting" && state.facilityPuzzlePending?.action === "restaurant.soup") {
-      if (!puzzle.refillClickedWhilePending) {
-        const next = randomRestaurantSoupLevel();
-        puzzle.refillClickedWhilePending = true;
-        puzzle.initial = next;
-        puzzle.remaining = next;
-        setSoupHint(false);
-        renderRestaurantSoupStage(next);
-        $("restaurantFacilityStatus").textContent = "새 그릇이 나왔습니다. 강화를 등록하는 중입니다.";
-      }
-      return;
-    }
-    if (state.facilityPuzzlePending) return;
-    if (puzzle.phase === "refill") {
-      const timer = state.facilityPuzzleRefreshTimers.restaurant;
-      if (timer) clearInterval(timer);
-      state.facilityPuzzleRefreshTimers.restaurant = null;
-      initializeRestaurantPuzzle(true);
-      return;
-    }
-    if (puzzle.complete || puzzle.phase !== "eating") return;
+    if (state.facilityPuzzlePending || puzzle.complete || puzzle.phase !== "eating") return;
     const now = Date.now();
     if (puzzle.lastClickAt && now - Number(puzzle.lastClickAt) > 700) {
       initializeRestaurantPuzzle(true);
@@ -2096,10 +2139,10 @@ async function assistantEatRestaurantSoup() {
     const current = state.facilityPuzzles.restaurant;
     if (!current || current.phase !== "eating") break;
     if (!await pressAssistantControl(soup, 85)) return false;
-    if (state.facilityPuzzlePending?.action === "restaurant.soup") return true;
+    if (state.facilityPuzzlePending?.action === "restaurant.soup" || current.complete) return true;
     await assistantWait(110);
   }
-  return Boolean(state.facilityPuzzlePending?.action === "restaurant.soup");
+  return Boolean(state.facilityPuzzlePending?.action === "restaurant.soup" || state.facilityPuzzles.restaurant?.complete);
 }
 // 스킬 버튼을 눌러 고르기를 시작한다. 이미 고르는 중이면 처음부터 다시 고른다.
 async function assistantStartSkill(key) {
