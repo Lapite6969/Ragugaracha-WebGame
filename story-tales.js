@@ -12,10 +12,10 @@
         ["h", "firm", "이번엔 내가 먼저 찾을게. 목격 글부터 보고, 그때 거기 있던 사람!|This time I'll find them first. Read the witness post, then see who was there!|今度は私が先に見つける。目撃の投稿を見て、その時そこにいた人！"],
       ], [
         ["f", "happy", "해냈어! 그런데 이상해. 범인도 우산 주인을 모른대.|You did it! But it's odd. Even the culprit doesn't know whose umbrella it is.|やったね！でも変だよ。犯人も傘の持ち主を知らないって。"],
-        ["n", "그날 밤, 문틈으로 쪽지가 들어왔다. ‘이진우의 거짓말을 다시 봐.’|That night a note slid under the door. ‘Look at Jinwoo's lie again.’|その夜、ドアの隙間からメモが入ってきた。「ジヌのうそをもう一度見て」"],
+        ["n", "그날 밤, 문틈으로 쪽지가 들어왔다. ‘메이벨의 거짓말을 다시 봐.’|That night a note slid under the door. ‘Look at Mabel's lie again.’|その夜、ドアの隙間からメモが入ってきた。「メイベルのうそをもう一度見て」"],
       ]],
       3: [[
-        ["f", "normal", "이진우가 그날 채팅에 남긴 말이야. 다시 읽어 보자.|This is what Jinwoo wrote in the chat that night. Let's read it again.|ジヌがあの日チャットに残した言葉だよ。もう一度読んでみよう。"],
+        ["f", "normal", "메이벨이 그날 채팅에 남긴 말이야. 다시 읽어 보자.|This is what Mabel wrote in the chat that night. Let's read it again.|メイベルがあの日チャットに残した言葉だよ。もう一度読んでみよう。"],
         ["g", "그날 밤으로 돌아가 봅시다. 말과 기록을 나란히 놓으면 거짓말이 보입니다.|Let's go back to that night. Put the words next to the record and the lie shows.|あの夜に戻りましょう。言葉と記録を並べると、うそが見えます。"],
         ["h", "firm", "좋아. 어디서 거짓말을 했는지 찾아낼게.|All right. I'll find where the lie was.|うん。どこでうそをついたか見つける。"],
       ], [
@@ -30,7 +30,7 @@
         ["n", "“난 시키는 대로 했을 뿐이야. 다음은 너래.”|“I only did as I was told. They say you're next.”|「私は言われた通りにしただけ。次はあなただって」"],
       ]],
       5: [[
-        ["n", "깨어난 수빈이 전화를 걸어 왔다. “우산은 천천히 줘도 돼. 너나 조심해.”|Subin woke up and called. “Keep the umbrella for now. Just look after yourself.”|目を覚ましたスビンから電話が来た。「傘はゆっくりでいいよ。あなたこそ気をつけて」"],
+        ["n", "깨어난 피코가 전화를 걸어 왔다. “우산은 천천히 줘도 돼. 너나 조심해.”|Pico woke up and called. “Keep the umbrella for now. Just look after yourself.”|目を覚ましたピコから電話が来た。「傘はゆっくりでいいよ。あなたこそ気をつけて」"],
         ["f", "firm", "널 노린다잖아. 오늘은 피하는 법부터 연습하자.|They're after you. Today we practice getting away.|狙われてるんだよ。今日は逃げ方から練習しよう。"],
         ["h", "normal", "그래. 잡으려면 먼저 살아남아야지.|Right. I have to stay alive to catch anyone.|そうだね。捕まえるには、まず生き残らないと。"],
       ], [
@@ -100,11 +100,11 @@
         ["f", "normal", "[교회]에서 사람이 사라졌는데, 본 사람이 아무도 없어.|Someone vanished at the [church], and nobody saw a thing.|[教会]で人が消えたのに、見た人が誰もいない。"],
         ["h", "firm", "모습은 잠깐만 숨길 수 있어. 사건 앞뒤의 기록을 보면 나와.|They can only hide for a moment. The records before and after will show them.|姿を隠せるのは少しの間だけ。事件の前後の記録を見れば分かる。"],
       ], [
-        ["n", "고양이 가면이 떨어졌다. 안쪽에 글씨가 적혀 있었다. ‘이진우가 나온다.’|The cat mask fell. Words were written inside. ‘Jinwoo is getting out.’|猫の仮面が落ちた。内側に字が書いてあった。「ジヌが出てくる」"],
-        ["f", "worry", "이진우가… 풀려났다고?|Jinwoo is... out?|ジヌが…出てきたの？"],
+        ["n", "고양이 가면이 떨어졌다. 안쪽에 글씨가 적혀 있었다. ‘메이벨이 나온다.’|The cat mask fell. Words were written inside. ‘Mabel is getting out.’|猫の仮面が落ちた。内側に字が書いてあった。「メイベルが出てくる」"],
+        ["f", "worry", "메이벨이… 풀려났다고?|Mabel is... out?|メイベルが…出てきたの？"],
       ]],
       15: [[
-        ["h", "think", "이진우를 하루 종일 따라다닐 수는 없어.|I can't follow Jinwoo around all day.|ジヌを一日中つけ回すわけにはいかない。"],
+        ["h", "think", "메이벨을 하루 종일 따라다닐 수는 없어.|I can't follow Mabel around all day.|メイベルを一日中つけ回すわけにはいかない。"],
         ["g", "알림을 걸어 두면 됩니다. 그 사람이 그곳에 나타날 때 저절로 알려 줍니다.|Set an alert. It tells you by itself when that person shows up there.|通知をかけておけば大丈夫。その人がそこに現れたら自動で知らせてくれます。"],
       ], [
         ["n", "새벽 2시, 알림이 두 번 울렸다. 서로 다른 곳에서, 거의 동시에.|At 2 a.m. the alert rang twice. From two different places, almost at once.|午前2時、通知が2回鳴った。別々の場所から、ほぼ同時に。"],
@@ -114,7 +114,7 @@
         ["f", "firm", "한 명을 잡아도 끝이 아니야. 그 사람을 감싸 주던 사람까지 찾자.|Catching one isn't the end. Find whoever was covering for them too.|一人捕まえても終わりじゃない。その人をかばっていた人まで探そう。"],
         ["h", "firm", "둘 다 오늘 밤에 끝낸다.|Both of them, tonight.|二人とも、今夜で終わらせる。"],
       ], [
-        ["n", "잡힌 이진우가 입을 열었다. “우산 주인은 골목으로 다녀. 큰길로는 절대 안 와.”|Caught again, Jinwoo talked. “The umbrella's owner uses the alley. Never the main road.”|捕まったジヌが口を開いた。「傘の持ち主は路地を通る。大通りには絶対来ない」"],
+        ["n", "잡힌 메이벨이 입을 열었다. “우산 주인은 골목으로 다녀. 큰길로는 절대 안 와.”|Caught again, Mabel talked. “The umbrella's owner uses the alley. Never the main road.”|捕まったメイベルが口を開いた。「傘の持ち主は路地を通る。大通りには絶対来ない」"],
         ["f", "think", "골목이라면, 지켜볼 수 있어.|An alley? That we can watch.|路地なら、見張れる。"],
       ]],
       17: [[
@@ -143,7 +143,7 @@
         ["f", "normal", "비가 제일 많이 오는 밤이네.|This is the heaviest rain yet.|一番雨の強い夜だね。"],
         ["h", "firm", "마피아는 둘이야. 우리가 배운 걸 전부 쓰자.|There are two Mafia. Let's use everything we learned.|マフィアは二人。習ったことを全部使おう。"],
       ], [
-        ["n", "나는 드디어 수빈에게 우산을 돌려줬다. 하늘은 맑았다.|At last I returned Subin's umbrella. The sky was clear.|私はやっとスビンに傘を返した。空は晴れていた。"],
+        ["n", "나는 드디어 피코에게 우산을 돌려줬다. 하늘은 맑았다.|At last I returned Pico's umbrella. The sky was clear.|私はやっとピコに傘を返した。空は晴れていた。"],
       ]],
     },
     horror: {
@@ -156,7 +156,7 @@
         ["n", "벽에 손톱으로 긁은 글씨가 있었다. ‘그것은 사람의 목소리로 말한다.’|Someone had scratched words into the wall. ‘It speaks in human voices.’|壁に爪で引っかいた字があった。「あれは人の声で話す」"],
       ]],
       3: [[
-        ["f", "normal", "이진우가 끌려가기 전에 한 말, 내가 전부 적어 뒀어.|I wrote down everything Jinwoo said before being taken away.|ジヌが連れて行かれる前に言ったこと、全部書いておいた。"],
+        ["f", "normal", "메이벨이 끌려가기 전에 한 말, 내가 전부 적어 뒀어.|I wrote down everything Mabel said before being taken away.|メイベルが連れて行かれる前に言ったこと、全部書いておいた。"],
         ["g", "그것은 사람의 목소리로 거짓말을 한다. 그날 밤으로 돌아가 말과 기록을 맞춰 보아라.|It lies in a human voice. Go back to that night and set the words against the record.|あれは人の声でうそをつく。あの夜に戻り、言葉と記録を合わせてみよ。"],
       ], [
         ["h", "firm", "목소리는 속여도 발자국은 못 속여.|It can fake a voice, but not footprints.|声はごまかせても、足跡はごまかせない。"],
@@ -240,11 +240,11 @@
         ["h", "firm", "모습은 숨겨도 시간은 못 숨겨. 사건 앞뒤의 기록을 보자.|It can hide its shape, not the time. Check the records before and after.|姿は隠せても時間は隠せない。事件の前後の記録を見よう。"],
       ], [
         ["n", "안개가 걷힌 자리에 하얀 가면이 두 개 떨어져 있었다.|Where the fog cleared, two white masks lay on the floor.|霧が晴れた所に、白い仮面が二つ落ちていた。"],
-        ["f", "worry", "이진우를 가둬 둔 방이… 비었어.|The room where we locked up Jinwoo... it's empty.|ジヌを閉じ込めた部屋が…空っぽ。"],
+        ["f", "worry", "메이벨을 가둬 둔 방이… 비었어.|The room where we locked up Mabel... it's empty.|メイベルを閉じ込めた部屋が…空っぽ。"],
       ]],
       15: [[
         ["f", "worry", "밤새 지킬 수는 없어. 우리도 자야 하니까.|We can't stand watch all night. We need sleep too.|一晩中見張るのは無理。私たちも眠らないと。"],
-        ["g", "덫에 방울을 달아라. 이진우가 지나가면 네 귀에 먼저 들릴 것이다.|Hang a bell on the trap. When Jinwoo passes, you will hear it first.|罠に鈴をつけよ。ジヌが通れば、お前の耳に真っ先に届く。"],
+        ["g", "덫에 방울을 달아라. 메이벨이 지나가면 네 귀에 먼저 들릴 것이다.|Hang a bell on the trap. When Mabel passes, you will hear it first.|罠に鈴をつけよ。メイベルが通れば、お前の耳に真っ先に届く。"],
       ], [
         ["n", "새벽, 방울이 울렸다. 그리고 반대쪽에서도 하나 더.|Before dawn a bell rang. Then another, from the other side.|明け方、鈴が鳴った。そして反対側からも、もうひとつ。"],
         ["h", "surprise", "둘이야. 둘이 같이 움직이고 있어!|Two. There are two of them, moving together!|二人だ。二人で動いてる！"],
@@ -253,7 +253,7 @@
         ["f", "firm", "하나를 잡으면 다른 하나가 감싸 줄 거야. 그 사람을 봐.|Catch one and the other will defend them. Watch for that one.|一人捕まえたら、もう一人がかばうはず。その人を見て。"],
         ["h", "firm", "오늘은 도망치지 않아.|Tonight, I'm not running.|今夜は逃げない。"],
       ], [
-        ["n", "이진우가 웃으며 말했다. “의자의 주인은 불 속에서 온다.”|Jinwoo laughed. “The owner of the chair comes out of the fire.”|ジヌが笑って言った。「椅子の主は火の中から来る」"],
+        ["n", "메이벨이 웃으며 말했다. “의자의 주인은 불 속에서 온다.”|Mabel laughed. “The owner of the chair comes out of the fire.”|メイベルが笑って言った。「椅子の主は火の中から来る」"],
         ["g", "그것이 오기 전에, 묶을 사슬을 준비해라.|Before it comes, prepare a chain to bind it.|あれが来る前に、縛る鎖を用意せよ。"],
       ]],
       17: [[
@@ -292,10 +292,10 @@
         ["h", "firm", "좋다냥! 그때 거기 있던 친구를 찾는다냥!|All right, meow! Let's find who was there back then, meow!|いいにゃ！その時そこにいた子を探すにゃ！"],
       ], [
         ["f", "happy", "사탕 단지를 찾았다냥! 첫 출동 성공이다냥!|We found the candy jar, meow! Our first case is a success, meow!|キャンディのびんを見つけたにゃ！初出動、大成功にゃ！"],
-        ["n", "잡힌 마피아가 투덜거렸다냥. “이진우처럼 시치미를 잘 떼야 했는데냥.”|The Mafia we caught grumbled, meow. “I should have played innocent like Jinwoo, meow.”|捕まったマフィアがぼやいたにゃ。「ジヌみたいに、うまくとぼければよかったにゃ」"],
+        ["n", "잡힌 마피아가 투덜거렸다냥. “메이벨처럼 시치미를 잘 떼야 했는데냥.”|The Mafia we caught grumbled, meow. “I should have played innocent like Mabel, meow.”|捕まったマフィアがぼやいたにゃ。「メイベルみたいに、うまくとぼければよかったにゃ」"],
       ]],
       3: [[
-        ["f", "think", "이진우는 그날 시치미를 뚝 뗐다냥. 어디서 들켰더라냥?|Jinwoo acted so innocent that day, meow. Where did it go wrong, meow?|ジヌはあの日、すっとぼけてたにゃ。どこでばれたんだっけにゃ？"],
+        ["f", "think", "메이벨은 그날 시치미를 뚝 뗐다냥. 어디서 들켰더라냥?|Mabel acted so innocent that day, meow. Where did it go wrong, meow?|メイベルはあの日、すっとぼけてたにゃ。どこでばれたんだっけにゃ？"],
         ["g", "그날 일을 다시 놀이로 해 보자냥. 말과 기록을 나란히 놓으면 보인다냥.|Let's play that day again, meow. Put the words next to the record and you'll see, meow.|あの日のことを、もう一度遊びでやってみるにゃ。言葉と記録を並べると見えるにゃ。"],
       ], [
         ["h", "happy", "말은 바뀌어도 기록은 안 바뀐다냥!|Words can change, but records don't, meow!|言葉は変わっても、記録は変わらないにゃ！"],
@@ -377,12 +377,12 @@
         ["f", "think", "살금이는 [교회] 근처에 숨었다냥. 발자국만 남았다냥.|Salgum is hiding near the [church], meow. Only footprints are left, meow.|サルグムは[教会]の近くに隠れたにゃ。足跡だけ残ってるにゃ。"],
         ["h", "happy", "숨기 전이랑 숨은 뒤의 기록을 보면 된다냥!|Just check the records from before and after hiding, meow!|隠れる前と、隠れた後の記録を見ればいいにゃ！"],
       ], [
-        ["n", "살금이가 꼬리를 내리고 말했다냥. “이진우가 또 까만 모자를 썼다냥.”|Salgum lowered that fluffy tail, meow. “Jinwoo put on the black hat again, meow.”|サルグムがしっぽを下げて言ったにゃ。「ジヌがまた黒い帽子をかぶったにゃ」"],
-        ["f", "surprise", "이진우가냥? 사과한 지 얼마나 됐다고냥!|Jinwoo, meow? After that apology, meow?|ジヌがにゃ？この前あやまったばかりにゃ！"],
+        ["n", "살금이가 꼬리를 내리고 말했다냥. “메이벨이 또 까만 모자를 썼다냥.”|Salgum lowered that fluffy tail, meow. “Mabel put on the black hat again, meow.”|サルグムがしっぽを下げて言ったにゃ。「メイベルがまた黒い帽子をかぶったにゃ」"],
+        ["f", "surprise", "메이벨이냥? 사과한 지 얼마나 됐다고냥!|Mabel, meow? After that apology, meow?|メイベルがにゃ？この前あやまったばかりにゃ！"],
       ]],
       15: [[
-        ["h", "worry", "하루 종일 따라다니면 간식 먹을 시간이 없다냥.|If I follow Jinwoo all day, there's no time for snacks, meow.|一日中ついて回ったら、おやつの時間がなくなるにゃ。"],
-        ["g", "방울을 달아 두면 된다냥. 이진우가 나타나면 딸랑, 알려 준다냥.|Just hang a bell, meow. When Jinwoo shows up, it goes jingle, meow.|鈴をつけておけばいいにゃ。ジヌが来たら、チリンと教えてくれるにゃ。"],
+        ["h", "worry", "하루 종일 따라다니면 간식 먹을 시간이 없다냥.|If I follow Mabel all day, there's no time for snacks, meow.|一日中ついて回ったら、おやつの時間がなくなるにゃ。"],
+        ["g", "방울을 달아 두면 된다냥. 메이벨이 나타나면 딸랑, 알려 준다냥.|Just hang a bell, meow. When Mabel shows up, it goes jingle, meow.|鈴をつけておけばいいにゃ。メイベルが来たら、チリンと教えてくれるにゃ。"],
       ], [
         ["n", "딸랑! 방울이 울렸다냥. 딸랑! 반대쪽에서도 울렸다냥.|Jingle! The bell rang, meow. Jingle! Another one on the other side, meow.|チリン！鈴が鳴ったにゃ。チリン！反対側でも鳴ったにゃ。"],
         ["h", "surprise", "둘이다냥! 둘이서 몰래 온 거다냥!|Two of them, meow! They snuck in together, meow!|二人にゃ！二人でこっそり来たにゃ！"],
@@ -429,10 +429,10 @@
         ["h", "firm", "목격 글에서 시각과 장소, 그다음 위치 기록. 순서는 기억해.|Time and place from the witness post, then the location records. I remember.|目撃の投稿で時刻と場所、次に位置記録。順番は覚えてる。"],
       ], [
         ["f", "think", "잡았어. 그런데 이 사람, 부탁을 받고 기록을 지워 줬대.|Got them. But they say someone asked them to erase the records.|捕まえた。でもこの人、頼まれて記録を消したらしい。"],
-        ["n", "압수한 단말기에 파일이 하나 있었다. ‘이진우_대화_원본’.|There was one file on the seized device. ‘Jinwoo_chat_original’.|押収した端末にファイルがひとつあった。「ジヌ_会話_原本」"],
+        ["n", "압수한 단말기에 파일이 하나 있었다. ‘메이벨_대화_원본’.|There was one file on the seized device. ‘Mabel_chat_original’.|押収した端末にファイルがひとつあった。「メイベル_会話_原本」"],
       ]],
       3: [[
-        ["f", "normal", "이진우가 그날 한 말이야. 거짓말이 어디 있는지 보자.|This is what Jinwoo said that night. Let's see where the lie is.|ジヌがあの夜に言ったこと。どこにうそがあるか見よう。"],
+        ["f", "normal", "메이벨이 그날 한 말이야. 거짓말이 어디 있는지 보자.|This is what Mabel said that night. Let's see where the lie is.|メイベルがあの夜に言ったこと。どこにうそがあるか見よう。"],
         ["g", "놈은 거짓말도 암호처럼 해. 그날로 되감아서, 말과 기록을 맞춰 봐.|They lie in code. Rewind to that night and match the words to the record.|やつらはうそも暗号みたいにつく。あの夜に巻き戻して、言葉と記録を合わせろ。"],
       ], [
         ["h", "firm", "말은 편집해도 위치 기록은 편집 못 해.|You can edit words, but not the location record.|言葉は編集できても、位置記録は編集できない。"],
@@ -446,7 +446,7 @@
         ["f", "worry", "현상금 목록이야. 맨 위에… 네 이름이 있어.|It's a bounty list. At the top... it's your name.|懸賞金リストだ。一番上に…あなたの名前がある。"],
       ]],
       5: [[
-        ["n", "깨어난 수빈이 문자를 보냈다. ‘너까지 지워지면 월세는 누가 내?’|Subin woke up and sent a text. ‘If you get erased too, who pays the rent?’|目を覚ましたスビンからメッセージが来た。「あなたまで消えたら家賃は誰が払うの？」"],
+        ["n", "깨어난 피코가 문자를 보냈다. ‘너까지 지워지면 월세는 누가 내?’|Pico woke up and sent a text. ‘If you get erased too, who pays the rent?’|目を覚ましたピコからメッセージが来た。「あなたまで消えたら家賃は誰が払うの？」"],
         ["f", "smile", "월세를 위해서라도 연습하자. 피하는 법, 사라지는 법.|For the rent, then, let's practice. How to dodge, how to disappear.|家賃のためにも練習しよう。かわし方と、消え方。"],
         ["h", "firm", "좋아. 이번엔 안 지워져.|Deal. I'm not getting erased this time.|いいよ。今度は消されない。"],
       ], [
@@ -516,12 +516,12 @@
         ["f", "normal", "[교회]에 기록만 있고 사람이 없어. 고스트야.|At the [church] there's a record, but no person. It's Ghost.|[教会]に記録だけあって人がいない。ゴーストだ。"],
         ["h", "firm", "숨는 건 25초뿐이야. 앞뒤 기록은 그대로 남아.|It can hide for only 25 seconds. The records before and after stay.|隠れられるのは25秒だけ。前後の記録はそのまま残る。"],
       ], [
-        ["n", "고스트의 잡음 속에 다른 목소리가 섞여 있었다. “이진우, 다시 접속해.”|Another voice was hidden in Ghost's static. “Jinwoo, log back in.”|ゴーストの雑音に別の声が混じっていた。「ジヌ、もう一度接続しろ」"],
-        ["f", "worry", "이진우가 돌아왔어.|Jinwoo is back.|ジヌが戻ってきた。"],
+        ["n", "고스트의 잡음 속에 다른 목소리가 섞여 있었다. “메이벨, 다시 접속해.”|Another voice was hidden in Ghost's static. “Mabel, log back in.”|ゴーストの雑音に別の声が混じっていた。「メイベル、もう一度接続しろ」"],
+        ["f", "worry", "메이벨이 돌아왔어.|Mabel is back.|メイベルが戻ってきた。"],
       ]],
       15: [[
         ["h", "think", "하루 종일 화면만 보고 있을 수는 없어.|I can't stare at a screen all day.|一日中画面を見てるわけにはいかない。"],
-        ["g", "센서를 깔아. 이진우가 그 구역에 뜨면 네 단말기가 울릴 거야.|Set a sensor. When Jinwoo shows up in that zone, your device will ring.|センサーを置け。ジヌがその区域に出たら、端末が鳴る。"],
+        ["g", "센서를 깔아. 메이벨이 그 구역에 뜨면 네 단말기가 울릴 거야.|Set a sensor. When Mabel shows up in that zone, your device will ring.|センサーを置け。メイベルがその区域に出たら、端末が鳴る。"],
       ], [
         ["n", "삑. 삑. 서로 다른 구역에서, 동시에 두 번.|Beep. Beep. Twice at once, from two different zones.|ピッ。ピッ。別々の区域から、同時に二回。"],
         ["f", "surprise", "신호가 둘이야!|There are two signals!|信号が二つある！"],
@@ -530,7 +530,7 @@
         ["f", "firm", "하나를 끊으면 다른 하나가 감싸 줄 거야. 감싼 쪽을 봐.|Cut one and the other will cover for it. Watch the one who covers.|ひとつ切れば、もうひとつがかばう。かばった方を見て。"],
         ["h", "firm", "둘 다 오늘 접속을 끊어 준다.|Both of them go offline today.|二つとも、今日で切断する。"],
       ], [
-        ["n", "끌려가던 이진우가 말했다. “너희 말은 아무도 안 믿어. 증거가 지워지니까.”|Jinwoo spoke while being dragged off. “Nobody will believe you. The proof gets erased.”|連れて行かれるジヌが言った。「誰もお前らを信じない。証拠は消えるからな」"],
+        ["n", "끌려가던 메이벨이 말했다. “너희 말은 아무도 안 믿어. 증거가 지워지니까.”|Mabel spoke while being dragged off. “Nobody will believe you. The proof gets erased.”|連れて行かれるメイベルが言った。「誰もお前らを信じない。証拠は消えるからな」"],
         ["h", "think", "그럼 모두가 직접 보게 하면 되지.|Then let everyone see it for themselves.|じゃあ、みんなに直接見せればいい。"],
       ]],
       17: [[
@@ -559,7 +559,7 @@
         ["f", "normal", "마지막 접속이야. 돌아올 때도 같이.|One last login. We come back together too.|最後の接続だよ。帰る時も一緒に。"],
         ["h", "firm", "마피아는 둘. 배운 걸 전부 쓰자.|Two Mafia. Let's use everything we learned.|マフィアは二人。習ったことを全部使おう。"],
       ], [
-        ["n", "수빈에게서 문자가 왔다. ‘월세 냈어. 오늘 저녁은 네가 사.’|A text came from Subin. ‘Rent's paid. Dinner's on you tonight.’|スビンからメッセージが来た。「家賃払ったよ。今日の夕飯はあなたのおごりね」"],
+        ["n", "피코에게서 문자가 왔다. ‘월세 냈어. 오늘 저녁은 네가 사.’|A text came from Pico. ‘Rent's paid. Dinner's on you tonight.’|ピコからメッセージが来た。「家賃払ったよ。今日の夕飯はあなたのおごりね」"],
       ]],
     },
     dungeon: {
@@ -569,10 +569,10 @@
         ["h", "firm", "그럼 얼굴 말고 기록을 보자. 목격 글부터.|Then forget faces. We look at records. Witness post first.|じゃあ顔じゃなくて記録を見よう。目撃の投稿から。"],
       ], [
         ["f", "surprise", "잡았어! 그런데 이 녀석, 우리랑 사흘이나 같이 밥을 먹었대.|Got it! But this one ate with us for three whole days.|捕まえた！でもこいつ、私たちと三日も一緒にご飯を食べてたって。"],
-        ["n", "놈의 짐에서 이진우의 일지가 나왔다. ‘거짓말은 태연하게 할 것.’|In its bag was Jinwoo's journal. ‘Lie with a calm face.’|荷物からジヌの日誌が出てきた。「うそは平気な顔でつくこと」"],
+        ["n", "놈의 짐에서 메이벨의 일지가 나왔다. ‘거짓말은 태연하게 할 것.’|In its bag was Mabel's journal. ‘Lie with a calm face.’|荷物からメイベルの日誌が出てきた。「うそは平気な顔でつくこと」"],
       ]],
       3: [[
-        ["f", "normal", "이진우가 재판에서 한 말들이야. 지금 보니 이상한 데가 있어.|This is what Jinwoo said at the trial. Something is off.|ジヌが裁判で言ったこと。今見ると変な所がある。"],
+        ["f", "normal", "메이벨이 재판에서 한 말들이야. 지금 보니 이상한 데가 있어.|This is what Mabel said at the trial. Something is off.|メイベルが裁判で言ったこと。今見ると変な所がある。"],
         ["g", "혀는 거짓을 말해도 장부는 그러지 못하오. 그날로 돌아가 둘을 맞춰 보시오.|The tongue may lie, the ledger cannot. Go back to that night and compare the two.|舌はうそをついても帳簿はつけぬ。あの夜に戻り、二つを照らし合わせられよ。"],
       ], [
         ["h", "firm", "얼굴도 말도 훔칠 수 있지만, 발자취는 못 훔쳐.|It can steal a face and a voice, but not a trail.|顔も言葉も盗めるけど、足跡は盗めない。"],
@@ -655,12 +655,12 @@
         ["f", "firm", "[교회] 벽 속을 걸어 다녀. 눈으로는 못 찾아.|It walks inside the walls of the [church]. Eyes won't find it.|[教会]の壁の中を歩き回ってる。目では見つけられない。"],
         ["h", "firm", "모습은 잠깐만 숨길 수 있어. 사건 앞뒤의 기록을 보자.|It can hide only for a moment. Check the records before and after.|姿を隠せるのは少しの間だけ。事件の前後の記録を見よう。"],
       ], [
-        ["n", "녹스가 사라진 자리에 열쇠가 떨어져 있었다. 이진우의 감옥 열쇠였다.|A key lay where Nox had vanished. The key to Jinwoo's cell.|ノクスが消えた場所に鍵が落ちていた。ジヌの牢の鍵だった。"],
-        ["f", "surprise", "이진우가 탈옥했어!|Jinwoo broke out!|ジヌが脱獄した！"],
+        ["n", "녹스가 사라진 자리에 열쇠가 떨어져 있었다. 메이벨의 감옥 열쇠였다.|A key lay where Nox had vanished. The key to Mabel's cell.|ノクスが消えた場所に鍵が落ちていた。メイベルの牢の鍵だった。"],
+        ["f", "surprise", "메이벨이 탈옥했어!|Mabel broke out!|メイベルが脱獄した！"],
       ]],
       15: [[
         ["f", "worry", "이 넓은 던전을 하루 종일 따라다닐 수는 없어.|We can't follow someone through this whole dungeon all day.|この広いダンジョンを一日中つけ回すのは無理。"],
-        ["g", "문마다 경보 마법을 거시오. 이진우가 지나가면 그대에게 울릴 것이오.|Cast an alarm on the doors. When Jinwoo passes, it will ring for you.|扉ごとに警報の魔法をかけられよ。ジヌが通れば、そなたに鳴り響く。"],
+        ["g", "문마다 경보 마법을 거시오. 메이벨이 지나가면 그대에게 울릴 것이오.|Cast an alarm on the doors. When Mabel passes, it will ring for you.|扉ごとに警報の魔法をかけられよ。メイベルが通れば、そなたに鳴り響く。"],
       ], [
         ["n", "경보가 울렸다. 위층에서 한 번, 아래층에서 한 번. 거의 동시에.|The alarm rang. Once above, once below. Almost at once.|警報が鳴った。上の階で一度、下の階で一度。ほぼ同時に。"],
         ["h", "surprise", "둘이야. 변장한 자가 둘이었어!|Two. There were two of them in disguise!|二人だ。変装した者が二人いたんだ！"],
@@ -708,10 +708,10 @@
         ["h", "firm", "뱃길은 거짓말을 안 하지. 그때 여기 있던 놈을 찾자!|Sea routes don't lie. Find who was here at the time!|航路はうそをつかない。その時ここにいたやつを探そう！"],
       ], [
         ["f", "happy", "이제 아무도 너보고 신참이라고 안 하겠는데?|Nobody's going to call you a rookie anymore.|もう誰も新入りなんて呼ばないね。"],
-        ["n", "잡힌 놈이 이를 갈았다. “이진우는 허풍을 떨다 들켰지. 난 운이 없었을 뿐이야.”|The culprit growled. “Jinwoo got caught bragging. I was just unlucky.”|捕まったやつが歯ぎしりした。「ジヌはほらを吹いてばれた。俺は運が悪かっただけだ」"],
+        ["n", "잡힌 놈이 이를 갈았다. “메이벨은 허풍을 떨다 들켰지. 난 운이 없었을 뿐이야.”|The culprit growled. “Mabel got caught bragging. I was just unlucky.”|捕まったやつが歯ぎしりした。「メイベルはほらを吹いてばれた。俺は運が悪かっただけだ」"],
       ]],
       3: [[
-        ["h", "think", "이진우가 뭐라고 허풍을 떨었더라?|What was it Jinwoo bragged about?|ジヌは何てほらを吹いたんだっけ？"],
+        ["h", "think", "메이벨이 뭐라고 허풍을 떨었더라?|What was it Mabel bragged about?|メイベルは何てほらを吹いたんだっけ？"],
         ["g", "뱃사람은 허풍이 심하지. 그날로 돌아가 말과 뱃길을 맞춰 보게.|Sailors love tall tales. Go back to that night and match the words to the routes.|船乗りはほら吹きじゃ。あの夜に戻って、言葉と航路を合わせてみよ。"],
       ], [
         ["h", "happy", "허풍은 물거품이 돼도 뱃길은 남는다!|Tall tales turn to foam, but the route stays!|ほらは泡になっても、航路は残る！"],
@@ -794,20 +794,20 @@
         ["h", "firm", "숨는 건 25초뿐이야. 노래가 끊긴 때의 기록을 보자.|She can hide for only 25 seconds. Check the records from when the song stops.|隠れられるのは25秒だけ。歌が途切れた時の記録を見よう。"],
       ], [
         ["n", "미라는 동생을 한 번 꼭 안아 주었다. 그리고 떠나기 전에 말했다.|Mira held her sister tight. Then, before leaving, she spoke.|ミラは妹を一度ぎゅっと抱きしめた。そして去る前に言った。"],
-        ["n", "“이진우가 돌아왔어. 이번엔 블랙코트의 배를 타고.”|“Jinwoo is back. This time on Blackcoat's ship.”|「ジヌが戻ってきた。今度はブラックコートの船に乗って」"],
+        ["n", "“메이벨이 돌아왔어. 이번엔 블랙코트의 배를 타고.”|“Mabel is back. This time on Blackcoat's ship.”|「メイベルが戻ってきた。今度はブラックコートの船に乗って」"],
       ]],
       15: [[
         ["h", "firm", "날 상어 밥으로 만들려던 그 녀석이?|The one who tried to feed me to the sharks?|私をサメのエサにしようとしたあいつが？"],
-        ["g", "돛대 위에 망보는 이를 세우게. 이진우가 나타나면 바로 종이 울릴 걸세.|Put a lookout on the mast. The bell rings as soon as Jinwoo appears.|マストに見張りを立てよ。ジヌが現れたら、すぐに鐘が鳴る。"],
+        ["g", "돛대 위에 망보는 이를 세우게. 메이벨이 나타나면 바로 종이 울릴 걸세.|Put a lookout on the mast. The bell rings as soon as Mabel appears.|マストに見張りを立てよ。メイベルが現れたら、すぐに鐘が鳴る。"],
       ], [
         ["n", "땡! 왼쪽에서 종이 울렸다. 땡! 오른쪽에서도 울렸다.|Clang! A bell on the left. Clang! And one on the right.|カン！左で鐘が鳴った。カン！右でも鳴った。"],
-        ["f", "surprise", "둘이야, 선장! 한패가 있었어!|Two of them, Captain! Jinwoo had a partner!|二人だよ、船長！仲間がいたんだ！"],
+        ["f", "surprise", "둘이야, 선장! 한패가 있었어!|Two of them, Captain! Mabel had a partner!|二人だよ、船長！仲間がいたんだ！"],
       ]],
       16: [[
         ["f", "firm", "한 놈을 던져도 다른 놈이 시치미를 뗄 거야. 편들던 놈을 봐.|Toss one overboard and the other will play dumb. Watch who took sides.|一人放り出しても、もう一人がとぼけるはず。肩を持ったやつを見て。"],
         ["h", "firm", "좋아, 둘 다 상대해 주지!|Fine, I'll take them both on!|いいよ、二人まとめて相手になる！"],
       ], [
-        ["n", "묶인 이진우가 웃었다. “착한 선장은 블랙코트를 못 이겨.”|Tied up, Jinwoo laughed. “A nice captain can't beat Blackcoat.”|縛られたジヌが笑った。「お人よしの船長じゃ、ブラックコートには勝てない」"],
+        ["n", "묶인 메이벨이 웃었다. “착한 선장은 블랙코트를 못 이겨.”|Tied up, Mabel laughed. “A nice captain can't beat Blackcoat.”|縛られたメイベルが笑った。「お人よしの船長じゃ、ブラックコートには勝てない」"],
         ["h", "smile", "그럼 오늘부터 진짜 해적이 되지, 뭐.|Then I'll just become a real pirate today.|じゃあ今日から本物の海賊になるだけだよ。"],
       ]],
       17: [[
@@ -836,7 +836,7 @@
         ["f", "normal", "검은 돛이 보여! 어디까지든 같이 간다고 했지?|Black sails ahead! I said I'd follow you anywhere, didn't I?|黒い帆が見える！どこまでも一緒に行くって言ったよね？"],
         ["h", "firm", "마피아는 둘이야. 배운 걸 전부 써서 잡는다!|There are two Mafia. We use everything we learned and catch them!|マフィアは二人。習ったことを全部使って捕まえる！"],
       ], [
-        ["n", "돌아온 항구에서 수빈이 손을 흔들었다. “선장이 됐다며? 내가 사람 보는 눈은 있지!”|Back at port, Subin was waving. “I hear you're a captain! I knew I had a good eye!”|戻った港でスビンが手を振っていた。「船長になったって？私、人を見る目はあるんだよね！」"],
+        ["n", "돌아온 항구에서 피코가 손을 흔들었다. “선장이 됐다며? 내가 사람 보는 눈은 있지!”|Back at port, Pico was waving. “I hear you're a captain! I knew I had a good eye!”|戻った港でピコが手を振っていた。「船長になったって？私、人を見る目はあるんだよね！」"],
       ]],
     },
     space: {
@@ -846,10 +846,10 @@
         ["h", "firm", "시각과 장소, 그다음 그때 거기 있던 사람. 순서대로 가자.|Time and place, then who was there. In that order.|時刻と場所、次にその時そこにいた人。順番に行こう。"],
       ], [
         ["f", "worry", "격리했어. 그런데 심장 신호는… 여전히 아홉이야.|Isolated. But the heart signals... still nine.|隔離した。でも心拍は…まだ九つ。"],
-        ["g", "이진우의 진술에서 이상한 점을 찾았습니다. 함께 확인해 주십시오.|I found something odd in Jinwoo's statement. Please check it with me.|ジヌの供述におかしな点を見つけました。一緒に確認してください。"],
+        ["g", "메이벨의 진술에서 이상한 점을 찾았습니다. 함께 확인해 주십시오.|I found something odd in Mabel's statement. Please check it with me.|メイベルの供述におかしな点を見つけました。一緒に確認してください。"],
       ]],
       3: [[
-        ["h", "normal", "이진우의 진술? 틀어 줘.|Jinwoo's statement? Play it.|ジヌの供述？再生して。"],
+        ["h", "normal", "메이벨의 진술? 틀어 줘.|Mabel's statement? Play it.|メイベルの供述？再生して。"],
         ["g", "그날의 기록을 재생합니다. 말과 위치를 나란히 비교하면 거짓말이 드러납니다.|Replaying that night. Compare the words with the location and the lie appears.|あの日の記録を再生します。言葉と位置を並べて比べれば、うそが分かります。"],
       ], [
         ["h", "firm", "표정은 숨겨도 위치는 못 숨겨.|You can hide your face, but not your location.|表情は隠せても、位置は隠せない。"],
@@ -864,7 +864,7 @@
       ]],
       5: [[
         ["g", "당신을 노리는 신호가 확인되었습니다. 회피 훈련을 시작합니다.|A signal targeting you is confirmed. Starting evasion training.|あなたを狙う信号を確認しました。回避訓練を始めます。"],
-        ["f", "smile", "회복한 수빈이 순간이동 장치도 고쳐 줬어. 멀미는 조금 난대.|Subin has recovered and fixed the warp device too. It might make you a little dizzy.|回復したスビンがワープ装置も直してくれた。少し酔うらしいけど。"],
+        ["f", "smile", "회복한 피코가 순간이동 장치도 고쳐 줬어. 멀미는 조금 난대.|Pico has recovered and fixed the warp device too. It might make you a little dizzy.|回復したピコがワープ装置も直してくれた。少し酔うらしいけど。"],
       ], [
         ["h", "smile", "멀미만 빼면 완벽해.|Perfect, apart from the dizziness.|酔うこと以外は完璧。"],
         ["n", "복도를 걷는데, 뒤쪽 조명이 하나씩 켜졌다. 누가 따라오고 있었다.|As I walked, the lights behind me came on one by one. Someone was following.|廊下を歩くと、後ろの照明がひとつずつついた。誰かがついてきていた。"],
@@ -887,7 +887,7 @@
         ["f", "firm", "[전력 관리소]를 고치면 산소도 돌아와. 같이 가자.|Fix the [power station] and the air comes back too. Let's go together.|[電力管理所]を直せば酸素も戻る。一緒に行こう。"],
         ["h", "firm", "기관사는 우리 중에 있어. 불이 켜지면 숨을 곳이 없을 거야.|The Engineer is one of us. With the lights on, there's nowhere to hide.|機関士は私たちの中にいる。明かりがつけば隠れる場所はない。"],
       ], [
-        ["n", "비상등 아래, 기관사의 목에 표식이 보였다. 이진우에게도 있던 숫자, ‘0’.|Under the emergency light, a mark showed on the Engineer's neck. ‘0’, the same as Jinwoo's.|非常灯の下、機関士の首に印が見えた。ジヌにもあった数字、「0」。"],
+        ["n", "비상등 아래, 기관사의 목에 표식이 보였다. 메이벨에게도 있던 숫자, ‘0’.|Under the emergency light, a mark showed on the Engineer's neck. ‘0’, the same as Mabel's.|非常灯の下、機関士の首に印が見えた。メイベルにもあった数字、「0」。"],
         ["a", "worry", "의무실 천장이 이렇게 반가울 줄이야. 산소, 진짜 맛있다.|I never thought I'd be so happy to see the medbay ceiling. Oxygen tastes great.|医務室の天井がこんなにうれしいなんて。酸素、本当においしい。"],
         ["h", "think", "조직이 있는 거야. 안에서 알아보자.|There's an organization. Let's find out from the inside.|組織があるんだ。中から調べよう。"],
       ]],
@@ -931,12 +931,12 @@
         ["f", "firm", "[교회]에 있어. 센서로는 안 보여.|It's at the [church]. The sensors can't see it.|[教会]にいる。センサーには映らない。"],
         ["h", "firm", "모습은 숨겨도 앞뒤 기록은 남아. 찾아내자.|It can hide its body, but the records before and after stay. Let's find it.|姿は隠せても、前後の記録は残る。見つけ出そう。"],
       ], [
-        ["n", "팬텀의 통신기에서 목소리가 나왔다. “이진우, 탈출 성공. 계획대로 간다.”|A voice came from Phantom's radio. “Jinwoo is out. We go as planned.”|ファントムの通信機から声がした。「ジヌ、脱出成功。計画どおり行く」"],
+        ["n", "팬텀의 통신기에서 목소리가 나왔다. “메이벨, 탈출 성공. 계획대로 간다.”|A voice came from Phantom's radio. “Mabel is out. We go as planned.”|ファントムの通信機から声がした。「メイベル、脱出成功。計画どおり行く」"],
         ["f", "surprise", "격리실이 비었어!|The isolation room is empty!|隔離室が空っぽ！"],
       ]],
       15: [[
         ["h", "worry", "함선이 너무 넓어. 다 지켜볼 수는 없어.|The ship is too big. We can't watch it all.|艦が広すぎる。全部は見張れない。"],
-        ["g", "감시 구역을 지정하면, 이진우가 나타날 때 자동으로 알려 드립니다.|Set a watch zone, and I will alert you automatically when Jinwoo appears.|監視区域を指定すれば、ジヌが現れた時に自動でお知らせします。"],
+        ["g", "감시 구역을 지정하면, 메이벨이 나타날 때 자동으로 알려 드립니다.|Set a watch zone, and I will alert you automatically when Mabel appears.|監視区域を指定すれば、メイベルが現れた時に自動でお知らせします。"],
       ], [
         ["n", "경보. 앞쪽 통로에 한 명. 경보. 뒤쪽 통로에 한 명.|Alert. One in the front corridor. Alert. One in the rear corridor.|警報。前方通路に1名。警報。後方通路に1名。"],
         ["h", "surprise", "두 명이야. 우리를 가운데로 모는 거야!|Two of them. They're closing in on us!|二人だ。私たちを挟み撃ちにする気だ！"],
@@ -945,7 +945,7 @@
         ["f", "firm", "한 명을 잡으면 남은 쪽이 감싸 줄 거야. 놓치지 마.|Catch one and the other will cover. Don't miss it.|一人捕まえたら、残りがかばうはず。見逃さないで。"],
         ["h", "firm", "이 배에서 나갈 문은 없다고 했지.|I told you, there's no way off this ship.|この艦から出る扉はないって言ったよね。"],
       ], [
-        ["n", "이진우가 웃었다. “우리는 시간을 끈 것뿐이야. 곧 별이 터진다.”|Jinwoo laughed. “We were only buying time. Soon, a star will burst.”|ジヌが笑った。「俺たちは時間を稼いだだけだ。もうすぐ星が弾ける」"],
+        ["n", "메이벨이 웃었다. “우리는 시간을 끈 것뿐이야. 곧 별이 터진다.”|Mabel laughed. “We were only buying time. Soon, a star will burst.”|メイベルが笑った。「俺たちは時間を稼いだだけだ。もうすぐ星が弾ける」"],
         ["g", "폭발 위험을 감지했습니다. 피할 곳을 먼저 마련해야 합니다.|Explosion risk detected. We must prepare a shelter first.|爆発の危険を検知しました。先に避難場所を用意する必要があります。"],
       ]],
       17: [[
@@ -984,10 +984,10 @@
         ["h", "firm", "순서는 어제와 같아. 목격 글에서 시각과 장소, 그다음 위치 기록.|Same steps as yesterday. Time and place from the witness post, then location records.|手順は昨日と同じ。目撃の投稿で時刻と場所、次に位置記録。"],
       ], [
         ["f", "think", "티켓 닫음! 그런데 범인이 자기도 속았다고 하네.|Ticket closed! But the culprit claims they were tricked too.|チケット完了！でも犯人は、自分もだまされたって言ってる。"],
-        ["n", "첨부 파일이 하나 있었다. ‘이진우_채팅_원본.log’|There was one attachment. ‘Jinwoo_chat_original.log’|添付ファイルがひとつあった。「ジヌ_チャット_原本.log」"],
+        ["n", "첨부 파일이 하나 있었다. ‘메이벨_채팅_원본.log’|There was one attachment. ‘Mabel_chat_original.log’|添付ファイルがひとつあった。「メイベル_チャット_原本.log」"],
       ]],
       3: [[
-        ["f", "normal", "이진우가 그날 남긴 채팅 원본이야. 같이 읽어 보자.|The original chat Jinwoo left that day. Let's read it together.|ジヌがあの日残したチャットの原本だよ。一緒に読もう。"],
+        ["f", "normal", "메이벨이 그날 남긴 채팅 원본이야. 같이 읽어 보자.|The original chat Mabel left that day. Let's read it together.|メイベルがあの日残したチャットの原本だよ。一緒に読もう。"],
         ["g", "그날 상황을 다시 재생함. 말과 기록이 다르면 기록이 맞음.|Replaying that night. If words and records differ, the record is right.|あの日の状況を再生します。言葉と記録が違えば、記録が正しいです。"],
       ], [
         ["h", "smile", "사람 말은 주석이고, 기록이 진짜 코드네.|Words are just comments. The record is the real code.|人の言葉はコメントで、記録が本物のコードなんだね。"],
@@ -1070,12 +1070,12 @@
         ["f", "think", "[교회] 쪽 버그는, 보면 사라지고 안 보면 터져.|The bug at the [church] vanishes when watched and strikes when not.|[教会]の方のバグは、見ると消えて、見てないと起きる。"],
         ["h", "firm", "숨는 건 잠깐이야. 사건 앞뒤의 기록을 비교하자.|It hides only for a moment. Compare the records before and after.|隠れるのは少しの間だけ。事件の前後の記録を比べよう。"],
       ], [
-        ["n", "잡힌 버그가 마지막 기록을 남겼다. ‘이진우 권한 복구됨.’|The caught bug left one last record. ‘Jinwoo's rights restored.’|捕まったバグが最後の記録を残した。「ジヌの権限、復旧」"],
-        ["f", "worry", "이진우 권한, 우리가 분명히 지웠는데.|We definitely removed Jinwoo's rights.|ジヌの権限、確かに消したのに。"],
+        ["n", "잡힌 버그가 마지막 기록을 남겼다. ‘메이벨 권한 복구됨.’|The caught bug left one last record. ‘Mabel's rights restored.’|捕まったバグが最後の記録を残した。「メイベルの権限、復旧」"],
+        ["f", "worry", "메이벨 권한, 우리가 분명히 지웠는데.|We definitely removed Mabel's rights.|メイベルの権限、確かに消したのに。"],
       ]],
       15: [[
         ["f", "worry", "기록을 하루 종일 보다가는 눈이 빠지겠어.|My eyes will fall out if I watch records all day.|一日中記録を見てたら目が疲れちゃう。"],
-        ["g", "직접 보지 말고 알림을 걸 것. 이진우가 나타나면 자동으로 옴.|Don't watch. Set an alert. It comes automatically when Jinwoo shows up.|自分で見ずに通知をかけること。ジヌが現れたら自動で届きます。"],
+        ["g", "직접 보지 말고 알림을 걸 것. 메이벨이 나타나면 자동으로 옴.|Don't watch. Set an alert. It comes automatically when Mabel shows up.|自分で見ずに通知をかけること。メイベルが現れたら自動で届きます。"],
       ], [
         ["n", "띵. 띵. 같은 시각에, 다른 두 곳에서 알림이 왔다.|Ding. Ding. Two alerts at the same time, from two places.|ピン。ピン。同じ時刻に、別の二か所から通知が来た。"],
         ["h", "surprise", "둘이야. 서로 가려 주고 있었어!|There are two. They've been covering for each other!|二つだ。お互いを隠し合ってたんだ！"],
@@ -1084,7 +1084,7 @@
         ["f", "firm", "하나를 고쳐도 다른 게 남아. 감싸 주던 쪽을 봐.|Fix one and the other remains. Watch the one that covered for it.|ひとつ直しても、もうひとつ残る。かばっていた方を見て。"],
         ["h", "firm", "오늘 안에 둘 다 닫는다.|Both get closed today.|今日中に両方片づける。"],
       ], [
-        ["n", "이진우가 말했다. “시설이 어디 있는지 다 아는데, 막을 수 있겠어?”|Jinwoo said, “I know where every facility is. Can you really stop us?”|ジヌが言った。「施設の場所は全部知ってる。止められると思う？」"],
+        ["n", "메이벨이 말했다. “시설이 어디 있는지 다 아는데, 막을 수 있겠어?”|Mabel said, “I know where every facility is. Can you really stop us?”|メイベルが言った。「施設の場所は全部知ってる。止められると思う？」"],
         ["h", "smile", "그럼 자리를 바꾸면 되지.|Then we'll just move them.|じゃあ、場所を変えればいい。"],
       ]],
       17: [[
@@ -1113,7 +1113,7 @@
         ["f", "normal", "마지막 배포야. 커피 탔어. 설탕도 넣었고.|The last deploy. I made coffee. With sugar.|最後のデプロイだよ。コーヒーいれた。砂糖も入れて。"],
         ["h", "firm", "마피아는 둘. 배운 걸 전부 쓰자.|Two Mafia. Let's use everything we learned.|マフィアは二人。習ったことを全部使おう。"],
       ], [
-        ["n", "수빈이 옆자리로 돌아왔다. 모니터에 메모가 붙어 있었다. ‘내 자리 지켜 줘서 고마워.’|Subin came back to the next desk. A note was on my monitor. ‘Thanks for keeping my seat.’|スビンが隣の席に戻ってきた。モニターにメモが貼ってあった。「席を守ってくれてありがとう」"],
+        ["n", "피코가 옆자리로 돌아왔다. 모니터에 메모가 붙어 있었다. ‘내 자리 지켜 줘서 고마워.’|Pico came back to the next desk. A note was on my monitor. ‘Thanks for keeping my seat.’|ピコが隣の席に戻ってきた。モニターにメモが貼ってあった。「席を守ってくれてありがとう」"],
       ]],
     },
   };

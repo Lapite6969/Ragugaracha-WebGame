@@ -6,11 +6,11 @@
 // 배우는 순서와 질문은 모든 스타일이 같고, 이야기·등장인물·보스는 스타일마다 다르다.
 (function attach(root) {
   const STAGES = [
-    { n: 1, title: "단서 찾기|Find the Clue|手がかりを探す", lessons: [["citizen",[0,2,7]]] },
+    { n: 1, title: "단서 찾기|Find the Clue|手がかりを探す", lessons: [["citizen",[0,1,2,3,4,5,6,7]]] },
     { n: 2, title: "첫 출동|First Case|初出動", fight: true, tier: "bronze", goal: "SNS에서 시각과 장소를 보고, [참가자]에서 그때 그곳에 있던 사람 찾기|Read the time and place on the Feed, then check [Players] for who was there|SNSで時刻と場所を見て、[参加者]からその時そこにいた人を探す" },
-    { n: 3, title: "거짓말 찾기|Spot the Lie|うそを見抜く", lessons: [["citizen",[3,4,6]]] },
+    { n: 3, title: "거짓말 찾기|Spot the Lie|うそを見抜く" },
     { n: 4, title: "첫 번째 보스|The First Boss|最初のボス", fight: true, boss: true, tier: "bronze", goal: "말과 기록이 다른 사람 찾기|Find the player whose words do not match the record|言葉と記録が違う人を探す", trait: "버스를 모두 멈춥니다|Stops every bus|バスを全部止めます" },
-    { n: 5, title: "살아남기|Stay Alive|生き残る", lessons: [["citizen",[5]], ["job",[]]] },
+    { n: 5, title: "살아남기|Stay Alive|生き残る", lessons: [["job",[]]] },
     { n: 6, title: "혼자 있지 않기|Never Alone|1人にならない", fight: true, tier: "silver", goal: "빨간 핀이 보이면 사람이 있는 곳으로 가기|When a red pin appears, go where people are|赤いピンが見えたら、人がいる所へ行く" },
     { n: 7, title: "시설 쓰기|Using Facilities|施設を使う", lessons: [["places",[]]] },
     { n: 8, title: "불 꺼진 밤|Lights Out|明かりの消えた夜", fight: true, boss: true, tier: "silver", goal: "정전이 되면 [전력 관리소]에 가서 고치기|When the power goes out, repair it at the [power station]|停電したら[電力管理所]で直す", trait: "멀리서도 정전을 일으킵니다|Causes blackouts from far away|遠くからでも停電を起こします" },
@@ -27,8 +27,13 @@
     { n: 19, title: "마피아의 눈으로|Through Mafia Eyes|マフィアの目で" },
     { n: 20, title: "마지막 싸움|The Final Fight|最後の戦い", fight: true, boss: true, tier: "master", goal: "배운 것을 모두 쓰기. 마피아는 두 명|Use everything you learned. There are two Mafia|習ったことを全部使う。マフィアは2人", trait: "위치 기록을 속입니다|Fakes the location records|位置記録をごまかします" },
   ];
-  // 친구의 질문: [질문, 좋은 답, 그 대답, 다른 답, 그 대답]. 게임에서 이기는 데 꼭 필요한 생각만 묻는다.
+  // 친구의 질문: [질문, 좋은 답, 그 대답, 다른 답, 그 대답, 함께 볼 말과 기록]. 게임에서 이기는 데 꼭 필요한 생각만 묻는다.
   const ASKS = {
+    3: [
+      ["말과 기록을 나란히 놓았어. 뭐가 이상해?|Here are the words and the record. What is odd?|言葉と記録を並べたよ。何がおかしい？", "대치동이라는데 기록은 역삼동이야|They say Daechi, but the record says Yeoksam|テチ洞と言うのに記録はヨクサム洞", "맞아. 말한 곳과 기록이 다르면 거짓말이야.|Right. When the place and the record differ, it is a lie.|そう。言った場所と記録が違えば、うそだよ。", "대답이 너무 짧아|The answer is too short|答えが短すぎる", "짧은 건 괜찮아. 말한 곳과 기록된 곳이 달라. 그게 거짓말이야.|Short is fine. The place they say and the place on record differ. That is the lie.|短いのは平気。言った場所と記録の場所が違う。それがうそだよ。", ["메이벨|Mabel|メイベル", "저는 대치동에 있었어요.|I was in Daechi.|テチ洞にいました。", "역삼동|Yeoksam|ヨクサム洞"]],
+      ["그럼 팔레는 어때?|Then what about Palle?|じゃあパレはどう？", "말과 기록이 같아. 먼저 빼 두자|Words and record match. Set Palle aside|言葉と記録が同じ。先に外そう", "응. 맞는 사람부터 빼면 볼 사람이 줄어들어.|Yes. Clear those who match, and fewer are left to check.|うん。合う人から外せば、見る人が減るよ。", "팔레도 수상해|Palle is suspicious too|パレも怪しい", "기록이 말과 똑같아. 맞는 사람은 빼고, 다른 사람을 보자.|The record matches the words. Set Palle aside and look at the others.|記録は言葉と同じ。合う人は外して、ほかの人を見よう。", ["팔레|Palle|パレ", "저는 삼성동에 있었어요.|I was in Samseong.|サムソン洞にいました。", "삼성동|Samseong|サムソン洞"]],
+      ["이 말이 왜 중요할까?|Why does this matter?|この言葉がなぜ大事？", "메이벨이 대치동에 없었다는 뜻이야|It means Mabel was not in Daechi|メイベルがテチ洞にいなかったという意味", "그렇지! 이제 이 이유를 적어서 투표에 올리면 돼.|Exactly! Now write that reason and propose a vote.|そう！あとはこの理由を書いて投票を提案すればいい。", "헤디가 범인이라는 뜻이야|It means Hedy did it|ヘディが犯人という意味", "헤디는 말과 기록이 같아. 메이벨이 거기 없었다는 증거가 하나 더 생긴 거야.|Hedy's words match the record. It is one more proof that Mabel was not there.|ヘディは言葉と記録が同じ。メイベルがいなかった証拠がもう一つできたんだよ。", ["헤디|Hedy|ヘディ", "저 대치동인데 메이벨은 못 봤어요.|I was in Daechi and never saw Mabel.|テチ洞にいましたが、メイベルは見てません。", "대치동|Daechi|テチ洞"]],
+    ],
     2: [
       ["그 근처에 두 명이 있었어. 누구부터 볼까?|Two people were around there. Who first?|近くに二人いたよ。誰から見る？", "사건이 난 그 시각에 있던 사람|Whoever was there at that very time|事件のその時刻にいた人", "맞아. 시각이랑 장소가 둘 다 맞아야 해.|Right. Both the time and the place must match.|そう。時刻と場所、両方合わないとね。", "조금 뒤에 지나간 사람|Whoever passed by a bit later|少し後に通った人", "나중에 온 사람은 그냥 지나간 걸 수도 있어. 시각부터 맞춰 보자.|Someone who came later may just be passing by. Match the time first.|後から来た人はただ通っただけかも。まず時刻を合わせよう。"],
     ],
@@ -536,20 +541,9 @@
   };
   // 보스마다 노리는 시설이 하나씩 있다. 보스의 능력과 맞는 곳이다.
   const SITES = { 4: "garage", 8: "power", 12: "water", 14: "church", 18: "restaurant" };
-  // 배우기의 진행 방식. 배우는 내용은 같고, 한 문제를 풀 때마다 채워지는 것이 세계마다 다르다. {n} 푼 수, {t} 모두, {p} 퍼센트
-  const WAYS = {
-    classic: { name: "수사 수첩|Case notebook|捜査手帳", count: "{n} / {t}쪽|Page {n} / {t}|{n} / {t}ページ", end: "수첩을 다 채웠습니다|The notebook is full|手帳がうまりました" },
-    horror: { name: "촛불 밝히기|Light the candles|ろうそくをともす", count: "촛불 {n} / {t}|Candle {n} / {t}|ろうそく {n} / {t}", end: "모든 촛불이 켜졌다|Every candle is lit|すべてのろうそくがともった" },
-    pink: { name: "스티커 모으기|Sticker card|シール集め", count: "스티커 {n} / {t}|Sticker {n} / {t}|シール {n} / {t}", end: "스티커판을 다 채웠다냥!|The sticker card is full, meow!|シールが全部そろったにゃ！" },
-    cyber: { name: "방화벽 뚫기|Break the firewall|ファイアウォール突破", count: "{p}%|{p}%|{p}%", end: "완전히 뚫었어|Full access|完全に突破" },
-    dungeon: { name: "문양 깨우기|Wake the runes|紋章を起こす", count: "문양 {n} / {t}|Rune {n} / {t}|紋章 {n} / {t}", end: "닫힌 문이 열렸소|The door is open|閉じた扉が開いたぞ" },
-    pirate: { name: "보물섬 항해|Voyage to the treasure|宝島への航海", count: "섬 {n} / {t}|Island {n} / {t}|島 {n} / {t}", end: "보물섬에 닿았네!|We found the treasure!|宝島に着いた！" },
-    space: { name: "발사 준비|Launch checklist|発射準備", count: "점검 {n} / {t}|Check {n} / {t}|点検 {n} / {t}", end: "발사 준비 완료|Ready for launch|発射準備完了" },
-    dev: { name: "테스트 실행|Run tests|テスト実行", count: "{n} / {t} 통과|{n} / {t} passed|{n} / {t} 合格", end: "전부 통과함|All tests passed|全部合格" },
-  };
   const CHAPTERS = {citizen: [["단서", 2], ["기록", 1], ["대화", 2], ["피하기", 1], ["투표", 2]], mafia: [["암살", 2], ["목격자", 1], ["피 씻기", 1], ["대답", 1], ["투표", 1]]};
   const at = (text, lang = "ko") => { const values = String(text || "").split("|"); return values[Math.max(0, ["ko", "en", "ja"].indexOf(lang))] || values[0]; };
-  const api = { STAGES, ASKS, AFTER, TYPES, HELLO, DONE, WORLDS, JOBS, jobAt, JOB_TALES, PHASES, ADVICE, CHAPTERS, PLACES, SITES, WAYS, PETS, at };
+  const api = { STAGES, ASKS, AFTER, TYPES, HELLO, DONE, WORLDS, JOBS, jobAt, JOB_TALES, PHASES, ADVICE, CHAPTERS, PLACES, SITES, PETS, at };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.STORY = api;
 }(typeof globalThis === "undefined" ? this : globalThis));

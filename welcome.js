@@ -16,7 +16,7 @@
   };
   const WORDS = {
     ask: "어떤 세계에서 시작할까요?|Which world will you start in?|どの世界から始めますか？",
-    later: "나중에 설정에서 언제든 바꿀 수 있어요.|You can change it any time in Settings.|あとで設定からいつでも変えられます。",
+    later: "테마가 달라도 같이 만납니다. 나중에 설정에서 언제든 바꿀 수 있어요.|You still meet everyone, whatever theme you pick. You can change it any time in Settings.|テーマが違っても一緒に遊べます。あとで設定からいつでも変えられます。",
     who: "누구로 시작할까요?|Who will you be?|誰で始めますか？",
     start: "이야기 시작하기|Start the story|物語を始める", look: "먼저 둘러보기|Look around first|先に見て回る", back: "다른 세계 보기|Other worlds|ほかの世界を見る", wait: "여는 중…|Opening...|開いています…",
   };

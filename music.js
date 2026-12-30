@@ -23,7 +23,7 @@ const MUSIC = (() => {
   }
   function load(name) {
     if (!files.has(name)) {
-      const job = fetch(`./assets/music/${name}.mp3?v=2`).then((response) => { if (!response.ok) throw new Error(String(response.status)); return response.arrayBuffer(); }).then((data) => context.decodeAudioData(data));
+      const job = fetch(`./assets/music/${name}.mp3?v=3`).then((response) => { if (!response.ok) throw new Error(String(response.status)); return response.arrayBuffer(); }).then((data) => context.decodeAudioData(data));
       job.catch(() => files.delete(name));
       files.set(name, job);
       // 풀어 놓은 소리는 자리를 많이 차지하므로 최근 세 곡만 둔다.

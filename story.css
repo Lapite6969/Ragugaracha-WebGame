@@ -133,10 +133,10 @@ html:not(.scene-live) .story-talk { background: #0b0f16 var(--scene, none) cente
 @media (prefers-reduced-motion: reduce) { html:not([data-fx="full"]) :is(.story-talk, .story-talk *) { animation: none !important; transition: none !important; } }
 
 /* 배우는 동안 게임 화면 위에는 말풍선 하나만 둔다. 한 사람이 한두 문장을 말하고, 누를 곳이 빛난다. */
-.tutorial-guide.is-slim { --b-ink: #14283e; --b-mark: #0b3fae; zoom: 1; top: calc(var(--work-t, 12px)); right: var(--work-r, 20px); bottom: auto; left: var(--work-l, 326px); display: grid !important; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 2px 14px; box-sizing: border-box; width: auto; max-width: 860px; min-height: 84px; max-height: none; margin: 0 auto; padding: 8px 10px 8px 14px; border: 3px outset #fff; border-image: none; border-radius: 0; background: #f4f8fc; color: var(--b-ink); box-shadow: 0 10px 28px rgba(0, 0, 0, .4); }
+.tutorial-guide.is-slim { --b-ink: #14283e; --b-mark: #0b3fae; zoom: 1; top: calc(var(--work-t, 12px)); right: max(12px, min(var(--work-r, 20px), calc(100% - var(--work-l, 326px) - 640px))); bottom: auto; left: max(12px, min(var(--work-l, 326px), calc(100% - 660px))); display: grid !important; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 2px 14px; box-sizing: border-box; width: auto; max-width: 860px; min-height: 84px; max-height: none; margin: 0 auto; padding: 8px 10px 8px 14px; border: 3px outset #fff; border-image: none; border-radius: 0; background: #f4f8fc; color: var(--b-ink); box-shadow: 0 10px 28px rgba(0, 0, 0, .4); }
 .tutorial-guide.is-slim.hidden { display: none !important; } .tutorial-guide.is-slim > .window-titlebar { grid-column: 3; grid-row: 1; align-self: start; display: block !important; min-width: 0; min-height: 0; padding: 0; border: 0; background: none; } .tutorial-guide.is-slim > .window-titlebar > span { display: none !important; } .tutorial-guide.is-slim > .window-titlebar button { width: 36px; height: 36px; }
 .tutorial-guide.is-slim > .tutorial-guide-body { grid-column: 1; grid-row: 1; overflow: visible; padding: 0; background: none; } .tutorial-guide.is-slim > .tutorial-guide-actions { grid-column: 2; grid-row: 1; max-width: 250px; padding: 0; } .tutorial-guide.is-slim .tutorial-guide-actions button { min-height: 50px; padding: 8px 18px; font-size: 17px; word-break: keep-all; }
-.tutorial-guide.is-slim > .tutorial-progress { grid-column: 1 / -1; grid-row: 2; height: 5px; margin: 0; padding: 0; border: 0; background: none; } .tutorial-guide.is-slim > .tutorial-progress.way { display: flex; height: auto; padding: 0; color: var(--b-ink) !important; } .tutorial-guide.is-slim > .way ol { gap: 6px; } .tutorial-guide.is-slim > .way :is(b, span) { font-size: 14px; } .tutorial-guide.is-slim > .way li { flex: 0 0 24px; min-width: 0; } html[data-ui-style] .tutorial-guide.is-slim > .way li svg { width: 24px; }
+.tutorial-guide.is-slim > .tutorial-progress { grid-column: 1 / -1; grid-row: 2; height: 5px; margin: 0; padding: 0; border: 0; background: none; }
 .lesson-line { display: grid; grid-template-columns: 64px minmax(0, 1fr); align-items: center; gap: 14px; } .lesson-line > img { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; object-position: 50% 12%; background: var(--b-face, #dfe9f5); box-shadow: 0 0 0 2px var(--b-mark); } .lesson-line > div > b { display: block; color: var(--b-mark); font: 700 15px/1.3 var(--st-face, var(--font-display)); }
 .tutorial-guide.is-slim :is(.tutorial-say, .tutorial-ask) { margin: 0; padding: 0; border: 0; background: none; color: var(--b-ink); font: 700 17px/1.42 var(--font); word-break: keep-all; } .tutorial-guide.is-slim :is(.tutorial-say, .tutorial-ask) b { padding: 0; background: none; color: var(--b-mark); }
 .tutorial-guide.is-slim .tutorial-ask { font: 700 21px/1.4 var(--st-face, var(--font-display)) !important; } 
@@ -161,22 +161,13 @@ html[data-ui-style="dev"] .tutorial-guide.is-slim { --b-ink: #d2f8df; --b-mark: 
 
 /* ---------- 배우기의 진행 방식과 세계마다 다른 대화창 ---------- */
 
-.way { display: flex; align-items: center; gap: 12px; color: inherit; } .tutorial-guide.is-slim > .way { color: var(--st-text, #fff); } html:not([data-ui-style]) .tutorial-guide.is-slim > .way, html[data-ui-style="classic"] .tutorial-guide.is-slim > .way { color: #fff; }
-.way > b { flex: none; font: 700 16px/1.2 var(--st-face, var(--font-display)); } .way > span { flex: none; min-width: 62px; font: 700 15px/1.2 var(--font); text-align: right; }
-.way ol { position: relative; display: flex; flex: 1; gap: 8px; min-width: 0; margin: 0; padding: 0; list-style: none; } .way li { flex: 0 1 38px; min-width: 20px; margin: 0; padding: 0; border: 0; background: none; } .way svg { display: block; width: 100%; height: auto; overflow: visible; }
-.way-lit { opacity: 0; } .on .way-lit { opacity: 1; } .on .way-dark { opacity: 0; } .way li:not(.on) svg { opacity: .82; } .way li.now svg { opacity: 1; animation: way-now 1.3s ease-in-out infinite alternate; }
-.way li.on svg { animation: way-pop .55s cubic-bezier(.3, 1.8, .5, 1) both; } @keyframes way-now { to { transform: scale(1.12); } } @keyframes way-pop { from { transform: scale(.4) rotate(-18deg); } }
-.way-flame { transform-box: fill-box; transform-origin: 50% 100%; animation: way-flame .9s ease-in-out infinite alternate; } @keyframes way-flame { 30% { transform: scale(.93, 1.05) skewX(3deg); } to { transform: scale(1.06, .94) skewX(-4deg); } }
-.tutorial-guide.is-slim > .tutorial-progress.way { grid-column: 1 / -1; grid-row: 2; display: flex; height: auto; padding: 5px 0 2px; } @media (max-width: 899px) { .tutorial-guide.is-slim > .tutorial-progress.way { grid-row: 3; } }
+@keyframes way-pop { from { transform: scale(.4) rotate(-18deg); } }
+@media (max-width: 899px) { .tutorial-guide.is-slim > .tutorial-progress { grid-row: 3; } }
 
 /* 해적: 섬 사이를 배가 건너간다 */
-html[data-ui-style="pirate"] .way ol { gap: 0; margin-left: 44px; background: radial-gradient(circle, #ffe9b0 2px, transparent 2.500px) 0 66% / 14px 14px repeat-x; } html[data-ui-style="pirate"] .way li { flex: 1 1 0; } html[data-ui-style="pirate"] .way li svg { width: 38px; margin-left: auto; }
-.way-ride { position: absolute; z-index: 2; bottom: 3px; left: calc(var(--at, 0) * 100%); width: 40px; margin-left: -46px; transition: left 1.3s cubic-bezier(.4, 0, .3, 1); } .way-ride svg { animation: way-sail 1.6s ease-in-out infinite alternate; } @keyframes way-sail { from { transform: rotate(-5deg); } to { transform: translateY(-3px) rotate(5deg); } } .is-full { --at: 1; }
+ .is-full { --at: 1; }
 /* 사이버: 뚫은 겹이 이어진다. 개발자: 한 줄로 붙는다 */
-html[data-ui-style="cyber"] .way li { flex: 1 1 38px; max-width: 62px; background: linear-gradient(#ff4fb4, #ff4fb4) 50% 50% / 100% 2px no-repeat; } html[data-ui-style="cyber"] .way li.on { background-image: linear-gradient(#22e6ff, #22e6ff); } html[data-ui-style="cyber"] .way li svg { width: 34px; margin: 0 auto; }
-html[data-ui-style="dev"] .way ol { gap: 2px; } html[data-ui-style="pink"] .way li:nth-child(even) svg { rotate: 8deg; } html[data-ui-style="pink"] .way li:nth-child(odd) svg { rotate: -7deg; }
 
-.story-end .way.is-full { justify-content: center; margin-bottom: 14px; } .story-end .way.is-full ol { flex: 0 1 460px; justify-content: center; } .story-end .way li { flex-basis: 78px; } .story-end .way li:nth-child(2) svg { animation-delay: .1s; } .story-end .way li:nth-child(3) svg { animation-delay: .2s; } .story-end .way li:nth-child(4) svg { animation-delay: .3s; } .story-end .way li:nth-child(5) svg { animation-delay: .4s; }
 
 /* 눌러야 하는 곳의 표시도 세계마다 다르다 */
 html[data-ui-style="horror"] { --aim: #ffb347; --aim-soft: rgba(255, 179, 71, .34); } html[data-ui-style="pink"] { --aim: #8a35ff; --aim-soft: rgba(138, 53, 255, .3); } html[data-ui-style="cyber"] { --aim: #f4ff3c; --aim-soft: rgba(244, 255, 60, .3); } html[data-ui-style="dungeon"] { --aim: #ffd24a; --aim-soft: rgba(255, 210, 74, .34); } html[data-ui-style="pirate"] { --aim: #ff5a3c; --aim-soft: rgba(255, 90, 60, .34); } html[data-ui-style="space"] { --aim: #5dff9b; --aim-soft: rgba(93, 255, 155, .3); } html[data-ui-style="dev"] { --aim: #ffe14a; --aim-soft: rgba(255, 225, 74, .3); }
@@ -228,11 +219,11 @@ html[data-ui-style="cyber"] .tutorial-target:not(g, rect) { animation-timing-fun
 [data-world="dev"] .talk-choices { gap: 6px; } [data-world="dev"] .talk-choices button { min-height: 54px; border: 1px solid #2f8f55; border-radius: 0; background: rgba(4, 14, 9, .96); color: #c8f7d8; text-align: left; transform: none; } [data-world="dev"] .talk-choices button span { transform: none; } [data-world="dev"] .talk-choices button span::before { content: "> "; color: #5dff9b; } [data-world="dev"] .talk-choices button:is(:hover, :focus-visible) { background: #12532f; }
 [data-world="classic"] .talk-choices button { border: 3px outset #fff; border-radius: 0; background: #e8eef5; color: #14283e; transform: none; } [data-world="classic"] .talk-choices button span { transform: none; } [data-world="classic"] .talk-choices button:is(:hover, :focus-visible) { background: #fff3b0; }
 @media (max-width: 899px) {
-  .way > b { display: none; } .way ol { gap: 5px; } .way > span { min-width: 0; font-size: 14px; } .talk-card:has(.place-card) { top: 35%; } .place-card > :is(svg, i) { width: 116px; height: 116px; padding: 12px; font-size: 54px; }
+ .talk-card:has(.place-card) { top: 35%; } .place-card > :is(svg, i) { width: 116px; height: 116px; padding: 12px; font-size: 54px; }
   [data-world="pink"] .talk-box, [data-world="classic"] .talk-box, [data-world="pirate"] .talk-box { right: 8px; bottom: 10px; left: 8px; min-height: calc(22 * var(--vh, 1vh)); padding: 16px 18px 22px; background: #fff; } [data-world="pink"] .talk-box { border: 4px solid #ff62ab; border-radius: 26px; } [data-world="pink"] .talk-name, [data-world="classic"] .talk-name { --talk-ink: #c01064; text-shadow: none; } [data-world="classic"] .talk-box { border: 3px outset #fff; background: #e8eef5; } [data-world="classic"] .talk-name { --talk-ink: #0b1f8a; } [data-world="pirate"] .talk-box { background: #efdfb4; box-shadow: inset 0 0 0 4px #a9834a; } [data-world] .talk-text { text-shadow: none; } [data-world="pirate"] .talk-name { text-shadow: none; }
   [data-world="horror"] .talk-choices button { min-height: 104px; padding: 10px 14px; } [data-world="space"] .talk-choices { grid-template-columns: 1fr; }
 }
-@media (prefers-reduced-motion: reduce) { html:not([data-fx="full"]) :is(.way, .place-card, .tutorial-target, .way *) { animation: none !important; transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { html:not([data-fx="full"]) :is(.place-card, .tutorial-target) { animation: none !important; transition: none !important; } }
 
 /* ---------- 무비 ---------- */
 /* 가로로 긴 영화 화면. 세로로 든 휴대전화에서는 가운데에 화면을 두고 그 아래에 자막을 놓는다. */
@@ -275,3 +266,8 @@ body.movie-on > :not(#movie, script, style, .toast) { visibility: hidden !import
 @media (min-width: 761px) and (max-height: 740px) {
   .story-screen:not(.is-casting) { padding: 6px 18px; } .story-screen:not(.is-casting) .story-body { padding: 6px 22px 14px; } .story-screen:not(.is-casting) .story-tiles { gap: 12px 14px; } .story-screen:not(.is-casting) .story-tile { min-height: 68px; } .story-screen:not(.is-casting) .story-pick { min-height: 96px; padding: 8px 18px; }
 }
+/* 말과 기록을 나란히 놓은 카드 */
+.say-card { display: grid; gap: 10px; width: min(420px, 86vw); margin: 0; padding: 18px 20px; box-sizing: border-box; border-radius: 14px; background: #fbfaf5; color: #1d2230; box-shadow: 0 14px 34px rgba(0, 0, 0, .5); font: 400 18px/1.45 var(--s-face); text-shadow: none; } .say-card dt { font-weight: 700; font-size: 20px; } .say-card dd { margin: 0; padding: 10px 12px; border-radius: 8px; background: #e6edf8; } .say-card dd.is-record { background: #fff0c2; } .say-card small { display: block; color: #4a5266; font-size: 14px; } .talk-card:has(.say-card) { top: 30%; }
+
+@media (max-width: 899px) { .tutorial-guide.is-slim.is-flipped { top: 6px; bottom: auto; } }
+@media (min-width: 900px) { .tutorial-guide.is-slim.is-flipped { top: auto; bottom: 64px; } }

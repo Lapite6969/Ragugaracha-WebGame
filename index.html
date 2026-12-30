@@ -67,7 +67,7 @@
     </script>
     <link rel="icon" href="./assets/site-icon.svg?v=roach-20261222" type="image/svg+xml" />
     <!-- 필요할 때 받는 파일과 파일마다의 지문. tools/build.js 가 적는다. -->
-    <meta name="files" content="lang-words.js?v=106408d4cf worlds.js?v=1b13ead91a world-sounds.js?v=46ed98db7b theme-home.js?v=378d7fab73 story-words.js?v=f1a02cf069 story-tales.js?v=bd35702569 first-case.js?v=6ae40b6af6 welcome.js?v=2d842c35b6 welcome.css?v=6d3276ec50 first-case.css?v=5b71c58c4f story.css?v=8d93b8cdc6 movie.js?v=cfa882c602 movie-words.js?v=65d0410604 skins.js?v=252d2aaa00 skin-store.js?v=d51f27710d skin-store.css?v=8035617259 pay.js?v=fd69c627ca pay.css?v=00b5e4e0a0 themes-classic.css?v=5f4db08d34 themes-horror.css?v=9af37ed20e themes-pink.css?v=bb3f23c721 themes-cyber.css?v=95298a4178 themes-dungeon.css?v=5e0e78bbf8 themes-pirate.css?v=17bdff0441 themes-space.css?v=2ab02f2bd4 themes-dev.css?v=19ba7299ac" />
+    <meta name="files" content="lang-words.js?v=2dbe58af04 worlds.js?v=6703607fb0 world-sounds.js?v=46ed98db7b theme-home.js?v=378d7fab73 story-words.js?v=bd0f1a61dc story-tales.js?v=7ecc681816 first-case.js?v=6345a5988f welcome.js?v=bf6379069e welcome.css?v=6d3276ec50 first-case.css?v=5b71c58c4f story.css?v=c6d2606982 movie.js?v=cfa882c602 movie-words.js?v=65d0410604 skins.js?v=252d2aaa00 skin-store.js?v=d51f27710d skin-store.css?v=8035617259 pay.js?v=fd69c627ca pay.css?v=00b5e4e0a0 themes-classic.css?v=5f4db08d34 themes-horror.css?v=9af37ed20e themes-pink.css?v=bb3f23c721 themes-cyber.css?v=95298a4178 themes-dungeon.css?v=5e0e78bbf8 themes-pirate.css?v=17bdff0441 themes-space.css?v=2ab02f2bd4 themes-dev.css?v=19ba7299ac" />
     <script>
       // 고른 스타일의 꾸밈 파일과 글꼴을 가장 먼저 부탁해 둔다. 입히는 일은 themes.js 가 한다.
       (function () {
@@ -88,7 +88,7 @@
       })();
     </script>
     <script src="./lang.js?v=a3df62f485"></script>
-    <link rel="stylesheet" href="./styles.css?v=fb81aee241" />
+    <link rel="stylesheet" href="./styles.css?v=d6ecbcd077" />
     <link rel="stylesheet" href="./frames.css?v=53041697e1" />
     <link rel="stylesheet" href="./progress.css?v=1fadd8ae08" />
     <link rel="stylesheet" href="./fx.css?v=aaff643dbd" />
@@ -370,6 +370,7 @@
               <aside id="gameActionPanel" class="game-action-panel" aria-label="행동 실행과 대기 시간">
                 <div class="window-titlebar action-panel-titlebar"><span><i class="window-app-glyph" aria-hidden="true">▣</i> 빠른 행동</span><button class="action-panel-rules" id="openRulesFromPanel" type="button" aria-label="규칙" title="규칙">?</button><button class="action-panel-close" id="closeGameActionPanel" type="button" aria-label="빠른 행동 닫기">×</button></div>
                 <div class="game-action-panel-body">
+                <p id="storyGoal" class="story-aim hidden"></p>
                 <button type="button" id="gameTaskLine" class="game-task-line hidden" aria-controls="gameActionPicker"></button>
                 <p id="gameTaskWhy" class="game-task-why hidden"></p>
                 <div id="gameActionClocks" class="game-action-clocks"></div>
@@ -515,21 +516,21 @@
     <script src="./online-client.js?v=d56ed7fa23" defer></script>
     <script src="./voice-chat.js?v=adba5cf51e" defer></script>
     <script src="./profile-frames.js?v=5d205fe721" defer></script>
-    <script src="./tutorial.js?v=159646215a" defer></script>
+    <script src="./tutorial.js?v=b02ae3dab6" defer></script>
     <script src="./cast.js?v=3af07f5a38" defer></script>
     <script src="./cast-live.js?v=954a9fa9f0" defer></script>
-    <script src="./story-mode.js?v=4248fa77d0" defer></script>
+    <script src="./story-mode.js?v=4cb61d4593" defer></script>
     <script src="./theme-fx.js?v=cc3cf06f62" defer></script>
     <script src="./fx.js?v=68f3b4cd3c" defer></script>
     <script src="./scene-worlds.js?v=aedfda059e" defer></script><script src="./scene-live.js?v=a84f9535e6" defer></script><script src="./theme-live.js?v=e2ddd86699" defer></script>
-    <script src="./music.js?v=8f69b94ebe" defer></script>
+    <script src="./music.js?v=efc9c8d100" defer></script>
     <script src="./sound.js?v=804f976873" defer></script>
     <script src="./game-fx.js?v=efd05014e3" defer></script>
     <script src="./job-art.js?v=d747ac0530" defer></script>
     <script src="./kids.js?v=fc5ff881b5" defer></script>
     <script src="./progress-ui.js?v=83e05bcf94" defer></script>
     <script src="./ranked-prep.js?v=c0214c09a9" defer></script>
-    <script src="./game.js?v=d58b609f52" defer></script>
+    <script src="./game.js?v=1edf3854e8" defer></script>
     <script src="./business-info.js?v=a9e3080f0d" defer></script>
   </body>
 </html>

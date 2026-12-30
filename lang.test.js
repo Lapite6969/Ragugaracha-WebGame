@@ -199,7 +199,7 @@ test("이야기의 글은 모두 세 언어로 있고, 시설과 진행 방식�
   assert.deepEqual(Object.keys(CASE.OPENING).sort(), [...worlds].sort());
   assert.equal(new Set(worlds.map((world) => CASE.OPENING[world].goal)).size, worlds.length, "놀이는 세계마다 다르다");
   assert.ok(count > 800, `${count}`);
-  for (const table of [STORY.PLACES, STORY.WAYS, STORY.PHASES, STORY.JOB_TALES]) assert.deepEqual(Object.keys(table).sort(), [...worlds].sort());
+  for (const table of [STORY.PLACES, STORY.PHASES, STORY.JOB_TALES]) assert.deepEqual(Object.keys(table).sort(), [...worlds].sort());
   // 소개하는 시설의 이름은 원래 이름으로 적어야 그 세계의 이름으로 바뀐다.
   const names = { power: "[전력 관리소]", water: "[상수도 관리소]", garage: "[정비소]", restaurant: "[식당]", church: "[교회]" };
   for (const world of worlds) {
@@ -209,7 +209,6 @@ test("이야기의 글은 모두 세 언어로 있고, 시설과 진행 방식�
     // 2편부터 20편까지 시작하는 이야기와 다음 편으로 이어지는 끝이 모두 있다.
     for (const { n, fact } of STORY.STAGES.slice(1)) { assert.ok(TALES[world][n]?.every((part) => part.length), `${world} ${n}`); assert.equal(TALES[world][n][0].includes("*"), Boolean(fact), `${world} ${n}`); }
   }
-  for (const key of ["name", "end"]) assert.equal(new Set(worlds.map((world) => STORY.WAYS[world][key])).size, worlds.length, key);
   for (const id of places) assert.equal(new Set(worlds.map((world) => STORY.PLACES[world][id])).size, worlds.length, id);
   // 캐릭터의 이름은 안내자, 보스와 겹치지 않는다. 연습 상대는 이웃 다섯 사람만 맡는다.
   const NEIGHBORS = ["피코", "클라라", "팔레", "헤디", "메이벨"], people = (withCitizen) => JSON.stringify(worlds.map((world) => { const { guide, citizen, boss } = STORY.WORLDS[world]; return [guide, withCitizen ? citizen : "", Object.values(boss).map(([name]) => name)]; }));

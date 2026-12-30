@@ -160,7 +160,7 @@
   };
   // 그 시각에 있던 곳. 배우기(tutorial.js)의 기록과 같다. 마지막 사람이 사건이 난 곳에 있었다.
   const PEOPLE = [["", "도곡동|Dogok|トゴク洞"], ["팔레|Palle|パレ", "삼성동|Samseong|サムソン洞"], ["헤디|Hedy|ヘディ", "대치동|Daechi|テチ洞"], ["메이벨|Mabel|メイベル", "역삼동|Yeoksam|ヨクサム洞"]];
-  const WORDS = { me: "나|Me|私", next: "계속|Continue|続ける", skip: "건너뛰기|Skip|スキップ", scan: "스캔|Scan|スキャン", card: "버스 카드|Bus card|バスカード", here: "사건이 난 곳|Where it happened|事件の場所" };
+  const WORDS = { me: "나|Me|私", next: "계속|Continue|続ける", scan: "스캔|Scan|スキャン", card: "버스 카드|Bus card|バスカード", here: "사건이 난 곳|Where it happened|事件の場所" };
   root.FIRST_CASE = { OPENING, PEOPLE, WORDS };
   if (typeof document === "undefined") { if (typeof module === "object") module.exports = root.FIRST_CASE; return; }
 
@@ -301,7 +301,7 @@
   };
 
   let layer = null;
-  // 놀이를 한 번 한다. 나와 범인의 기록을 모두 보면 [계속]이 나온다. 건너뛰어도 이야기는 이어진다.
+  // 놀이를 한 번 한다. 나와 범인의 기록을 모두 보면 [계속]이 나온다.
   root.FIRST_CASE.stop = () => { layer?.remove(); layer = null; };
   root.FIRST_CASE.play = (world, text, done) => {
     root.FIRST_CASE.stop();
@@ -313,7 +313,7 @@
     layer.hidden = true;
     layer.classList.toggle("is-still", FX.still);
     const inside = layer.attachShadow({ mode: "open" });
-    inside.innerHTML = `<link rel="stylesheet" href="${fileUrl("first-case.css")}" /><h2 class="case-goal" data-raw tabindex="-1">${text(OPENING[world].goal)}</h2><div class="case-stage is-${world}" data-raw></div><div class="case-end"><button type="button" class="case-skip" data-raw>${word("skip")}</button><button type="button" class="case-next" data-raw disabled>${word("next")}</button></div>`;
+    inside.innerHTML = `<link rel="stylesheet" href="${fileUrl("first-case.css")}" /><h2 class="case-goal" data-raw tabindex="-1">${text(OPENING[world].goal)}</h2><div class="case-stage is-${world}" data-raw></div><div class="case-end"><button type="button" class="case-next" data-raw disabled>${word("next")}</button></div>`;
     const people = PEOPLE.map(([name, place], index) => ({ name: index ? text(name) : word("me"), place: text(place) })), next = inside.querySelector(".case-next");
     const show = () => { if (layer) layer.hidden = false; };
     inside.querySelector("link").addEventListener("load", show);
@@ -321,7 +321,6 @@
     people.lost = text("피코|Pico|ピコ");
     const leave = () => { root.FIRST_CASE.stop(); done(); };
     next.addEventListener("click", leave);
-    inside.querySelector(".case-skip").addEventListener("click", leave);
     document.body.append(layer);
     PLAYS[world]({
       stage: inside.querySelector(".case-stage"), people, word,

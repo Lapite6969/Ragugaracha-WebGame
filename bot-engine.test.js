@@ -1761,3 +1761,34 @@ test("사람을 암살하면 1분을 기다리고, 목격한 행인은 그동안
   kill(second.id);
   assert.equal(second.alive, false);
 });
+
+test("스토리 실전에서 주인공은 두 번 다시 일어나고, 세 번째에는 바로 끝난다", () => {
+  const { internals } = makeHarness();
+  const room = internals.openStory({ playerId: "hero", nickname: "주인공", ip: "test", adultOrGuardian: true }, 2, { style: "classic" });
+  const { game } = room, hero = game.players.find((player) => player.id === "hero"), mafia = game.players.find((player) => player.role === "mafia");
+  let now = Date.now() + 10_000;
+  game.phase = "live"; game.endsAt = now + 600_000;
+  for (const player of game.players) player.botNextActionAt = player.botNextAssassinationAt = now + 9e6;
+  for (const left of [1, 0]) {
+    hero.position = { ...mafia.position }; mafia.transit = hero.transit = null;
+    assert.equal(internals.applyAssassination(room, mafia, hero, mafia.id, now), true);
+    internals.tickRoom(room, now);
+    assert.equal(game.ended, false, "주인공이 쓰러져도 바로 지지 않는다");
+    internals.tickRoom(room, now += 6_500);
+    assert.equal(hero.alive, true);
+    assert.equal(room.storyRaises, left);
+    hero.position = { ...mafia.position };
+    assert.equal(internals.applyAssassination(room, mafia, hero, mafia.id, now), false, "일어난 뒤 1분은 노리지 못한다");
+    hero.safeUntil = 0;
+  }
+  hero.position = { ...mafia.position };
+  internals.applyAssassination(room, mafia, hero, mafia.id, now);
+  internals.tickRoom(room, now); internals.tickRoom(room, now += 6_500);
+  assert.equal(game.ended, true);
+  assert.equal(game.outcome, "mafia");
+  internals.rooms.delete(room.id);
+  // 진 판을 다시 하면 기회가 늘어난다.
+  const again = internals.openStory({ playerId: "hero2", nickname: "주인공", ip: "test", adultOrGuardian: true }, 2, { style: "classic", tries: 9 });
+  assert.equal(again.storyRaises, 5);
+  internals.rooms.delete(again.id);
+});

@@ -3259,6 +3259,18 @@ function updateGameRecommendationProgress(game, me) {
   }
 }
 
+// 스토리 실전은 무엇을 이루면 끝나는지를 늘 한 줄로 보여 준다. 쓰러졌을 때는 언제 다시 일어나는지를 알려 준다.
+function renderStoryGoal(game, me) {
+  const line = $("storyGoal"), tale = state.room?.story;
+  line.classList.toggle("hidden", !tale || !me || game.ended || state.tutorialMode);
+  if (line.classList.contains("hidden")) return;
+  const living = game.players.filter((player) => player.alive).length, wait = secondsUntil(tale.raiseClientAt);
+  const [title, detail] = !me.alive ? tale.raiseClientAt ? tale.wronged ? ["투표로 나갔습니다", `${wait}초 뒤에 친구가 누명을 벗겨 줍니다. 남은 기회 ${tale.raisesLeft}번`] : ["쓰러졌습니다", `${wait}초 뒤에 친구가 일으켜 줍니다. 남은 기회 ${tale.raisesLeft}번`] : ["쓰러졌습니다", "이번 실전은 여기까지입니다."]
+    : me.role === "mafia" ? ["승리까지", `시민 ${Math.max(1, living - tale.mafias * 2)}명을 더 줄이세요`]
+      : ["승리까지", `마피아 ${tale.mafias}명을 투표로 내보내세요`];
+  line.classList.toggle("is-down", !me.alive);
+  setMarkup(line, `<b>${title}</b><span>${detail}</span>`);
+}
 function renderGameQuestCard() {
   const card = $("gameQuestCard");
   if (!card) return;
@@ -3615,6 +3627,7 @@ function renderGameTaskbarNotice(game, me) {
   const taskLine = $("gameTaskLine"), taskText = taskbarMessage.replace(/^할 일 · /, "");
   if (taskLine && taskLine.dataset.line !== taskText) { taskLine.dataset.line = taskText; taskLine.textContent = taskText; }
   taskLine?.classList.toggle("hidden", !taskText);
+  renderStoryGoal(game, me);
   const why = $("gameTaskWhy"), reason = taskText === state.gameTaskbarRecommendation ? taskReason(taskText) : "";
   if (why && why.textContent !== reason) why.textContent = reason;
   why?.classList.toggle("hidden", !reason);
@@ -3902,7 +3915,7 @@ function renderGameActionPanel() {
   setMarkup($("gameActionClocks"), clocks.map(([label, value, key]) => `<div class="game-action-clock"${key ? ` data-action-clock="${esc(key)}"` : ""}><span>${label}</span><b>${value}</b></div>`).join(""));
   setMarkup($("gameQuickActionButtons"), quickButtons.join(""));
   const hint = document.querySelector(".game-action-hint");
-  if (hint) hint.textContent = me.alive ? "" : "탈락했습니다. 지도와 채팅을 보며 관전할 수 있습니다.";
+  if (hint) hint.textContent = me.alive || state.room?.story ? "" : "탈락했습니다. 지도와 채팅을 보며 관전할 수 있습니다.";
   renderGameQuestCard();
 }
 
@@ -5622,7 +5635,11 @@ function showOnlineGameEnd(game) {
   if (!tale) state.lastResult = !won ? "방금 한 판 졌어요. 이번엔 같이 이겨요!" : player.role === "mafia" ? "방금 마피아로 끝까지 안 들키고 이겼어요. 나를 잡아 볼래요?" : "방금 숨은 마피아를 찾아냈어요. 다음 판은 같이 해요!";
   // 보스를 이긴 스토리는 투표와 심판 장면이 바로 이어지므로 끝을 알리는 화면을 따로 띄우지 않는다.
   if (tale && won && tale.boss) { void storyFightEnd(game, tale.stage, tale.boss); return; }
-  queueGameCutin("end", title, tale ? () => void storyFightEnd(game, tale.stage, tale.boss) : showResult, won ? "win" : "lose");
+  // 끝을 알리는 장면이 어떤 까닭으로든 멈추어도 이야기는 반드시 이어진다.
+  let told = false;
+  const tellEnd = () => { if (told) return; told = true; void storyFightEnd(game, tale.stage, tale.boss); };
+  if (tale) setTimeout(() => { if (state.screen === "gameScreen" && state.game?.startedAt === game.startedAt) tellEnd(); }, 14_000);
+  queueGameCutin("end", title, tale ? tellEnd : showResult, won ? "win" : "lose");
 }
 
 // 게임은 설정에서 고른 AUTO 모드로 시작한다. 게임 중에 누른 것은 그 판에만 쓴다.
@@ -5694,6 +5711,7 @@ function applyOnlineSnapshot(snapshot) {
   state.accountId = snapshot.currentUser.rankingId || state.userId;
   storeWrite("blockout_account_id", state.accountId);
   // 스토리에서는 고른 주인공의 이름으로 참가하므로 내 닉네임은 그대로 둔다.
+  if (snapshot.room.story) snapshot.room.story.raiseClientAt = snapshot.room.story.raiseAt ? Date.now() + Math.max(0, snapshot.room.story.raiseAt - (Number(snapshot.serverNow) || Date.now())) : 0;
   if (!snapshot.room.story) state.nickname = snapshot.currentUser.nickname || state.nickname;
   nextRoom.online = true;
   state.room = nextRoom;
@@ -5903,7 +5921,7 @@ function applyOnlineSnapshot(snapshot) {
       gameEffects(previousGame, nextGame);
       if (!nextGame.ended) startOnlineTicker();
       if (nextGame.ended && state.screen === "lobbyScreen") renderLobby();
-      if (nextGame.ended && !wasEnded) showOnlineGameEnd(nextGame);
+      if (nextGame.ended && (!wasEnded || state.room?.story)) showOnlineGameEnd(nextGame);
     }
   } else {
     state.game = null;

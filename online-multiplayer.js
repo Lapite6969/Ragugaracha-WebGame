@@ -57,6 +57,8 @@ const STORY_STAGES = Object.freeze({
   18: { role: "citizen", bots: 5, mafias: 1, minutes: 12, rival: 4, ally: 0, jobs: 3, boss: { level: 4, job: "bomber" } },
   20: { role: "citizen", bots: 10, mafias: 2, minutes: 15, rival: 4, ally: 1, friends: 2, jobs: 5, boss: { level: 4, job: "illusionist" } },
 });
+// 주인공이 쓰러졌을 때 친구가 일으켜 주는 횟수
+const STORY_RAISES = 2;
 // 스토리에서 함께 뛰는 친구의 말투. 주인공으로 고르지 않은 두 사람이 봇이 되어 들어온다.
 const STORY_FRIEND_STYLE = Object.freeze({ bold: "bold", calm: "observer", kind: "helper" });
 const BOT_MIN_VOTE_AGE_MS = 180_000;
@@ -1495,7 +1497,8 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     if (!game || game.ended || game.phase !== "live") return false;
     const living = livingPlayers(game);
     const mafiaCount = living.filter((player) => player.role === "mafia").length;
-    const citizenCount = living.length - mafiaCount;
+    // 스토리에서 곧 다시 일어날 주인공은 아직 살아 있는 것으로 센다.
+    const citizenCount = living.length - mafiaCount + Number(storyHeroRising(room));
     if (!mafiaCount) {
       endGame(room, "citizen", trigger || "모든 마피아가 탈락해 시민 팀이 승리했습니다.");
       return true;
@@ -2031,6 +2034,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
   function applyAssassination(room, mafia, target, personaId, now = Date.now()) {
     const game = room.game;
     if (!game || game.ended || game.phase !== "live" || !mafia?.alive || mafia.role !== "mafia" || !target?.alive || target.role !== "citizen" || inStation(mafia, now)) return false;
+    if (Number(target.safeUntil || 0) > now) return false;
     if (isHidden(target, now) || killGap(mafia, target, now, KILL_TRAIL_MS + KILL_CLICK_GRACE_MS) > KILL_RANGE) return false;
     eliminate(game, target);
     tally(game, mafia, "kill");
@@ -2151,7 +2155,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
   // witnessed: 가까이 있던 사람이 목격 글을 올린다. quiet: 암살 음성을 당한 사람에게만 들려준다. 채팅 안내는 모두에게 나간다.
   function jobKill(room, target, now, killer, { witnessed = false, quiet = false } = {}) {
     const game = room.game;
-    if (!target?.alive || game.ended) return false;
+    if (!target?.alive || game.ended || Number(target.safeUntil || 0) > now) return false;
     eliminate(game, target);
     recordDeath(game, target.position, now);
     if (killer?.alive && killer.role === "mafia") addBlood(killer, target);
@@ -4907,12 +4911,13 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     if (before) rooms.delete(before.id);
     if (rooms.size >= 500) actionError("현재 열 수 있는 방이 가득 찼습니다.");
     matchQueue.delete(session.playerId);
-    openStory(session, number, { style: String(payload.style || ""), hero: String(payload.hero || ""), lang: languageOf(session.playerId) });
+    openStory(session, number, { style: String(payload.style || ""), hero: String(payload.hero || ""), lang: languageOf(session.playerId), tries: Number(payload.tries) || 0 });
   }
   // 보스가 누구인지는 게임이 끝난 뒤에만 알려 준다. 내가 마피아인 편의 보스는 쫓는 시민이라 처음부터 보여 준다.
   function storyFor(room) {
     const boss = [...room.members.values()].find((member) => member.storyBoss);
-    return { stage: room.story, friends: [...room.members.values()].filter((member) => member.storyFriend).map((member) => member.id), ...(boss ? { phase: room.storyPhase || 1 } : {}), boss: boss && (room.game?.ended || STORY_STAGES[room.story].role === "mafia") ? boss.id : null };
+    const raising = room.heroDownAt && storyHeroRising(room);
+    return { stage: room.story, mafias: room.game ? livingPlayers(room.game).filter((player) => player.role === "mafia").length : 0, raisesLeft: room.storyRaises, wronged: Boolean(raising && !gamePlayer(room.game, room.hostId).assassinatedAt), raiseAt: raising ? room.heroDownAt + STORY_RAISE_MS : 0, friends: [...room.members.values()].filter((member) => member.storyFriend).map((member) => member.id), ...(boss ? { phase: room.storyPhase || 1 } : {}), boss: boss && (room.game?.ended || STORY_STAGES[room.story].role === "mafia") ? boss.id : null };
   }
   // 보스전은 세 단계로 나아간다: 단서 → 추적 → 결전. 단계가 바뀌면 보스가 제 능력을 바로 한 번 쓰고, 마지막 단계에서는 더 세진다.
   // 누가 썼는지는 평소처럼 알리지 않으므로 보스가 누구인지는 여전히 찾아야 한다.
@@ -4930,6 +4935,29 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     if (boss.alive) storyBossMove(room, boss, gamePlayer(game, room.hostId), now);
     return true;
   }
+  // 스토리 실전에서 주인공이 쓰러지면 친구가 두 번까지 일으켜 준다. 세 번째에는 오래 구경시키지 않고 바로 끝내 다시 하게 한다.
+  const STORY_RAISE_MS = 6_000, STORY_SAFE_MS = 60_000;
+  function storyHeroRising(room) {
+    const hero = room.story && gamePlayer(room.game, room.hostId);
+    return Boolean(hero && !hero.alive && hero.role === "citizen" && room.storyRaises > 0);
+  }
+  function storyHeroTick(room, now) {
+    const game = room.game, hero = gamePlayer(game, room.hostId);
+    if (!hero || hero.alive || game.phase !== "live") { room.heroDownAt = 0; return false; }
+    if (!room.heroDownAt) { room.heroDownAt = now; return true; }
+    if (now - room.heroDownAt < STORY_RAISE_MS) return false;
+    room.heroDownAt = 0;
+    if (!storyHeroRising(room)) { endGame(room, hero.role === "mafia" ? "citizen" : "mafia", "주인공이 쓰러져 이번 실전은 졌습니다."); return false; }
+    room.storyRaises -= 1;
+    const mafias = game.players.filter((player) => player.alive && player.role === "mafia");
+    // 마피아에게서 가장 먼 자리에서 일어나고, 1분 동안은 다시 노리지 않는다.
+    const spots = Array.from({ length: 24 }, () => ({ x: randomInt(400, WORLD_SIZE - 400), y: randomInt(400, WORLD_SIZE - 400) }));
+    const wronged = !hero.assassinatedAt;
+    const position = spots.map((spot) => ({ spot, far: Math.min(...mafias.map((mafia) => distanceBetween(mafia.position, spot)), Infinity) })).sort((a, b) => b.far - a.far)[0].spot;
+    Object.assign(hero, { alive: true, spectating: false, transit: null, trail: [], position, lastMovedAt: now, assassinatedAt: 0, assistantPendingAction: null, safeUntil: now + STORY_SAFE_MS });
+    game.messages.push({ id: makeId("msg"), system: true, kind: "revive", text: wronged ? `친구가 ${hero.nickname}님의 누명을 벗겨 주었습니다. 다시 함께합니다.` : `친구가 ${hero.nickname}님을 일으켜 세웠습니다. 안전한 곳에서 다시 시작합니다.`, at: now });
+    return true;
+  }
   function storyBossMove(room, boss, hero, now) {
     const { game } = room, aim = hero?.alive ? worldRegion(hero.position) : worldRegion(boss.position);
     if (boss.jobId === "bus_union") pauseTransit(game, boss, now);
@@ -4940,7 +4968,9 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     else if (boss.jobId === "illusionist") JOB_ABILITIES.illusionist(room, boss, randomPointAround(boss.position, 1_100, 2_200), now);
     else if (["watcher", "bomber"].includes(boss.jobId)) try { JOB_ABILITIES[boss.jobId](room, boss, { regions: [aim] }, now); } catch { /* 이미 감시하거나 봉쇄된 칸이면 넘어간다 */ }
   }
-  function openStory(session, number, { style = "", hero: heroId = "", lang = "ko" } = {}) {
+  function openStory(session, number, { style = "", hero: heroId = "", lang = "ko", tries = 0 } = {}) {
+    // 진 판을 다시 하면 상대가 한 단계씩 약해지고, 다시 일어날 기회가 한 번씩 늘어난다.
+    const easier = Math.max(0, Math.min(3, Math.floor(tries)));
     const stage = STORY_STAGES[number], cast = Object.hasOwn(CAST.HEROES, style) ? CAST.HEROES[style] : CAST.HEROES.classic;
     const chosen = cast.find((person) => person.id === heroId) || cast[0], called = (names) => names[Math.max(0, ["ko", "en", "ja"].indexOf(lang))];
     // 한 명만 들어올 때는 화면에서 먼저 말을 건 친구가 들어온다(story-mode.js 의 storyFriends 와 같은 순서).
@@ -4949,20 +4979,20 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     do { id = `S-${crypto.randomInt(1000, 10_000)}`; } while (rooms.has(id));
     const hero = { ...makeMember(session), nickname: called(chosen.name), avatarUrl: null, lastIp: session.ip, controlMode: "manual", jobId: STORY.jobAt(style, number), storyMafia: stage.role === "mafia" };
     const room = {
-      id, name: "스토리 모드", story: number, durationMinutes: stage.minutes, mafiaCount: stage.mafias, maxPlayers: stage.bots + 1, bannedJobs: new Set(), randomJobs: false,
+      id, name: "스토리 모드", story: number, storyRaises: STORY_RAISES + easier, durationMinutes: stage.minutes, mafiaCount: stage.mafias, maxPlayers: stage.bots + 1, bannedJobs: new Set(), randomJobs: false,
       hostId: hero.id, members: new Map([[hero.id, hero]]), bannedPlayerIds: new Set(), voiceEnabled: new Set(), secret: true, passwordFailures: new Map(), chat: [], game: null, createdAt: Date.now(),
     };
     // 이 이야기의 세 사람은 주인공과 친구로만 나온다. 다른 자리에 같은 이름이 앉지 않게 한다.
     const world = Object.hasOwn(CAST.HEROES, style) ? style : "classic", crew = Array.from({ length: stage.bots }, () => seatBot(room, false, cast.map((person) => `${world}-${person.id}`)));
     room.mafiaCount = stage.mafias;
     const rivals = stage.role === "mafia" ? crew : crew.slice(0, stage.mafias);
-    for (const bot of crew) Object.assign(bot, { storyLevel: rivals.includes(bot) ? stage.rival : stage.ally, storyMafia: stage.role === "citizen" && rivals.includes(bot) });
+    for (const bot of crew) Object.assign(bot, { storyLevel: rivals.includes(bot) ? Math.max(0, stage.rival - easier) : stage.ally, storyMafia: stage.role === "citizen" && rivals.includes(bot) });
     crew.slice(-friends.length || crew.length).forEach((bot, index) => {
       const botPersonality = STORY_FRIEND_STYLE[friends[index].type];
       Object.assign(bot, { nickname: called(friends[index].name), castId: `${world}-${friends[index].id}`, storyFriend: true, botPersonality, botStyle: BotEngine.CHARACTERS[`${world}-${friends[index].id}`].label });
     });
     if (stage.boss && stage.role === "mafia") rivals[0].nickname = STORY.at((STORY.WORLDS[style] || STORY.WORLDS.classic).boss[number][0], lang);
-    if (stage.boss) Object.assign(rivals[0], { storyLevel: stage.boss.level, jobId: stage.boss.job, storyBoss: true });
+    if (stage.boss) Object.assign(rivals[0], { storyLevel: Math.max(0, stage.boss.level - easier), jobId: stage.boss.job, storyBoss: true });
     // 나머지 봇의 직업도 스타일마다 정해져 있다. 누가 맡는지만 섞는다. 직업으로 정체가 드러나지 않게 양쪽 편에서 고른다.
     const jobs = (STORY.JOBS[style] || STORY.JOBS.classic).filter((jobId) => jobId !== hero.jobId && jobId !== stage.boss?.job).slice(0, stage.jobs || 0);
     shuffle(crew.filter((bot) => !bot.storyBoss)).slice(0, jobs.length).forEach((bot, index) => { bot.jobId = jobs[index]; });
@@ -5089,6 +5119,8 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     if (!game || game.ended) return;
     let changed = advanceWorld(room, now);
     if (room.story && storyPhaseTick(room, now)) changed = true;
+    if (room.story && storyHeroTick(room, now)) changed = true;
+    if (game.ended) return;
     if (game.phase === "live") {
       if (checkTeamVictory(room)) return;
       if (now >= game.endsAt) { endGame(room, "citizen", "제한 시간이 끝나 시민 팀이 승리했습니다."); return; }

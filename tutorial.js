@@ -1354,6 +1354,7 @@ function startTutorial(course, story = null) {
 // 연습에서는 화면이 멈춰 있지만 틱택토의 남은 시간은 줄어든다. 다 지나면 처음부터 다시 센다.
 function tickTutorial() {
   pointAtTarget();
+  if (Date.now() - tutorialLooked > 600) { tutorialLooked = Date.now(); rescueTutorial(); }
   const match = state.game?.ticTacToe;
   if (!match || match.result) return;
   if (match.clientTurnEndsAt <= Date.now()) match.clientTurnEndsAt = Date.now() + 35_000;
@@ -1364,6 +1365,8 @@ function stopTutorialRun() {
   kids.lesson = null;
   clearInterval(tutorial.clock);
   document.body.classList.remove("tutorial-active", "tutorial-actions", "tutorial-slim");
+  for (const part of TUTORIAL_FLOOR) document.querySelector(part)?.style.removeProperty("display");
+  $("tutorialGuide").classList.remove("is-flipped");
   $("tutorialGuide").classList.add("hidden");
   $("tutorialHand").classList.add("hidden");
   clearTutorialTargets();
@@ -1497,15 +1500,13 @@ function lessonLine(course, step, pick, finished) {
 }
 function renderTutorialGuide(course, step, pick, finished) {
   const steps = lessonSteps(course), total = course.places ? Object.keys(course.places).length : steps.length;
-  const filled = course.places ? tutorial.visited.size : tutorial.index + (pick ? 1 : 0), inStory = Boolean(tutorial.story), way = Boolean(storyWorld());
+  const filled = course.places ? tutorial.visited.size : tutorial.index + (pick ? 1 : 0), inStory = Boolean(tutorial.story);
   const guide = $("tutorialGuide"), track = $("tutorialProgress"), actions = [];
   guide.classList.toggle("finished", finished);
   guide.classList.add("is-slim");
   document.body.classList.add("tutorial-slim");
   $("tutorialGuideTitle").textContent = course.title;
-  track.classList.toggle("way", way);
-  if (way) drawWay(track, total, filled);
-  else { delete track.dataset.way; track.innerHTML = Array.from({ length: total }, (_, index) => `<i class="${index < filled ? "on" : ""}"></i>`).join(""); }
+  track.innerHTML = Array.from({ length: total }, (_, index) => `<i class="${index < filled ? "on" : ""}"></i>`).join("");
   track.setAttribute("aria-label", `${total}개 중 ${Math.min(filled, total)}개 마침`);
   const action = (id, label, primary = false) => actions.push(`<button type="button" class="${primary ? "primary-button" : "secondary-button"}" data-tutorial-move="${id}">${label}</button>`);
   let body = lessonLine(course, step, pick, finished);
@@ -1532,10 +1533,14 @@ function renderTutorialGuide(course, step, pick, finished) {
 function layoutTutorial() {
   if (!state.tutorialMode || kids.lesson) return;
   const screen = document.querySelector("#gameScreen .phone-screen")?.getBoundingClientRect();
+  // 가로로 눕힌 휴대폰은 창을 보는 동안 아래 단추를 치워 자리를 만든다.
+  const flat = window.innerHeight <= 520 && window.innerWidth < 900 && document.querySelector("#gameScreen .phone-app:not(.hidden)");
+  for (const part of TUTORIAL_FLOOR) document.querySelector(part)?.style.setProperty("display", flat ? "none" : "", "important");
   // 휴대폰의 안내 띠는 표시줄 바로 위에, 앱 단추가 아래에 있는 스타일에서는 그 단추 바로 위에 놓는다. 남는 자리는 모두 창에 준다.
-  if (screen?.height && window.innerWidth <= 760) {
+  if (screen?.height && window.innerWidth < 900) {
     const floors = [".phone-bottom", "#phoneHome .phone-app-grid"].map((part) => document.querySelector(`#gameScreen ${part}`)?.getBoundingClientRect()).filter((box) => box?.height && box.top > screen.top + screen.height / 2).map((box) => box.top);
-    if (floors.length) document.documentElement.style.setProperty("--guide-b", `${Math.ceil(screen.bottom - Math.min(...floors)) + 6}px`);
+    if (flat) document.documentElement.style.setProperty("--guide-b", "6px");
+    else if (floors.length) document.documentElement.style.setProperty("--guide-b", `${Math.ceil(screen.bottom - Math.min(...floors)) + 6}px`);
   }
   const guide = $("tutorialGuide").getBoundingClientRect();
   document.documentElement.style.setProperty("--tutorial-guide-height", `${Math.ceil(guide.height)}px`);
@@ -1583,6 +1588,24 @@ function markTutorialTargets() {
   pointAtTarget();
 }
 // 눌러야 할 곳을 손가락이 가리킨다. 창이 움직이면 따라간다.
+const TUTORIAL_FLOOR = ["#gameScreen .phone-bottom", "#phoneHome .phone-app-grid"];
+// 눌러야 할 곳이 다른 것에 덮이거나 화면 밖에 있으면 배우기가 멈춘다. 먼저 자리를 다시 잡고, 그래도 가려져 있으면 안내창에서 대신 누르게 한다.
+let tutorialHidden = 0, tutorialLooked = 0;
+function rescueTutorial() {
+  if (!state.tutorialMode || kids.lesson || document.hidden) { tutorialHidden = 0; return; }
+  const target = document.querySelector(".tutorial-target"), spot = target?.querySelector(".map-destination-hit") || target, box = spot?.getBoundingClientRect();
+  const waiting = tutorial.pick < 0 && !tutorial.intro && currentTutorialStep()?.picks?.some((pick) => pick.on);
+  if (!waiting || !$("storyTalk").classList.contains("hidden")) { tutorialHidden = 0; return; }
+  const seen = box?.width > 3 && [[.5, .5], [.3, .5], [.7, .5]].some(([x, y]) => { const top = document.elementFromPoint(box.x + box.width * x, box.y + box.height * y); return top && (target.contains(top) || (target.closest("svg") && top.closest("#gangnamMap"))); });
+  tutorialHidden = seen ? 0 : tutorialHidden + 1;
+  // 안내창이 바로 그것을 덮고 있으면 안내창을 화면 위아래로 옮긴다.
+  if (tutorialHidden === 1 && box?.width && $("tutorialGuide").contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2))) $("tutorialGuide").classList.toggle("is-flipped");
+  if (tutorialHidden === 2) { layoutTutorial(); if (target && !target.closest("svg")) target.scrollIntoView({ block: "center" }); }
+  if (tutorialHidden === 4 && !$("tutorialGuideActions").querySelector("[data-tutorial-pick]")) {
+    const index = currentTutorialStep().picks.findIndex((pick) => pick.on);
+    $("tutorialGuideActions").insertAdjacentHTML("afterbegin", `<button type="button" class="tutorial-choice" data-tutorial-pick="${index}">${esc(currentTutorialStep().picks[index].name)}</button>`);
+  }
+}
 function pointAtTarget() {
   // 지도 핀은 이름표까지 합친 폭이 들쭉날쭉해서, 누를 자리만 본다.
   const target = document.querySelector(".tutorial-target"), box = (target?.querySelector(".map-destination-hit") || target)?.getBoundingClientRect(), hand = $("tutorialHand");

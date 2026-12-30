@@ -4,7 +4,7 @@
 // 대화는 서 있는 인물, 아래 대사창, 선택지로 이루어진다. 선택지는 게임에서 이기는 데 필요한 생각만 묻는다.
 // 규칙과 이름은 story-words.js, 이어지는 이야기는 story-tales.js, 그림은 cast.js, 배우는 문제는 tutorial.js 를 쓴다. 글과 꾸밈 파일은 처음 열 때만 받는다.
 
-const story = { movie: false, world: "", stage: 0, picked: 0, trying: "", scene: null, auto: false, fighting: false, queued: 0 };
+const story = { movie: false, world: "", stage: 0, picked: 0, trying: "", scene: null, auto: false, fighting: false, queued: 0, losses: {} };
 let storyReady = null;
 function loadStory() {
   storyReady ||= Promise.all([
@@ -169,33 +169,6 @@ function storyClick(event) {
   else if (go === "movie") void playMovie(story.picked).then((seen) => { if (seen && story.picked === 20) return playMovie(21); });
 }
 
-/* ---------- 배우기의 진행 방식: 세계마다 채워지는 것이 다르다 ---------- */
-
-const WAY_STICKERS = ["M20 34C6 25 4 14 11 9q6-3 9 4q3-7 9-4c7 5 5 16-9 25z", "M20 18c7 0 11 6 10 11s-5 5-10 5s-9 0-10-5s3-11 10-11zM8 15a4 5 0 1 1 .1 0zM16 10a4 5 0 1 1 .1 0zM24 10a4 5 0 1 1 .1 0zM32 15a4 5 0 1 1 .1 0z", "M20 4l5 11 12 1-9 8 3 12-11-7-11 7 3-12-9-8 12-1z", "M20 36C9 30 6 20 9 13q11-5 22 0c3 7 0 17-11 23zM20 12l-7-6 6 1 1-5 1 5 6-1z", "M20 20L6 11v18zM20 20l14-9v18zM16 16h8v8h-8z"];
-const WAY_RUNES = ["M20 9v22M20 14l8-5M20 21l8-5", "M14 31V10l12 8-12 6", "M13 10l14 20M27 10L13 30", "M20 9l8 11-8 11-8-11z", "M13 31V11l7 7 7-7v20"];
-const WAY_ART = {
-  classic: () => `<path d="M6 5h28v30H6z" fill="#fff" stroke="#26384c" stroke-width="2"/><path d="M11 12h18M11 28h18" stroke="#b9c6d6" stroke-width="2"/><path class="way-lit" d="M10 20l8 8L31 10" fill="none" stroke="#d3222a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`,
-  horror: () => `<path d="M13 39V21q7-3 14 0v18z" fill="#d9cbab"/><path d="M13 22q2 7 4 1q2 9 4 0q3 5 6-1v-1q-7-3-14 0z" fill="#f2e7cc"/><path d="M20 20v-5" stroke="#241a14" stroke-width="2"/><path class="way-lit way-flame" d="M20 1q8 8 5 14a5.500 5.500 0 0 1-10 0q-2-5 5-14z" fill="#ff9a2e"/><path class="way-lit way-flame" d="M20 8q4 4 2 8a2.500 2.500 0 0 1-4 0q-1-3 2-8z" fill="#fff1b8"/>`,
-  pink: (index) => `<circle cx="20" cy="20" r="17" fill="none" stroke="#ff9cc6" stroke-width="2.500" stroke-dasharray="4 4"/><g class="way-lit"><path d="${WAY_STICKERS[index % 5]}" fill="#fff" stroke="#fff" stroke-width="7" stroke-linejoin="round"/><path d="${WAY_STICKERS[index % 5]}" fill="${["#ff3d8b", "#a35bff", "#ffc21f", "#f2385a", "#28b7e8"][index % 5]}" fill-rule="nonzero"/></g>`,
-  cyber: () => `<path d="M20 3l15 8.500v17L20 37 5 28.500v-17z" fill="rgba(255,60,170,.16)" stroke="#ff4fb4" stroke-width="2"/><path class="way-dark" d="M14 19v-4a6 6 0 0 1 12 0v4M12 19h16v11H12z" fill="none" stroke="#ff8fd0" stroke-width="2.500"/><g class="way-lit"><path d="M20 3l15 8.500v17L20 37 5 28.500v-17z" fill="#22e6ff"/><path d="M13 20l6 6 9-12" fill="none" stroke="#06121f" stroke-width="4"/></g>`,
-  dungeon: (index) => `<path d="M8 4h24l5 8v18l-6 7H9l-6-7V12z" fill="#4a4238" stroke="#1b1510" stroke-width="2"/><path d="${WAY_RUNES[index % 5]}" fill="none" stroke="#7d7060" stroke-width="3" stroke-linecap="round"/><path class="way-lit" d="${WAY_RUNES[index % 5]}" fill="none" stroke="#ffd36a" stroke-width="4" stroke-linecap="round"/>`,
-  pirate: (index, total) => index === total - 1 ? `<path d="M3 34q17-12 34 0z" fill="#e8cf94"/><path d="M10 27V18q10-8 20 0v9z" fill="#8a4f22" stroke="#3f220c" stroke-width="2"/><path d="M10 21h20" stroke="#e7b93f" stroke-width="3"/><path class="way-lit" d="M12 18q8-14 16 0l-3-1-2 3-3-4-3 4-2-3z" fill="#ffd84a"/>` : `<path d="M3 34q17-14 34 0z" fill="#e8cf94"/><path d="M8 32q12-9 24 0z" fill="#5f9f4c"/><path d="M18 28q1-9 4-14" fill="none" stroke="#7a4f25" stroke-width="3"/><path d="M22 14q-9-6-13 1q7-3 13-1zM22 14q7-8 13-2q-7-1-13 2zM22 14q6 3 7 9q-6-4-7-9z" fill="#3f8a45"/><path class="way-lit" d="M10 30V13l9 4-9 4" fill="#e2342c" stroke="#5c130e" stroke-width="2"/>`,
-  space: (index, total) => `<rect x="4" y="4" width="32" height="32" rx="7" fill="#0c1a33" stroke="#4f7fb8" stroke-width="2"/><text class="way-dark" x="20" y="28" text-anchor="middle" font-size="22" font-weight="700" fill="#8fc4ff">${total - index}</text><g class="way-lit"><rect x="4" y="4" width="32" height="32" rx="7" fill="#39e08a"/><path d="M11 21l7 7 12-15" fill="none" stroke="#04211a" stroke-width="4.500"/></g>`,
-  dev: () => `<text class="way-dark" x="20" y="27" text-anchor="middle" font-size="21" font-weight="700" fill="#5f8f72">[ ]</text><text class="way-lit" x="20" y="27" text-anchor="middle" font-size="21" font-weight="700" fill="#5dff9b">[✓]</text>`,
-};
-const WAY_RIDE = `<i class="way-ride"><svg viewBox="0 0 48 40"><path d="M5 27h38l-7 10H12z" fill="#7a4621" stroke="#2f1a0b" stroke-width="2"/><path d="M24 27V4" stroke="#4a2d13" stroke-width="3"/><path d="M26 6q14 4 13 18H26zM22 10q-11 4-12 14h12z" fill="#fff4d8" stroke="#8a7348" stroke-width="1.500"/></svg></i>`;
-const wayMark = (index, total) => `<svg viewBox="0 0 40 40" aria-hidden="true">${WAY_ART[uiStyle()](index, total)}</svg>`;
-// 처음 한 번만 그리고 그다음부터는 채워진 자리만 바꿔서, 배가 다음 섬으로 옮겨 가는 것처럼 이어져 보이게 한다.
-function drawWay(track, total, filled) {
-  const style = uiStyle(), way = STORY.WAYS[style], key = `${style}-${total}-${LANG.code}`;
-  if (track.dataset.way !== key) {
-    track.dataset.way = key;
-    track.innerHTML = `<b data-raw>${storyText(way.name)}</b><ol>${style === "pirate" ? WAY_RIDE : ""}${Array.from({ length: total }, (_, index) => `<li>${wayMark(index, total)}</li>`).join("")}</ol><span data-raw></span>`;
-  }
-  track.querySelectorAll("li").forEach((mark, index) => { mark.classList.toggle("on", index < filled); mark.classList.toggle("now", index === filled); });
-  track.style.setProperty("--at", String(filled / total));
-  track.lastElementChild.textContent = STORY.at(way.count, LANG.code).replace("{n}", filled).replace("{t}", total).replace("{p}", Math.round(filled / total * 100));
-}
 /* ---------- 시설 ---------- */
 
 const PLACE_NAMES = { power: "[전력 관리소]|[power station]|[電力管理所]", water: "[상수도 관리소]|[water works]|[水道管理所]", garage: "[정비소]|[garage]|[整備所]", restaurant: "[식당]|[restaurant]|[食堂]", church: "[교회]|[church]|[教会]" };
@@ -234,7 +207,9 @@ function playOpening() {
   const { before, after } = FIRST_CASE.OPENING[story.world];
   playScene(before.map(openingLine), () => { closeScene(); FIRST_CASE.play(story.world, storyText, () => playScene(after.map(openingLine), () => startStoryLesson(1, 0))); });
 }
-const storyAsks = (number, asker) => STORY.ASKS[number].map((ask) => ({ who: asker.id, mood: "think", text: ask[0], ask, note: "?" }));
+const storyAsks = (number, asker) => STORY.ASKS[number].map((ask) => ({ who: asker.id, mood: "think", text: ask[0], ask, note: "?", card: ask[5] ? sayCard(...ask[5]) : "" }));
+// 한 사람의 말과 그 시각의 위치 기록을 위아래로 나란히 보인다.
+const sayCard = (name, says, place) => `<dl class="say-card" data-raw><dt>${storyText(name)}</dt><dd class="is-say"><small data-plain>${LANG.t("채팅에서 한 말")}</small>“${storyText(says)}”</dd><dd class="is-record"><small data-plain>${LANG.t("위치 기록")}</small><time>21:00</time> <b>${storyText(place)}</b></dd></dl>`;
 function storySides(mine) {
   const side = (role, name, about) => `<li class="is-${role}"><i aria-hidden="true"></i><b>${name}</b>${uiStyle() === "classic" ? "" : `<small data-plain>= ${name}</small>`}<span>${about}</span></li>`;
   return `<ul class="story-sides">${side("citizen", "시민", mine === "citizen" ? "나 · 마피아를 찾아 투표로 내보내기" : "내가 줄여야 할 상대")}${side("mafia", "마피아", mine === "mafia" ? "나 · 들키지 않고 시민 줄이기" : "시민인 척 숨어 있는 상대")}</ul>`;
@@ -263,7 +238,7 @@ function showFightCard(number) {
   showStoryCard(`<div class="story-versus${boss ? " is-boss" : ""}">${boss ? `<img src="${storyPicture(number)}" alt="" />` : ""}
     <div><small>${stage.n}편 · ${storyKind(stage)}${STORY.SITES[number] ? `<span data-raw> · ${storyText(PLACE_NAMES[STORY.SITES[number]])}</span>` : ""}</small><h2 data-raw>${boss ? storyText(boss[0]) : storyText(stage.title)}</h2>
     <p class="story-tier">${tierImage(stage.tier)}<span>상대 실력 <b>${STORY_TIERS[stage.tier]}</b></span></p>
-    <dl>${boss ? `<dt>${stage.mafia ? "추적자의 능력" : "보스의 능력"}</dt><dd data-raw>${storyText(stage.trait)}</dd>` : ""}<dt>오늘 쓸 것</dt><dd data-raw>${storyText(stage.goal)}</dd>${storyJob(number) === "civilian" ? "" : `<dt>내 직업</dt><dd><b>${esc(jobLabel(storyJob(number)))}</b> · ${esc(TUTORIAL_JOBS[storyJob(number)].about)}</dd>`}</dl></div></div>`,
+    <dl>${boss ? `<dt>${stage.mafia ? "추적자의 능력" : "보스의 능력"}</dt><dd data-raw>${storyText(stage.trait)}</dd>` : ""}<dt>이기려면</dt><dd>${stage.mafia ? "들키지 않고 시민 수를 마피아 수만큼 줄이기" : `마피아 ${[16, 20].includes(number) ? 2 : 1}명을 투표로 내보내기`}</dd><dt>이렇게 해 보세요</dt><dd data-raw>${storyText(stage.goal)}</dd>${storyJob(number) === "civilian" ? "" : `<dt>내 직업</dt><dd><b>${esc(jobLabel(storyJob(number)))}</b> · ${esc(TUTORIAL_JOBS[storyJob(number)].about)}</dd>`}</dl></div></div>`,
   [["map", "지도로"], ["fight", "시작하기", true]]);
 }
 async function startStoryFight(number) {
@@ -273,7 +248,7 @@ async function startStoryFight(number) {
     if (!state.onlineConnected) await retryOnlineConnection();
     if (!state.onlineConnected) throw new Error("서버에 연결하지 못했습니다. 잠시 뒤 다시 눌러 주세요.");
     state.leavingRoom = null;
-    onlineSend("story.start", { stage: number, style: story.world, hero: storyHero().id });
+    onlineSend("story.start", { stage: number, style: story.world, hero: storyHero().id, tries: story.losses[number] || 0 });
   } catch (error) { story.fighting = false; toast(error.message); }
 }
 // 실전이 열리면 안내 카드를 닫는다. 닫지 않으면 카드가 게임 화면을 덮어 아무것도 누를 수 없다.
@@ -322,6 +297,7 @@ async function storyFightEnd(game, number, bossId) {
     const { hearts } = storyOwn(), closest = [friend, asker].sort((one, two) => (hearts[two.id] || 0) - (hearts[one.id] || 0))[0];
     lines.push({ who: "guide", text: storyTale().citizen.end }, { who: closest.id, mood: "shy", text: STORY.AFTER.end[closest.type], note: "♥" });
   }
+  story.losses[number] = won ? 0 : (story.losses[number] || 0) + 1;
   playScene(lines, () => { if (won) storyFinish(number); showStoryResult(number, won ? "win" : "lose", game); });
 }
 // 봇의 이름은 화면의 언어로 바꿔 보여 준다.
@@ -332,20 +308,19 @@ function storyReveal(nickname, boss) {
 function showStoryResult(number, result, game = null) {
   const stage = storyStage(number), last = number === 20, friends = storyFriends(), gained = story.scene?.gained || 0;
   const title = result === "win" ? last ? "스토리 모드를 모두 끝냈습니다!" : "이겼습니다!" : "아쉽게 졌습니다";
-  const text = result === "learn" ? "다음 편에서 바로 써 봅니다." : result === "win" ? last ? "이제 온라인 대전에서 실력을 보여 주세요." : "다음 편으로 갈 수 있습니다." : "다시 해도 되고, 그냥 넘어가도 됩니다.";
+  const text = result === "learn" ? "다음 편에서 바로 써 봅니다." : result === "win" ? last ? "이제 온라인 대전에서 실력을 보여 주세요." : "다음 편으로 갈 수 있습니다." : "다시 하면 상대가 조금 약해지고, 다시 일어날 기회도 늘어납니다.";
   const faces = (last && result === "win" ? [storyHero(), ...friends] : [storyHero()]).map((person) => `<span>${CAST.draw(person, { mood: result === "lose" ? "worry" : "smile", crop: "bust", world: story.world })}</span>`).join("");
   const next = last ? [["map", "지도로"], ["online", "온라인 대전 하러 가기", true]] : [["map", "지도로"], ["next", "다음 편", true]];
-  showStoryCard(`<div class="story-end is-${result}">${result === "learn" ? `<div class="way is-full"><ol>${uiStyle() === "pirate" ? WAY_RIDE : ""}${Array.from({ length: 5 }, (_, index) => `<li class="on">${wayMark(index, 5)}</li>`).join("")}</ol></div><h2 data-raw>${storyText(STORY.WAYS[story.world].end)}</h2>${number === 1 ? storySides("citizen") : ""}` : `<div class="story-end-art">${faces}</div><h2>${title}</h2>`}${game?.endReason ? `<p>${esc(game.endReason)}</p>` : ""}<p>${text}</p>${gained ? `<p class="story-gain">♥ +${gained}</p>` : ""}${result === "learn" || !stage.goal ? "" : `<p class="story-goal" data-raw>${storyText(stage.goal)}</p>`}</div>`,
-    result === "lose" ? [["skip", "그냥 넘어가기"], ["again", "다시 하기", true]] : next);
+  showStoryCard(`<div class="story-end is-${result}">${result === "learn" ? `<h2>잘했습니다!</h2>${number === 1 ? storySides("citizen") : ""}` : `<div class="story-end-art">${faces}</div><h2>${title}</h2>`}${game?.endReason ? `<p>${esc(game.endReason)}</p>` : ""}<p>${text}</p>${gained ? `<p class="story-gain">♥ +${gained}</p>` : ""}${result === "learn" || !stage.goal ? "" : `<p class="story-goal" data-raw>${storyText(stage.goal)}</p>`}</div>`,
+    result === "lose" ? [["map", "지도로"], ["again", "다시 하기", true]] : next);
 }
 function storyCardAction(action) {
   const number = story.stage;
   if (action === "fight") { void startStoryFight(number); return; }
   closeScene();
   if (action === "again") { showFightCard(number); return; }
-  if (action === "skip") storyFinish(number);
   if (action === "online") { showScreen("homeScreen"); $("onlineMatchButton").click(); return; }
-  if (["next", "skip"].includes(action) && number < 20) { void playStory(number + 1); return; }
+  if (action === "next" && number < 20) { void playStory(number + 1); return; }
   void openStoryMode();
 }
 
@@ -538,11 +513,6 @@ const hideStoryCard = () => { $("storyTalk").classList.remove("is-card"); $("tal
 
 /* ---------- 게임 안 ---------- */
 
-// 실전 동안 빠른 행동 창 위에 오늘 쓸 것 한 줄을 보여 준다.
-function storyGoalLine() {
-  const number = state.room?.story?.stage;
-  return number && globalThis.STORY && !state.game?.ended ? storyText(storyStage(number).goal) : "";
-}
 const storyFriendIn = (id) => Boolean(state.room?.story?.friends?.includes(id));
 
 function setupStory() {
