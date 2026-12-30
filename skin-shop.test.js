@@ -132,3 +132,16 @@ test("결제 연결이나 저장소가 없으면 팔지 않는다", async (t) =>
   assert.equal((await shop.status(ME)).open, false);
   await assert.rejects(shop.order(ME, "plate-dev", EMAIL), (error) => error.status === 503);
 });
+
+// 하나라도 빠지면 올린 뒤 게임 서버가 켜지지 않는다.
+test("서버가 부르는 파일은 모두 컨테이너에 담긴다", () => {
+  const read = (name) => fs.readFileSync(path.join(__dirname, name), "utf8"), seen = new Set(), queue = ["server.js"];
+  while (queue.length) {
+    const name = queue.pop();
+    if (seen.has(name)) continue;
+    seen.add(name);
+    if (name.endsWith(".js")) for (const [, next] of read(name).matchAll(/require\("\.\/([\w.-]+)"\)/g)) queue.push(/\.\w+$/.test(next) ? next : `${next}.js`);
+  }
+  const copied = read("cloudflare/Dockerfile").match(/^COPY server\.js .*$/m)[0].split(/\s+/), sent = read(".dockerignore").split(/\r?\n/);
+  for (const name of seen) assert.ok(copied.includes(name) && sent.includes(`!${name}`), name);
+});
