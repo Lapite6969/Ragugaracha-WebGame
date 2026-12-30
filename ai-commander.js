@@ -478,12 +478,11 @@ function createCommander(world, model, { study = 0 } = {}) {
   }
   function propose(room, bot, beliefs, now) {
     const game = room.game, vote = game.voteState;
-    if (vote.status !== "idle" || vote.attemptsUsed >= vote.maxAttempts || now - startOf(room) < genes.citizen.voteFrom * 1000 || now < Math.max(Number(mindOf(bot).proposeAt || 0), Number(bot.proposeReadyAt || 0))
+    if (bot.role === "mafia" || vote.status !== "idle" || vote.attemptsUsed >= vote.maxAttempts || now - startOf(room) < genes.citizen.voteFrom * 1000 || now < Math.max(Number(mindOf(bot).proposeAt || 0), Number(bot.proposeReadyAt || 0))
       || now - Number(vote.lastStartedAt || 0) < 60_000) return false;
     const last = vote.attemptsUsed === vote.maxAttempts - 1;
-    const target = bot.role === "mafia" ? beliefs.find((belief) => belief.player.role === "citizen") : beliefs[0];
-    const needed = bot.role === "mafia" ? genes.mafia.blame : last ? genes.citizen.lastVote : genes.citizen.vote;
-    if (!target || (target.chance < needed && !(bot.role === "citizen" && world.isLastStand(game)))) return false;
+    const target = beliefs[0], needed = last ? genes.citizen.lastVote : genes.citizen.vote;
+    if (!target || (target.chance < needed && !world.isLastStand(game))) return false;
     mindOf(bot).proposeAt = now + 120_000;
     world.openVoteProposal(game, bot, target.player, `의심 ${percent(target.chance)}%`, true, now);
     say(room, bot, `투표|${target.player.nickname} ${percent(target.chance)}%`, now, { urgent: true });
@@ -576,7 +575,6 @@ function createCommander(world, model, { study = 0 } = {}) {
     const beliefs = think(game, bot, now);
     const danger = chanceOf(beliefs, bot.id);
     report(room, bot, beliefs, now);
-    if (propose(room, bot, beliefs, now)) return true;
     mind.nextKillAt ||= startOf(room) + want.first * 1000;
     bot.botNextAssassinationAt = mind.nextKillAt;
     if (world.respondToCrimeRisk(room, bot, now)) return true;

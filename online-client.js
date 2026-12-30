@@ -184,5 +184,5 @@
   window.addEventListener("online", checkConnection);
   window.addEventListener("pageshow", (event) => { if (event.persisted) checkConnection(); });
 
-  window.OnlineGame = Object.freeze({ connect, send, updateProfile, refreshIdentity, get player() { return player; }, get connected() { return socket?.readyState === WebSocket.OPEN; } });
+  window.OnlineGame = Object.freeze({ connect, send, check: checkConnection, updateProfile, refreshIdentity, get player() { return player; }, get connected() { return socket?.readyState === WebSocket.OPEN; } });
 })();

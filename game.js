@@ -2628,7 +2628,7 @@ function ballotDoneCount(vote, eligibleVoters) {
 
 function canProposeVote(game) {
   const vote = game?.voteState;
-  return Boolean(vote && !game.ended && game.phase === "live" && currentPlayer()?.alive && vote.status === "idle" && vote.attemptsUsed < (vote.maxAttempts || 2) && !voteRestSeconds(game));
+  return Boolean(vote && !game.ended && game.phase === "live" && currentPlayer()?.alive && currentPlayer().role !== "mafia" && vote.status === "idle" && vote.attemptsUsed < (vote.maxAttempts || 2) && !voteRestSeconds(game));
 }
 function openVoteDraft() {
   if (!canProposeVote(state.game)) return;
@@ -4940,6 +4940,7 @@ function voteStatusText(game = state.game) {
   const done = Number.isFinite(vote.voterDoneCount)
     ? vote.voterDoneCount
     : ballotDoneCount(vote, (vote.eligibleVoterIds || living.map((player) => player.id)).filter((id) => findPlayer(id)?.alive));
+  if (vote.status === "active" && vote.seconds <= 0) return "표를 세고 있습니다.";
   return `투표 완료 ${done} / ${living.length}명`;
 }
 // 한 번 제안한 사람이 다시 제안할 수 있을 때까지 남은 초
@@ -5064,7 +5065,7 @@ function renderVoteApp() {
   }
   const retry = vote.attemptsUsed < (vote.maxAttempts || 2);
   const remainingAttempts = Math.max(0, (vote.maxAttempts || 2) - vote.attemptsUsed), rest = voteRestSeconds(game);
-  patchMarkup(body, "idle", `<div class="vote-intro"><b>투표 기회 ${remainingAttempts}번 남음</b><p>${voteThreshold()}명이 찬성하면 투표가 시작됩니다. 탈락한 사람이 없으면 기회는 줄지 않습니다.</p></div>${vote.lastResult ? `<div class="vote-result-note">${esc(vote.lastResult)}</div>` : ""}${retry && me.alive ? rest ? `<div class="vote-empty-card"><b>${formatTimer(rest)} 뒤에 다시 제안할 수 있습니다</b></div>` : `<button type="button" class="vote-primary-button" data-vote-open>투표 제안하기 · ${remainingAttempts}번 남음</button>` : '<div class="vote-empty-card"><b>지금은 투표를 열 수 없습니다</b></div>'}`);
+  patchMarkup(body, "idle", `<div class="vote-intro"><b>투표 기회 ${remainingAttempts}번 남음</b><p>${voteThreshold()}명이 찬성하면 투표가 시작됩니다. 탈락한 사람이 없으면 기회는 줄지 않습니다.</p></div>${vote.lastResult ? `<div class="vote-result-note">${esc(vote.lastResult)}</div>` : ""}${me.alive && me.role === "mafia" ? '<div class="vote-empty-card"><b>마피아는 투표를 제안할 수 없습니다</b><p>시민이 투표를 열면 표를 던질 수 있습니다.</p></div>' : retry && me.alive ? rest ? `<div class="vote-empty-card"><b>${formatTimer(rest)} 뒤에 다시 제안할 수 있습니다</b></div>` : `<button type="button" class="vote-primary-button" data-vote-open>투표 제안하기 · ${remainingAttempts}번 남음</button>` : '<div class="vote-empty-card"><b>지금은 투표를 열 수 없습니다</b></div>'}`);
 }
 
 function renderVoteResultApp() {
@@ -5239,7 +5240,7 @@ async function enterMatchmaking(next = continueToMatchmaking) {
 // 규칙은 핵심 네 단계만 먼저 보여 주고, 나머지는 궁금한 질문을 눌러 펼쳐 본다.
 const RULE_QUESTIONS = [
   ["사건이 나면 무엇부터 하나요?", ["[SNS]를 엽니다. 행인이 쓴 글에 사건이 난 시각과 장소가 있습니다.", "[참가자]에서 그때 그곳에 있던 사람을 찾습니다. 위치는 저절로 기록됩니다.", "250m 안에 있는 사람은 지도에 지금 위치가 보입니다. 누구인지는 나오지 않습니다.", "지도에는 가장 최근 사건 2건이 표시됩니다. 멀리 있는 사람의 기록은 최대 3분마다 새로 남고, 탈락한 사람의 기록도 볼 수 있습니다."], "alarm"],
-  ["투표는 어떻게 하나요?", ["[투표]에서 한 사람을 지목하고 이유를 적어 제안합니다.", "살아 있는 사람 5명 중 2명꼴로 찬성하면 투표가 열립니다. 몇 명이 필요한지는 투표 창에 나옵니다.", "살아 있는 사람의 절반이 넘는 표를 받으면 탈락합니다. 그 사람이 마피아였다면 모두에게 알려 줍니다.", "투표 기회는 한 판에 마피아 1명당 2번입니다. 탈락한 사람이 없으면 기회는 줄지 않습니다.", "한 번 제안한 사람은 5분 뒤에 다시 제안할 수 있습니다."], "vote"],
+  ["투표는 어떻게 하나요?", ["[투표]에서 한 사람을 지목하고 이유를 적어 제안합니다.", "살아 있는 사람 5명 중 2명꼴로 찬성하면 투표가 열립니다. 몇 명이 필요한지는 투표 창에 나옵니다.", "살아 있는 사람의 절반이 넘는 표를 받으면 탈락합니다. 그 사람이 마피아였다면 모두에게 알려 줍니다.", "투표 기회는 한 판에 마피아 1명당 2번입니다. 탈락한 사람이 없으면 기회는 줄지 않습니다.", "투표는 시민만 제안할 수 있습니다. 누가 제안했는지는 나오지 않습니다.", "한 번 제안한 사람은 5분 뒤에 다시 제안할 수 있습니다. 누가 암살당하면 바로 제안할 수 있습니다."], "vote"],
   ["다른 곳으로 어떻게 가나요?", ["[지도]에서 가고 싶은 곳을 누르고 [이동]을 누르면 버스가 출발합니다.", "멀수록 오래 걸립니다. 걸리는 시간은 출발하기 전에 보입니다.", "가는 동안에는 지도 아래에 남은 시간이 나옵니다."], "bus"],
   ["마피아는 무엇을 할 수 있나요?", ["모두의 위치를 실시간으로 보고, 버스도 조금 더 빠릅니다. 대신 250m 안의 시민에게는 자신이 빨간 핀으로 보입니다. 이름은 보이지 않습니다.", "20m 안에 있는 시민을 암살합니다. 버스를 타고 지나가는 시민도 암살할 수 있습니다. 한 번 암살하면 1분을 기다려야 합니다.", "다른 참가자 곁으로 순간이동합니다. 6분마다 한 번 쓸 수 있습니다."], "knife"],
   ["마피아는 왜 들키나요?", ["가까이 있던 사람이 암살을 보면 SNS에 글이 올라갑니다. 행인은 글이 올라오기 전에 막을 수 있고, 행인을 암살한 일은 목격되지 않습니다.", "암살할 때마다 옷에 피가 쌓입니다. 많이 묻을수록 눈에 잘 띄니 화장실에서 씻으세요.", "암살한 뒤 첫 채팅은 정해진 글자 수로만 보낼 수 있습니다."], "eye"],
@@ -5561,6 +5562,8 @@ function startOnlineTicker() {
     if (vote.status === "active") {
       vote.seconds = Math.max(0, Math.ceil((vote.clientEndsAt - Date.now()) / 1000));
       updateVoteStatusLine();
+      // 시간이 다 됐는데 결과가 오지 않으면 연결이 끊긴 것일 수 있다. 바로 확인하고 다시 이어 결과를 받는다.
+      if (Date.now() - vote.clientEndsAt > 2_500 && !vote.askedResult) { vote.askedResult = true; window.OnlineGame?.check?.(); }
     } else if (vote.status === "proposal" && Number.isFinite(vote.proposalClientEndsAt)) {
       vote.proposalSeconds = Math.max(0, Math.ceil((vote.proposalClientEndsAt - Date.now()) / 1000));
       updateVoteStatusLine();
@@ -5740,7 +5743,7 @@ function applyOnlineSnapshot(snapshot) {
     nextGame.seconds = displayedPhaseSeconds;
     if (nextGame.voteState?.status === "active") {
       const reportedVoteDeadline = Date.now() + Math.max(0, Number(nextGame.voteState.endsAt) - serverNow);
-      nextGame.voteState.clientEndsAt = previousGame?.voteState?.id === nextGame.voteState.id && Number.isFinite(previousGame.voteState.clientEndsAt)
+      nextGame.voteState.clientEndsAt = previousGame?.voteState?.startedAt === nextGame.voteState.startedAt && Number.isFinite(previousGame.voteState.clientEndsAt)
         ? Math.min(previousGame.voteState.clientEndsAt, reportedVoteDeadline)
         : reportedVoteDeadline;
       nextGame.voteState.seconds = Math.max(0, Math.ceil((nextGame.voteState.clientEndsAt - Date.now()) / 1000));
@@ -5899,6 +5902,8 @@ function applyOnlineSnapshot(snapshot) {
       // 버스 도착은 지도와 할 일 줄에 바로 보이므로 따로 알리지 않는다.
       if (localNotices.length) nextGame.messages = [...(nextGame.messages || []), ...localNotices].sort((first, second) => Number(first.at || 0) - Number(second.at || 0));
       if (!nextGame.ended && Object.hasOwn(DESK_WINDOWS, state.screen)) showScreen("gameScreen");
+      // 새 투표가 열리면 지난 투표의 결과 창은 닫는다. 남아 있으면 지난 결과를 이번 결과로 잘못 읽는다.
+      if (["proposal", "active"].includes(nextGame.voteState?.status) && appWindowIsOpen("voteResult")) closePhoneAppWindow($("voteResultApp"));
       // 투표가 시작되면 투표 창을 바로 띄운다.
       if (voteJustStarted && gameIsOnScreen() && currentPlayer()?.alive) focusPhoneAppWindow("vote");
       renderGame();
@@ -6150,13 +6155,6 @@ function setupEvents() {
   setupProgress();
   $("rulesButton").addEventListener("click", showRules);
   $("creditsButton").addEventListener("click", (event) => { event.preventDefault(); showCredits(); });
-  // 사업자 정보는 늘 접혀 있고, 누를 때만 맨 아래 줄 위로 펼쳐진다. 화면을 굴려도 나오지 않는다.
-  const openLegal = (open) => { $("homeLegal").classList.toggle("is-open", open); $("homeLegalButton").setAttribute("aria-expanded", String(open)); };
-  $("homeLegalButton").addEventListener("click", () => openLegal(!$("homeLegal").classList.contains("is-open")));
-  $("homeLegalClose").addEventListener("click", () => { openLegal(false); $("homeLegalButton").focus(); });
-  document.addEventListener("pointerdown", (event) => { if (!event.target.closest?.("#homeLegal, #homeLegalButton, .business-info-dialog, .modal-backdrop")) openLegal(false); });
-  document.addEventListener("keydown", (event) => { if (event.key === "Escape") openLegal(false); });
-  document.addEventListener("screenchange", () => openLegal(false));
   $("gameTaskbarNotice").addEventListener("click", () => {
     if (state.gameActionPickerOpen) {
       closeGameActionPicker();

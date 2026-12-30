@@ -6562,17 +6562,13 @@ body.game-immersive #gamePlayersAppList .player-location-history li.is-near-inci
 .player-location-history li i { margin-left: auto; color: #a3161f; font-style: normal; white-space: nowrap; }
 body.game-immersive #gamePlayersAppList > .game-player-app-row:not(.player-detail-card) { cursor: pointer; }
 
-/* 맨 아래 줄 위로 펼쳐지는 사업자 정보. 접혀 있을 때는 자리를 차지하지 않아 첫 화면이 굴러가지 않는다. */
-.home-legal { display: none; position: fixed; z-index: 60; right: 0; bottom: 44px; left: 0; max-height: calc(100% - 100px); padding: 14px 24px 18px; overflow-y: auto; box-shadow: 0 -10px 30px rgba(0, 0, 0, .35); color: var(--st-text, #193a52); font: 14px/1.7 var(--sans); overflow-wrap: anywhere; isolation: isolate; }
-.home-legal::before { content: ""; position: absolute; z-index: -1; inset: 0; border-top: 2px solid var(--st-line, #7f98a8); background: var(--st-panel, #dfe9ee); }
-body.home-active .home-legal.is-open { display: block; animation: legal-up .22s ease-out; } @keyframes legal-up { from { transform: translateY(24px); opacity: 0; } }
-.home-legal-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px; } .home-legal-head h2 { margin: 0 !important; } .home-legal-head button { flex: none; width: 44px; height: 44px; border: 1px solid currentColor; border-radius: 6px; background: none; color: inherit; font: 700 22px/1 var(--sans); cursor: pointer; }
-.home-legal-sheet { width: min(1040px, 100%); margin: 0 auto; }
-.home-legal h2 { margin: 0 0 8px; color: inherit; font: 700 16px/1.4 var(--sans); }
-.home-legal p { margin: 10px 0 0; font-size: 13px; }
-.home-legal :is(a, a:visited) { padding: 0; border: 0; background: none; box-shadow: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
-.home-legal a:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
-.home-legal-links { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 12px; }
+/* 첫 화면을 끝까지 굴려야 나오는 한 줄 안내: 사업자정보 | 개인정보 처리방침 | … */
+.site-links { display: none; position: relative; z-index: 60; flex-wrap: wrap; justify-content: center; padding: 8px 14px 52px; background: var(--st-panel, #dfe9ee); color: var(--st-text, #193a52); font: 13px/2 var(--sans); }
+body.home-active:is([data-screen="homeScreen"], :not([data-screen])) .site-links { display: flex; }
+.site-links a, .site-links a:visited { padding: 0 9px; border: 0; background: none; box-shadow: none; color: inherit; font: inherit; text-decoration: none; white-space: nowrap; cursor: pointer; }
+.site-links a:hover { text-decoration: underline; }
+.site-links a:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+.site-links a:not(:last-child)::after { content: ""; display: inline-block; width: 1px; height: 11px; margin: 0 -9px 0 9px; background: currentColor; opacity: .4; vertical-align: -1px; }
 .business-info-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px 18px; margin: 0; }
 .business-info-list > div { display: grid; grid-template-columns: 118px minmax(0, 1fr); gap: 8px; }
 .business-info-list dt { opacity: .8; }
@@ -6580,7 +6576,7 @@ body.home-active .home-legal.is-open { display: block; animation: legal-up .22s 
 .business-info-list a { color: inherit; }
 @media (min-width: 900px) { body.home-active .app-shell { position: sticky; top: 0; min-height: calc(100 * var(--vh, 1vh)); } }
 @media (max-width: 899px) { body.home-active .app-shell { min-height: calc(100 * var(--dvh, 1dvh)); } }
-@media (max-width: 620px) { .home-legal { padding: 12px 16px 16px; } .business-info-list { grid-template-columns: 1fr; } }
+@media (max-width: 620px) { .business-info-list { grid-template-columns: 1fr; } }
 .business-info-dialog {
   width: min(680px, calc(calc(100 * var(--vw, 1vw)) - 32px));
   max-height: min(calc(82 * var(--dvh, 1dvh)), 720px);
@@ -6592,6 +6588,7 @@ body.home-active .home-legal.is-open { display: block; animation: legal-up .22s 
   box-shadow: 8px 8px 0 rgba(0,0,0,.45);
   font: 15px/1.65 var(--sans);
 }
+html[data-ui-style] .business-info-dialog { border-color: var(--st-line, #7f98a8); background: var(--st-panel, #dfe9ee); color: var(--st-text, #193a52); } html[data-ui-style] .business-info-dialog :is(h2, p, dt, dd, a) { color: inherit; } .business-info-dialog dl + p { margin: 12px 0 0; }
 .business-info-dialog::backdrop { background: rgba(0, 0, 0, .62); }
 .business-info-dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; background: linear-gradient(110deg, #17388e, #278fb1); color: #fff; }
 .business-info-dialog-head h2 { margin: 0; font: 700 18px/1.35 var(--pixel); }

@@ -358,7 +358,8 @@ test("탈락한 사람이 없는 투표는 기회를 쓰지 않고, 한 번 제�
   const { room, internals } = makeHarness();
   const { game } = room, [me, second, target] = game.players, vote = game.voteState;
   game.players.forEach((player) => { player.role = "citizen"; });
-  makeMafia(game, second);
+  const mafia = game.players[3];
+  makeMafia(game, mafia);
   const propose = (player) => internals.handleGameAction(actAs(player), room, { action: "vote.propose", data: { nominees: [target.id], evidenceText: "" } }, { broadcast: false });
   const finish = (choice) => {
     vote.approvals = new Set(game.players.filter((player) => player.alive).map((player) => player.id));
@@ -372,6 +373,7 @@ test("탈락한 사람이 없는 투표는 기회를 쓰지 않고, 한 번 제�
   assert.equal(vote.lastOutcome.kind, "skip");
   assert.equal(vote.attemptsUsed, 0);
   assert.throws(() => propose(second), /초 뒤에 다시 제안할 수 있습니다/);
+  assert.throws(() => propose(mafia), /마피아는 투표를 제안할 수 없습니다/);
   assert.ok(internals.snapshotFor(room, second.id).game.proposeReadyAt > Date.now());
   assert.equal(internals.snapshotFor(room, me.id).game.proposeReadyAt, 0);
   propose(me);

@@ -407,7 +407,7 @@ function kidsPersonSheet(game, me) {
       buttons.push(kidsButton("ask", "어디 있었는지 묻기", { player: player.id }));
       if (place) buttons.push(kidsButton("visit", "여기로 가기", { className: "kids-go is-soft", player: player.id }));
     }
-    if (vote.status === "idle" && vote.attemptsUsed < (vote.maxAttempts || 2)) buttons.push(kidsButton("propose", `투표하자고 하기${kidsClock("rest", rest)}`, { className: "kids-go is-soft", player: player.id, disabled: Boolean(rest) }));
+    if (me.role !== "mafia" && vote.status === "idle" && vote.attemptsUsed < (vote.maxAttempts || 2)) buttons.push(kidsButton("propose", `투표하자고 하기${kidsClock("rest", rest)}`, { className: "kids-go is-soft", player: player.id, disabled: Boolean(rest) }));
   }
   return `<div class="kids-person">${kidsFace(player, !player.alive ? "탈락" : mate ? "마피아" : "", "none")}<div><h3>지나간 곳</h3>${rows ? `<ul>${rows}</ul>` : '<p class="kids-note">아직 기록이 없어요.</p>'}</div></div><div class="kids-actions">${buttons.join("")}</div>`;
 }
@@ -425,6 +425,7 @@ function kidsVoteSheet(game, me) {
   }
   const left = Math.max(0, (vote.maxAttempts || 2) - vote.attemptsUsed), rest = voteRestSeconds(game);
   if (!left) return '<p class="kids-empty">이제 투표를 할 수 없어요.</p>';
+  if (me.role === "mafia") return '<p class="kids-empty">마피아는 투표하자고 할 수 없어요.<br>시민이 투표를 열면 고를 수 있어요.</p>';
   if (rest) return `<p class="kids-empty">조금 뒤에 투표하자고 할 수 있어요.<br>${kidsClock("rest", rest)}</p>`;
   return `<p class="kids-lead">누가 마피아 같아요? 얼굴을 누르면 투표하자고 말해요.</p><div class="kids-faces">${kidsPeople(game).filter(({ player }) => player.alive).map(({ player }) => kidsFace(player, "", "propose")).join("")}</div>`;
 }

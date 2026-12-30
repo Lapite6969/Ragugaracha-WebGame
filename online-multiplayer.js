@@ -61,8 +61,10 @@ const STORY_STAGES = Object.freeze({
 const STORY_FRIEND_STYLE = Object.freeze({ bold: "bold", calm: "observer", kind: "helper" });
 const BOT_MIN_VOTE_AGE_MS = 180_000;
 const BOT_PROPOSAL_WINDOW_MS = 60_000;
-// 한 번 제안한 사람이 다시 제안할 수 있을 때까지. 마피아가 제안만 되풀이해 투표를 막지 못하게 한다.
+// 한 번 제안한 사람이 다시 제안할 수 있을 때까지. 누가 암살당하면 모두 바로 다시 제안할 수 있다.
 const PROPOSAL_REST_MS = 300_000;
+// 모두에게 보이는 단서만으로 의심을 재는 눈
+const PUBLIC_JUDGE = Object.freeze({ id: "public", nickname: "", role: "citizen", botPersonality: "skeptic", position: Object.freeze({ x: -9_999, y: -9_999 }) });
 // 찬성을 못 얻은 제안 뒤에 봇이 쉬는 시간. 길면 헛된 제안 하나로 시민 봇의 투표가 막힌다.
 const BOT_FAILED_PROPOSAL_WAIT_MS = 30_000;
 const BOT_VOTE_BALLOT_DELAY_MIN_MS = 10_000;
@@ -973,7 +975,8 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     const heard = (speakerId, text) => lang !== "ko" && (gamePlayer(game, speakerId)?.isBot || text === ASSISTANT_REASON) ? BotBrain.spokenIn(text, lang, game.botWords) : text;
     const safeVote = {
       ...structuredClone({ ...vote, ballots: undefined, approvals: undefined, eligibleVoterIds: undefined }),
-      ...(vote.draft ? { draft: { ...structuredClone(vote.draft), evidenceText: heard(vote.draft.proposerId, vote.draft.evidenceText || "") } } : {}),
+      // 시민만 제안할 수 있으므로, 누가 제안했는지 보이면 그 사람이 시민인 것이 드러난다. 제안한 본인에게만 보낸다.
+      ...(vote.draft ? { draft: { ...structuredClone(vote.draft), proposerId: vote.draft.proposerId === viewerId ? viewerId : null, evidenceText: heard(vote.draft.proposerId, vote.draft.evidenceText || "") } } : {}),
       ballots: maskedMap(vote.ballots, viewerId),
       approvals: maskedSet(vote.approvals, viewerId),
       voterCount: (vote.eligibleVoterIds || []).filter((id) => gamePlayer(game, id)?.alive).length,
@@ -2068,6 +2071,9 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     target.assassinatedAt = now;
     (game.killSpots ||= []).push({ id: makeId("kill"), at: now, x: target.position.x, y: target.position.y });
     game.messages.push({ id: makeId("msg"), system: true, kind: "death", victimName: target.nickname, text: `${target.nickname}님이 암살당했습니다.`, at: now, ...(quiet ? { voiceOnlyFor: target.id } : {}) });
+    // 새 사건이 나면 기다리던 사람도 바로 투표를 제안할 수 있다.
+    for (const player of game.players) player.proposeReadyAt = 0;
+    game.botNextVoteProposalAt = Math.min(Number(game.botNextVoteProposalAt || 0), now + randomInt(20_000, 45_000));
     if (game.voteState.status === "active") {
       game.voteState.ballots.delete(target.id);
       game.voteState.eligibleVoterIds = game.voteState.eligibleVoterIds.filter((id) => id !== target.id);
@@ -3129,6 +3135,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       actor.disconnected = false;
     } else if (action === "vote.propose") {
       if (!actor.alive || game.phase !== "live" || (actor.role === "mafia" && actor.activePersonaId !== actor.id)) actionError("살아 있을 때 본인 이름으로만 투표할 수 있습니다.");
+      if (actor.role === "mafia") actionError("마피아는 투표를 제안할 수 없습니다.");
       const vote = game.voteState;
       if (vote.status !== "idle" || vote.attemptsUsed >= vote.maxAttempts) actionError("지금은 투표를 제안할 수 없습니다.");
       const rest = Math.ceil((Number(actor.proposeReadyAt || 0) - Date.now()) / 1000);
@@ -3374,6 +3381,24 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     brain.lastClaim = { targetId: opinion.target.id, kind: opinion.kind, slots: opinion.slots, at: now };
     game.botClaims ||= new Map();
     game.botClaims.set(opinion.target.id, now);
+    noteAccuser(game, opinion.target.id, bot.id, now);
+  }
+  // 누가 누구를 의심한다고 말했는지 적어 둔다. 여럿이 같은 사람을 가리키면 봇도 함께 의심한다.
+  function noteAccuser(game, targetId, speakerId, now) {
+    const said = (game.accusers ||= new Map()).get(targetId) || new Map();
+    said.set(speakerId, now);
+    game.accusers.set(targetId, said);
+  }
+  // 모두가 볼 수 있는 단서와 남들의 말로 본 의심. 제 눈으로 못 본 봇도 이만큼은 함께 의심한다.
+  function sharedDoubt(game, bot, target, now) {
+    const board = BotBrain.suspicions(game, PUBLIC_JUDGE, now), place = board.findIndex((entry) => entry.player.id === target.id);
+    if (place < 0) return 0;
+    const left = Math.max(1, livingPlayers(game).filter((player) => player.role === "mafia").length), next = board[left]?.score ?? 0;
+    const clear = place < left && board[place].why ? Math.max(0, Math.min(0.8, 0.1 + (board[place].score - next) * 0.6)) : 0;
+    const others = livingPlayers(game).filter((player) => player.id !== bot.id && player.id !== target.id), said = game.accusers?.get(target.id);
+    const backers = others.filter((player) => game.voteState.approvals.has(player.id) || now - Number(said?.get(player.id) || 0) < 240_000);
+    // 사람이 앞장선 의심은 그대로 믿고 따라간다. 봇끼리만 몰아가면 게임이 금방 끝나므로 조금만 따라간다.
+    return (clear + backers.length / Math.max(1, others.length) * (clear ? 0.6 : 0.2)) * (backers.some((player) => !player.isBot) ? 1 : 0.15);
   }
   // 마피아 봇은 공개된 기록과 맞는 말만 한다. 시민 봇은 지금 있는 곳을 말한다.
   function botPlaceNow(bot) {
@@ -3500,6 +3525,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     } else if (intent === "accuse" || (intent === "voteCall" && mentioned.length)) {
       const suspects = mentioned.filter((player) => player.alive).slice(0, 2);
       for (const suspect of suspects) {
+        if (suspect.id !== speaker.id) noteAccuser(game, suspect.id, speaker.id, now);
         for (const bot of livingPlayers(game)) {
           if (bot.isBot && bot.id !== suspect.id && bot.role === "citizen") BotBrain.nudge(bot, suspect.id, 0.1 + Math.random() * 0.12);
         }
@@ -3804,8 +3830,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     return true;
   }
   function botEvidenceScore(game, player, now = Date.now()) {
-    const judge = { id: "public", nickname: "", role: "citizen", botPersonality: "skeptic", position: { x: -9_999, y: -9_999 } };
-    return Math.max(0, BotBrain.suspicions(game, judge, now).find((entry) => entry.player.id === player.id)?.score || 0);
+    return Math.max(0, BotBrain.suspicions(game, PUBLIC_JUDGE, now).find((entry) => entry.player.id === player.id)?.score || 0);
   }
   function botNominee(game, bot, eligibleIds = null) {
     const ranked = botSuspicions(game, bot).filter((entry) => !eligibleIds || eligibleIds.includes(entry.player.id));
@@ -4152,7 +4177,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
   function botTryPropose(room, bot, now) {
     const game = room.game;
     const vote = game.voteState;
-    if (vote.status !== "idle" || vote.attemptsUsed >= vote.maxAttempts || now - game.liveStartedAt < BOT_MIN_VOTE_AGE_MS
+    if (bot.role === "mafia" || vote.status !== "idle" || vote.attemptsUsed >= vote.maxAttempts || now - game.liveStartedAt < BOT_MIN_VOTE_AGE_MS
       || now < Number(bot.proposeReadyAt || 0)) return false;
     // 마지막 고비에서는 잠시 생각한 뒤 바로 투표를 연다.
     const desperate = Boolean(lastStandSuspects(game, bot, now));
@@ -4163,8 +4188,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     // 살아 있는 사람이 있으면 먼저 생각할 시간을 준다. 두 번째 사건 전에는 확실한 것만 투표에 부친다.
     const murders = game.deaths.filter((death) => death.targetKind !== "bystander").length;
     const early = murders < 2 && livingHumans(game).length ? 0.5 : 0;
-    // 마피아 봇은 근거가 조금만 있어도 남을 몰아간다.
-    const needed = bot.botVoteUrged ? 0.55 : bot.role === "mafia" ? 0.5 + early * 0.6 : 0.75 + voice.nerve * 0.6 + early;
+    const needed = bot.botVoteUrged ? 0.55 : 1 + voice.nerve * 0.6 + early;
     if (!opinion || (!desperate && opinion.score < needed)) return false;
     // 먼저 채팅으로 의심을 말한 다음에 투표를 연다.
     if (!bot.botVoteUrged && !desperate && bot.brain?.lastClaim?.targetId !== opinion.target.id) {
@@ -4177,7 +4201,9 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     bot.botNextProposalAt = now + randomInt(180_000, 300_000);
     game.botNextVoteProposalAt = now + randomInt(70_000, 100_000);
     openVoteProposal(game, bot, opinion.target, botWords(game, BotBrain.reasonIn(opinion)), true, now);
-    if (Math.random() < 0.7) botSay(game, bot, botLine(game, bot, "callVote", { n: opinion.target.nickname }), { now, readMs: 700 });
+    // 제안한 봇이 직접 말하면 시민인 것이 드러난다. 찬성할 만한 아무 봇이나 투표하자고 말한다.
+    const caller = randomOf(livingPlayers(game).filter((player) => player.isBot && player.id !== opinion.target.id && (player.role !== "mafia" || opinion.target.role === "citizen")));
+    if (caller && Math.random() < 0.7) botSay(game, caller, botLine(game, caller, "callVote", { n: opinion.target.nickname }), { now, readMs: 700 });
     return true;
   }
   function openVoteProposal(game, proposer, target, evidenceText, botInitiated, now) {
@@ -4206,7 +4232,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
         const score = !own ? -1 : own.why ? own.score : Math.min(0, own.score);
         const willing = bot.role === "mafia"
           ? (accused.role === "mafia" ? 0.05 : 0.8)
-          : last ? Number(last.includes(accused.id)) : Math.max(0.05, Math.min(0.95, 0.35 + score * 0.7 + (0.8 - BotBrain.voiceOf(bot).nerve) * 0.4));
+          : last ? Number(last.includes(accused.id)) : Math.max(0.05, Math.min(0.97, 0.35 + (score + sharedDoubt(game, bot, accused, now)) * 0.7 + (0.8 - BotBrain.voiceOf(bot).nerve) * 0.4));
         const yes = Math.random() < willing;
         if (yes) { vote.approvals.add(bot.id); changed = true; }
         if (Math.random() < BotBrain.voiceOf(bot).talk * 0.4) botSay(game, bot, botLine(game, bot, yes ? "voteYes" : "voteNo", { n: accused.nickname }), { now, readMs: 500 });
@@ -4219,9 +4245,9 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
         const counts = voteTally(vote);
         const options = botSuspicions(game, bot, now).filter((entry) => vote.draft.nominees.includes(entry.player.id)).map((entry) => ({
           player: entry.player,
-          // 이미 표가 몰린 사람에게 조금 끌리지만, 시민 봇은 의심할 근거가 없으면 남을 따라 찍지 않는다.
+          // 이미 표가 몰린 사람에게 조금 끌린다. 제 눈으로 본 근거가 없어도, 모두의 단서가 그 사람을 가리키면 함께 찍는다.
           score: bot.role === "mafia" ? entry.score + 0.3 + (counts.get(entry.player.id) || 0) * 0.5
-            : (entry.why ? entry.score : Math.min(-0.5, entry.score)) + 0.35 + (counts.get(entry.player.id) || 0) * 0.12,
+            : (entry.why ? entry.score : Math.min(-0.5, entry.score)) + 0.35 + sharedDoubt(game, bot, entry.player, now) + (counts.get(entry.player.id) || 0) * 0.12,
         })).sort((a, b) => b.score - a.score);
         const best = options[0];
         const sure = bot.role === "mafia" ? 0.1 : 0.2 + BotBrain.voiceOf(bot).nerve * 0.2;
@@ -4410,7 +4436,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
   function assistantTryPropose(room, player, now) {
     const game = room.game;
     const vote = game.voteState;
-    if (!player.alive || vote.status !== "idle" || vote.attemptsUsed >= vote.maxAttempts
+    if (!player.alive || player.role === "mafia" || vote.status !== "idle" || vote.attemptsUsed >= vote.maxAttempts
       || now - Number(game.liveStartedAt || now) < BOT_MIN_VOTE_AGE_MS
       || now < Math.max(Number(game.assistantNextProposalAt || 0), Number(player.proposeReadyAt || 0))) return false;
     const target = botNominee(game, player, null);
