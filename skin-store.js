@@ -17,7 +17,7 @@ function skinTitle(id) {
 function skinAbout(id) {
   const kind = SKINS.kindOf(id), parts = SKINS.contains(id);
   if (kind === "all") return `${LANG.t(`여덟 스타일의 스킨 ${parts.length}개 전부`)}${bossWorld() ? ` · ${LANG.t("보스는 따로")}` : ""}`;
-  if (kind === "boss") return `${LANG.t("보스 스킨")} + ${LANG.t("배경음악")} "${LANG.t(MUSIC.BOSS_SONGS[`${SKINS.worldOf(id)}-boss`])}"`;
+  if (kind === "boss") return `${LANG.t("보스 스킨")} + ${LANG.t("배경음악")} "${LANG.t(MUSIC.BOSS_SONGS[SKINS.pictureOf(id)])}"`;
   if (kind === "set") return LANG.t(`캐릭터 ${parts.filter((part) => SKINS.kindOf(part) === "who").length}명, 이름표, 연출`);
   if (kind === "who" && storyOfItem(id)) return LANG.t("이야기 + 테마 + 음악 + 내 모습");
   return LANG.t({ who: "내 얼굴과 승리 장면 + 보스 테마곡", dress: "여기서만 얻는 옷", plate: "모두에게 보이는 내 이름의 바탕", fx: "능력과 암살, 시작과 끝의 화면 효과" }[kind]);

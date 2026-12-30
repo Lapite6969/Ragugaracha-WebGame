@@ -99,7 +99,7 @@ const opensTheme = (id) => Object.keys(SKINS.WORLDS).filter((world) => world !==
 function skinInside(shop) {
   const owned = shop.account?.owned || [], parts = SKINS.contains(skinItem).filter((part) => !owned.includes(part));
   const count = (kind) => parts.filter((part) => SKINS.kindOf(part) === kind).length;
-  return [["who", "캐릭터", "명"], ["dress", "전용 의상", "벌"], ["boss", "보스 스킨과 그 스타일의 보스 테마곡", ""], ["plate", "이름표", "개"], ["fx", "연출", "개"]].filter(([kind]) => count(kind)).map(([kind, name, unit]) => unit ? `${name} ${count(kind)}${unit}` : name).join(", ");
+  return [["who", "캐릭터", "명"], ["dress", "전용 의상", "벌"], ["boss", "보스 스킨과 그 보스의 테마곡", ""], ["plate", "이름표", "개"], ["fx", "연출", "개"]].filter(([kind]) => count(kind)).map(([kind, name, unit]) => unit ? `${name} ${count(kind)}${unit}` : name).join(", ");
 }
 function renderSkin(shop, message = "") {
   const product = shop.items.find((item) => item.id === skinItem), back = '<a class="pay-link" href="/#skins">상점으로 돌아가기</a>';

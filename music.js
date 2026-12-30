@@ -10,31 +10,43 @@ const MUSIC = (() => {
     classic: "비 내리는 골목", horror: "안개 숲의 오르골", pink: "과자 마을 산책", cyber: "네온 거리",
     dungeon: "횃불 아래에서", pirate: "순풍의 뱃노래", space: "별 사이로", dev: "새벽의 키보드",
   });
-  // 보스 테마. 스타일마다 갈래가 다르다. 보스전에서 저절로 나오고, 골라서 늘 들을 수도 있다.
+  // 보스 테마. 보스마다 곡이 하나씩 있고 갈래가 모두 다르다. 보스전에서 저절로 나오고, 골라서 늘 들을 수도 있다.
+  // -boss 는 테마의 곡이라 그 테마의 캐릭터를 사면 열리고, 번호가 붙은 곡은 그 보스를 사야 열린다.
   const BOSS_SONGS = Object.freeze({
     "classic-boss": "마지막 목격자", "horror-boss": "부서진 태엽", "pink-boss": "심술 가득 장난감 상자", "cyber-boss": "마지막 한 장",
     "dungeon-boss": "무너진 대성당", "pirate-boss": "검은 돛과의 한판", "space-boss": "별을 삼키는 자", "dev-boss": "멈추지 않는 오류",
+    "classic-4": "적색 신호", "classic-8": "불 꺼진 무대", "classic-12": "끝나지 않는 사건", "classic-14": "아홉 번째 이름", "classic-18": "생일 폭죽", "classic-20": "빗속의 이름",
+    "horror-4": "빈자리 하나", "horror-8": "꺼지지 않는 불", "horror-12": "나가지 마라", "horror-14": "한 걸음 모자란 밤", "horror-18": "빈자리 없는 천막", "horror-20": "좋은 아침",
+    "pink-4": "놓지 않는 포옹", "pink-8": "아침이 오지 않는 꿈", "pink-12": "세 번 들은 거짓말", "pink-14": "꼭꼭 숨어라", "pink-18": "셋을 세면", "pink-20": "답장해 줘",
+    "cyber-4": "붉은 정체 구간", "cyber-8": "꺼지는 도시", "cyber-12": "지켜", "cyber-14": "30초 뒤의 나", "cyber-18": "마지막 1초", "cyber-20": "덮어쓰기",
+    "dungeon-4": "닫힌 문", "dungeon-8": "끝나지 않는 연주회", "dungeon-12": "거짓을 태우는 빛", "dungeon-14": "내 것이 아닌 그림자", "dungeon-18": "부러지지 않는 검", "dungeon-20": "빌린 얼굴",
+    "pirate-4": "닻을 내려라", "pirate-8": "깊은 바다의 불빛", "pirate-12": "조준, 발사", "pirate-14": "그만 부르고 싶은 노래", "pirate-18": "한 번만 더, 불꽃놀이", "pirate-20": "하다 만 이야기",
+    "space-4": "멈추면 따라잡힌다", "space-8": "별 없는 하늘", "space-12": "별의 올가미", "space-14": "한 사람분의 산소", "space-18": "마지막 별빛", "space-20": "열일곱 번째 똑딱",
+    "dev-4": "네가 먼저 놓아줘", "dev-8": "저장하지 않은 어제", "dev-12": "오류 312건", "dev-14": "네가 진짜야", "dev-18": "아직 커지는 중", "dev-20": "관리자 권한",
   });
-  const LONG = Object.freeze({ "classic-boss": 100.4651, "horror-boss": 109.7143, "pink-boss": 102.4, "cyber-boss": 104.7273, "dungeon-boss": 102.8571, "pirate-boss": 101.0526, "space-boss": 102.8571, "dev-boss": 103.2258, "classic": 49.2308, "classic-love": 58.1818, "classic-act": 29.0909, "horror": 49.6552, "horror-love": 64.0, "horror-act": 30.9677, "pink": 33.1034, "pink-love": 45.7143, "pink-act": 25.2632, "cyber": 36.9231, "cyber-love": 48.0, "cyber-act": 27.4286, "dungeon": 32.7273, "dungeon-love": 50.5263, "dungeon-act": 28.2353, "pirate": 20.8696, "pirate-love": 53.3333, "pirate-act": 27.4286, "space": 43.6364, "space-love": 61.9355, "space-act": 30.0, "dev": 43.6364, "dev-love": 51.8919, "dev-act": 26.6667 });
+  const LONG = Object.freeze({ "classic-boss": 100.4651, "horror-boss": 109.7143, "pink-boss": 102.4, "cyber-boss": 104.7273, "dungeon-boss": 102.8571, "pirate-boss": 101.0526, "space-boss": 102.8571, "dev-boss": 103.2258, "classic": 49.2308, "classic-love": 58.1818, "classic-act": 29.0909, "horror": 49.6552, "horror-love": 64.0, "horror-act": 30.9677, "pink": 33.1034, "pink-love": 45.7143, "pink-act": 25.2632, "cyber": 36.9231, "cyber-love": 48.0, "cyber-act": 27.4286, "dungeon": 32.7273, "dungeon-love": 50.5263, "dungeon-act": 28.2353, "pirate": 20.8696, "pirate-love": 53.3333, "pirate-act": 27.4286, "space": 43.6364, "space-love": 61.9355, "space-act": 30.0, "dev": 43.6364, "dev-love": 51.8919, "dev-act": 26.6667, "classic-4": 96.4065, "classic-8": 114.7959, "classic-12": 95.1089, "classic-14": 128.542, "classic-18": 94.0408, "classic-20": 128.542, "horror-4": 94.0408, "horror-8": 143.4949, "horror-12": 122.449, "horror-14": 154.9745, "horror-18": 106.2925, "horror-20": 114.7959, "pink-4": 127.551, "pink-8": 139.3197, "pink-12": 114.7959, "pink-14": 120.3722, "pink-18": 95.1089, "pink-20": 123.9796, "cyber-4": 122.449, "cyber-8": 150.4653, "cyber-12": 136.0544, "cyber-14": 122.449, "cyber-18": 105.7959, "cyber-20": 96.4065, "dungeon-4": 153.0612, "dungeon-8": 132.2449, "dungeon-12": 92.8798, "dungeon-14": 145.1247, "dungeon-18": 85.034, "dungeon-20": 132.8656, "pirate-4": 145.1247, "pirate-8": 113.3787, "pirate-12": 132.2449, "pirate-14": 114.7959, "pirate-18": 95.2163, "pirate-20": 150.4653, "space-4": 118.8862, "space-8": 165.3061, "space-12": 104.4898, "space-14": 156.7347, "space-18": 132.2449, "space-20": 160.4963, "dev-4": 123.9796, "dev-8": 160.4963, "dev-12": 118.8862, "dev-14": 132.2449, "dev-18": 113.3787, "dev-20": 90.7029 });
   const SKIP = 0.12;
   let context = null, out = null, playing = null, scene = "", wanted = "", asked = 0;
   const files = new Map();
-  // 테마의 곡과 보스 테마곡은 그 테마의 캐릭터나 보스를 산 사람만 배경음악으로 고를 수 있다. 보스전에서는 누구에게나 나온다.
-  const isLocked = (id) => { const owned = typeof progressUi === "object" ? progressUi.data?.looks?.owned || [] : []; return BOSS_SONGS[id] ? !SKINS.hasSong(id.slice(0, -5), owned) : Boolean(SONGS[id]) && !SKINS.hasTheme(id, owned); };
+  // 테마의 곡은 그 테마의 캐릭터나 보스를, 보스의 곡은 그 보스를 산 사람만 배경음악으로 고를 수 있다. 보스전에서는 누구에게나 나온다.
+  const isTheme = (id) => id.endsWith("-boss");
+  const isLocked = (id) => { const owned = typeof progressUi === "object" ? progressUi.data?.looks?.owned || [] : []; return BOSS_SONGS[id] ? !(isTheme(id) ? SKINS.hasSong(id.slice(0, -5), owned) : owned.includes(`boss-${id}`)) : Boolean(SONGS[id]) && !SKINS.hasTheme(id, owned); };
   const choice = () => { try { const picked = localStorage.getItem(KEY) || "auto"; return isLocked(picked) ? "auto" : picked; } catch { return "auto"; } };
   const level = () => Math.max(0, Math.min(1, volume.music / 100)) ** 1.6 * (window.VoiceChat?.live ? 0.35 : 1);
   function nameNow() {
     if (scene) return volume.music ? scene : "";
     const picked = choice();
     if (!volume.music || picked === "off") return "";
-    return SONGS[picked] || BOSS_SONGS[picked] ? picked : bossFight() ? `${uiStyle()}-boss` : uiStyle();
+    return SONGS[picked] || BOSS_SONGS[picked] ? picked : bossFight() ? bossSong() : uiStyle();
   }
+  // 지금 싸우는 보스의 곡. 보스가 없는 실전에서는 테마의 싸움 곡이 나온다.
+  const bossSong = () => { const id = `${uiStyle()}-${state.room?.boss?.stage || state.room?.story?.stage}`; return BOSS_SONGS[id] ? id : `${uiStyle()}-boss`; };
   const bossFight = () => state.screen === "gameScreen" && Boolean(state.game && !state.game.ended && !state.tutorialMode && (state.room?.boss || state.room?.story?.phase));
   // 보스전이 시작되거나 끝나면 곡을 바꾼다. 그대로면 아무것도 하지 않는다.
   function follow() { if (nameNow() !== wanted) void update(); }
   function load(name) {
     if (!files.has(name)) {
-      const job = fetch(`./assets/music/${name}.mp3?v=4`).then((response) => { if (!response.ok) throw new Error(String(response.status)); return response.arrayBuffer(); }).then((data) => context.decodeAudioData(data));
+      const job = fetch(`./assets/music/${name}.mp3?v=5`).then((response) => { if (!response.ok) throw new Error(String(response.status)); return response.arrayBuffer(); }).then((data) => context.decodeAudioData(data));
       job.catch(() => files.delete(name));
       files.set(name, job);
       // 풀어 놓은 소리는 자리를 많이 차지하므로 최근 두 곡만 둔다.
@@ -90,7 +102,7 @@ const MUSIC = (() => {
   }
   function choose(id) {
     // 게임 중에는 상점이 화면을 가리므로 안내만 한다.
-    if (isLocked(id)) { if (state.game && !state.game.ended) toast("상점에서 캐릭터를 사면 쓸 수 있습니다. 상점은 게임이 끝난 뒤에 열어 주세요."); else void showSkinStore(id.replace("-boss", ""), "who"); return; }
+    if (isLocked(id)) { if (state.game && !state.game.ended) toast("상점에서 사면 쓸 수 있습니다. 상점은 게임이 끝난 뒤에 열어 주세요."); else void showSkinStore(id.split("-")[0], BOSS_SONGS[id] && !isTheme(id) ? "boss" : "who"); return; }
     try { localStorage.setItem(KEY, id); } catch { /* 저장하지 못해도 이번에는 바뀐다. */ }
     wake();
     void update(0.7);
@@ -104,8 +116,10 @@ const MUSIC = (() => {
     const list = document.getElementById("musicList");
     if (!list) return;
     const now = choice(), tile = (id, name) => `<button type="button" data-music="${id}" aria-pressed="${now === id}"><b${isLocked(id) ? ' class="is-locked"' : ""}>${name}</b></button>`;
+    // 고를 수 있는 곡과 지금 테마의 곡만 보인다.
+    const bosses = Object.entries(BOSS_SONGS).filter(([id]) => id.startsWith(`${uiStyle()}-`) || !isLocked(id));
     setMarkup(list, `${tile("auto", "테마에 맞춤")}${Object.entries(SONGS).map(([id, name]) => tile(id, name)).join("")}${tile("off", "끄기")}${Object.keys(SONGS).some(isLocked) ? "<p>테마의 캐릭터를 사면 그 테마의 음악을 고를 수 있습니다.</p>" : ""}
-      <details class="music-bosses"${BOSS_SONGS[now] ? " open" : ""}><summary>보스 테마곡 고르기</summary><div>${Object.entries(BOSS_SONGS).map(([id, name]) => tile(id, name)).join("")}</div></details>`);
+      <details class="music-bosses"${BOSS_SONGS[now] ? " open" : ""}><summary>보스 테마곡 고르기</summary><div>${bosses.map(([id, name]) => tile(id, name)).join("")}</div>${bosses.some(([id]) => isLocked(id) && !isTheme(id)) ? "<p>보스를 사면 그 보스의 곡을 고를 수 있습니다.</p>" : ""}</details>`);
   }
   for (const type of ["pointerup", "touchend", "keydown"]) document.addEventListener(type, wake, { passive: true, capture: true });
   document.addEventListener("visibilitychange", () => { if (context) void (document.hidden ? context.suspend() : context.resume()); });
