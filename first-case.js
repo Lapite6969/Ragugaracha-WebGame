@@ -47,21 +47,21 @@
     },
     pink: {
       before: [
-        ["n", "오늘은 피코의 생일이다냥! 3단 딸기 케이크가 역삼동에 놓였다냥.|It's Pico's birthday, meow! A three-layer strawberry cake waits in Yeoksam, meow.|今日はピコの誕生日だにゃ！3段のいちごケーキがヨクサム洞にあるにゃ。"],
-        ["n", "종이 아홉 번 울리자 케이크도 왕관도 사라졌다냥. 피코는 엉엉 울었다냥.|The bell rang nine times, and the cake and the crown were gone, meow. Pico burst into tears, meow.|鐘が9回鳴ると、ケーキも冠も消えたにゃ。ピコはわんわん泣いたにゃ。"],
-        ["n", "그런데 내 볼에 크림이 묻어 있었다냥. 모두가 나를 빤히 봤다냥.|And there was cream on my cheek, meow. Everyone stared at me, meow.|なのに私のほっぺにクリームがついてたにゃ。みんながじーっと見たにゃ。"],
-        ["h", "worry", "이건 도곡동에서 먹은 간식이다냥! 내가 아니다냥!|This is from my snack in Dogok, meow! It wasn't me, meow!|これはトゴク洞で食べたおやつだにゃ！私じゃないにゃ！"],
-        ["f", "happy", "쿠키 부스러기가 떨어져 있다냥. 따라가 보자냥!|There are cookie crumbs here, meow. Let's follow them, meow!|クッキーのかけらが落ちてるにゃ。たどってみるにゃ！"],
+        ["n", "오늘은 피코의 생일. 삼 단 딸기 케이크가 역삼동에 놓였다. 나는 사진을 마흔 장 찍었다.|Today is Pico's birthday. A three-layer strawberry cake waited in Yeoksam. I took forty photos.|今日はピコの誕生日。三段のいちごケーキがヨクサム洞に置かれた。私は写真を四十枚撮った。"],
+        ["n", "종이 아홉 번 울리자, 케이크도 왕관도 사라졌다. 피코는 엉엉 울었다.|The bell rang nine times, and the cake and the crown were gone. Pico burst into tears.|鐘が九回鳴ると、ケーキも冠も消えた。ピコはわんわん泣いた。"],
+        ["n", "그런데 내 볼에 크림이 묻어 있었다. 모두가 나를 빤히 봤다. 아무도 웃지 않았다.|And there was cream on my cheek. Everyone stared at me. No one was smiling.|なのに私のほっぺに、クリームがついていた。みんながじっと見た。誰も笑っていなかった。"],
+        ["h", "worry", "이건 도곡동에서 먹은 간식이다! 미워하지 마라!|This is from my snack in Dogok! Please don't hate me!|これはトゴク洞で食べたおやつだ！嫌いにならないで！"],
+        ["f", "happy", "쿠키 부스러기가 떨어져 있다! 따라가 보자!|There are cookie crumbs here! Let's follow them!|クッキーのかけらが落ちてる！たどってみよう！"],
       ],
       goal: "부스러기를 하나씩 눌러 따라가 보세요|Tap the crumbs one by one and follow them|かけらを一つずつ押してたどってください",
       after: [
-        ["f", "happy", "네 자리는 도곡동 간식뿐이다냥. 너는 아니다냥!|Your seat only has snacks from Dogok, meow. It wasn't you, meow!|あなたの席はトゴク洞のおやつだけにゃ。あなたじゃないにゃ！"],
-        ["f", "firm", "부스러기는 역삼동에 있던 메이벨 자리에서 끝났다냥!|The trail ends with Mabel, who was in Yeoksam, meow!|かけらはヨクサム洞にいたメイベルの席で終わってるにゃ！"],
-        ["h", "firm", "피코의 왕관, 내가 꼭 찾아 주겠다냥!|I'll get Pico's crown back, meow!|ピコの冠、私が必ず取り返すにゃ！"],
+        ["f", "happy", "네 자리는 도곡동 간식뿐이다. 모모는 아니다!|Your seat only has snacks from Dogok. It wasn't Momo!|モモの席はトゴク洞のおやつだけだ。モモじゃない！"],
+        ["f", "firm", "부스러기는 메이벨 자리에서 끝났다! 역삼동에 있던 사람이다!|The trail ends with Mabel, who was in Yeoksam!|かけらはメイベルの席で終わってる！ヨクサム洞にいた人だ！"],
+        ["h", "firm", "피코의 왕관, 내가 꼭 찾아 준다!|I'll get Pico's crown back!|ピコの冠、私が必ず取り返す！"],
       ],
       end: [
-        ["n", "왕관을 돌려주자 피코가 활짝 웃었다냥. 제일 큰 케이크 조각이 내 접시에 놓였다냥.|Pico beamed when the crown came back, meow. The biggest slice of cake landed on my plate, meow.|冠を返すとピコがにっこり笑ったにゃ。いちばん大きいケーキが私のお皿に来たにゃ。"],
-        ["n", "그런데 창밖에, 까만 솜사탕이 하나 떠 있었다냥.|But outside the window, a single black cotton candy was floating, meow.|でも窓の外に、黒いわたあめが一つ浮かんでいたにゃ。"],
+        ["n", "왕관을 돌려주자 피코가 활짝 웃었다. 모두가 손뼉을 쳤다. 나는 그제야 숨을 쉬었다.|Pico beamed when the crown came back. Everyone clapped. Only then could I breathe.|冠を返すと、ピコがにっこり笑った。みんなが拍手した。私はやっと、息ができた。"],
+        ["n", "그런데 창밖에, 까만 솜사탕이 하나 떠 있었다. 실 한 가닥이 누군가를 찾는 것처럼 흔들렸다.|But outside the window, a single black cotton candy was floating. One thread swayed, as if searching for someone.|でも窓の外に、黒いわたあめが一つ浮かんでいた。糸が一本、誰かを探すみたいに揺れていた。"],
       ],
     },
     cyber: {

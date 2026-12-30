@@ -424,7 +424,7 @@ function petTalk(who, html) {
   });
   const plain = human.replace(/(다|라|까|자)냥(?![가-힣])/g, "$1").replace(/냐옹(?![가-힣])/g, "냐");
   // "응.", "좋아!" 같은 짧은 대답에는 붙이지 않는다.
-  return sound ? plain.replace(/([^.!?~…<>]*[가-힣])((?:<\/\w+>)*)(?=[.!?~…]+(?:\s|<|$)|$)/g, (all, said, close) => said.replace(/[^가-힣]/g, "").length < 3 || said.endsWith(sound) ? all : `${said}${sound}${close}`) : plain;
+  return sound ? plain.replace(/([^.!?~…<>]*[가-힣])((?:<\/\w+>)*)(?=[.!?~…]+(?:\s|<|$)|$)/g, (all, said, close) => said.replace(/[^가-힣]/g, "").length < 3 || said.endsWith(sound) ? all : `${sound === "냥" ? said.replace(/냐$/, "") : said}${sound}${close}`) : plain;
 }
 const lineHtml = (line) => petTalk(line.who, line.html ?? storyText(line.text));
 // 글자를 한 자씩 보여 준다. 누르면 한꺼번에 보이고, 다시 누르면 다음 말로 간다.

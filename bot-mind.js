@@ -57,9 +57,9 @@ const PATTERNS = Object.freeze({
 });
 const OF = Object.freeze({
   "classic-mio": "checking", "horror-shizu": "numb", "space-stella": "attention", "cyber-arc": "wordless", "extra-lena": "steady", "dev-lint": "caring", "cyber-neon": "adhd", "dev-ruby": "perfection",
-  "dungeon-ria": "rescuer", "classic-yuzu": "rejection", "classic-shiro": "sleepless", "space-luna": "dreaming", "pink-mochi": "masked", "dungeon-serena": "vivid", "dungeon-miel": "scruples", "pink-latte": "rejection",
-  "pink-pudding": "separation", "horror-sayo": "separation", "dev-pi": "hypomania", "extra-mina": "mute", "pirate-shiori": "regret", "pirate-nagi": "grandiose", "space-nova": "trauma", "pirate-hanabi": "abandoned",
-  "cyber-yuki": "shy", "extra-eri": "leaping", "extra-karin": "worry", "horror-towa": "abandoned", "extra-coco": "depression",
+  "dungeon-ria": "rescuer", "classic-yuzu": "rejection", "classic-shiro": "sleepless", "space-luna": "dreaming", "pink-mochi": "masked", "pink-momo": "attention", "dungeon-serena": "vivid", "dungeon-miel": "scruples", "pink-latte": "rejection", "pink-kurumi": "vivid",
+  "pink-pudding": "separation", "pink-sora": "adhd", "horror-sayo": "separation", "dev-pi": "hypomania", "extra-mina": "mute", "pirate-shiori": "regret", "pirate-nagi": "grandiose", "space-nova": "trauma", "pirate-hanabi": "abandoned",
+  "cyber-yuki": "shy", "extra-eri": "leaping", "extra-karin": "worry", "horror-towa": "abandoned", "extra-coco": "depression", "pink-yume": "masked",
   "classic-hanbyeol": "sleepless", "classic-seoyun": "checking", "classic-yuna": "burnout", "horror-lea": "trauma", "horror-eve": "numb", "horror-mori": "panic", "horror-ren": "regret",
   "pirate-marie": "hypomania", "pirate-coral": "wordless", "pirate-isla": "worry",
 });

@@ -225,6 +225,10 @@
     "pirate-hanabi-happy": { size: [1248, 1824], face: [405, 195, 660], box: [525, 465, 375, 345], moods: [] },
     "horror-shizu": { size: [1248, 1824], face: [405, 68, 690], box: [578, 360, 315, 285], moods: [] },
     "horror-ren": { size: [1248, 1824], face: [405, 68, 585], box: [555, 382, 248, 210], moods: [] },
+    "pink-momo": { size: [1248, 1824], face: [225, 180, 795], box: [405, 608, 450, 368], moods: [] },
+    "pink-sora": { size: [1248, 1824], face: [514, 22, 698], box: [592, 342, 352, 330], moods: [] },
+    "pink-yume": { size: [1248, 1824], face: [312, 195, 750], box: [420, 578, 488, 390], moods: [] },
+    "pink-kurumi": { size: [1248, 1824], face: [338, 98, 720], box: [525, 338, 352, 300], moods: [] },
   /*그림 끝*/};
   const ART_FOLDER = "./assets/cast/";
   // 휴대폰과 보통 모니터에는 작은 그림(assets/cast/m)이면 충분하다. 받는 양이 절반이다.
@@ -232,8 +236,9 @@
   // 비슷한 표정은 같은 그림을 쓴다.
   const LIKE = { smile: "happy", sad: "worry", think: "worry", shy: "happy", firm: "firm", surprise: "surprise" };
   const moodArt = (art, mood) => art.moods.includes(mood) ? mood : art.moods.includes(LIKE[mood]) ? LIKE[mood] : "";
+  // light 는 그 인물이 처음으로 괜찮아진 순간(라이트사이드)이다. 이야기의 회복 장면과 결말에서 쓴다.
   // 감정이 크게 바뀌면 얼굴만이 아니라 그림 전체가 바뀐다. 아이디 뒤에 감정을 붙인 그림이 있으면 그것을 쓴다(예: pirate-nagi-worry).
-  const POSES = { worry: ["worry"], sad: ["worry"], firm: ["firm"], surprise: ["surprise", "firm"], smile: ["happy"], happy: ["happy"], shy: ["shy", "happy"], think: ["think"], inner: ["inner"] };
+  const POSES = { worry: ["worry"], sad: ["worry"], firm: ["firm"], surprise: ["surprise", "firm"], smile: ["happy"], happy: ["happy"], shy: ["shy", "happy"], think: ["think"], inner: ["inner"], light: ["light", "happy"] };
   const artOf = (world, who, mood = "normal") => { const base = `${world}-${who?.id}`, id = (POSES[mood] || []).map((pose) => `${base}-${pose}`).find((one) => ART[one]) || base; return ART[id] ? { id, ...ART[id] } : null; };
   function painted(art, mood, crop, label) {
     const [w, h] = art.size, [fx, fy, fs] = art.face, part = moodArt(art, mood);
@@ -385,6 +390,7 @@
   const ROUTES = { ...Object.fromEntries(Object.entries(HEROES).map(([world, three]) => [world, Object.fromEntries(three.map((hero) => [hero.id, [hero, ...three.filter((one) => one !== hero).sort((one) => one.type === (hero.type === "kind" ? "bold" : "kind") ? -1 : 1)].map((one) => one.id)]))])),
     classic: { mio: ["mio", "yuzu", "shiro"] },
     horror: { sayo: ["sayo", "shizu", "ren"] },
+    pink: { momo: ["momo", "sora", "kurumi"] },
     pirate: { nagi: ["nagi", "shiori", "hanabi"], shiori: ["shiori", "nagi", "hanabi"] },
   };
   const crewOf = (world, role, hero) => {
@@ -412,10 +418,13 @@
     "classic-shiro": { habit: ["멈추지 않고 돌아다니며, 여럿이 모인 곳은 피한다", "Never stops moving, and stays away from crowds", "止まらずに走り回り、人の集まる所は避ける"], mind: ["멈추면 생각이 따라와서 집에 가지 못한다", "Can't go home, because thoughts catch up when she stops", "止まると考えが追いついてくるので、家に帰れない"] },
     "classic-yuzu": { habit: ["인사보다 “죄송합니다”가 먼저 나오고, 칭찬받으려고 핏자국부터 쫓는다", "Says sorry before hello, and chases bloodstains to be praised", "挨拶より先に「すみません」が出て、ほめられたくて血の跡を追う"], mind: ["칭찬받지 못하면 쓸모없는 사람 같다", "Feels useless without praise", "ほめられないと、自分には価値がない気がする"] },
     "space-luna": { habit: ["오래 멈춰 있다가 느릿하게 움직인다", "Stays still for long, then drifts along slowly", "長く止まっていて、ゆっくり動く"], mind: ["꿈과 지금이 자주 섞인다", "Dreams and the present often blur", "夢と今がよく混ざる"] },
+    "pink-momo": { habit: ["사람이 모인 곳으로 달려가고, 답이 늦으면 안절부절못한다", "Runs to wherever people gather, restless when replies are slow", "人の集まる所へ走り、返事が遅いとそわそわする"], mind: ["모두가 좋아해 주지 않으면 안 된다고 믿는다", "Believes everyone has to like her", "みんなに好かれなきゃいけないと思っている"] },
     "pink-mochi": { habit: ["속상한 일이 생기면 식당으로 가서 더 크게 웃는다", "When upset, goes to the diner and laughs louder", "つらいことがあると食堂へ行って、もっと大きく笑う"], mind: ["슬플수록 더 크게 웃는다", "Laughs louder the sadder she gets", "悲しいほど大きく笑う"] },
     "dungeon-serena": { habit: ["모두의 기록을 외우고, 혼자 있으려 한다", "Memorises everyone's records and keeps to herself", "全員の記録を覚え、一人でいようとする"], mind: ["아무것도 잊지 못한다", "Cannot forget anything", "何も忘れられない"] },
     "dungeon-miel": { habit: ["교회에서 기도하고, 누가 다치면 자기 탓을 한다", "Prays in the church, blames herself when someone is hurt", "教会で祈り、誰かが傷つくと自分を責める"], mind: ["좋은 일은 신의 덕, 나쁜 일은 내 탓이라 여긴다", "Good things are God's doing, bad things are her fault", "良いことは神のおかげ、悪いことは自分のせいだと思う"] },
+    "pink-kurumi": { habit: ["본 것을 날짜까지 적어 두고, 쉽게 자리를 뜨지 않는다", "Notes everything with a date, and is slow to leave a place", "見たものを日付まで書きとめ、なかなかその場を離れない"], mind: ["버리면 없던 일이 될까 봐 아무것도 못 버린다", "Keeps everything, afraid that what is thrown away never happened", "捨てたらなかったことになりそうで、何も捨てられない"] },
     "pink-latte": { habit: ["가까이 가면 피하고, 의심받으면 크게 흔들린다", "Pulls away when you get close, badly shaken when accused", "近づくと離れ、疑われると大きく揺れる"], mind: ["가까워지면 먼저 밀어낸다", "Pushes people away before they get close", "近づくと先に突き放す"] },
+    "pink-sora": { habit: ["부탁을 손등에 적고, 부르면 어디든 달려간다", "Writes favors on his hand and runs wherever he is called", "頼まれごとを手の甲に書き、呼ばれるとどこへでも走る"], mind: ["싫다는 말을 못 한다", "Cannot bring himself to say no", "いやだと言えない"] },
     "pink-pudding": { habit: ["늘 누군가를 따라다니고, 혼자 남으면 무너진다", "Always follows someone, falls apart when left alone", "いつも誰かについて行き、一人になると崩れる"], mind: ["혼자 남으면 숨이 가빠진다", "Gets short of breath when left alone", "一人になると息が苦しくなる"] },
     "horror-sayo": { habit: ["대답이 없어도 모두에게 인사하고, 사람들 곁을 맴돈다", "Greets everyone even without a reply, and stays near people", "返事がなくても全員に挨拶し、人のそばを離れない"], mind: ["대답을 못 받는 일에 익숙한 척한다", "Pretends to be used to getting no answer", "返事をもらえないことに、慣れたふりをする"] },
     "dev-pi": { habit: ["맞힐수록 더 몰아붙이고, 한 번 막히면 크게 꺾인다", "Pushes harder with every hit, crashes hard when stopped", "当たるほど攻め、一度止まると大きく折れる"], mind: ["다 타 버렸는데 멈추지 못한다", "Burnt out, yet can't stop", "燃え尽きたのに止まれない"] },
@@ -438,6 +447,7 @@
     "pirate-coral": { habit: ["시각이 맞는지 따지고, 혼자 오래 지켜본다", "Checks whether the times fit, and watches alone for long", "時刻が合うかを調べ、一人で長く見守る"], mind: ["기분을 물으면 날씨로 답한다", "Asked how she feels, she answers with the weather", "気分を聞かれると天気で答える"] },
     "pirate-isla": { habit: ["정비소를 돌며 빠진 것이 없는지 되풀이해 살핀다", "Goes around the garage, checking again and again for anything missing", "整備所を回り、抜けがないか何度も見る"], mind: ["할 일이 없으면 불안해서 일을 만든다", "Uneasy without a task, so she makes one up", "やることがないと不安で、仕事を作ってしまう"] },
     "horror-ren": { habit: ["누군가의 곁에 조용히 있고, 아는 것도 한 박자 늦게 말한다", "Stays quietly beside someone, and tells what he knows a beat late", "誰かのそばに静かにいて、知っていることも一拍遅れて言う"], mind: ["말하면 끝나 버릴 일을 혼자 안고 있다", "Carries alone something that would end if he said it", "言えば終わってしまうことを、一人で抱えている"] },
+    "pink-yume": { habit: ["사람 많은 곳에서 손을 흔들고, 이름을 불러 주면 힘이 난다", "Waves where people gather, and lights up when her name is called", "人の多い所で手を振り、名前を呼ばれると元気になる"], mind: ["박수가 멎는 순간을 제일 무서워한다", "Fears the moment the applause stops most of all", "拍手がやむ瞬間がいちばん怖い"] },
     "extra-coco": { habit: ["잘 나서지 않고, 자기 의견을 농담처럼 말한다", "Rarely steps up, and says her opinion like a joke", "あまり前に出ず、自分の意見を冗談みたいに言う"], mind: ["거절당할까 봐 먼저 자기를 깎는다", "Puts herself down before others can", "断られる前に自分を下げる"] },
   };
   const WORLD_OF = {

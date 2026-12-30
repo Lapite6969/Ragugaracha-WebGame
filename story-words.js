@@ -208,12 +208,12 @@
         end: "히히, 아무도 몰랐다냥. 간식은 다 네 거다냥!|Hehe, nobody knew. All the snacks are yours, meow!|ふふ、誰も気づかなかったにゃ。おやつは全部きみのだにゃ！",
       },
       boss: {
-        4: ["퍼프|Puff|パフ", "안 비켜 준다냥. 영원히, 나랑 놀아야 한다냥.|I will not move, meow. You must play with me. Forever.|どかないにゃ。永遠に、私と遊ぶにゃ。", "알았다냥… 같이 타자냥.|Fine, meow… let us ride together.|わかったにゃ…一緒に乗るにゃ。"],
-        8: ["슬리피|Sleepy|スリーピー", "불 끄고, 눈 감고… 다시는 일어나지 말자냥.|Lights off, eyes closed… and never wake up, meow.|明かりを消して、目を閉じて…もう二度と起きないにゃ。", "하암… 내가 먼저 잠들었다냥.|Yawn… I fell asleep first, meow.|ふぁ…先に寝ちゃったにゃ。"],
-        12: ["폭스|Fox|フォックス", "냄새가 난다냥. 네 거짓말 냄새다냥.|I smell it, meow. The smell of your lie.|においがするにゃ。お前の嘘のにおいにゃ。", "이상하다냥… 분명 너였는데냥.|Strange, meow… I was sure it was you.|おかしいにゃ…確かにお前だったのににゃ。"],
-        14: ["팁토|Tiptoe|ティプトー", "숨바꼭질하자냥. 지면… 평생 술래다냥.|Let us play hide and seek, meow. Lose, and you are it… for life.|かくれんぼするにゃ。負けたら…一生オニだにゃ。", "꼬리가… 보였다냥.|My tail… was showing, meow.|しっぽが…見えてたにゃ。"],
-        18: ["팝|Pop|ポップ", "하나, 둘… 셋은 네 발밑에서 센다냥!|One, two… three goes off under your feet, meow!|いち、に…さんはお前の足元で数えるにゃ！", "폭죽이 다 떨어졌다냥…|I ran out of crackers, meow…|クラッカーがなくなったにゃ…。"],
-        20: ["코튼|Cotton|コットン", "달콤하지냥? 그 발자국은 전부 내 덫이다냥.|Sweet, meow? Every footprint was my trap.|甘いにゃ？その足跡は全部、私の罠にゃ。", "미안하다냥… 나도 끼워 줘라냥.|Sorry, meow… let me join you.|ごめんにゃ…私も仲間に入れてにゃ。"],
+        4: ["퍼프|Puff|パフ", "가지 마. 안아 준다고 했잖아. 이번엔 안 놓을 거야.|Don't go. You said you'd hug me. I won't let go this time.|行かないで。抱っこするって言ったでしょ。今度は離さない。", "…따뜻해. 삼 년 만이야.|...Warm. After three whole years.|…あったかい。三年ぶりだ。"],
+        8: ["슬리피|Sleepy|スリーピー", "쉬이… 다들 자자. 꿈에서는 아무도 안 가.|Shh... Everyone, sleep. In dreams, no one leaves.|しーっ…みんな寝よう。夢の中では、誰も行かないの。", "하암… 누가, 아침이래?|Yawn... Who says it's morning?|ふぁ…誰が、朝だって言ったの？"],
+        12: ["폭스|Fox|フォックス", "네 말, 세 번 들었어. 세 번 다 조금씩 달랐어.|I heard your story three times. It was a little different each time.|あなたの話、三回聞いた。三回とも、少しずつ違った。", "…찾아냈네. 내가 숨긴 것까지.|...You found it. Even the one I was hiding.|…見つけたね。私が隠してたものまで。"],
+        14: ["팁토|Tiptoe|ティプトー", "꼭꼭 숨겨 줄게. 찾으러 올 사람은 없지만.|I'll hide you well. Not that anyone will come looking.|ちゃんと隠してあげる。探しに来る人は、いないけど。", "…들켰다. 들켰다! 나, 들켰어!|...Found. I've been found! Someone found me!|…見つかった。見つかった！私、見つかった！"],
+        18: ["팝|Pop|ポップ", "셋 셀 때까지 나만 봐! 하나, 둘…|Look only at me till I count to three! One, two...|三つ数えるまで私だけ見て！いち、に…", "…봤지? 지금, 다 같이 봤지?|...You looked, right? Just now, all of you looked?|…見たよね？今、みんなで見たよね？"],
+        20: ["코튼|Cotton|コットン", "읽었으면 대답해. 대답할 때까지, 아무 데도 못 가.|If you read it, answer. Until you do, you're not going anywhere.|読んだなら答えて。答えるまで、どこにも行かせない。", "…실이, 다 풀렸네. 이제 다들 가겠지.|...The thread has all come loose. Now everyone will leave.|…糸が、全部ほどけちゃった。もう、みんな行くんでしょ。"],
       },
     },
     cyber: {
@@ -401,7 +401,7 @@
   // 직업을 다 배웠을 때 친구가 하는 말
   const DONE = "잘했어! 이것만 기억해!|Well done! Just remember these!|よくできた！これだけ覚えて！";
   // 핑크 세계에서 저마다 다르게 말하는 캐릭터: 묘미(고양이)는 냥체, 포멜(강아지)은 멍체. 라비타(토끼)는 토끼라서 보통 말로 한다.
-  const PETS = { mochi: ["냥", "meow", "にゃ"], pudding: ["멍", "woof", "わん"], latte: ["", "", ""] };
+  const PETS = { momo: ["냥", "meow", "にゃ"], sora: ["멍", "woof", "わん"], mochi: ["냥", "meow", "にゃ"], pudding: ["멍", "woof", "わん"], latte: ["", "", ""] };
   // 스타일마다 배우는 직업 세 개: [5편에서 배워 6·8편에, 13편에서 배워 14·16편에, 17편에서 배워 18·20편에 쓴다].
   // 뒤의 세 개는 그 스타일과 상관없는 직업으로, 함께 뛰는 봇이 맡는다.
   const JOBS = {
