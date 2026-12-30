@@ -167,4 +167,6 @@ grant execute on function public.complete_profile_frame_order(text, text) to ser
 grant execute on function public.fail_profile_frame_order(text) to service_role;
 grant execute on function public.profile_frame_shop_ready() to service_role;
 
+notify pgrst, 'reload schema';
+
 commit;

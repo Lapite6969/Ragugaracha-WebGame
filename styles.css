@@ -6005,25 +6005,25 @@ body.game-immersive #churchApp .church-prayer-progress {
 /* 연습 중에는 안내창과 겹치지 않는 자리에 게임 창을 둔다. */
 .tutorial-active:not(.tutorial-actions) #gameActionPanel { display: none !important; }
 body.tutorial-active.tutorial-actions #gameActionPanel { top: 150px; right: 404px; bottom: 58px; }
-body.tutorial-active #gameScreen .phone-app { inset: 150px auto auto clamp(12px, calc(100vw - 1068px), 212px) !important; width: auto !important; right: 404px !important; height: auto !important; min-width: 0 !important; max-width: none !important; min-height: 0 !important; max-height: none !important; bottom: 52px !important; transform: none !important; }
+body.tutorial-active:not(.tutorial-slim) #gameScreen .phone-app { inset: 150px auto auto clamp(12px, calc(100vw - 1068px), 212px) !important; width: auto !important; right: 404px !important; height: auto !important; min-width: 0 !important; max-width: none !important; min-height: 0 !important; max-height: none !important; bottom: 52px !important; transform: none !important; }
 body.tutorial-active .app-window-resize-handle { display: none !important; }
 /* 큰 화면에서는 안내창도 게임 창만큼 키우고, 게임 창이 바탕 화면 아이콘을 가리지 않게 한다. */
 @media (min-width: 1900px) {
   .tutorial-guide { zoom: 1.2; max-height: calc((100dvh - 74px) / 1.2); }
-  body.tutorial-active #gameScreen .phone-app { left: 444px !important; right: 482px !important; }
+  body.tutorial-active:not(.tutorial-slim) #gameScreen .phone-app { left: 444px !important; right: 482px !important; }
   body.tutorial-active.tutorial-actions #gameActionPanel { right: 482px; }
 }
 @media (min-width: 2400px) {
   .tutorial-guide { zoom: 1.45; max-height: calc((100dvh - 74px) / 1.45); }
-  body.tutorial-active #gameScreen .phone-app { right: 580px !important; }
+  body.tutorial-active:not(.tutorial-slim) #gameScreen .phone-app { right: 580px !important; }
   body.tutorial-active.tutorial-actions #gameActionPanel { right: 580px; }
 }
 body.game-immersive #socialApp .social-post-card header small { color: #263d67 !important; font-size: 14px !important; }
 .tutorial-target { cursor: pointer !important; }
-.tutorial-target:not(g) { position: relative; outline: 4px solid #00c83c !important; outline-offset: -4px !important; box-shadow: 0 0 0 2px #0b3d18 !important; }
+.tutorial-target:not(g) { position: relative; outline: 4px solid var(--aim, #00c83c) !important; outline-offset: -4px; box-shadow: 0 0 0 2px #0b3d18 !important; }
 rect.tutorial-target { outline: 0 !important; box-shadow: none !important; }
-body.tutorial-active #gangnamMap rect.tutorial-target { fill: rgba(0, 200, 60, .34) !important; stroke: #00a532 !important; stroke-width: 4px !important; }
-g.tutorial-target .map-destination-hit { fill: rgba(0, 200, 60, .28) !important; stroke: #00a532 !important; stroke-width: 4px !important; }
+body.tutorial-active #gangnamMap rect.tutorial-target { fill: var(--aim-soft, rgba(0, 200, 60, .34)) !important; stroke: var(--aim, #00a532) !important; stroke-width: 4px !important; }
+g.tutorial-target .map-destination-hit { fill: var(--aim-soft, rgba(0, 200, 60, .28)) !important; stroke: var(--aim, #00a532) !important; stroke-width: 4px !important; }
 g.tutorial-spot .map-destination-hit { fill: rgba(255, 214, 0, .4) !important; stroke: #b98900 !important; stroke-width: 3px !important; }
 @media (max-width: 900px) {
   .tutorial-guide { top: auto; right: 6px; bottom: 48px; left: 6px; width: auto; max-height: calc(58dvh - 48px); }
@@ -6150,7 +6150,7 @@ body.game-immersive .map-transit-action-card {
 }
 body.game-immersive #mapApp .transit-map-picker { position: static; flex: 0 0 auto; box-shadow: none; }
 
-/* 500m 안의 이름 없는 핀. 빨간 핀은 마피아다. */
+/* 250m 안의 이름 없는 핀. 빨간 핀은 마피아다. */
 .map-nearby-pin { cursor: pointer; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .8)); }
 .map-nearby-pin .map-nearby-halo { fill: #fff; stroke: #5b5b5b; stroke-width: 1.5; }
 .map-nearby-pin .map-nearby-head,
@@ -6202,10 +6202,16 @@ body.game-immersive .map-bus-paused { fill: #b00000 !important; text-anchor: mid
   box-shadow: 3px 3px 0 rgba(0, 0, 0, .35);
 }
 .volume-panel.hidden { display: none; }
-.volume-panel label { display: flex; justify-content: space-between; gap: 10px; margin: 11px 10px 3px; font: 700 14px var(--sans); }
-.volume-panel output { min-width: 28px; text-align: right; font: 700 14px var(--sans); }
-.volume-panel input[type="range"] { display: block; width: calc(100% - 20px); height: 26px; margin: 0 10px; accent-color: var(--title-blue); cursor: pointer; }
-.volume-panel p { margin: 9px 10px 0; color: #333; font: 13px/1.45 var(--sans); }
+.music-list { display: grid; gap: 5px; margin: 10px; }
+.music-list button { min-height: 38px; padding: 4px 12px; border: 2px outset #f4f4f4; background: #fff; color: #111; font: 16px var(--sans); text-align: left; cursor: pointer; }
+.music-list button[aria-pressed="true"] { border-style: inset; background: #cfe6ff; }
+.music-list button[aria-pressed="true"]::before { content: "♪ "; }
+.music-list b { font-weight: 400; } .music-list button[aria-pressed="true"] b { font-weight: 700; }
+.volume-panel .music-more { width: calc(100% - 20px); min-height: 40px; margin: 0 10px 10px; font-size: 15px; }
+.sound-settings label { display: flex; justify-content: space-between; gap: 10px; margin: 16px 0 4px; font: 700 17px var(--sans); }
+.sound-settings output { min-width: 32px; text-align: right; }
+.sound-settings input[type="range"] { display: block; width: 100%; height: 30px; margin: 0; accent-color: var(--title-blue); cursor: pointer; }
+.sound-settings p { margin: 14px 0 0; font: 15px/1.5 var(--sans); }
 
 /* 시설 창: 지금까지 강화한 결과 */
 .facility-upgrade { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin: 0; padding: 7px 10px; border: 2px inset #eee; background: #fff; color: #111; font: 14px/1.4 var(--sans); }
@@ -6410,32 +6416,7 @@ body.game-immersive :is(.is-facility-picking .map-facility-marker, .map-facility
   #lobbyScreen .lobby-player-row .lobby-person { order: -2; }
 }
 
-/* 프로필 테두리. 프로필 네모보다 조금 크게 겹쳐 놓고, 플레이어 색의 밝고 어두운 단계로만 칠한다. */
-#profileFrameSheet { position: absolute; width: 0; height: 0; overflow: hidden; }
-#profileFrameSheet symbol { overflow: visible; }
-.has-frame { --frame-edge: 4px; position: relative; box-sizing: border-box !important; flex: 0 0 30px !important; width: 30px !important; height: 30px !important; margin: 10px !important; overflow: visible !important; font-size: 13px !important; }
-.profile-frame { position: absolute; z-index: 1; top: 50%; left: 50%; width: calc((100% + var(--frame-edge)) * 29 / 15); height: calc((100% + var(--frame-edge)) * 29 / 15); overflow: visible; pointer-events: none; transform: translate(-50%, -50%); shape-rendering: crispEdges; }
-.frame-shade-1 { fill: var(--player-color, #286fb4); }
-.frame-shade-2 { fill: color-mix(in srgb, var(--player-color, #286fb4) 45%, white); }
-.frame-shade-3 { fill: color-mix(in srgb, var(--player-color, #286fb4) 55%, black); }
-.frame-shade-4 { fill: #fff; }
-.frame-stage-9 .frame-shade-4, .frame-stage-10 .frame-shade-4 { animation: frame-sparkle 1.6s steps(2, jump-none) infinite; }
-@keyframes frame-sparkle { 50% { opacity: .25; } }
-@media (prefers-reduced-motion: reduce) { .frame-shade-4 { animation: none !important; } }
-.player-app-avatar.has-frame { --frame-edge: 6px; justify-self: center; }
-.live-chat-avatar.has-frame, #lobbyScreen .lobby-player-row .avatar-block.has-frame { margin-right: 14px !important; }
-body.game-immersive #gamePlayersAppList > .game-player-app-row:has(.has-frame) { --app-avatar-size: 58px; }
-@media (max-width: 760px), (max-height: 480px) {
-  body.game-immersive #gamePlayersAppList > .game-player-app-row:not(.player-detail-card):has(.has-frame) { grid-template-columns: 44px minmax(0, 1fr) auto !important; }
-  body.game-immersive #gamePlayersAppList .player-app-avatar.has-frame { flex-basis: 22px !important; width: 22px !important; height: 22px !important; border-width: 2px !important; --frame-edge: 4px; font-size: 10px !important; }
-}
-.rank-avatar.has-frame { --frame-edge: 2px; }
-.vote-chat-avatar.has-frame { --frame-edge: 2px; flex-basis: 22px !important; width: 22px !important; height: 22px !important; margin: 7px !important; font-size: 10px !important; }
-.live-chat-avatar.has-frame, body.game-immersive .vote-chat-avatar.has-frame { border-color: var(--player-color); background: color-mix(in srgb, var(--player-color) 18%, white); color: var(--player-color); }
-
-/* 프로필 테두리 상점 */
-.frame-sample { display: grid; place-items: center; border: 2px solid var(--player-color, #286fb4); background: #e4eefb; color: var(--player-color, #286fb4); font-weight: 700; }
-.frame-sample img { width: 100%; height: 100%; object-fit: cover; }
+/* 프로필 테두리 상점. 테두리 그림은 frames.css 에 있다. */
 .frame-shop { display: grid; gap: 12px; }
 .frame-shop p { margin: 0; }
 .frame-shop-head { display: flex; align-items: center; gap: 14px; }
@@ -6453,41 +6434,8 @@ body.game-immersive #gamePlayersAppList > .game-player-app-row:has(.has-frame) {
 .frame-draw-button:disabled { background: #cfcfcf; color: #555; cursor: not-allowed; }
 .frame-refund-link, .frame-refund-link:visited { justify-self: start; color: #00e; font: 12px/1.5 var(--sans); text-decoration: underline; }
 
-/* 결제 페이지(pay.html) */
-.pay-page { display: grid; min-height: 100vh; place-items: center; margin: 0; padding: 16px; box-sizing: border-box; background: #008080; color: #111; font: 16px/1.6 var(--sans); }
-.pay-window { flex: none; align-self: center; height: auto; min-height: 0; width: min(520px, 100%); box-sizing: border-box; border: 3px outset #eee; background: #c0c0c0; box-shadow: 6px 6px 0 #004b4b; }
-.pay-window h1 { margin: 0; padding: 10px 14px; background: linear-gradient(90deg, #000080, #2b8abf); color: #fff; font: 700 18px var(--sans); }
-.pay-body { display: grid; gap: 14px; padding: 18px; }
-.pay-body p, .pay-body ul { margin: 0; }
-.pay-body ul { padding-left: 20px; }
-.pay-price { display: flex; justify-content: space-between; padding: 12px 14px; border: 2px inset #eee; background: #fff; font-size: 20px; font-weight: 700; }
-.pay-frames { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 8px; border: 2px inset #eee; background: #f5f5f5; }
-.pay-frames > span { display: grid; justify-items: center; font-size: 14px; }
-.pay-agree { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 700; cursor: pointer; }
-.pay-agree input { width: 22px; height: 22px; }
-.pay-body button { min-height: 52px; border: 2px outset #eee; border-radius: 0; background: #dfdfdf; color: #111; font: 700 18px var(--sans); cursor: pointer; }
-.pay-body button.is-main { background: #ffda57; }
-.pay-body button:disabled { background: #cfcfcf; color: #555; cursor: not-allowed; }
-.pay-diagnostic { position: fixed; z-index: 2147483647; right: 12px; bottom: 12px; left: 12px; max-width: 900px; margin: 0 auto; padding: 12px; border: 3px solid #b00000; background: #fff; color: #111; box-shadow: 4px 4px 0 #4b0000; overflow-wrap: anywhere; font: 700 16px/1.4 var(--sans); }
-.pay-reward-shade { position: fixed; inset: 0; z-index: 10000; display: grid; place-items: center; padding: 16px; box-sizing: border-box; background: rgb(0 0 0 / 62%); cursor: pointer; }
-.pay-reward-card { display: grid; justify-items: center; gap: 12px; width: min(360px, 100%); box-sizing: border-box; padding: 24px; border: 4px outset #eee; background: #c0c0c0; color: #111; box-shadow: 7px 7px 0 #004b4b; text-align: center; animation: pay-reward-pop 360ms cubic-bezier(.2,.8,.2,1) both, pay-reward-glow 1.2s ease-in-out 360ms 2; }
-.pay-reward-card p, .pay-reward-card strong, .pay-reward-card small { margin: 0; }
-.pay-reward-card p { font: 700 22px var(--sans); }
-.pay-reward-card strong { font-size: 20px; }
-.pay-reward-card small { font-size: 14px; }
-.pay-reward-frame { display: grid; place-items: center; min-width: 112px; min-height: 112px; border: 3px inset #eee; background: #fff; }
-.pay-reward-frame .frame-sample { transform: scale(1.35); }
-@keyframes pay-reward-pop { from { opacity: 0; transform: scale(.72); } to { opacity: 1; transform: scale(1); } }
-@keyframes pay-reward-glow { 50% { box-shadow: 7px 7px 0 #004b4b, 0 0 24px 8px #ffda57; } }
-@media (prefers-reduced-motion: reduce) { .pay-reward-card { animation: none; } }
-.pay-seller { font-size: 13px; white-space: pre-line; }
-.pay-result { display: grid; justify-items: center; gap: 10px; text-align: center; font-size: 20px; font-weight: 700; }
-.pay-result .has-frame { width: 105px !important; height: 105px !important; margin: 56px !important; font-size: 40px !important; }
-.pay-result.is-done .has-frame { animation: pay-pop .5s ease-out; }
-@keyframes pay-pop { 0% { transform: scale(.6); } 60% { transform: scale(1.15); } }
-
-/* 영어와 일본어는 낱말이 길고, 점 글꼴을 억지로 굵게 하면 뭉개진다. */
-html:not([lang="ko"]) { font-synthesis: none; }
+/* 점 글꼴은 굵은 글자가 따로 없다. 억지로 굵게 하면 획이 뭉개져 읽기 어려우므로, 강조는 크기와 색으로만 한다. */
+html { font-synthesis: none; }
 html[lang="ja"] * { word-break: normal !important; line-break: strict; }
 html:not([lang="ko"]) .lobby-job-picker { flex-basis: 150px; }
 html:not([lang="ko"]) .lobby-job-picker button b { overflow-wrap: normal; }
@@ -6525,9 +6473,7 @@ button, summary, label, [role="button"] { touch-action: manipulation; }
   .screen:is(#roomsScreen, #lobbyScreen, #rankScreen, #missionScreen, #settingsScreen) { top: 4px; max-height: calc(100dvh - 50px); }
   .screen#missionScreen { height: calc(100dvh - 50px); }
   .volume-panel { max-height: calc(100dvh - 54px); overflow-y: auto; }
-  .volume-panel > p { display: none; }
-  .volume-panel label { margin-top: 6px; }
-  .volume-panel fieldset { margin-top: 6px; }
+  .music-list { grid-template-columns: 1fr 1fr; margin: 6px 10px; }
   body.game-immersive:not(.tutorial-active) #phoneHome .phone-app-grid { inset: 6px auto auto 8px !important; transform: none !important; grid-auto-rows: 52px !important; gap: 4px !important; max-height: calc(100% - 50px) !important; }
   body.game-immersive #phoneHome .phone-app-icon { height: 52px !important; min-height: 52px !important; grid-template-rows: 28px auto !important; row-gap: 1px !important; padding: 2px !important; }
   body.game-immersive #phoneHome .phone-app-icon :is(img, .system-app-icon, .chat-app-icon-wrap) { width: 28px !important; height: 28px !important; }
@@ -6559,6 +6505,54 @@ button, summary, label, [role="button"] { touch-action: manipulation; }
   body.game-immersive.has-skill .phone-bottom #skillButton b { font-size: 13px; letter-spacing: -.06em; }
   body.game-immersive.has-skill .phone-bottom #gameTaskbarNotice { flex: 1 1 140px !important; padding-inline: 4px !important; font-size: 12px !important; letter-spacing: -.05em; }
 }
+
+/* ---- 한눈에 보이게 ---- */
+/* 상태 창: 살아 있는 사람 수와 내 역할만 크게 */
+body.game-immersive #phoneHome .phone-home-heading #phoneParticipantCount { font-size: 16px !important; line-height: 1.3; }
+body.game-immersive .phone-home-heading .phone-role-badge { padding: 5px 10px; font-size: 20px !important; line-height: 1.25; white-space: nowrap; }
+@media (max-width: 760px) { body.game-immersive .phone-home-heading .phone-role-badge { padding: 5px 7px; font-size: 16px !important; } }
+.game-action-clocks:empty { display: none !important; }
+/* 최근 사건 두 건 */
+.game-incidents { display: grid; gap: 8px; margin-top: 4px; }
+.game-incidents.hidden { display: none; }
+.game-incidents h3 { margin: 0; color: #123f6d; font: 400 16px var(--sans); }
+.game-incidents p { margin: 0; color: #365d70; font-size: 14px; line-height: 1.4; }
+.incident-card { display: grid; gap: 7px; padding: 9px; border: 2px solid #b9c6cd; border-left: 7px solid #a3161f; background: #fff; }
+.incident-card.is-blood { border-left-color: #b4531a; }
+.incident-card .incident-place { border: 0 !important; background: none !important; box-shadow: none !important; }
+.incident-card button { color: #123f6d; font: 400 15px/1.3 var(--sans); text-align: left; cursor: pointer; }
+.incident-place { display: grid; gap: 2px; padding: 0; }
+.incident-place b { color: #a3161f; font-size: 18px; font-weight: 400; }
+.is-blood .incident-place b { color: #a04310; }
+.incident-place:hover span { text-decoration: underline; }
+.incident-people { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.incident-people > span { flex-basis: 100%; color: #365d70; font-size: 14px; }
+.incident-people button { min-height: 32px; padding: 4px 9px; border: 2px outset #c8e6f0; background: #e2f3f8; }
+.map-incident-pin { cursor: pointer; }
+.map-incident-pin .map-incident-base { fill: #a3161f; stroke: #fff; stroke-width: 2.5; }
+.map-incident-pin.is-blood .map-incident-base { fill: #c25a14; }
+.map-incident-pin path { fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; }
+.map-incident-pin.is-blood path { fill: #fff; stroke: none; }
+.map-incident-pin text { fill: #8c0f18; font: 400 15px var(--sans); text-anchor: middle; paint-order: stroke; stroke: #fff; stroke-width: 5px; stroke-linejoin: round; }
+.map-incident-pin.is-blood text { fill: #93400c; }
+/* 지도 글자: 크기는 applyMapCamera()가 창 크기에 맞춘다. 어린이 화면은 kids.css 를 따른다. */
+body.game-immersive #mapApp :is(.map-player-pin, .map-vehicle-marker, .map-facility-marker, .map-route-pin, .map-social-pin, .map-watch-pin, .map-nearby-pin, .map-incident-pin, .map-herb-pin, .map-illusion-pin, .map-job-cell, .map-recorded-player-pin) text:not(.map-facility-symbol, .map-social-mark),
+body.game-immersive #mapApp .map-bus-paused { font: 400 calc(var(--map-text, 18px) * var(--name-scale, 1)) var(--sans) !important; stroke-width: calc(var(--map-text, 18px) * .3) !important; }
+/* 멀리서 볼 때는 동네 이름을 감추고, 바탕 그림은 옅게 깔아 핀이 먼저 보이게 한다. */
+#gangnamMap .gangnam-map-svg.is-far .map-dong-label { display: none; }
+#gangnamMap .map-style-art { opacity: .5; }
+#gangnamMap .is-tucked { display: none; }
+#gangnamMap .map-mark { transform-box: view-box; }
+#gangnamMap .map-player-pin.is-old { opacity: .62; }
+#gangnamMap .is-wanted .map-facility-marker-base { stroke: #ffb400 !important; stroke-width: 4px !important; }
+body.game-immersive #mapApp .map-dong-label { font: 400 calc(var(--map-text, 18px) * .92) var(--sans) !important; stroke-width: calc(var(--map-text, 18px) * .24); }
+body.game-immersive #mapApp .map-dong-label:nth-of-type(12) { transform: translate(-16px, -12px); }
+body.game-immersive #mapApp .map-dong-label:nth-of-type(13) { transform: translate(-14px, 30px); }
+body.game-immersive #mapApp .map-dong-label:nth-of-type(14) { transform: translate(-8px, 2px); }
+/* 참가자 기록에서 사건 때와 곳이 맞는 줄 */
+body.game-immersive #gamePlayersAppList .player-location-history li.is-near-incident { background: #ffe3df; }
+.player-location-history li i { margin-left: auto; color: #a3161f; font-style: normal; white-space: nowrap; }
+body.game-immersive #gamePlayersAppList > .game-player-app-row:not(.player-detail-card) { cursor: pointer; }
 
 .business-info-footer {
   display: block;
@@ -6608,3 +6602,20 @@ button, summary, label, [role="button"] { touch-action: manipulation; }
   .business-info-dialog-body { padding: 14px; }
   .business-info-dialog-body .business-info-list > div { grid-template-columns: 1fr; gap: 0; }
 }
+
+/* 살아 있는 배경(scene-live.js). 기본 스타일에서는 이야기 화면에서만 보인다. */
+#sceneLive { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+html:not([data-ui-style]) body:not(.story-talking) #sceneLive { visibility: hidden; }
+body.story-talking #sceneLive { visibility: visible; }
+
+/* 단추 줄이기: 같은 일을 하는 단추는 가장 잘 보이는 한 곳만 남긴다 */
+#minimizeGameApps#minimizeGameApps, #toggleQuickActions#toggleQuickActions, #leaveLobbyTop#leaveLobbyTop, #openRulesApp#openRulesApp { display: none !important; }
+body.game-immersive #openSubscriptions#openSubscriptions:not(:has(.app-notification-dot:not(.hidden))) { display: none !important; }
+body.task-panel-open:not(.tutorial-active) #gameTaskbarNotice#gameTaskbarNotice { display: none !important; }
+.game-task-line { display: block; width: 100%; margin: 0 0 8px; padding: 4px 0; border: 0; background: none; box-shadow: none; color: inherit; font: inherit; font-size: 16px; font-weight: 700; line-height: 1.4; text-align: left; white-space: normal; cursor: pointer; }
+.game-task-line.hidden { display: none; }
+.action-panel-titlebar .action-panel-rules { margin-left: auto; }
+.lobby-kick-button.lobby-kick-button { border: 0; background: none; box-shadow: none; text-decoration: underline; text-underline-offset: 3px; }
+
+/* 대기실 시작 띠 아래 틈으로 뒤 글자가 비치지 않게 */
+@media (min-width: 761px) { #lobbyScreen .lobby-start-dock { bottom: -10px; } html[data-ui-style="pirate"] #lobbyScreen .lobby-start-dock { bottom: -2px; } }

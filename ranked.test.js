@@ -188,7 +188,34 @@ test("AUTO는 브론즈만 쓰고, 봇의 실력은 티어를 따른다", async 
   assert.equal(room.members.get("은").controlMode, "manual");
   assert.equal(room.botLevel, 1);
   until(hooks, room, () => room.game);
-  for (const bot of room.game.players.filter((player) => player.isBot)) assert.equal(bot.skill, .25);
+  // 보스가 난입한 봇만 한 단계 위로 한다.
+  for (const bot of room.game.players.filter((player) => player.isBot)) assert.equal(bot.skill, room.members.get(bot.id).bossStage ? .5 : .25);
+});
+
+test("랭킹전 보스는 실버부터 가끔 한 명만 난입하고, 실력만 한 단계 높다", async (t) => {
+  const count = async (mmr, games) => {
+    let seen = 0;
+    for (let index = 0; index < games; index += 1) {
+      const { hooks, join, open } = await setup(t, { mmr: { 나: mmr } });
+      join("나");
+      const room = open();
+      until(hooks, room, () => room.game);
+      const bosses = [...room.members.values()].filter((member) => member.bossStage);
+      assert.ok(bosses.length <= 1, "보스는 한 명까지");
+      for (const boss of bosses) {
+        seen += 1;
+        assert.ok(boss.isBot);
+        const skill = room.game.players.find((player) => player.id === boss.id).skill;
+        const others = room.game.players.filter((player) => player.isBot && player.id !== boss.id).map((player) => player.skill);
+        assert.equal(skill, others[0] + .25);
+      }
+    }
+    return seen;
+  };
+  assert.equal(await count(1_000, 30), 0, "브론즈에는 보스가 없다");
+  // 25%라서 80판에 3판보다 적거나 45판보다 많을 확률은 백만 번에 한 번이 안 된다.
+  const silver = await count(1_100, 80);
+  assert.ok(silver >= 3 && silver <= 45, `실버 80판 중 ${silver}판`);
 });
 
 test("마스터 티어에만 AI가 하나 들어오고, 끝나면 배운 것을 저장한다", async (t) => {

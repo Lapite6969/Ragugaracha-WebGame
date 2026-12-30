@@ -18,7 +18,7 @@ function applySkin(skin) {
   document.documentElement.dataset.skin = skin;
   storeWrite("blockout_skin", skin);
   const desk = getComputedStyle(document.documentElement).getPropertyValue("--desktop-teal").trim();
-  if (desk) document.querySelector('meta[name="theme-color"]')?.setAttribute("content", desk);
+  if (desk && uiStyle() === "classic") document.querySelector('meta[name="theme-color"]')?.setAttribute("content", desk);
 }
 
 /* ---------- 배경화면 사진 ---------- */
@@ -74,7 +74,7 @@ async function loadWallpaper(file) {
 
 // 설정은 목록만 먼저 보이고, 고른 것 하나만 연다.
 const SETTINGS_PAGES = Object.freeze({
-  language: ["언어 설정", languageSettings], wallpaper: ["배경화면 설정", wallpaperSettings], bag: ["보관함", skinBag], auto: ["AUTO 모드 설정", autoSettings], kids: ["어린이 모드", kidsSettings],
+  sound: ["소리와 효과", () => soundSettings()], language: ["언어 설정", languageSettings], style: ["화면 스타일", styleSettings], wallpaper: ["배경화면 설정", wallpaperSettings], bag: ["보관함", skinBag], auto: ["AUTO 모드 설정", autoSettings], kids: ["어린이 모드", kidsSettings],
 });
 // 언어 이름은 어느 화면에서나 그 언어로 적는다.
 const LANGUAGE_NAMES = Object.freeze({ ko: "한국어", en: "English", ja: "日本語" });
@@ -86,6 +86,7 @@ function openSettingsScreen() {
 function openSettingsPage(page) {
   progressUi.settingsPage = page;
   renderSettingsScreen();
+  if (page === "sound") { renderVolumePanel(); renderFxLevels(); }
   $("settingsBody").scrollTop = 0;
 }
 function renderSettingsScreen() {
@@ -113,10 +114,11 @@ function wallpaperSettings() {
 // 패스에서 받은 스킨은 보관함에서 고른다. 배경화면 설정에는 지금 스킨만 보인다.
 function skinBag() { return `<ul class="skin-list">${(progressUi.data?.skins || []).filter((skin) => skin.open).map(skinTile).join("")}</ul>`; }
 function skinTile(skin) {
-  const now = skin.id === progressUi.data.skin && !(wallpaper.on && wallpaper.photo);
+  const now = skin.id === progressUi.data.skin && !(wallpaper.on && wallpaper.photo) && uiStyle() === "classic";
   return `<li class="${now ? "is-now" : ""}">${skinSample(skin.id)}<b>${skin.name}</b>${now ? "<i>쓰는 중</i>" : `<button type="button" class="secondary-button" data-skin-use="${skin.id}">쓰기</button>`}</li>`;
 }
-function useSkin(id) { if (id === progressUi.data?.skin || onlineSend("skin.use", { skin: id })) showWallpaper(false); }
+// 스킨은 기본 화면의 색이라, 스킨을 고르면 화면 스타일도 기본으로 돌아온다.
+function useSkin(id) { setUiStyle("classic"); if (id === progressUi.data?.skin || onlineSend("skin.use", { skin: id })) showWallpaper(false); }
 
 /* ---------- 티어 그림 ---------- */
 
@@ -376,6 +378,10 @@ function renderPromo(step = 0) {
 const JOB_STORIES = Object.freeze({
   random: "게임이 시작될 때 정해집니다. 아직 얻지 못한 직업도 나올 수 있습니다.",
   civilian: "특별한 능력이 없습니다.",
+  pirate: "모두에게 보이는 골드 4개를 찾아다니며 코인을 모으고, 250m 안에 있는 사람의 코인을 빼앗습니다.",
+  trader: "나만 보이는 골드를 모아 코인으로 바꾸고, 2분마다 한 사람에게 코인을 보냅니다.",
+  astronaut: "게임에 한 번, 최대 3분 동안 우주정거장에 숨습니다. 그동안 채팅과 투표만 할 수 있습니다.",
+  streamer: "7분마다 2분 동안 방송합니다. 그동안 내 위치와 주위 250m의 핀을 모두가 봅니다.",
   impersonator: "살아 있는 다른 사람의 이름과 사진으로 채팅합니다.",
   power_worker: "정전을 멀리서 바로 고칩니다. 마피아라면 게임 중반부터 멀리서 정전을 일으킵니다.",
   agitator: "지도에서 고른 곳의 행인이 더 멀리 보게 합니다. 마피아라면 가까운 곳만 보게 합니다.",
@@ -545,7 +551,7 @@ function setupProgress() {
   $("settingsScreen").addEventListener("click", (event) => {
     const button = event.target.closest("button");
     if (!button) return;
-    const { settingsPage, language, autoMode, kidsMode: kidsChoice, skinUse, photoUse, photoPick } = button.dataset;
+    const { settingsPage, language, autoMode, kidsMode: kidsChoice, skinUse, photoUse, photoPick, uiStyleChoice } = button.dataset;
     if (settingsPage !== undefined) openSettingsPage(settingsPage);
     else if (language) LANG.choose(language);
     else if (autoMode) { storeWrite("blockout_auto_mode", autoMode); renderSettingsScreen(); }
@@ -555,6 +561,7 @@ function setupProgress() {
     }
     else if (photoPick !== undefined) $("wallpaperFile").click();
     else if (photoUse !== undefined) showWallpaper(true);
+    else if (uiStyleChoice) { setUiStyle(uiStyleChoice); renderSettingsScreen(); }
     else if (skinUse) useSkin(skinUse);
   });
   $("wallpaperFile").addEventListener("change", (event) => {

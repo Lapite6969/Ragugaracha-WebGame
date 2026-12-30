@@ -32,7 +32,7 @@ test("사전의 모든 줄에 영어와 일본어가 있고, 빈칸 개수가 �
 
 test("이어 붙인 글도 나누어 옮기고, 한국어에서는 그대로 둔다", () => {
   assert.equal(en("강남구 역삼동 03-04 · 00:13:25 기록"), "Yeoksam 03-04, Gangnam · Logged 00:13:25");
-  assert.equal(en("추천 행동 1/6 · 지도 앱 열기 · 눌러서 변경"), "Suggested 1/6 · Open Map · tap to change");
+  assert.equal(en("할 일 · 지도 앱 열기"), "To do · Open Map");
   assert.equal(ja("대치동 08-07"), "テチ洞 08-07");
   assert.equal(en("라꾸까라차"), "라꾸까라차");
   for (const item of BotEngine.catalog) for (const translate of [en, ja]) assert.doesNotMatch(translate(item.nickname), KOREAN, item.nickname);
@@ -158,4 +158,34 @@ test("여러 조각으로 만든 안내도 한 문장으로 옮겨진다", () =>
   for (const text of ["게임 마스터가 틱택토를 신청했습니다. 35초 안에 두지 않으면 암살됩니다.", "게임 마스터가 틱택토를 신청했습니다. 지거나 35초 안에 두지 않으면 암살됩니다.", "식당으로 이동 중", "전력 관리소로 이동 중", "하린님을 방에서 강퇴할까요?", "하린 봇을 방에서 강퇴할까요?", "하린님이 과반 표를 받아 탈락했습니다.", "선동가 금지하기", "선동가 금지"])
     for (const translate of [en, ja]) assert.doesNotMatch(translate(text), KOREAN, text);
   assert.equal(en("선동가 금지하기"), "Ban Agitator");
+});
+
+test("이야기의 글은 모두 세 언어로 있고, 시설과 진행 방식은 세계마다 다르다", () => {
+  const STORY = require("./story-words.js"), worlds = Object.keys(STORY.WORLDS), places = ["power", "water", "garage", "restaurant", "church"];
+  let count = 0;
+  const walk = (value, where) => {
+    if (typeof value === "string") {
+      if (!value.includes("|")) return;
+      const parts = value.split("|");
+      count += 1;
+      assert.equal(parts.length, 3, `${where}: ${value}`);
+      assert.ok(parts.every((part) => part.trim()), `${where}: ${value}`);
+      for (const part of parts.slice(1)) assert.doesNotMatch(part.replace(/라꾸까라차/g, ""), KOREAN, where);
+    } else if (value && typeof value === "object") for (const [key, inner] of Object.entries(value)) walk(inner, `${where}.${key}`);
+  };
+  walk(STORY, "STORY");
+  assert.ok(count > 800, `${count}`);
+  for (const table of [STORY.PLACES, STORY.WAYS, STORY.PHASES, STORY.JOB_TALES]) assert.deepEqual(Object.keys(table).sort(), [...worlds].sort());
+  // 소개하는 시설의 이름은 원래 이름으로 적어야 그 세계의 이름으로 바뀐다.
+  const names = { power: "[전력 관리소]", water: "[상수도 관리소]", garage: "[정비소]", restaurant: "[식당]", church: "[교회]" };
+  for (const world of worlds) {
+    assert.deepEqual(Object.keys(STORY.PLACES[world]), places, world);
+    for (const id of places) assert.ok(STORY.PLACES[world][id].includes(names[id]), `${world} ${id}`);
+    for (const [stage, id] of Object.entries(STORY.SITES)) { assert.ok(STORY.WORLDS[world].boss[stage], world); assert.ok(STORY.WORLDS[world].tale[stage].includes(names[id]), `${world} ${stage}`); }
+  }
+  for (const key of ["name", "ok", "end"]) assert.equal(new Set(worlds.map((world) => STORY.WAYS[world][key])).size, worlds.length, key);
+  for (const id of places) assert.equal(new Set(worlds.map((world) => STORY.PLACES[world][id])).size, worlds.length, id);
+  // 캐릭터의 이름은 안내자, 보스, 이야기 속 사람과 겹치지 않는다.
+  const others = JSON.stringify(worlds.map((world) => { const { guide, citizen, boss } = STORY.WORLDS[world]; return [guide, citizen, Object.values(boss).map(([name]) => name)]; }));
+  for (const { nickname } of BotEngine.catalog) for (const name of [nickname, en(nickname), ja(nickname)]) assert.doesNotMatch(others, new RegExp(`(?<!\\p{L})${name}(?!\\p{L})`, "u"), name);
 });

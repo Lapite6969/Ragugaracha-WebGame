@@ -14,6 +14,8 @@
 !bot-engine.js
 !bot-brain.js
 !bot-words.js
+!cast.js
+!story-words.js
 !lang.js
 !lang-words.js
 !page-language.js

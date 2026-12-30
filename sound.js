@@ -144,8 +144,16 @@ const SOUND = (() => {
   // 이어서 울리면 시끄러운 소리는 잠깐 쉬었다가 다시 낸다(밀리초).
   const REST = { notice: 1_200, danger: 8_000, tick: 300 };
 
+  // 화면 스타일마다 다른 소리(world-sounds.js). 없는 소리는 기본 소리를 쓴다.
+  let worlds = null;
+  function recipeOf(name, world) {
+    if (world && !worlds) worlds = globalThis.WORLD_SOUNDS?.({ tone, air, bell, pluck, thump, run }) || null;
+    const own = world && worlds?.[world]?.[name];
+    return own ? { recipe: own, trim: globalThis.WORLD_SOUND_TRIM?.[world]?.[name] ?? 1 } : RECIPES[name] ? { recipe: RECIPES[name], trim: TRIM[name] } : null;
+  }
+
   function play(name, level = 1) {
-    const recipe = RECIPES[name];
+    const { recipe, trim } = recipeOf(name, globalThis.WORLD?.id) || {};
     if (!recipe || !(level > 0) || document.hidden) return;
     const now = performance.now();
     if (now - (lastAt.get(name) ?? -1e9) < (REST[name] ?? 60)) return;
@@ -153,15 +161,15 @@ const SOUND = (() => {
     if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
     if (!ready()) return;
     lastAt.set(name, now);
-    recipe({ audio: context, out, echo, hiss, start: context.currentTime + .005, level: level * TRIM[name] });
+    recipe({ audio: context, out, echo, hiss, start: context.currentTime + .005, level: level * trim });
   }
   // 크기를 재는 시험에서 쓴다.
-  async function render(name, level = 1, seconds = 2.4) {
-    const audio = new OfflineAudioContext(2, 44_100 * seconds, 44_100);
-    RECIPES[name]({ audio, ...wire(audio), start: .005, level: level * TRIM[name] });
+  async function render(name, level = 1, seconds = 2.4, world = "") {
+    const audio = new OfflineAudioContext(2, 44_100 * seconds, 44_100), { recipe, trim } = recipeOf(name, world);
+    recipe({ audio, ...wire(audio), start: .005, level: level * trim });
     return audio.startRendering();
   }
   // 휴대폰은 손을 뗄 때 깨워야 소리가 난다. 전화가 와서 멈춘 뒤에도 다시 깨운다.
   for (const type of ["pointerup", "touchend", "keydown"]) document.addEventListener(type, () => { if (context?.state !== "running") ready(); }, { passive: true, capture: true });
-  return Object.freeze({ play, render, names: Object.freeze(Object.keys(RECIPES)) });
+  return Object.freeze({ play, render, has: (name) => Boolean(recipeOf(name, globalThis.WORLD?.id)), names: Object.freeze(Object.keys(RECIPES)) });
 })();

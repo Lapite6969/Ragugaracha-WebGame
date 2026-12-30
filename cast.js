@@ -1,0 +1,315 @@
+"use strict";
+
+// 등장인물을 그린다. 그림 파일 대신 부품을 조합해 그리므로 가볍고, 표정·깜빡임·입 모양을 바로 바꿀 수 있다.
+// 배색 규칙(보는 순간의 자극을 위해): 넓은 면은 거의 무채색으로 비워 두고, 머리는 탁한 색에서 시작해 끝으로 갈수록
+// 옅은 무지갯빛을 거쳐 선명한 포인트 색으로 터진다. 그 포인트 색 하나만 눈·목의 보석·리본·머리끝·둘레 빛에 되풀이한다.
+(function attach(root) {
+  const SKIN = "#ffeae0", SHADE = "#f7c6ba", LINE = "#a8574f";
+  const num = (value) => parseInt(value, 16);
+  function mix(a, b, rate) {
+    const part = (index) => Math.round(num(a.slice(index, index + 2)) * (1 - rate) + num(b.slice(index, index + 2)) * rate).toString(16).padStart(2, "0");
+    return `#${part(1)}${part(3)}${part(5)}`;
+  }
+  const dark = (color, rate = 0.35) => mix(color, "#2a1838", rate);
+  const light = (color, rate = 0.4) => mix(color, "#ffffff", rate);
+  const fill = (d, color, more = "") => `<path d="${d}" fill="${color}" ${more}/>`;
+  const shape = (d, color, edge, width = 2.4) => `<path d="${d}" fill="${color}" stroke="${edge}" stroke-width="${width}" stroke-linejoin="round"/>`;
+  const line = (d, color, width = 2.2, more = "") => `<path d="${d}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round" ${more}/>`;
+  const oval = (x, y, rx, ry, color, more = "") => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${color}" ${more}/>`;
+  const both = (art) => `${art}<g transform="matrix(-1 0 0 1 400 0)">${art}</g>`;
+  const star = (x, y, r, color, edge = "none") => `<path d="M${Array.from({ length: 10 }, (_, i) => { const size = i % 2 ? r * 0.46 : r, turn = Math.PI * i / 5; return `${(x + size * Math.sin(turn)).toFixed(1)} ${(y - size * Math.cos(turn)).toFixed(1)}`; }).join("L")}z" fill="${color}" stroke="${edge}" stroke-width="1.6" stroke-linejoin="round"/>`;
+  const bow = (x, y, s, color) => `<g transform="translate(${x} ${y}) scale(${s})">${shape("M0 0C-10-16-30-20-34-12-30-2-32 8-28 14-18 16-6 8 0 0z", color, dark(color, 0.5))}${shape("M0 0C10-16 30-20 34-12 30-2 32 8 28 14 18 16 6 8 0 0z", color, dark(color, 0.5))}${line("M-8-3L-22-7M8-3L22-7M-8 3L-20 7M8 3L20 7", dark(color, 0.25), 1.8)}${shape("M-6-7h12v14h-12z", light(color, 0.2), dark(color, 0.5))}</g>`;
+  const gem = (x, y, color, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})">${shape("M0-10L8-2 0 11-8-2z", color, dark(color, 0.6), 2)}${fill("M-4-2L0-7 1-1-1 5z", "#fff", 'opacity=".75"')}</g>`;
+
+  // ---------- 머리 ----------
+  const TOP = "M106 206C88 98 138 42 200 42S312 98 294 206";
+  const BANGS = {
+    soft: "Q289 184 278 152 274 168 256 176 252 160 242 146 234 172 212 188 212 164 204 144 194 168 168 174 172 158 162 146 156 168 134 180 134 164 124 152 112 184 106 206z",
+    hime: "Q288 184 280 158L276 171Q262 175 246 173L243 160 240 174Q222 178 204 176L201 160 198 176Q180 178 162 174L159 160 155 173Q138 175 124 171L120 158Q112 184 106 206z",
+    swept: "Q290 170 262 116 258 150 268 176 244 150 240 108 214 160 160 178 168 168 172 156 148 178 124 186 128 172 126 158 112 184 106 206z",
+    center: "Q292 176 276 176 246 152 204 96 206 118 214 134 204 122 199 96 176 150 132 178 116 178 106 206z",
+    messy: "Q292 190 280 160 280 176 266 182 262 160 250 148 250 174 232 182 226 160 218 146 212 180 196 192 192 164 186 148 174 172 154 180 156 162 148 150 140 174 120 188 122 168 118 156 110 184 106 206z",
+    long: "Q290 184 276 156 270 178 250 178 246 160 236 146 228 178 204 192 204 164 192 144 186 186 174 226 146 218 130 186 126 166 122 152 112 184 106 206z",
+  };
+  const BANG_LINES = {
+    soft: "M242 146Q236 112 224 86M204 144Q202 108 204 80M162 146Q168 112 182 86", hime: "M243 160V96M201 160V84M159 160V96M222 150V104M180 150V104",
+    swept: "M240 108Q244 86 250 74M172 156Q206 130 236 86M126 158Q170 132 222 76", center: "M204 96Q202 74 200 56M262 150Q240 116 218 72M140 152Q164 116 184 72",
+    messy: "M250 148Q244 112 232 84M218 146Q214 112 212 78M186 148Q188 112 194 80M148 150Q156 116 176 84", long: "M236 146Q230 112 220 84M192 144Q194 108 200 78M122 152Q140 108 172 76",
+  };
+  const STREAK = { soft: "M242 146Q234 172 212 188 212 164 204 144 210 106 218 84 236 110 242 146z", hime: "M243 160L240 174Q222 178 204 176L201 160V90h42z", swept: "M172 156Q148 178 124 186 128 172 126 158 168 130 214 82 200 128 172 156z", center: "M204 96Q246 152 276 176 268 140 236 92 214 74 204 96z", messy: "M218 146Q212 180 196 192 192 164 186 148 190 110 200 82 214 110 218 146z", long: "M192 144Q186 186 174 226 146 218 130 186 160 120 194 84z" };
+  const LOCKS = {
+    mid: "M112 160C98 206 104 262 124 302 136 268 142 220 134 168z", long: "M112 160C94 220 98 330 120 396 138 330 146 232 134 168z",
+    short: "M110 160C98 196 104 236 122 260 134 232 140 200 134 168z", blunt: "M112 160C102 206 104 246 106 268L136 266C140 230 140 196 134 168z", curl: "M112 160C92 210 116 240 104 280 100 306 126 316 130 296 150 262 132 224 136 168z",
+  };
+  const BACKS = {
+    long: ["M104 140C62 250 66 400 82 500L104 482 118 520 146 494 170 526 200 500 230 526 254 494 282 520 296 482 318 500C334 400 338 250 296 140z", "M126 250C112 340 118 430 130 500L152 480 172 508 200 490 228 508 248 480 270 500C282 430 288 340 274 250z"],
+    wavy: ["M104 140C56 200 92 250 66 310 46 370 88 400 66 470 92 482 104 470 112 496 140 500 150 480 170 508 190 514 210 514 230 508 250 480 260 500 288 496 296 470 308 482 334 470 312 400 354 370 334 310 308 250 344 200 296 140z", "M128 250C100 320 138 360 118 430 140 470 170 460 200 486 230 460 260 470 282 430 262 360 300 320 272 250z"],
+    bob: ["M102 140C78 214 82 278 108 312 122 306 132 314 146 308H254C268 314 278 306 292 312 318 278 322 214 298 140z", "M126 230C120 270 128 296 140 304H260C272 296 280 270 274 230z"],
+    wolf: ["M102 140C74 210 84 250 74 292L104 280 104 330 134 300 146 336H254L266 300 296 330 296 280 326 292C316 250 326 210 298 140z", "M124 230C120 280 130 310 146 330L160 306H240L254 330C270 310 280 280 276 230z"],
+    twin: ["M104 140C88 200 92 250 108 300L116 352H284L292 300C308 250 312 200 296 140z", "M126 230C122 270 126 310 132 352H268C274 310 278 270 274 230z"],
+    pony: ["M104 140C88 200 92 250 108 300L116 352H284L292 300C308 250 312 200 296 140z", "M126 230C122 270 126 310 132 352H268C274 310 278 270 274 230z"],
+  };
+  const TAIL = "M112 118C52 104 14 180 26 290 30 360 14 400 30 462 44 446 46 432 54 420 58 446 72 462 84 470 82 420 104 370 98 300 94 230 112 190 122 150z";
+  const TAIL_IN = "M96 150C62 180 58 260 66 330 64 380 56 400 62 440 76 400 88 350 82 290 80 230 96 190 112 156z";
+  const PONY = "M236 60C300 20 372 90 364 210 360 300 388 350 356 440 344 424 340 414 336 402 330 424 316 440 300 446 316 380 296 320 306 240 312 170 280 120 236 96z";
+  const PONY_IN = "M286 96C334 130 336 220 330 290 334 340 344 370 340 410 322 370 316 310 322 240 324 180 312 130 286 96z";
+  const LOWTAIL = "M118 262C92 300 86 380 100 450L112 436 124 462C146 400 150 330 140 268z";
+  const BUN = (color, edge) => shape("M92 86a34 32 0 1 1 62-24 34 32 0 1 1-62 24z", color, edge) + line("M104 82q8-26 34-24M112 92q20 4 34-16", edge, 1.8);
+  const BRAID = (color, edge) => [0, 1, 2, 3, 4].map((i) => shape(`M${116 + i * 2} ${276 + i * 34}q-22 14-6 38 12 8 16-2 10 8 18-4 10-26-10-34-8-6-18 2z`, color, edge)).join("");
+
+  // ---------- 옷 ----------
+  const BODY = "M84 562C86 470 80 404 92 366 102 336 142 326 174 314H226C258 326 298 336 308 366 320 404 314 470 316 562z";
+  const NECK = "M182 244C184 280 184 296 170 314 184 336 216 336 230 314 216 296 216 280 218 244z";
+  const ARMS = "M126 404C120 456 124 510 126 562M274 404C280 456 276 510 274 562";
+  const SHADE_SIDE = fill("M258 326C300 338 306 352 312 384 318 430 314 500 316 562H262C280 480 282 400 258 326z", "#5a4aa8", 'opacity=".17"');
+  const base = (color) => shape(BODY, color, dark(color, 0.5)) + SHADE_SIDE + line(ARMS, dark(color, 0.4), 2);
+  const shirt = (color) => shape("M170 314L160 562H240L230 314Q200 344 170 314z", color, dark(color, 0.4), 2);
+  const collar = (color) => both(shape("M172 306L200 342 178 362 158 320z", color, dark(color, 0.45), 2.2));
+  const OUTFITS = {
+    coat: (a, b, c, g) => base(a) + shirt(b) + both(shape("M168 312L186 428 160 470 128 344z", light(a, 0.16), dark(a, 0.55)) + fill("M130 338L112 346 120 392 134 390z", dark(a, 0.18))) + collar(light(b, 0.6)) + shape("M194 340h12l8 74-14 18-14-18z", c, dark(c, 0.5), 2) + oval(176, 494, 4.6, 4.6, c) + oval(224, 494, 4.6, 4.6, c) + gem(200, 344, g),
+    sailor: (a, b, c, g) => base(b) + both(shape("M170 308L200 392 178 402 112 366 122 340z", a, dark(a, 0.5)) + line("M166 326L192 388 176 393 122 364", light(b, 0.5), 2.6)) + bow(200, 396, 1.15, c) + gem(200, 396, g, 0.9) + line("M160 460H240", light(a, 0.2), 3),
+    hoodie: (a, b, c, g) => shape("M120 338C120 280 280 280 280 338 260 366 140 366 120 338z", light(a, 0.12), dark(a, 0.5)) + base(a) + shape("M166 312C150 330 156 356 200 372 244 356 250 330 234 312 220 334 180 334 166 312z", b, dark(a, 0.5)) + line("M200 372V562", dark(a, 0.35), 2.4) + line("M178 356Q174 396 180 424M222 356Q226 396 220 424", light(c, 0.2), 4) + both(shape("M130 476L176 470 180 530 122 540z", light(a, 0.1), dark(a, 0.4), 2)) + gem(200, 338, g, 0.9),
+    cape: (a, b, c, g) => base(b) + line("M200 400V562", dark(b, 0.3), 2) + both(shape("M172 310C120 322 82 350 70 440 110 460 160 446 196 420L200 344z", a, dark(a, 0.5)) + line("M80 418C114 436 156 424 192 400", c, 3.6) + shape("M70 440q6 14 16 8 4 14 18 8 6 12 20 4 8 10 20 0 10 6 18-6 12 4 18-10 10 0 16-24-26 18-60 24-40 4-66-4z", light(b, 0.4), dark(b, 0.4), 1.8)) + collar(light(b, 0.5)) + bow(200, 352, 0.7, c) + gem(200, 354, g, 1.05),
+    armor: (a, b, c, g) => both(shape("M150 318C80 330 52 420 48 562H112C108 460 116 380 160 330z", a, dark(a, 0.5))) + base(b) + shape("M146 330Q200 372 254 330L266 420Q256 486 200 506 144 486 134 420z", "#e9edf6", "#4a5270") + fill("M206 356Q232 350 252 334L264 420Q254 480 206 502z", "#7f8bb0", 'opacity=".28"') + line("M200 362V502M148 402Q200 432 252 402", "#9aa4c4", 2.4) + both(shape("M88 372C88 332 128 322 152 330 158 356 146 392 116 404 98 402 88 392 88 372z", "#e9edf6", "#4a5270") + line("M98 380Q124 384 146 344", c, 3.4)) + shape("M168 306Q200 340 232 306L236 328Q200 358 164 328z", c, dark(c, 0.5)) + gem(200, 342, g, 1.1),
+    robe: (a, b, c, g) => shape("M112 344C120 292 280 292 288 344 262 376 138 376 112 344z", dark(a, 0.18), dark(a, 0.55)) + base(a) + shape("M172 314L186 562H214L228 314Q200 340 172 314z", b, dark(b, 0.4), 2) + line("M168 316L182 562M232 316L218 562", c, 4.6) + shape("M118 474Q200 500 282 474L280 500Q200 528 120 500z", c, dark(c, 0.5), 2) + gem(200, 500, g, 1.1) + gem(200, 340, g, 0.9),
+    tech: (a, b, c, g) => base(a) + shape("M158 300Q200 326 242 300L250 350Q200 380 150 350z", light(a, 0.1), dark(a, 0.6)) + shape("M200 366L236 354 246 562H176z", b, dark(b, 0.5), 2) + line("M200 366L176 562M106 372Q120 356 146 350M294 372Q280 356 254 350M104 440H128M272 440H296", c, 3.6) + line("M156 314Q200 340 244 314", c, 2.8) + both(shape("M96 392h34v20H94z", light(a, 0.14), dark(a, 0.5), 2)) + gem(200, 348, g, 0.95),
+    suit: (a, b, c, g) => base(a) + shape("M150 318Q200 356 250 318L262 420 236 562H164L138 420z", b, dark(b, 0.4), 2.2) + shape("M160 300Q200 330 240 300 252 312 246 326 200 362 154 326 148 312 160 300z", light(a, 0.5), dark(a, 0.5)) + line("M138 420Q200 446 262 420", c, 3.4) + shape("M172 380h56v26h-56z", dark(b, 0.12), dark(b, 0.5), 2) + `<g>${oval(184, 393, 4.6, 4.6, c)}${oval(200, 393, 4.6, 4.6, g)}${oval(216, 393, 4.6, 4.6, light(c, 0.5))}</g>` + both(star(112, 384, 11, c, dark(c, 0.5))) + gem(200, 330, g, 0.7),
+    dress: (a, b, c, g) => base(a) + both(shape("M150 324C100 326 72 366 80 420 108 440 134 424 140 400z", light(a, 0.12), dark(a, 0.5)) + line("M92 420Q112 400 116 366M112 426Q130 400 130 366", dark(a, 0.3), 1.8)) + shape("M156 312Q132 340 146 358 158 350 164 366 178 356 184 374 194 362 200 378 206 362 216 374 222 356 236 366 242 350 254 358 268 340 244 312 200 344 156 312z", b, dark(b, 0.4), 2) + line("M200 390V562", light(a, 0.3), 2) + [420, 452, 484, 516].map((y) => oval(200, y, 4, 4, c)).join("") + bow(200, 366, 0.85, c) + gem(200, 367, g),
+    naval: (a, b, c, g) => base(a) + shape("M162 314L150 562H250L238 314Q200 346 162 314z", light(a, 0.1), dark(a, 0.5)) + shape("M170 312L200 392 230 312Q200 340 170 312z", b, dark(b, 0.4), 2) + both(shape("M166 306L198 392 168 380 146 326z", dark(a, 0.14), c, 2.6) + shape("M84 362Q108 334 146 336L142 354Q112 352 92 378z", c, dark(c, 0.5), 2) + line("M88 380v14M97 374v14M106 368v14M115 364v14", c, 3) + [420, 458, 496].map((y) => oval(172, y, 5, 5, c)).join("")) + line("M140 400Q168 430 176 420", c, 2.4) + bow(200, 352, 0.62, light(b, 0.3)) + gem(200, 352, g),
+    apron: (a, b, c, g) => base(a) + both(shape("M150 324C104 326 78 366 86 412 112 428 136 414 140 396z", light(a, 0.2), dark(a, 0.45)) + line("M86 410Q112 428 138 398", b, 5)) + shape("M158 372Q200 392 242 372L252 460 270 562H130L148 460z", b, dark(b, 0.35)) + line("M158 372L150 330M242 372L250 330", b, 13) + line("M150 462Q200 480 250 462", c, 5) + `<path d="M200 520c-16-12-22-26-10-30 6-2 10 4 10 7 0-3 4-9 10-7 12 4 6 18-10 30z" fill="${c}"/>` + collar(light(b, 0.4)) + bow(200, 352, 0.95, c) + gem(200, 353, g, 0.95),
+  };
+
+  // ---------- 장식 ----------
+  const DECOR = {
+    ribbon: (c) => bow(286, 92, 0.95, c), ribbons: (c) => both(bow(108, 118, 0.8, c)), topbow: (c) => bow(200, 42, 1.2, c),
+    band: (c) => shape("M108 128C112 74 156 38 200 38S288 74 292 128L282 126C276 84 240 54 200 54S124 84 118 126z", c, dark(c, 0.5)),
+    pin: (c) => line("M250 122L274 134M247 132L270 144", c, 5) , star: (c) => star(262, 116, 16, c, dark(c, 0.5)),
+    flower: (c) => [0, 1, 2, 3, 4].map((i) => oval((276 + 13 * Math.sin(i * 1.257)).toFixed(1), (112 - 13 * Math.cos(i * 1.257)).toFixed(1), 9.5, 9.5, c, `stroke="${dark(c, 0.4)}" stroke-width="1.8"`)).join("") + oval(276, 112, 6, 6, "#ffe27a"),
+    beret: (c) => shape("M104 98C92 40 176 8 244 20 304 30 316 78 294 104 240 72 160 70 104 98z", c, dark(c, 0.5)) + line("M214 18q2-12 10-14", dark(c, 0.4), 5) + line("M112 92C164 66 238 68 288 96", light(c, 0.3), 3),
+    cap: (c) => shape("M106 112C100 44 150 20 200 20S300 44 294 112Q200 74 106 112z", c, dark(c, 0.5)) + shape("M98 116Q200 66 302 116 280 134 200 106 120 134 98 116z", dark(c, 0.18), dark(c, 0.55)) + line("M200 20V84", dark(c, 0.3), 2),
+    detective: (c) => shape("M112 98C108 40 150 14 200 14S292 40 288 98Q200 66 112 98z", c, dark(c, 0.5)) + line("M156 24Q146 56 150 80M244 24Q254 56 250 80M116 66Q200 38 284 66", dark(c, 0.22), 3) + shape("M94 110Q200 60 306 110 292 128 200 98 108 128 94 110z", dark(c, 0.14), dark(c, 0.5)) + bow(200, 18, 0.55, dark(c, 0.1)),
+    witch: (c, d) => shape("M56 112Q200 40 344 112 300 136 200 104 100 136 56 112z", c, dark(c, 0.55)) + shape("M118 96C132 40 176 8 246-34 236 6 268 40 282 96Q200 64 118 96z", c, dark(c, 0.55)) + shape("M122 82Q200 50 278 82L282 98Q200 66 118 98z", d, dark(d, 0.5), 2) + star(200, 74, 12, light(d, 0.5), dark(d, 0.5)),
+    tricorne: (c, d) => shape("M70 96C96 30 150 10 200 14S304 30 330 96C282 66 238 60 200 80 162 60 118 66 70 96z", c, dark(c, 0.6)) + line("M76 92C120 64 160 58 200 78 240 58 280 64 324 92", d, 5) + star(200, 46, 12, d, dark(d, 0.5)) + line("M292 58C330 30 352 40 360 66 340 58 320 64 300 74", light(d, 0.4), 6),
+    bandana: (c, d = "#fff") => shape("M108 118C108 60 152 36 200 36S292 60 292 118Q200 72 108 118z", c, dark(c, 0.5)) + shape("M290 108L338 96 326 116 344 136 294 122z", c, dark(c, 0.5)) + both(oval(154, 72, 6, 6, d) + oval(182, 56, 5, 5, d)),
+    puppy: (c, d) => both(shape("M118 74C92 58 68 70 60 104 52 140 58 172 74 184 94 190 108 160 116 128 122 104 130 88 118 74z", c, dark(c, 0.5)) + fill("M108 86C90 78 78 90 74 114 70 140 72 158 80 166 92 164 102 144 107 120z", d)),
+    bunny: (c, d) => both(shape("M128 66C104 34 92-22 102-56 122-60 150-10 160 48z", c, dark(c, 0.5)) + fill("M132 50C118 22 108-14 110-36 122-24 140 14 148 44z", d)),
+    ears: (c, d) => both(shape("M112 108C96 66 98 30 106 14 136 28 164 48 174 66z", c, dark(c, 0.5)) + fill("M118 82C110 60 110 44 114 34 132 44 146 54 152 64z", d)),
+    phones: (c, d) => line("M104 190C82 84 140 32 200 32S318 84 296 190", c, 11) + both(shape("M88 170h18q10 0 10 10v34q0 10-10 10H88q-12-6-12-27t12-27z", light(c, 0.12), dark(c, 0.5)) + line("M88 184v26", d, 4.4)),
+    goggles: (c, d) => line("M106 122Q200 74 294 122", dark(c, 0.3), 12) + both(shape("M142 88Q170 72 192 80 196 104 186 114 160 122 146 116 136 104 142 88z", d, dark(c, 0.4), 5) + fill("M150 92Q164 84 176 86L160 110 150 108z", "#fff", 'opacity=".55"')),
+    glasses: (c) => both(`<rect x="137" y="174" width="52" height="44" rx="17" fill="rgba(255,255,255,.16)" stroke="${c}" stroke-width="3.600"/>`) + line("M189 190q11-7 22 0", c, 3.4),
+    halfglasses: (c) => both(line("M138 196q2 24 26 24t26-24", c, 3.4)) + line("M190 198q10-6 20 0", c, 3.2),
+    crown: (c, d) => shape("M150 66L142 24 170 44 200 10 230 44 258 24 250 66Q200 48 150 66z", c, dark(c, 0.5)) + gem(200, 46, d, 0.8),
+    tiara: (c, d) => line("M124 116Q200 70 276 116", c, 5) + both(line("M160 92q8-16 18-6", c, 3.6)) + gem(200, 86, d, 0.95),
+    horns: (c) => both(shape("M132 70C106 64 90 36 98 4 112 28 134 36 160 50z", c, dark(c, 0.5)) + line("M106 34l10-6M118 52l10-8", dark(c, 0.3), 2)),
+    veil: (c) => fill("M200 26C100 26 78 140 60 330L96 316C98 200 116 90 200 82 284 90 302 200 304 316L340 330C322 140 300 26 200 26z", c, 'opacity=".9"') + line("M96 316C98 200 116 90 200 82 284 90 302 200 304 316", light(c, 0.55), 3.4),
+    antenna: (c, d) => both(shape("M96 156h16v44H96q-10-8-10-22t10-22z", light(c, 0.2), dark(c, 0.5)) + line("M98 156L82 92", c, 5) + oval(81, 88, 7, 7, d)),
+    screen: (c) => `<path d="M124 176L276 176 268 218Q200 230 132 218z" fill="${c}" opacity=".32" stroke="${c}" stroke-width="3"/>` + line("M150 184L138 206", "#fff", 4, 'opacity=".8"'),
+    patch: () => line("M118 222l22-8M122 230l18 2", "#fff", 7) + line("M124 216l10 14", SHADE, 1.6),
+    clips: (c) => both(line("M128 122l18-16M132 132l18-16", c, 5)), choker: () => "", moon: (c) => shape("M284 96a24 24 0 1 0 6 38 20 20 0 1 1-6-38z", c, dark(c, 0.5), 2),
+    candy: (c) => oval(278, 112, 15, 15, "#fff", `stroke="${dark(c, 0.3)}" stroke-width="2"`) + line("M278 112q4-8 8 0t-10 8-12-12 18-12", c, 4),
+    shell: (c) => shape("M262 128C250 102 268 88 282 92 298 88 312 104 298 128 286 136 274 136 262 128z", c, dark(c, 0.45), 2) + line("M280 130V98M271 128L266 104M289 128L296 104", dark(c, 0.3), 1.8),
+  };
+
+  // 머리끝에서 흩어지는 빛. 포인트 색을 한 번 더 되풀이한다.
+  const AURA = {
+    classic: (x, y, s, c) => `<path d="M${x} ${y - 11 * s}q${2 * s} ${9 * s} ${9 * s} ${11 * s}-${7 * s} ${2 * s}-${9 * s} ${11 * s}-${2 * s}-${9 * s}-${9 * s}-${11 * s} ${7 * s}-${2 * s} ${9 * s}-${11 * s}z" fill="${c}"/>`,
+    horror: (x, y, s, c) => `<path d="M${x} ${y - 14 * s}q${10 * s} ${10 * s} ${4 * s} ${20 * s}-${6 * s} ${6 * s}-${11 * s}-${2 * s} ${1 * s}-${6 * s} ${5 * s}-${8 * s} ${3 * s}-${4 * s} ${2 * s}-${10 * s}z" fill="${c}"/>`,
+    pink: (x, y, s, c) => `<path d="M${x} ${y + 9 * s}c-${16 * s}-${11 * s}-${9 * s}-${22 * s} 0-${14 * s} ${9 * s}-${8 * s} ${16 * s} ${3 * s} 0 ${14 * s}z" fill="${c}"/>`,
+    cyber: (x, y, s, c) => `<path d="M${x - 5 * s} ${y - 5 * s}h${10 * s}v${10 * s}h-${10 * s}z" fill="${c}"/>`,
+    pirate: (x, y, s, c) => `<circle cx="${x}" cy="${y}" r="${7 * s}" fill="${c}" fill-opacity=".35" stroke="${c}" stroke-width="2"/>`,
+    space: (x, y, s, c) => star(x, y, 10 * s, c),
+    dev: (x, y, s, c) => `<path d="M${x - 8 * s} ${y - 3 * s}h${16 * s}v${6 * s}h-${16 * s}z" fill="${c}"/>`,
+  };
+  AURA.dungeon = AURA.classic;
+  const aura = (world, color) => [[42, 300, 0.9], [66, 392, 1.3], [30, 452, 0.7], [356, 262, 0.7], [338, 372, 1.2], [366, 446, 1]].map(([x, y, s], i) => `<g class="cast-spark" data-n="${i}" opacity="${(0.55 + (i % 3) * 0.15).toFixed(2)}">${(AURA[world] || AURA.classic)(x, y, s, i % 2 ? color : light(color, 0.35))}</g>`).join("");
+
+  // ---------- 얼굴 ----------
+  const OPEN = "M-18 4C-15-15 2-23 15-15 21-9 22 4 18 14 11 22-6 23-13 16-17 12-18 8-18 4z";
+  const LASH = "M-21 0C-14-18 4-29 19-19 24-15 27-9 33-12 32-3 27 4 22 6 21-5 18-10 12-13 1-19-11-14-21 0z";
+  const BROWS = { normal: [0, 0], happy: [-3, -2], smile: [-3, -2], surprise: [-9, -2], worry: [-3, -13], sad: [0, -14], firm: [6, 12], angry: [9, 16], shy: [-2, -8], think: [1, 5] };
+  const MOUTH = {
+    normal: line("M189 240Q200 248 211 240", LINE, 2.6),
+    happy: `<path d="M185 236Q200 242 215 236 213 258 200 259 187 258 185 236z" fill="#a8394a" stroke="${LINE}" stroke-width="2"/><path d="M191 252Q200 245 209 252 205 258 200 258 195 258 191 252z" fill="#ff8f9c"/><path d="M188 238Q200 243 212 238L211 242Q200 246 189 242z" fill="#fff"/>`,
+    surprise: oval(200, 246, 6.5, 8.5, "#a8394a", `stroke="${LINE}" stroke-width="2"`),
+    worry: line("M187 244Q193 238 199 243T213 242", LINE, 2.6), sad: line("M189 247Q200 239 211 247", LINE, 2.6),
+    firm: line("M190 243Q200 241 210 243", LINE, 2.8), angry: `<path d="M188 248Q200 236 212 248 208 254 192 254z" fill="#a8394a" stroke="${LINE}" stroke-width="2"/>`,
+    shy: line("M193 243Q197 247 200 243 203 247 207 243", LINE, 2.6), think: line("M196 243Q203 240 210 244", LINE, 2.8),
+    cat: line("M187 239Q193 248 200 240 207 248 213 239", LINE, 2.6),
+  };
+  MOUTH.smile = MOUTH.happy;
+  const LENGTH = { bob: 334, wolf: 352, twin: 440, pony: 430, wavy: 450, long: 440 };
+  let serial = 0;
+  function face(who, mood = "normal") {
+    const id = `ch${++serial}`, eye = who.eye, hair = who.hair, lash = dark(mix(hair, "#3a1f3a", 0.45), 0.55);
+    const wide = mood === "surprise" ? 1.17 : 1.1, small = mood === "surprise" ? 0.86 : 1, look = mood === "shy" ? 5 : mood === "think" ? -4 : 0;
+    const lid = ["sad", "worry", "shy"].includes(mood) ? 3 : who.sleepy ? 5 : 0;
+    const [lift, slope] = BROWS[mood] || BROWS.normal;
+    const sides = [-1, 1].map((side) => {
+      const x = 200 + side * 37, y = 197;
+      const brow = line(`M${x - side * 14} ${159 + lift + slope / 2}Q${x + side * 4} ${151 + lift - slope / 4} ${x + side * 20} ${159 + lift - slope / 2}`, dark(hair, 0.42), 3.6);
+      if (mood === "smile") return brow + line(`M${x - 18} ${y + 4}Q${x} ${y - 18} ${x + 18} ${y + 4}`, lash, 5.4) + line(`M${x + side * 17} ${y + 1}l${side * 8}-3`, lash, 3.4);
+      const flip = `translate(${x} ${y}) scale(${side * wide} ${wide})`;
+      return `${brow}<g class="cast-eye"><clipPath id="${id}${side}"><path transform="${flip}" d="${OPEN}"/></clipPath><path transform="${flip}" d="${OPEN}" fill="#fff"/><g clip-path="url(#${id}${side})"><g transform="translate(${x + look} ${y + 1}) scale(${small})">${oval(0, 0, 16.5, 22, `url(#${id}i)`, `stroke="${dark(eye, 0.62)}" stroke-width="1.800"`)}${oval(0, 12, 11, 7.5, light(who.shine?.[1] || eye, 0.35), 'opacity=".8"')}${oval(0, -1, 6.5, 9, dark(eye, 0.72))}</g><path transform="${flip}" d="M-22-26H24V${-8 + lid}Q2-${17 - lid}-18 ${-1 + lid}z" fill="#8a6a9a" opacity=".3"/>${oval(x - 5 + look, y - 9, 6, 6.8, "#fff")}${oval(x + 7 + look, y + 9, 3, 3.4, "#fff")}${oval(x - 8 + look, y + 6, 1.6, 1.8, "#fff")}</g><path transform="${flip}${lid ? ` translate(0 ${lid})` : ""}" d="${LASH}" fill="${lash}"/><path transform="${flip}" d="M22 7Q17 17 9 20" fill="none" stroke="${eye}" stroke-width="3" stroke-linecap="round" opacity=".8"/><path transform="${flip}" d="M17 15Q10 22 0 22M-10-24Q4-33 20-24" fill="none" stroke="${LINE}" stroke-width="1.600" stroke-linecap="round" opacity=".75"/></g>`;
+    }).join("");
+    const strong = mood === "shy";
+    const cheeks = both(oval(146, 226, 16, 8, "#ff8596", `opacity="${strong ? 0.66 : 0.36}"`) + (strong || mood === "smile" ? line("M138 228l4-6M146 228l4-6M154 228l4-6", "#f0697c", 1.8) : ""));
+    const sweat = mood === "worry" || mood === "surprise" ? `<path d="M284 168q12 18 0 24-12-6 0-24z" fill="#a8dcff" stroke="#5a9ad0" stroke-width="1.800"/>` : "";
+    const mouth = MOUTH[mood === "normal" && who.cat ? "cat" : mood] || MOUTH.normal;
+    return `<defs><linearGradient id="${id}i" x2="0" y2="1"><stop offset="0" stop-color="${dark(eye, 0.62)}"/><stop offset=".48" stop-color="${eye}"/><stop offset="1" stop-color="${light(eye, 0.42)}"/></linearGradient></defs>${cheeks}${sides}${fill("M199 219q4 4 0 6-3-1 0-6z", "#e59a90")}<g class="cast-mouth">${mouth}</g><g class="cast-mouth-open">${MOUTH.happy}</g>${sweat}`;
+  }
+
+  function hairParts(who) {
+    const { hair, eye, shine = [light(who.hair, 0.3), light(who.eye, 0.5)], back = "long", bangs = "soft", locks = "mid" } = who, id = `ch${++serial}h`;
+    const edge = dark(hair, 0.52), paint = `url(#${id})`, deep = dark(hair, 0.16);
+    const defs = `<defs><linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" y1="40" x2="${["twin", "pony", "wavy"].includes(back) ? 40 : 0}" y2="${LENGTH[back] || 500}"><stop offset="0" stop-color="${light(hair, 0.14)}"/><stop offset=".46" stop-color="${hair}"/><stop offset=".64" stop-color="${mix(hair, shine[0], 0.8)}"/><stop offset=".78" stop-color="${shine[1]}"/><stop offset="1" stop-color="${light(eye, 0.08)}"/></linearGradient><linearGradient id="${id}n" gradientUnits="userSpaceOnUse" x1="0" y1="200" x2="0" y2="${LENGTH[back] || 500}"><stop offset="0" stop-color="${dark(hair, 0.34)}"/><stop offset=".42" stop-color="${mix(dark(hair, 0.2), shine[0], 0.45)}"/><stop offset=".7" stop-color="${mix(shine[1], eye, 0.35)}"/><stop offset="1" stop-color="${eye}"/></linearGradient></defs>`, inner = `url(#${id}n)`;
+    const tails = back === "twin" ? both(shape(TAIL, paint, edge) + fill(TAIL_IN, inner, 'opacity=".85"') + line("M104 150C60 176 48 250 60 330", edge, 1.6)) : back === "pony" ? shape(PONY, paint, edge) + fill(PONY_IN, inner, 'opacity=".85"') : "";
+    const [outer, inside] = BACKS[back] || BACKS.long;
+    const behind = defs + fill("M100 214C84 98 134 40 200 40S316 98 300 214z", deep) + tails + shape(outer, back === "twin" || back === "pony" ? deep : paint, edge) + fill(inside, inner, 'opacity=".9"') + fill(back === "bob" ? "M128 240Q200 316 272 240L262 303H138z" : back === "wolf" ? "M128 240Q200 316 272 240L240 304H160z" : "M130 246Q200 330 270 246L264 350H136z", dark(hair, 0.62), 'opacity=".42"');
+    const over = (who.low ? both(shape(LOWTAIL, paint, edge) + line("M122 290Q112 370 116 430", edge, 1.6)) : "") + (who.braid ? BRAID(hair, edge) : "");
+    const sideLocks = both(shape(LOCKS[locks] || LOCKS.mid, paint, edge) + line("M120 180Q114 226 122 270", edge, 1.4));
+    const front = sideLocks + (who.buns ? both(BUN(hair, edge)) : "") + shape(`${TOP}${BANGS[bangs] || BANGS.soft}`, paint, edge) + (who.streak ? `<path d="${STREAK[bangs] || STREAK.soft}" fill="${who.streak}" opacity=".92"/>` : "") + line(BANG_LINES[bangs] || BANG_LINES.soft, edge, 1.7)
+      + fill("M124 116Q152 84 176 88L172 100Q178 92 196 90L194 102Q204 90 226 90L226 102Q246 92 276 116 250 104 228 110L222 118 206 106 192 118 180 106 168 118 152 110Q138 108 124 116z", "#fff", 'opacity=".42"')
+      + (who.ahoge ? shape("M204 46C196 20 214 4 240 8 226 14 218 26 216 46z", hair, edge, 2) : "");
+    return { behind, over, front };
+  }
+  const FACE = "M126 150C124 192 128 214 144 234 160 252 184 270 200 270S240 252 256 234C272 214 276 192 274 150 272 100 240 78 200 78S128 100 126 150z";
+  // ---------- 완성된 그림 ----------
+  // assets/cast 에 그림이 있는 캐릭터는 그 그림을 쓰고, 없으면 아래의 도형으로 그린다.
+  // size: 그림 크기, face: 얼굴이 들어가는 네모, box: 표정 조각의 자리(모두 픽셀), moods: 따로 그린 표정, 아이디는 "스타일-캐릭터"
+  const ART = {/*그림 시작*/
+    "horror-lea": { size: [1248, 1824], face: [390, 375, 660], box: [570, 660, 330, 270], moods: [] },
+    "pink-mochi": { size: [1248, 1824], face: [360, 90, 645], box: [502, 345, 360, 285], moods: [] },
+    "classic-hanbyeol": { size: [1248, 1824], face: [345, 135, 660], box: [495, 465, 375, 270], moods: [] },
+    "cyber-neon": { size: [1248, 1824], face: [300, 22, 630], box: [435, 225, 375, 285], moods: [] },
+    "space-nova": { size: [1248, 1824], face: [352, 90, 675], box: [488, 375, 405, 315], moods: [] },
+    "dev-pi": { size: [1248, 1824], face: [375, 375, 630], box: [525, 570, 315, 300], moods: [] },
+    "horror-eve": { size: [1248, 1824], face: [292, 45, 660], box: [412, 420, 390, 255], moods: [] },
+    "pink-pudding": { size: [1248, 1824], face: [285, 60, 645], box: [450, 352, 375, 255], moods: [] },
+    "dungeon-ria": { size: [1248, 1824], face: [255, 210, 780], box: [420, 480, 465, 300], moods: [] },
+    "pirate-marie": { size: [1248, 1824], face: [308, 93, 660], box: [428, 435, 428, 270], moods: [] },
+    "horror-mori": { size: [1248, 1824], face: [300, 82, 675], box: [458, 458, 405, 278], moods: [] },
+    "cyber-arc": { size: [1248, 1824], face: [248, 0, 645], box: [393, 318, 375, 278], moods: [] },
+    "pirate-coral": { size: [1248, 1824], face: [300, 90, 690], box: [423, 450, 412, 278], moods: [] },
+    "cyber-yuki": { size: [1248, 1824], face: [270, 38, 660], box: [393, 382, 428, 278], moods: [] },
+    "pirate-isla": { size: [1248, 1824], face: [369, 112, 660], box: [502, 428, 368, 278], moods: [] },
+    "dungeon-serena": { size: [1248, 1824], face: [300, 150, 645], box: [458, 405, 345, 270], moods: [] },
+    "dungeon-miel": { size: [1248, 1824], face: [278, 165, 645], box: [435, 360, 345, 270], moods: [] },
+  /*그림 끝*/};
+  const ART_FOLDER = "./assets/cast/";
+  // 비슷한 표정은 같은 그림을 쓴다.
+  const LIKE = { smile: "happy", sad: "worry", think: "worry", shy: "happy", firm: "firm", surprise: "surprise" };
+  const moodArt = (art, mood) => art.moods.includes(mood) ? mood : art.moods.includes(LIKE[mood]) ? LIKE[mood] : "";
+  const artOf = (world, who) => { const id = `${world}-${who?.id}`; return ART[id] ? { id, ...ART[id] } : null; };
+  function painted(art, mood, crop, label) {
+    const [w, h] = art.size, [fx, fy, fs] = art.face, part = moodArt(art, mood);
+    const box = crop === "face" ? [fx, fy, fs, fs] : crop === "bust" ? [fx - fs * 0.35, fy - fs * 0.25, fs * 1.7, fs * 2.1] : [0, 0, w, h];
+    return `<svg class="cast-art is-painted" viewBox="${box.join(" ")}" ${label ? `role="img" aria-label="${label}"` : 'aria-hidden="true"'}><image href="${ART_FOLDER}${art.id}.webp" width="${w}" height="${h}"/>${part ? `<image href="${ART_FOLDER}${art.id}-${part}.webp" x="${art.box[0]}" y="${art.box[1]}" width="${art.box[2]}" height="${art.box[3]}"/>` : ""}</svg>`;
+  }
+  // 움직이는 그림(cast-live.js)이 쓰는 모양. 자리는 그림 크기에 대한 비율이다.
+  function live(world, who) {
+    const art = artOf(world, who);
+    if (!art) return null;
+    const [w, h] = art.size, [fx, fy, fs] = art.face, part = (name) => art.moods.includes(name) ? `${ART_FOLDER}${art.id}-${name}.webp` : "";
+    return {
+      url: `${ART_FOLDER}${art.id}.webp`, ratio: w / h, face: [(fx + fs / 2) / w, (fy + fs / 2) / h, fs / 2 / w, fs / 2 / h], box: [art.box[0] / w, art.box[1] / h, art.box[2] / w, art.box[3] / h],
+      closed: part("closed"), talk: part("talk"), closedMoods: ["happy", "shy"], moods: Object.fromEntries(Object.keys(BROWS).map((mood) => [mood, part(moodArt(art, mood))]).filter(([, url]) => url)),
+      still: (mood) => painted(art, mood, "full", ""),
+    };
+  }
+  function draw(who, { mood = "normal", crop = "full", label = "", world = "" } = {}) {
+    const art = artOf(world, who);
+    if (art) return painted(art, mood, crop, label);
+    const hair = hairParts(who), [kind, a, b, c] = who.outfit, bang = BANGS[who.bangs] || BANGS.soft;
+    const id = `ch${++serial}f`, decor = (who.decor || []).map(([name, ...colors]) => [name, DECOR[name](...colors)]);
+    const under = decor.filter(([name]) => ["glasses", "halfglasses", "screen", "patch"].includes(name)).map((item) => item[1]).join("");
+    const above = decor.filter(([name]) => !["glasses", "halfglasses", "screen", "patch"].includes(name)).map((item) => item[1]).join("");
+    const box = crop === "face" ? "84 60 232 232" : crop === "bust" ? "30 -40 340 420" : "0 -40 400 600";
+    return `<svg class="cast-art" xmlns="http://www.w3.org/2000/svg" viewBox="${box}" ${label ? `role="img" aria-label="${label}"` : 'aria-hidden="true"'}><g class="cast-sway">${hair.behind}${world && crop !== "face" ? aura(world, who.eye) : ""}</g><g class="cast-body">${shape(NECK, SKIN, LINE, 2)}${fill("M184 262Q202 284 218 258L220 296Q202 306 182 288z", SHADE)}${(OUTFITS[kind] || OUTFITS.coat)(a, b, c || who.eye, who.eye)}</g>${hair.over}<g class="cast-head">${both(shape("M128 176Q112 170 114 192 118 212 132 210z", SKIN, LINE, 2))}${shape(FACE, SKIN, LINE, 2.2)}<clipPath id="${id}"><path d="${FACE}"/></clipPath><g clip-path="url(#${id})"><path transform="translate(0 12)" d="${TOP}${bang}" fill="${SHADE}" opacity=".85"/></g><g class="cast-face">${face(who, mood)}</g>${under}${hair.front}${above}</g></svg>`;
+  }
+
+  // ---------- 주인공 ----------
+  // type: bold(활발한 앞장이) · calm(차분한 분석가) · kind(다정한 도우미). 스타일마다 셋 중 하나를 골라 주인공으로 삼는다.
+  const HEROES = {
+    classic: [
+      { id: "hanbyeol", type: "bold", name: ["해솔", "Haesol", "ヘソル"], full: ["윤해솔", "Haesol Yoon", "ユン・ヘソル"], hair: "#e6c4a6", shine: ["#fff0c4", "#c4f2e4"], eye: "#0fb49a", back: "pony", bangs: "soft", locks: "mid", ahoge: true, cat: true, outfit: ["coat", "#f1e6d4", "#ffffff", "#0fb49a"], decor: [["detective", "#d6bd98"]] },
+      { id: "seoyun", type: "calm", name: ["이담", "Idam", "イダム"], full: ["서이담", "Idam Seo", "ソ・イダム"], hair: "#8b91b4", shine: ["#cbd6ff", "#ffe6b4"], eye: "#f59f12", back: "long", bangs: "hime", locks: "blunt", outfit: ["cape", "#2c304c", "#f7f6fb", "#f59f12"], decor: [["halfglasses", "#2c304c"], ["pin", "#f59f12"]] },
+      { id: "yuna", type: "kind", name: ["다온", "Daon", "ダオン"], full: ["한다온", "Daon Han", "ハン・ダオン"], hair: "#d8c8b6", shine: ["#ffe6d6", "#e6d6ff"], eye: "#f24c7c", back: "wavy", bangs: "swept", locks: "curl", outfit: ["sailor", "#8a9cc0", "#fdfcff", "#f24c7c"], decor: [["beret", "#f3f0f8"], ["flower", "#f7a8c0"]] },
+    ],
+    horror: [
+      { id: "lea", type: "bold", name: ["로완", "Rowan", "ローワン"], full: ["로완 그레이", "Rowan Gray", "ローワン・グレイ"], hair: "#8c7672", shine: ["#d09a78", "#ffc06a"], eye: "#ff7414", back: "wolf", bangs: "messy", locks: "short", outfit: ["coat", "#2b272c", "#e8e0d8", "#ff7414"], decor: [["patch"]] },
+      { id: "eve", type: "calm", name: ["오딜리", "Odilie", "オディリー"], full: ["오딜리 블랑", "Odilie Blanc", "オディリー・ブラン"], hair: "#e6e2ea", shine: ["#dcc8d4", "#e88ca0"], eye: "#dc1c40", back: "long", bangs: "hime", locks: "long", sleepy: true, outfit: ["dress", "#26212c", "#f6f2f6", "#dc1c40"], decor: [["band", "#26212c"], ["ribbon", "#dc1c40"]] },
+      { id: "mori", type: "kind", name: ["네티", "Nettie", "ネティ"], full: ["네티 모스", "Nettie Moss", "ネティ・モス"], hair: "#74827d", shine: ["#b0ccb0", "#e0f6a0"], eye: "#9ddb1c", back: "bob", bangs: "long", locks: "mid", outfit: ["cape", "#3a3736", "#ded9cd", "#9ddb1c"], decor: [["veil", "#3a3736"]] },
+    ],
+    pink: [
+      { id: "mochi", type: "bold", name: ["묘미", "Myomi", "ミョミ"], full: ["묘미 슈가", "Myomi Sugar", "ミョミ・シュガー"], hair: "#ffd6e4", shine: ["#fff4d0", "#ccefff"], eye: "#ff3f8c", back: "twin", bangs: "soft", locks: "curl", cat: true, ahoge: true, outfit: ["apron", "#ffe9f1", "#ffffff", "#ff3f8c"], decor: [["ears", "#ffd6e4", "#ff9cc2"], ["ribbons", "#ff3f8c"]] },
+      { id: "latte", type: "calm", name: ["라비타", "Rabita", "ラビタ"], full: ["라비타 민트", "Rabita Mint", "ラビタ・ミント"], hair: "#e0ccbb", shine: ["#fff0dc", "#ffd0dc"], eye: "#f23a5a", back: "bob", bangs: "hime", locks: "blunt", cat: true, outfit: ["dress", "#fff4ee", "#ffffff", "#f23a5a"], decor: [["bunny", "#e0ccbb", "#ffb8c6"], ["candy", "#f23a5a"]] },
+      { id: "pudding", type: "kind", name: ["포멜", "Pomel", "ポメル"], full: ["포멜 커스터드", "Pomel Custard", "ポメル・カスタード"], hair: "#fff0d2", shine: ["#ffdcea", "#dccfff"], eye: "#8b53f5", back: "wavy", bangs: "swept", locks: "curl", cat: true, outfit: ["hoodie", "#fdf8ff", "#e8daff", "#8b53f5"], decor: [["puppy", "#d9b483", "#f4dcb8"], ["flower", "#b492ff"]] },
+    ],
+    cyber: [
+      { id: "neon", type: "bold", name: ["지안", "Zian", "ジアン"], full: ["지안 볼트", "Zian Volt", "ジアン・ボルト"], hair: "#eeebf6", shine: ["#ccdcff", "#ffb8ea"], eye: "#ff1f98", back: "wolf", bangs: "messy", locks: "short", outfit: ["tech", "#1c1e34", "#f6f6fd", "#ff1f98"], decor: [["phones", "#ff1f98", "#ffffff"]] },
+      { id: "arc", type: "calm", name: ["미르", "Mir", "ミル"], full: ["미르 사이퍼", "Mir Cipher", "ミル・サイファー"], hair: "#5e688c", shine: ["#86b0ee", "#9cf4ff"], eye: "#08dcf5", back: "long", bangs: "long", locks: "long", outfit: ["tech", "#121526", "#2a3150", "#08dcf5"], decor: [["screen", "#08dcf5"], ["clips", "#08dcf5"]] },
+      { id: "yuki", type: "kind", name: ["루체", "Luce", "ルーチェ"], full: ["루체 와이어", "Luce Wire", "ルーチェ・ワイヤー"], hair: "#d0cae2", shine: ["#dcc8ff", "#fff6b0"], eye: "#ffce00", back: "twin", bangs: "soft", locks: "mid", outfit: ["hoodie", "#26223e", "#f6f2ff", "#ffce00"], decor: [["antenna", "#c8c0e0", "#ffce00"], ["pin", "#ffce00"]] },
+    ],
+    dungeon: [
+      { id: "ria", type: "bold", name: ["에델린", "Edelin", "エーデリン"], full: ["에델린 바이스", "Edelin Weiss", "エーデリン・ヴァイス"], hair: "#ecdab0", shine: ["#fff6d8", "#c0daff"], eye: "#2766f2", back: "pony", bangs: "swept", locks: "mid", outfit: ["armor", "#f4f1ea", "#2c3560", "#2766f2"], decor: [["tiara", "#e8c86a", "#2766f2"]] },
+      { id: "serena", type: "calm", name: ["윌로", "Willow", "ウィロー"], full: ["윌로 페이지", "Willow Page", "ウィロー・ペイジ"], hair: "#a59bc6", shine: ["#d6c8ff", "#b4f4de"], eye: "#0bbd8a", back: "wavy", bangs: "center", locks: "long", outfit: ["robe", "#292340", "#f6f2fb", "#0bbd8a"], decor: [["witch", "#292340", "#0bbd8a"]] },
+      { id: "miel", type: "kind", name: ["아넬", "Anel", "アネル"], full: ["아넬 솔라", "Anel Sola", "アネル・ソラ"], hair: "#f5eee6", shine: ["#ffeccf", "#ffd0ae"], eye: "#f57512", back: "long", bangs: "hime", locks: "curl", outfit: ["robe", "#fffbf3", "#f6ead2", "#f5a04c"], decor: [["horns", "#d8c4a4"], ["flower", "#ffc89a"]] },
+    ],
+    pirate: [
+      { id: "marie", type: "bold", name: ["베로나", "Verona", "ヴェロナ"], full: ["베로나 스톰", "Verona Storm", "ヴェロナ・ストーム"], hair: "#caa392", shine: ["#ffd4a4", "#fff0ae"], eye: "#f0322c", back: "wavy", bangs: "swept", locks: "curl", cat: true, outfit: ["naval", "#fbf6ee", "#ffffff", "#f0322c"], decor: [["tricorne", "#2c2224", "#f0322c"]] },
+      { id: "coral", type: "calm", name: ["셀린", "Celine", "セリーヌ"], full: ["셀린 펄", "Celine Pearl", "セリーヌ・パール"], hair: "#c0dfda", shine: ["#e6fff6", "#ffdccf"], eye: "#ff5f4e", back: "long", bangs: "center", locks: "long", outfit: ["naval", "#1f3a56", "#f8fdfd", "#ff5f4e"], decor: [["shell", "#ff8a7a"], ["clips", "#ffffff"]] },
+      { id: "isla", type: "kind", name: ["베키", "Becky", "ベッキー"], full: ["베키 앵커", "Becky Anchor", "ベッキー・アンカー"], hair: "#a88f7a", shine: ["#ecd2a8", "#b0f0ff"], eye: "#0fa6e6", back: "bob", bangs: "soft", locks: "short", low: true, outfit: ["sailor", "#1f5f86", "#ffffff", "#0fa6e6"], decor: [["bandana", "#f4f8fb", "#0fa6e6"]] },
+    ],
+    space: [
+      { id: "nova", type: "bold", name: ["카시아", "Cassia", "カシア"], full: ["카시아 코메트", "Cassia Comet", "カシア・コメット"], hair: "#dfbca8", shine: ["#ffe0b0", "#b4d2ff"], eye: "#ff6410", back: "wolf", bangs: "messy", locks: "short", ahoge: true, outfit: ["suit", "#f8f9fd", "#e8edf7", "#ff6410"], decor: [["goggles", "#4a5268", "#ff9a5a"]] },
+      { id: "luna", type: "calm", name: ["디오네", "Dione", "ディオネ"], full: ["디오네 문", "Dione Moon", "ディオネ・ムーン"], hair: "#cdd5e6", shine: ["#d0d0ff", "#c4b0ff"], eye: "#7545f7", back: "long", bangs: "hime", locks: "blunt", outfit: ["suit", "#22283f", "#f0f4fd", "#7545f7"], decor: [["antenna", "#c4ccde", "#a684ff"], ["moon", "#ffefc0"]] },
+      { id: "stella", type: "kind", name: ["라이라", "Lyra", "ライラ"], full: ["라이라 스파클", "Lyra Sparkle", "ライラ・スパークル"], hair: "#f4e6ee", shine: ["#d8f6f2", "#b4f4e6"], eye: "#04c2aa", back: "twin", bangs: "soft", locks: "curl", outfit: ["suit", "#ffffff", "#eefbf9", "#04c2aa"], decor: [["star", "#ffdf6a"], ["ribbons", "#04c2aa"]] },
+    ],
+    dev: [
+      { id: "pi", type: "bold", name: ["모카", "Mocha", "モカ"], full: ["모카 빌드", "Mocha Build", "モカ・ビルド"], hair: "#94a4ba", shine: ["#c8def4", "#ffeeae"], eye: "#f7b500", back: "pony", bangs: "messy", locks: "short", ahoge: true, outfit: ["hoodie", "#f1f3f1", "#ffffff", "#f7b500"], decor: [["cap", "#2b302d"], ["star", "#f7b500"]] },
+      { id: "ruby", type: "calm", name: ["에이다", "Ada", "エイダ"], full: ["에이다 로그", "Ada Log", "エイダ・ログ"], hair: "#5c4e5a", shine: ["#b07e8c", "#ff9caa"], eye: "#f51f46", back: "bob", bangs: "hime", locks: "blunt", outfit: ["coat", "#fcfdfc", "#262b33", "#f51f46"], decor: [["glasses", "#f51f46"], ["pin", "#f51f46"]] },
+      { id: "lint", type: "kind", name: ["헬렌", "Helen", "ヘレン"], full: ["헬렌 노트", "Helen Note", "ヘレン・ノート"], hair: "#d6e3d6", shine: ["#ecffe6", "#b0f5c6"], eye: "#06b656", back: "long", bangs: "soft", locks: "mid", braid: true, outfit: ["hoodie", "#222b26", "#ecf6ee", "#06b656"], decor: [["phones", "#ecf6ee", "#06b656"]] },
+    ],
+  };
+  // 이름만 있는 참가자의 얼굴. 같은 이름이면 언제나 같은 얼굴이고, 옷은 보는 사람의 화면 스타일을 따른다.
+  const WARDROBE = {
+    classic: [["coat", "#efe8dc", "#ffffff"], ["sailor", "#6a7a98", "#fdfcff"], ["hoodie", "#f6f4ee", "#ffffff"], ["cape", "#3a3a4c", "#f7f6fb"], ["hoodie", "#3c4048", "#e8e8ee"]],
+    horror: [["coat", "#332f34", "#ddd5cc"], ["dress", "#2c2730", "#efe9ee"], ["cape", "#39393a", "#d6d0c6"], ["dress", "#e6dfe2", "#ffffff"]],
+    pink: [["apron", "#fff0f5", "#ffffff"], ["dress", "#fdf4ff", "#ffffff"], ["hoodie", "#fff8ee", "#ffffff"], ["sailor", "#ffb8d2", "#fffafc"]],
+    cyber: [["tech", "#1c2036", "#f2f4fd"], ["tech", "#241a30", "#3a2c4c"], ["hoodie", "#1c2436", "#dfe6f6"], ["tech", "#e8ebf4", "#2a3048"]],
+    dungeon: [["armor", "#f2eee4", "#3a3440"], ["robe", "#f8f4ea", "#efe2c8"], ["cape", "#4a4038", "#f4ecdc"], ["robe", "#30293c", "#f4eff8"]],
+    pirate: [["sailor", "#2f4f6c", "#ffffff"], ["naval", "#f8f4ec", "#ffffff"], ["naval", "#2c3444", "#f8f6f0"], ["coat", "#e6d8c2", "#ffffff"]],
+    space: [["suit", "#f6f8fc", "#e4eaf6"], ["suit", "#2a3048", "#eef2fc"], ["suit", "#fbf8f2", "#ffffff"], ["tech", "#e6eaf4", "#30384e"]],
+    dev: [["hoodie", "#2a302c", "#e8f0ea"], ["hoodie", "#eef1ec", "#ffffff"], ["coat", "#f8faf8", "#2c323a"], ["hoodie", "#dfe3e0", "#3a423d"]],
+  };
+  // [머리, 가운데 빛, 끝 빛, 포인트]
+  const TONES = [["#ecd0da", "#fff0d4", "#d0ecff", "#f23f86"], ["#b8c2da", "#dce6ff", "#ffe8bc", "#f59a14"], ["#c9c0dc", "#e8dcff", "#fff4b8", "#e6b400"], ["#ecdfc0", "#fff6dc", "#c8dcff", "#2f6ff0"], ["#c8dccf", "#ecfff0", "#ffd4de", "#f04870"], ["#a08c80", "#e0c8b0", "#c0f0d4", "#0fae72"], ["#6c7088", "#a8b4e0", "#ffc0d0", "#ee3a68"], ["#eeebf2", "#e0d8f4", "#ccb8ff", "#7f4cf2"], ["#d0a898", "#ffdcb8", "#b8f0ec", "#08a8b0"], ["#a8c4cc", "#dcf8f4", "#ffd8c4", "#ff6a48"], ["#c8b0c4", "#f0d8f0", "#dcf4b8", "#62b81c"], ["#cfc6b8", "#f4ead8", "#ffc8bc", "#e8432c"], ["#4e4a58", "#8a80a8", "#c8a8ff", "#9a5cff"], ["#dcb8a0", "#ffe4c0", "#ffc0e0", "#e83fae"]];
+  function hash(text) { let value = 2166136261; for (const letter of String(text)) value = Math.imul(value ^ letter.codePointAt(0), 16777619) >>> 0; return value; }
+  function extra(name, world = "classic") {
+    let seed = hash(name);
+    const pick = (list) => { seed = Math.imul(seed ^ (seed >>> 13), 1540483477) >>> 0; return list[(seed >>> 8) % list.length]; };
+    const [hair, one, two, eye] = pick(TONES), bangs = pick(Object.keys(BANGS)), soft = light(eye, 0.35);
+    const small = [["pin", eye], ["ribbon", eye], ["flower", soft], ["star", soft], ["clips", eye], ["candy", eye], ["moon", "#ffefc0"], ...(bangs === "long" ? [] : [["glasses", dark(eye, 0.3)], ["halfglasses", dark(eye, 0.45)]])];
+    return { hair, shine: [one, two], eye, back: pick(["long", "wavy", "bob", "wolf", "twin", "pony"]), bangs, locks: pick(Object.keys(LOCKS)), ahoge: pick([true, false, false]), cat: world === "pink", outfit: [...pick(WARDROBE[world] || WARDROBE.classic), eye], decor: [...(world === "pink" ? [["ears", hair, soft]] : []), pick(small)] };
+  }
+  const heroOf = (world, id) => (HEROES[world] || HEROES.classic).find((hero) => hero.id === id) || null;
+  const byName = (name, world) => (HEROES[world] || HEROES.classic).find((hero) => hero.name.includes(name)) || null;
+  // 목록과 대화에 쓰는 작은 얼굴 그림의 주소. 한 번 만든 그림은 다시 만들지 않는다.
+  const made = new Map();
+  // 온라인 대전에서는 다른 세계의 캐릭터도 만나므로 이름만으로 찾는다. 뒤의 다섯은 주인공이 아닌 이웃이다.
+  const NEIGHBORS = { 피코: "extra-coco", 클라라: "extra-lena", 팔레: "extra-mina", 헤디: "extra-eri", 메이벨: "extra-karin" };
+  const IDS = new Map([...Object.entries(HEROES).flatMap(([world, heroes]) => heroes.map((hero) => [hero.name[0], `${world}-${hero.id}`])), ...Object.entries(NEIGHBORS)]);
+  function portrait(name, world = "classic", mood = "normal") {
+    const id = IDS.get(name), art = ART[id];
+    if (art) { const part = moodArt(art, mood); return `${ART_FOLDER}face/${id}${part && ["happy", "worry", "firm"].includes(part) ? `-${part}` : ""}.webp`; }
+    const key = `${world}/${mood}/${name}`;
+    if (!made.has(key)) made.set(key, URL.createObjectURL(new Blob([draw(byName(name, world) || extra(name, world), { mood, crop: "face" })], { type: "image/svg+xml" })));
+    return made.get(key);
+  }
+  // 그림이 있는 보스. 없는 보스는 예전 그림을 그대로 쓴다. (studio/draw/bossart.py 가 고친다)
+  const BOSSES = new Set([/*보스 시작*/"pirate-20",/*보스 끝*/]);
+  const boss = (world, stage, small = false) => BOSSES.has(`${world}-${stage}`) ? `./assets/boss/${small ? "face/" : ""}${world}-${stage}.webp` : `./assets/themes/${world}-${stage}.svg`;
+  const api = { HEROES, ART, IDS, BOSSES, boss, draw, face, extra, heroOf, byName, portrait, live, moods: Object.keys(BROWS) };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  else root.CAST = api;
+}(typeof globalThis === "undefined" ? this : globalThis));

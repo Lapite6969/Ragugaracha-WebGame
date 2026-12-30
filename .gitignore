@@ -7,3 +7,8 @@ data/private/*
 
 # Cloudflare 배포 도구가 만드는 임시 폴더
 .wrangler/
+
+# 결제 인증서, 개인 열쇠, 내 컴퓨터 설정은 올리지 않는다
+*.pem
+*.key
+litellm_config.yaml

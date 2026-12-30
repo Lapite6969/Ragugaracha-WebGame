@@ -9,6 +9,16 @@
 
 방과 게임은 서버마다 따로 있으므로, `ragugaracha.kro.kr`의 첫 화면을 열면 `server.js`의 `MOVED_HOSTS` 설정에 따라 `ragugaracha.app`으로 넘어갑니다. Render는 이 이동을 위해 켜 둡니다.
 
+## 올리기 전에
+
+화면 파일(`*.js`, `*.css`, `*.html`)을 고쳤으면 `main`에 올리기 전에 한 번 돌립니다.
+
+```
+node tools/build.js
+```
+
+`themes.css`를 스타일마다 한 파일(`themes-cyber.css` 등)로 나누고, HTML에 적힌 주소의 `?v=`를 파일 내용의 지문으로 바꿉니다. 브라우저는 지문이 같은 파일을 1년 동안 저장하므로, 돌리지 않고 올리면 접속자에게 바뀐 화면이 보이지 않습니다. 빠뜨리면 `node --test`가 알려 줍니다. `themes-*.css`는 직접 고치지 않습니다.
+
 ## Cloudflare
 
 화면 파일은 Worker(`cloudflare/worker.js`)가 바로 내보내고, `/api`와 `/ws`는 게임 서버 컨테이너 한 대로 넘깁니다. 컨테이너는 접속자가 모두 나가고 약 10분 뒤 쉬며, 누가 들어오면 다시 켜집니다.

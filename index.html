@@ -58,12 +58,29 @@
       }
     </script>
     <link rel="icon" href="./assets/site-icon.svg?v=roach-20261222" type="image/svg+xml" />
-    <link rel="preload" href="./assets/fonts/neodgm.woff2" as="font" type="font/woff2" crossorigin />
-    <script src="./lang.js?v=play-20261228b"></script>
-    <link rel="stylesheet" href="./styles.css?v=play-20261228d" />
-    <link rel="stylesheet" href="./progress.css?v=play-20261228b" />
-    <link rel="stylesheet" href="./fx.css?v=play-20261228b" />
-    <link rel="stylesheet" href="./kids.css?v=play-20261228b" />
+    <!-- 필요할 때 받는 파일과 파일마다의 지문. tools/build.js 가 적는다. -->
+    <meta name="files" content="lang-words.js?v=909736a84f worlds.js?v=9ff15a8df3 world-sounds.js?v=46ed98db7b theme-home.js?v=9920fbc265 story-words.js?v=60be910a7d story.css?v=4d86442ca8 movie.js?v=53c79c3bc2 movie-words.js?v=1f416984d9 pay.js?v=c25e96b84b pay.css?v=3b2684a636 themes-classic.css?v=b4bd01c93d themes-horror.css?v=d06801d38e themes-pink.css?v=73e51972ca themes-cyber.css?v=5c3c6d40cb themes-dungeon.css?v=d92ceae03d themes-pirate.css?v=3d775a2d50 themes-space.css?v=cfe6f3e35e themes-dev.css?v=8bfcf664bf" />
+    <script>
+      // 고른 스타일의 꾸밈 파일과 글꼴을 가장 먼저 부탁해 둔다. 입히는 일은 themes.js 가 한다.
+      (function () {
+        var fonts = { horror: [], pink: ["theme-jua"], cyber: ["theme-dohyeon"], dungeon: ["theme-songmyung"], pirate: ["theme-hahmlet"], space: ["theme-gugi"], dev: ["theme-coding"] };
+        var style = ""; try { style = localStorage.getItem("blockout_ui_style"); } catch (error) { /* 저장소를 막은 브라우저 */ }
+        if (!fonts[style]) style = "classic";
+        var files = document.querySelector('meta[name="files"]').content.split(" ");
+        function ask(href, as) { document.write('<link rel="preload" href="./' + href + '" as="' + as + '"' + (as === "font" ? ' type="font/woff2" crossorigin' : "") + ">"); }
+        (style === "classic" ? [] : ["worlds.js", "theme-home.js", "world-sounds.js"]).concat("themes-" + style + ".css").reverse().forEach(function (name) {
+          ask(files.find(function (file) { return file.indexOf(name + "?") === 0; }) || name, name.slice(-3) === ".js" ? "script" : "style");
+        });
+        (style === "classic" ? ["neodgm"] : ["ui-pretendard-Medium", "ui-pretendard-Bold"].concat(fonts[style])).forEach(function (font) { ask("assets/fonts/" + font + ".woff2", "font"); });
+      })();
+    </script>
+    <script src="./lang.js?v=a3df62f485"></script>
+    <link rel="stylesheet" href="./styles.css?v=c540a61725" />
+    <link rel="stylesheet" href="./frames.css?v=54feda3d9a" />
+    <link rel="stylesheet" href="./progress.css?v=8ecfe9db16" />
+    <link rel="stylesheet" href="./fx.css?v=7f36fc93e3" />
+    <link rel="stylesheet" href="./kids.css?v=887b9b18a7" />
+    <script src="./themes.js?v=ba75726529"></script>
     <script src="https://accounts.google.com/gsi/client" async defer></script>
   </head>
   <body class="home-active">
@@ -102,7 +119,7 @@
               <button class="start-menu-button" id="rankButton"><b>랭킹전</b><span class="start-menu-arrow">→</span></button>
               <button class="start-menu-button" id="codexButton"><b>직업 도감</b><span class="start-menu-arrow">→</span></button>
               <button class="start-menu-button" id="rulesButton"><b>규칙 설명</b><span class="start-menu-arrow">→</span></button>
-              <button class="start-menu-button" id="tutorialButton"><b>튜토리얼</b><span class="start-menu-arrow">▶</span></button>
+              <button class="start-menu-button" id="tutorialButton"><b class="is-for-adults">스토리 모드</b><b class="is-for-kids">튜토리얼</b><span class="start-menu-arrow">▶</span></button>
               <button class="start-menu-button" id="settingsButton"><b>설정</b><span class="start-menu-arrow">→</span></button>
             </section>
             <section class="promo hidden" id="promo" aria-label="미션과 패스 보상">
@@ -113,6 +130,7 @@
               <div class="promo-dots" id="promoDots"></div>
             </section>
             <p class="home-tagline">마피아와 시민들의 끈질긴 추격전</p>
+            <section class="home-prop hidden" id="homeProp" aria-label="놀잇거리"></section>
           </div>
           <div class="privacy-note"><a href="./privacy.html" target="_blank" rel="noopener" data-policy>개인정보 처리방침</a><span>참여 시각·닉네임·방·IP는 분쟁 확인을 위해 비공개 기록으로 30일 보관됩니다. 채팅은 신고된 말만 보관합니다.</span></div>
           <footer class="business-info-footer" aria-label="사업자 정보와 서비스 정책">
@@ -187,19 +205,20 @@
         </section>
 
         <section id="lobbyScreen" class="screen hidden">
-          <div class="window-titlebar"><span><i class="window-app-glyph" aria-hidden="true">▣</i> 대기실</span><button id="lobbyWindowClose" aria-label="대기실 창 닫기">×</button></div>
+          <div class="window-titlebar"><span><i class="window-app-glyph" aria-hidden="true">▣</i> 대기실</span><button id="lobbyWindowClose" aria-label="방 나가기" title="방 나가기">×</button></div>
           <div class="screen-heading lobby-title-row"><div><button class="back-link" id="leaveLobbyTop">← 방 목록</button><div class="eyebrow"><i></i> <span id="lobbyRoomTypeLabel">공개방</span> / <span id="roomCodeLabel">B-0000</span></div><h1 id="lobbyRoomName">공개방</h1><p>방장 <b id="lobbyHostName">게스트</b> <span class="separator">·</span> <span id="lobbyPlayerCount">1 / 30</span>명 <span class="separator">·</span> <span id="lobbyDurationDisplay">20분</span></p></div><div class="lobby-top-actions"><button class="quiet-button" id="copyInvite">초대 링크 복사 <span>↗</span></button></div></div>
           <div class="lobby-grid">
               <section class="panel lobby-players-panel">
                 <div class="panel-head"><div><h2>참가자</h2></div></div>
                 <div class="lobby-player-list" id="lobbyPlayerList"></div>
-                <div class="host-tools" id="hostTools"><label for="hostSelect">방장 넘기기 대상</label><select id="hostSelect"></select><button class="secondary-button compact-button" id="transferHost">방장 넘기기</button><button class="secondary-button compact-button hidden" id="addBotButton" type="button">봇 추가 (0/29)</button><button class="danger-outline-button compact-button hidden" id="disbandRoom">방 해산</button></div>
+                <div class="host-tools" id="hostTools"><button class="secondary-button compact-button hidden" id="addBotButton" type="button">봇 추가 (0/29)</button></div>
                 <details class="lobby-advanced-settings" id="lobbyAdvancedSettings">
                   <summary>세부 설정</summary>
                   <div class="lobby-advanced-content">
                     <div class="duration-setting"><div><label for="gameDurationRange">게임 제한 시간</label><output id="gameDurationOutput" for="gameDurationRange">20분</output></div><input id="gameDurationRange" type="range" min="10" max="60" step="1" value="20" /><small>10분~1시간 · 기본 20분</small></div>
                     <div class="duration-setting mafia-setting"><div><label for="mafiaCountRange">마피아 수</label><output id="mafiaCountOutput" for="mafiaCountRange">1명</output></div><div class="mafia-count-controls"><button type="button" id="mafiaCountDown" aria-label="마피아 수 줄이기">−</button><input id="mafiaCountRange" type="range" min="1" max="5" step="1" value="1" /><button type="button" id="mafiaCountUp" aria-label="마피아 수 늘리기">＋</button></div><small id="mafiaCountHelp">지금 인원에서는 5명까지 둘 수 있습니다. 마피아가 늘면 투표 기회도 늘어납니다.</small></div>
                     <div class="room-job-ban-setting" id="roomJobBanSettings"><div><h3>직업 금지</h3><p>표시한 직업은 아무도 고를 수 없습니다.</p></div><div class="room-job-ban-list" id="roomJobBanList"></div></div>
+                    <div class="host-tools host-more" id="hostMore"><label for="hostSelect">방장 넘기기 대상</label><select id="hostSelect"></select><button class="secondary-button compact-button" id="transferHost">방장 넘기기</button><button class="danger-outline-button compact-button hidden" id="disbandRoom">방 해산</button></div>
                   </div>
                 </details>
                 <div class="room-preset-slot" id="roomPresetSlot"></div>
@@ -233,8 +252,8 @@
                         <button class="phone-app-icon" id="openMap" data-game-app="map"><span class="system-app-icon map-app-icon">▦</span><b>지도</b></button>
                         <button class="phone-app-icon" id="openMessenger" data-game-app="chat"><span class="chat-app-icon-wrap"><img src="./assets/app-chat.svg" alt="" /><i class="app-notification-dot hidden" id="chatNotificationDot" aria-label="새 전체 채팅"></i></span><b>채팅</b></button>
                         <button class="phone-app-icon" id="openSNS" data-game-app="social"><span class="system-app-icon sns-app-icon">@<i class="app-notification-dot hidden" id="socialNotificationDot" aria-label="새 목격 글"></i></span><b>SNS</b></button>
-                        <button class="phone-app-icon" id="openSubscriptions" type="button" data-game-app="subscriptions"><span class="system-app-icon subscription-app-icon">◎<i class="app-notification-dot hidden" id="subscriptionNotificationDot" aria-label="새 알림"></i></span><b>알림 설정</b></button>
                         <button class="phone-app-icon" id="openVote" data-game-app="vote"><span class="system-app-icon vote-app-icon">✓<i class="app-notification-dot hidden" id="voteNotificationDot" aria-label="새 투표 제안"></i></span><b>투표</b></button>
+                        <button class="phone-app-icon" id="openSubscriptions" type="button" data-game-app="subscriptions"><span class="system-app-icon subscription-app-icon">◎<i class="app-notification-dot hidden" id="subscriptionNotificationDot" aria-label="새 알림"></i></span><b>알림 설정</b></button>
                         <button class="phone-app-icon" id="openRulesApp" data-game-app="rules"><span class="system-app-icon rules-app-icon">?</span><b>규칙</b></button>
                       </div>
                       <div class="facility-app-icons hidden" id="facilityAppIcons" aria-label="주변 시설 앱">
@@ -293,7 +312,7 @@
                     <section id="playersApp" class="phone-app hidden">
                       <div class="phone-app-header"><button class="phone-back" data-phone-home aria-label="바탕 화면">×</button><div><b>참가자</b></div></div>
                       <div id="playersPickBar" class="job-map-panel hidden"><div aria-live="polite"><b id="playersPickTitle"></b><small id="playersPickDetail"></small></div><button id="cancelPlayerPick" type="button">취소</button></div>
-                      <div class="desktop-app-content"><section id="mafiaTargetPanel" class="mafia-target-panel hidden"><h3 id="mafiaTargetPanelHeading">근처 목격 행인 0명</h3><div id="mafiaBystanderList"></div></section><h3 class="player-list-heading hidden" id="playersListHeading">참가자</h3><div id="gamePlayersAppList" class="game-players-app-list"></div><button class="secondary-button wide-button" id="openBlockedFromPlayers">채팅 차단 관리</button></div>
+                      <div class="desktop-app-content"><section id="mafiaTargetPanel" class="mafia-target-panel hidden"><h3 id="mafiaTargetPanelHeading">근처 목격 행인 0명</h3><div id="mafiaBystanderList"></div></section><h3 class="player-list-heading hidden" id="playersListHeading">참가자</h3><div id="gamePlayersAppList" class="game-players-app-list"></div><button class="secondary-button wide-button" id="openAlertsFromPlayers" type="button">알림 설정</button><button class="secondary-button wide-button" id="openBlockedFromPlayers">채팅 차단 관리</button></div>
                     </section>
 
                     <section id="mapApp" class="phone-app hidden">
@@ -365,14 +384,16 @@
                     </section>
                   </div>
                   <div id="skillMenu" class="skill-menu hidden" role="group" aria-label="직업 능력"></div>
-                  <div class="phone-bottom"><button class="phone-exit-button" id="exitGameButton">게임 나가기</button><span id="phoneAppName">바탕 화면</span><button type="button" id="skillButton" class="skill-button hidden" aria-pressed="false"></button><button type="button" id="gameControlModeToggle" class="game-control-mode-toggle hidden" aria-pressed="true"><span class="mode-button-label">AUTO 모드</span><span class="mode-button-state is-on">켜짐</span></button><button type="button" id="gameTaskbarNotice" class="game-taskbar-notice" aria-label="할 일 목록 열기" aria-controls="gameActionPicker" aria-expanded="false">할 일 목록</button><button type="button" class="volume-toggle" data-volume-toggle aria-label="소리 크기" aria-expanded="false" title="소리 크기"></button><span class="game-taskbar-clock" id="gameClock">--:--</span></div>
+                  <div class="phone-bottom"><button class="phone-exit-button" id="exitGameButton">게임 나가기</button><span id="phoneAppName">바탕 화면</span><button type="button" id="skillButton" class="skill-button hidden" aria-pressed="false"></button><button type="button" id="gameControlModeToggle" class="game-control-mode-toggle hidden" aria-pressed="true"><span class="mode-button-label">AUTO 모드</span><span class="mode-button-state is-on">켜짐</span></button><button type="button" id="gameTaskbarNotice" class="game-taskbar-notice" aria-label="할 일 목록 열기" aria-controls="gameActionPicker" aria-expanded="false">할 일 목록</button><button type="button" class="volume-toggle" data-volume-toggle aria-label="브금과 소리" aria-expanded="false" title="브금과 소리"></button><span class="game-taskbar-clock" id="gameClock">--:--</span></div>
                 </div>
               </div>
               <aside id="gameActionPanel" class="game-action-panel" aria-label="행동 실행과 대기 시간">
-                <div class="window-titlebar action-panel-titlebar"><span><i class="window-app-glyph" aria-hidden="true">▣</i> 빠른 행동</span><button class="action-panel-close" id="closeGameActionPanel" type="button" aria-label="빠른 행동 닫기">×</button></div>
+                <div class="window-titlebar action-panel-titlebar"><span><i class="window-app-glyph" aria-hidden="true">▣</i> 빠른 행동</span><button class="action-panel-rules" id="openRulesFromPanel" type="button" aria-label="규칙" title="규칙">?</button><button class="action-panel-close" id="closeGameActionPanel" type="button" aria-label="빠른 행동 닫기">×</button></div>
                 <div class="game-action-panel-body">
+                <button type="button" id="gameTaskLine" class="game-task-line hidden" aria-controls="gameActionPicker"></button>
                 <div id="gameActionClocks" class="game-action-clocks"></div>
                 <div id="gameQuickActionButtons" class="game-quick-action-buttons"></div>
+                <section id="gameIncidents" class="game-incidents hidden" aria-label="최근 사건"></section>
                 <small class="game-action-hint"></small>
                 </div>
               </aside>
@@ -384,7 +405,7 @@
       </main>
     </div>
 
-    <div class="game-cutin hidden" id="gameCutin" role="status" aria-live="assertive" aria-atomic="true"><canvas class="cutin-curtain" id="cutinCurtain" aria-hidden="true"></canvas><div class="cutin-stage"><h2 id="cutinTitle">게임 시작!</h2><p id="cutinSubtitle">게임이 시작되었습니다.</p></div></div>
+    <div class="game-cutin hidden" id="gameCutin" role="status" aria-live="assertive" aria-atomic="true"><canvas class="cutin-curtain" id="cutinCurtain" aria-hidden="true"></canvas><div class="cutin-stage"><img class="cutin-boss hidden" id="cutinBoss" alt="" /><h2 id="cutinTitle">게임 시작!</h2><p id="cutinSubtitle">게임이 시작되었습니다.</p></div></div>
     <section class="screen tutorial-picker hidden" id="tutorialPicker" role="region" aria-labelledby="tutorialPickerTitle">
       <div class="tutorial-picker-window">
         <div class="window-titlebar"><span><i class="window-app-glyph" aria-hidden="true">?</i><span id="tutorialPickerTitle">튜토리얼</span></span><button id="tutorialPickerClose" type="button" aria-label="튜토리얼 닫기">×</button></div>
@@ -401,6 +422,24 @@
         </details>
         </div>
       </div>
+    </section>
+    <section class="screen story-screen hidden" id="storyScreen" role="region" aria-labelledby="storyTitle">
+      <div class="story-window">
+        <div class="window-titlebar"><span><i class="window-app-glyph" aria-hidden="true">?</i><span id="storyTitle">스토리 모드</span></span><button id="storyClose" type="button" aria-label="스토리 모드 닫기">×</button></div>
+        <div class="story-body" id="storyBody"></div>
+      </div>
+    </section>
+    <section class="story-talk hidden" id="storyTalk" role="dialog" aria-modal="true" aria-label="이야기">
+      <div class="talk-person" id="talkLeft" aria-hidden="true"></div>
+      <div class="talk-person" id="talkRight" aria-hidden="true"></div>
+      <span class="talk-note hidden" id="talkNote" aria-hidden="true"></span>
+      <div class="way talk-way" id="talkWay" aria-hidden="true"></div>
+      <div class="talk-card" id="talkCard"></div>
+      <div class="talk-choices" id="talkChoices" role="group" aria-label="대답 고르기"></div>
+      <div class="talk-tools"><button type="button" data-talk-tool="auto" aria-pressed="false">자동</button><button type="button" data-talk-tool="log">지난 대화</button><button type="button" data-talk-tool="skip">건너뛰기</button></div>
+      <div class="talk-box" id="talkBox" tabindex="-1"><b class="talk-name" id="talkName" data-raw></b><p class="talk-text" id="talkText" data-raw aria-live="polite"></p><i class="talk-next" aria-hidden="true"></i></div>
+      <ol class="talk-log" id="talkLog" data-raw></ol>
+      <div class="talk-panel" id="talkPanel"></div>
     </section>
     <section class="kids-game hidden" id="kidsGame" aria-label="어린이 모드 게임 화면"></section>
     <section class="rank-prep hidden" id="rankPrep" role="dialog" aria-modal="true" aria-labelledby="prepTitle">
@@ -438,7 +477,7 @@
     </section>
     <section class="game-action-picker hidden" id="gameActionPicker" role="dialog" aria-modal="false" aria-labelledby="gameActionPickerTitle">
       <div class="window-titlebar"><span><i class="window-app-glyph" aria-hidden="true">?</i><b id="gameActionPickerTitle">행동 목록</b></span><button type="button" id="gameActionPickerClose" aria-label="닫기">×</button></div>
-      <p id="gameActionPickerHint">추천 행동을 고르면 필요한 앱과 버튼을 안내합니다.</p>
+      <p id="gameActionPickerHint">하나를 고르면 필요한 앱과 버튼을 안내합니다.</p>
       <div id="gameActionPickerList" class="game-action-picker-list"></div>
     </section>
     <div class="desktop-taskbar" id="desktopTaskbar">
@@ -446,7 +485,7 @@
       <button class="taskbar-active-window" id="taskbarActiveWindow">라꾸까라차</button>
       <button class="taskbar-credits" id="creditsButton" type="button">에셋 출처</button>
       <div class="taskbar-notice" id="taskbarNotice" role="status" aria-live="polite">온라인 대전을 눌러 시작하세요.</div>
-      <div class="taskbar-tray"><button type="button" class="volume-toggle" data-volume-toggle aria-label="소리 크기" aria-expanded="false" title="소리 크기"></button><span id="desktopClock">--:--</span></div>
+      <div class="taskbar-tray"><button type="button" class="volume-toggle" data-volume-toggle aria-label="브금과 소리" aria-expanded="false" title="브금과 소리"></button><span id="desktopClock">--:--</span></div>
     </div>
 
     <div class="modal-backdrop hidden" id="modalBackdrop" role="presentation">
@@ -456,27 +495,29 @@
       </section>
     </div>
     <section class="volume-panel hidden" id="volumePanel" role="dialog" aria-modal="false" aria-labelledby="volumePanelTitle">
-      <div class="window-titlebar"><span><i class="window-app-glyph" aria-hidden="true">♪</i><b id="volumePanelTitle">소리와 효과</b></span><button type="button" id="volumePanelClose" aria-label="닫기">×</button></div>
-      <label for="gameVolumeSlider"><span>게임 소리</span><output id="gameVolumeValue" for="gameVolumeSlider"></output></label>
-      <input type="range" id="gameVolumeSlider" min="0" max="100" step="5" />
-      <label for="voiceVolumeSlider"><span>마이크(다른 사람 목소리)</span><output id="voiceVolumeValue" for="voiceVolumeSlider"></output></label>
-      <input type="range" id="voiceVolumeSlider" min="0" max="100" step="5" />
-      <p>마이크로 대화하는 동안에는 게임 소리가 저절로 작아집니다.</p>
-      <fieldset id="fxLevels"><legend>화면 효과</legend><button type="button" data-fx-level="full">화려하게</button><button type="button" data-fx-level="calm">은은하게</button><button type="button" data-fx-level="off">끄기</button></fieldset>
+      <div class="window-titlebar"><span><i class="window-app-glyph" aria-hidden="true">♪</i><b id="volumePanelTitle">브금</b></span><button type="button" id="volumePanelClose" aria-label="닫기">×</button></div>
+      <div class="music-list" id="musicList" role="group" aria-label="브금 고르기"></div>
+      <button type="button" class="secondary-button music-more" id="soundSettingsButton">소리 크기와 효과 바꾸기</button>
     </section>
     <div id="toast" class="toast" role="status"></div>
-    <script src="./online-client.js?v=play-20261228b" defer></script>
-    <script src="./voice-chat.js?v=play-20261228b" defer></script>
-    <script src="./profile-frames.js?v=play-20261227a" defer></script>
-    <script src="./tutorial.js?v=play-20261228b" defer></script>
-    <script src="./fx.js?v=play-20261228b" defer></script>
-    <script src="./sound.js?v=play-20261228b" defer></script>
-    <script src="./game-fx.js?v=play-20261228b" defer></script>
-    <script src="./job-art.js?v=play-20261228b" defer></script>
-    <script src="./kids.js?v=play-20261228b" defer></script>
-    <script src="./progress-ui.js?v=play-20261228b" defer></script>
-    <script src="./ranked-prep.js?v=play-20261228b" defer></script>
-    <script src="./game.js?v=play-20261228e" defer></script>
-    <script src="./business-info.js?v=play-20261228c" defer></script>
+    <script src="./online-client.js?v=217606c951" defer></script>
+    <script src="./voice-chat.js?v=adba5cf51e" defer></script>
+    <script src="./profile-frames.js?v=5d205fe721" defer></script>
+    <script src="./tutorial.js?v=e41db9c1ea" defer></script>
+    <script src="./cast.js?v=5af110a2c1" defer></script>
+    <script src="./cast-live.js?v=954a9fa9f0" defer></script>
+    <script src="./story-mode.js?v=93c9906890" defer></script>
+    <script src="./theme-fx.js?v=38fd683aba" defer></script>
+    <script src="./fx.js?v=68f3b4cd3c" defer></script>
+    <script src="./scene-worlds.js?v=aedfda059e" defer></script><script src="./scene-live.js?v=56869d4de0" defer></script><script src="./theme-live.js?v=0ca7cca686" defer></script>
+    <script src="./music.js?v=8f69b94ebe" defer></script>
+    <script src="./sound.js?v=804f976873" defer></script>
+    <script src="./game-fx.js?v=efd05014e3" defer></script>
+    <script src="./job-art.js?v=d747ac0530" defer></script>
+    <script src="./kids.js?v=7da8f92d06" defer></script>
+    <script src="./progress-ui.js?v=32923e6654" defer></script>
+    <script src="./ranked-prep.js?v=a06d2bbc9e" defer></script>
+    <script src="./game.js?v=33b66f0d4f" defer></script>
+    <script src="./business-info.js?v=a9e3080f0d" defer></script>
   </body>
 </html>

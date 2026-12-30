@@ -8,6 +8,7 @@
 const { createTranslator } = require("./lang.js");
 const LANG_WORDS = require("./lang-words.js");
 const BotWords = require("./bot-words.js");
+const { CHARACTERS } = require("./bot-engine.js");
 
 const FOREIGN = Object.freeze({ en: createTranslator(LANG_WORDS, "en"), ja: createTranslator(LANG_WORDS, "ja") });
 const VOICES = Object.freeze({
@@ -169,7 +170,8 @@ const PIN_WEIGHT = 0.1;
 const OWN_PIN_WEIGHT = 0.2;
 
 function voiceOf(bot) {
-  const base = VOICES[bot?.botPersonality || bot?.personality] || VOICES.observer;
+  const mind = VOICES[bot?.botPersonality || bot?.personality] || VOICES.observer, own = CHARACTERS[bot?.castId];
+  const base = own ? { ...mind, ...own, sharp: Math.max(0, Math.min(1, mind.sharp + own.eye)), nerve: Math.max(0.3, Math.min(1, mind.nerve + own.nerves)) } : mind;
   const seed = hash(String(bot?.id || "")) % 100 / 100;
   // 랭킹전 봇은 티어에 맞춘 실력(skill)만큼 기록을 꼼꼼히 본다.
   const sharp = bot?.skill === undefined ? base.sharp : Math.min(1, 0.15 + base.sharp * 0.35 + bot.skill * 0.6);
@@ -218,7 +220,22 @@ function lineIn(bot, intent, slots = {}, recent = [], random = Math.random) {
   const laughs = /[ㅋㅎ]$/.test(ko) && !/[ㅋㅎ]$/.test(text);
   const words = { ko };
   for (const lang of Object.keys(FOREIGN)) words[lang] = fill(BotWords.LINES[lang][intent][tone][index], foreignSlots(slots, lang)) + (laughs ? pick(BotWords.LAUGHS[lang], random) : "");
-  return words;
+  return withHabit(words, voice, random);
+}
+// 캐릭터의 입버릇을 세 언어에 똑같이 붙인다. 앞에 붙이는 말은 가끔만, 짧은 대답에는 쓰지 않는다.
+function withHabit(words, voice, random = Math.random) {
+  if (!voice.habit) return words;
+  const said = { ...words };
+  const lead = words.ko.length >= 6 && random() < voice.habit * 0.45 ? pick(voice.open, random).split("|") : null;
+  const tail = random() < voice.habit ? pick(voice.close, random).split("|") : null;
+  Object.keys(words).forEach((lang) => {
+    const at = ["ko", "en", "ja"].indexOf(lang);
+    // 물음표, 웃음, 말줄임표처럼 이미 끝맺은 말에는 "냥" 같은 말만 그 앞에 넣는다.
+    const [, body, end] = /^([\s\S]*?)((?: ?(?:[ㅋㅎㅠwｗ]+|笑|lol|haha|lmao)|[.!?~…。！？〜])*)$/.exec(words[lang]);
+    if (tail && (!end || /[가-힣ぁ-んa-z]/.test(tail[at]))) said[lang] = body && end ? `${body}${tail[at].replace(/[!！~〜]+$/, "")}${end}` : `${words[lang]}${tail[at]}`;
+    if (lead) said[lang] = `${lead[at]}${lang === "ja" ? "" : " "}${said[lang]}`;
+  });
+  return said;
 }
 function line(...args) { return lineIn(...args).ko; }
 // 이름·장소·시설·직업을 보는 사람의 언어로 바꾼다. 영어로 시설을 말할 때는 the를 붙인다.
@@ -443,23 +460,29 @@ function suspicions(game, bot, now = Date.now()) {
 
 /* ---------- 말 알아듣기 ---------- */
 
-// 다른 언어로 보는 사람은 봇을 번역된 이름으로 부른다. 줄여 부르는 앞말은 흔한 말이면 이름으로 보지 않는다.
-const COMMON_FOREIGN = new Set(["power", "quiet", "last", "past", "south", "window", "night", "電力", "地図", "終バス", "バス", "深夜", "近所", "時計", "非常", "コンビニ"]);
-function foreignCalls(name) {
-  const en = FOREIGN.en(name), ja = FOREIGN.ja(name);
-  if (en === name && ja === name) return null;
-  return { full: [en.toLowerCase(), ja], short: [/^[A-Z][a-z]{3,}(?=[A-Z])/.exec(en)?.[0].toLowerCase(), /^[ァ-ヶー一-龯]{2,}/.exec(ja)?.[0]].filter((word) => word && !COMMON_FOREIGN.has(word)) };
+// 봇 캐릭터를 줄여 부르거나 귀엽게 부르는 말. 봇은 헷갈리지 않게 늘 제 이름을 쓰고, 사람이 이렇게 불러도 알아듣기만 한다.
+const CALL_NAMES = Object.freeze({
+  "해솔": ["솔이", "Sol"], "이담": ["담담"], "다온": ["온이"], "로완": ["로로"], "오딜리": ["딜리", "Odi"], "네티": ["티티"],
+  "묘미": ["묘묘", "Myo-chan"], "라비타": ["비타", "라비"], "포멜": ["멜멜", "Pome"], "지안": ["지앙"], "미르": ["미르링"], "루체": ["체체"],
+  "에델린": ["에델", "델린", "Edel"], "윌로": ["윌윌"], "아넬": ["넬넬"], "베로나": ["베로", "로나", "Vero"], "셀린": ["셀셀"], "베키": ["벡키"],
+  "카시아": ["카시", "시아", "Cass"], "디오네": ["디오"], "라이라": ["라잉", "ライラン"], "모카": ["모캉"], "에이다": ["에다"], "헬렌": ["렌렌"],
+  "피코": ["피콩"], "클라라": ["클라"], "팔레": ["레레"], "헤디": ["디디"], "메이벨": ["메벨", "벨벨"],
+});
+// 그 말이 다른 낱말의 일부가 아니라 따로 떨어져 있는지 본다(모카포트, 라디오네, 제이담당).
+const AFTER_NAME = "야|아|님|씨|쨩|짱|이|가|은|는|을|를|도|랑|의|만|한테|에게|하고|부터|말고|네|거|좀|보다|처럼|죽|찍|뭐|어디|왜";
+function standsAlone(text, word) {
+  if (/^[가-힣]+$/.test(word)) return new RegExp(`(?<![가-힣]|(?:^|[^가-힣])(?:한|두|세|네|몇|[0-9])\\s?)${word}(?=$|[^가-힣]|(?:${AFTER_NAME})(?![가-힣]{4}))`).test(text);
+  if (/^[ァ-ヶー]+$/.test(word)) return new RegExp(`(?<![ァ-ヶー])${word}(?![ァ-ヶー])`).test(text);
+  return /^[a-z]/i.test(word) ? new RegExp(`\\b${word}\\b`, "i").test(text) : text.includes(word);
 }
-function calledInForeign(value, player, players) {
-  const calls = foreignCalls(String(player.nickname || ""));
-  if (!calls) return false;
-  const text = value.toLowerCase();
-  if (calls.full.some((name) => text.includes(name) || text.replaceAll(" ", "").includes(name))) return true;
-  return calls.short.some((word) => (/^[a-z]/.test(word) ? new RegExp(`\\b${word}\\b`).test(text) : text.includes(word))
-    && !players.some((other) => other !== player && foreignCalls(String(other.nickname || ""))?.short.includes(word)));
+// 다른 언어로 보는 사람은 봇을 번역된 이름으로 부른다.
+function calledInForeign(value, player) {
+  const name = String(player.nickname || ""), names = [FOREIGN.en(name), FOREIGN.ja(name)].filter((word) => word !== name);
+  return names.some((word) => standsAlone(value, word));
 }
-const COMMON_PREFIX = new Set(["지도", "전력", "정류", "동네", "조용", "작은", "택시", "새벽", "비상", "보도", "한표", "종이", "나는", "마피", "시민"]);
-// 확성기야, 산책아처럼 이름의 한 부분으로 부른 말. 그 말이 이름에 들어 있는 사람이 한 명뿐일 때만 그 사람으로 본다.
+// 네 글자 넘는 이름은 앞 두 글자로도 부른다. 게임에서 자주 쓰는 말이면 세 글자까지 본다.
+const COMMON_PREFIX = new Set(["지도", "전력", "정비", "식당", "교회", "버스", "투표", "동네", "조용", "작은", "택시", "새벽", "비상", "우리", "진짜", "그냥", "나는", "마피", "시민"]);
+// 사람이 쓰는 긴 이름은 확성기야, 산책아처럼 한 부분으로도 부른다. 그 말이 이름에 들어 있는 사람이 한 명뿐일 때만 그 사람으로 본다.
 function calledByPart(value, players) {
   return [...value.matchAll(/(?:^|[\s,.!?~])([가-힣A-Za-z0-9]{2,}?)(?:아|야|님|씨)(?=[\s,.!?~ㅋㅎ]|$)/g)].map(([, part]) => players.filter((player) => String(player.nickname || "").includes(part)))
     .filter((found) => found.length === 1).map(([player]) => player);
@@ -469,8 +492,13 @@ function mentionedPlayers(text, players) {
   return players.filter((player) => {
     const name = String(player.nickname || "");
     if (name.length < 2) return false;
-    if (value.includes(name) || called.includes(player)) return true;
-    if (!/[가-힣]/.test(value) && calledInForeign(value, player, players)) return true;
+    if (called.includes(player)) return true;
+    // 캐릭터 이름은 짧아서 다른 말 속에 들어 있기 쉽다. 따로 떨어져 있을 때만 이름으로 본다. 줄임 호칭은 같은 이름의 사람이 없을 때만 듣는다.
+    const calls = CALL_NAMES[name] || [];
+    if (calls.some((word) => standsAlone(value, word) && !players.some((other) => other !== player && String(other.nickname || "").includes(word)))) return true;
+    if (!/[가-힣]/.test(value) && calledInForeign(value, player)) return true;
+    if (/^[가-힣]{2,3}$/.test(name)) return standsAlone(value, name);
+    if (value.includes(name)) return true;
     const characters = Array.from(name);
     if (characters.length < 4) return false;
     const short = characters.slice(0, 2).join("");
@@ -502,7 +530,7 @@ function understand(text) {
 
 module.exports = {
   rememberMafiaPin, guessMafiaPin, readPosts,
-  VOICES, LINES, EXACT_LINES, LIVE_RANGE,
+  CALL_NAMES, VOICES, LINES, EXACT_LINES, LIVE_RANGE,
   voiceOf, josa, fill, line, lineIn, reasonIn, spokenIn, exactLine, typingMs, readingMs, hash, distance,
   incidentsOf, recordNear, remember, nudge, learnMafia, suspicions, mentionedPlayers, understand,
 };

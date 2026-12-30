@@ -1,0 +1,68 @@
+"use strict";
+
+// 스타일, 스토리 무비, 배경 음악, 캐릭터 그림처럼 화면에서만 쓰는 자료가 서로 맞는지 본다.
+const test = require("node:test"), assert = require("node:assert/strict"), fs = require("node:fs"), path = require("node:path"), vm = require("node:vm");
+const read = (name) => fs.readFileSync(path.join(__dirname, name), "utf8"), has = (name) => fs.existsSync(path.join(__dirname, name));
+const STYLES = ["classic", "horror", "pink", "cyber", "dungeon", "pirate", "space", "dev"];
+const STORY = require("./story-words.js"), MOVIES = require("./movie-words.js");
+// 화면 파일은 브라우저 없이 읽을 수 있는 만큼만 따로 떼어 실행한다.
+const box = vm.createContext({ console });
+vm.runInContext(`${read("cast.js")}\n;globalThis.CAST ||= typeof CAST === "undefined" ? null : CAST;`, box);
+vm.runInContext(read("movie.js"), box);
+const { CAST, MOVIE_SET } = box;
+
+test("무비는 스타일마다 열 편이고, 모든 줄에 세 언어와 화면이 있다", () => {
+  assert.deepEqual(Object.keys(MOVIES).sort(), [...STYLES].sort());
+  for (const style of STYLES) {
+    assert.equal(MOVIES[style].title.split("|").length, 3);
+    assert.deepEqual(Object.keys(MOVIES[style]).filter((key) => key !== "title").map(Number), Object.keys(MOVIE_SET.PLAN_OF).map(Number));
+    for (const [number, lines] of Object.entries(MOVIES[style])) {
+      if (number === "title") continue;
+      const shots = MOVIE_SET.planOf(Number(number), lines);
+      assert.equal(shots.length, lines.length);
+      lines.forEach(([who, text], index) => {
+        assert.match(who, /^[nghfab]$/);
+        assert.equal(text.split("|").length, 3, `${style} ${number}: ${text}`);
+        assert.ok(text.split("|").every((part) => part.trim()));
+        const shot = shots[index];
+        assert.ok(MOVIE_SET.MOODS[shot.mood], `${style} ${number}-${index}: ${shot.mood}`);
+        // 말하는 사람은 화면에 있어야 한다. 해설만 예외다.
+        if (who !== "n") assert.ok(shot.cast.some((item) => item.who === who), `${style} ${number}-${index}: ${who} 가 화면에 없음`);
+        if (who === "b" && Number(number) !== 21) assert.ok(STORY.WORLDS[style].boss[number], `${style} ${number}: 보스 이름이 없음`);
+      });
+    }
+    assert.ok(MOVIE_SET.LOOKS[style].dust.every((kind) => MOVIE_SET.DUST[kind]));
+  }
+});
+
+test("보스와 안내역의 그림 파일이 모두 있다", () => {
+  for (const style of STYLES) for (const name of ["guide", ...Object.keys(STORY.WORLDS[style].boss)]) assert.ok(has(`assets/themes/${style}-${name}.svg`), `${style}-${name}`);
+});
+
+test("완성된 캐릭터 그림은 전신과 얼굴 파일이 모두 있고, 얼굴 자리가 그림 안에 있다", () => {
+  for (const [id, art] of Object.entries(CAST.ART)) {
+    assert.ok(has(`assets/cast/${id}.webp`), id);
+    assert.ok(has(`assets/cast/face/${id}.webp`), `${id} 얼굴`);
+    for (const mood of art.moods) assert.ok(has(`assets/cast/${id}-${mood}.webp`), `${id}-${mood}`);
+    const [x, y, size] = art.face, [w, h] = art.size;
+    assert.ok(x >= 0 && y >= 0 && x + size <= w && y + size <= h, `${id} 얼굴 자리`);
+  }
+});
+
+test("스타일마다 주인공이 셋이고 이름이 겹치지 않는다", () => {
+  const names = STYLES.flatMap((style) => { assert.equal(CAST.HEROES[style].length, 3); return CAST.HEROES[style].map((hero) => hero.name[0]); });
+  assert.equal(new Set(names).size, names.length);
+});
+
+test("배경 음악은 스타일마다 세 곡이고 파일이 모두 있다", () => {
+  const long = JSON.parse(`{${/LONG = Object\.freeze\(\{(.*?)\}\)/.exec(read("music.js"))[1]}}`);
+  assert.deepEqual(Object.keys(long).sort(), STYLES.flatMap((style) => [style, `${style}-love`, `${style}-act`]).sort());
+  for (const name of Object.keys(long)) assert.ok(has(`assets/music/${name}.mp3`), name);
+});
+
+test("모든 직업에 도감 그림과 능력 효과가 있다", () => {
+  const art = read("job-art.js"), jobs = [.../^  (\w+): "/gm[Symbol.matchAll](/const JOBS = Object\.freeze\(\{([\s\S]*?)\}\);/.exec(read("online-multiplayer.js"))[1])].map((found) => found[1]);
+  assert.ok(jobs.length >= 32);
+  const [looks, effects] = [/const LOOKS = \{([\s\S]*?)\n  \};/, /const EFFECTS = \{([\s\S]*?)\n  \};/].map((part) => part.exec(art.replace(/\r/g, ""))[1]);
+  for (const job of jobs) { assert.match(looks, new RegExp(`^    ${job}: \\{`, "m"), `${job} 그림`); assert.match(effects, new RegExp(`^    ${job}: \\{`, "m"), `${job} 효과`); }
+});

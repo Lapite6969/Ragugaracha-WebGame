@@ -55,6 +55,7 @@ const MIME = {
   ".svg": "image/svg+xml",
   ".wav": "audio/wav",
   ".ogg": "audio/ogg",
+  ".mp3": "audio/mpeg",
   ".webp": "image/webp",
   ".png": "image/png",
   ".jpg": "image/jpeg",
@@ -65,7 +66,7 @@ const MIME = {
   ".txt": "text/plain; charset=utf-8",
   ".xml": "application/xml; charset=utf-8",
 };
-const PUBLIC_FILES = new Set(["/index.html", "/styles.css", "/game.js", "/profile-frames.js", "/job-art.js", "/progress-ui.js", "/progress.css", "/ranked-prep.js", "/kids.js", "/kids.css", "/fx.js", "/sound.js", "/game-fx.js", "/fx.css", "/tutorial.js", "/online-client.js", "/voice-chat.js", "/lang.js", "/lang-words.js", "/about.html", "/privacy.html", "/pay.html", "/pay.js", "/about.css", "/robots.txt", "/sitemap.xml", "/google5cda92011db7db62.html"]);
+const PUBLIC_FILES = new Set(["/index.html", "/styles.css", "/game.js", "/profile-frames.js", "/job-art.js", "/progress-ui.js", "/progress.css", "/frames.css", "/pay.css", "/themes-classic.css", "/themes-horror.css", "/themes-pink.css", "/themes-cyber.css", "/themes-dungeon.css", "/themes-pirate.css", "/themes-space.css", "/themes-dev.css", "/themes.js", "/worlds.js", "/world-sounds.js", "/theme-home.js", "/theme-fx.js", "/cast.js", "/cast-live.js", "/scene-worlds.js", "/scene-live.js", "/theme-live.js", "/story-mode.js", "/story-words.js", "/story.css", "/movie.js", "/movie-words.js", "/music.js", "/business-info.js", "/ranked-prep.js", "/kids.js", "/kids.css", "/fx.js", "/sound.js", "/game-fx.js", "/fx.css", "/tutorial.js", "/online-client.js", "/voice-chat.js", "/lang.js", "/lang-words.js", "/about.html", "/privacy.html", "/pay.html", "/pay.js", "/about.css", "/robots.txt", "/sitemap.xml", "/google5cda92011db7db62.html"]);
 
 // 예전 주소로 첫 화면을 열면 새 주소로 넘긴다. 이미 열려 있는 화면의 연결과 파일은 그대로 받아 준다.
 const MOVED_HOSTS = new Map([["ragugaracha.kro.kr", "https://ragugaracha.app"], ["ragugaracha-webgame.onrender.com", "https://ragugaracha.app"]]);
@@ -152,8 +153,9 @@ async function consentMatches(req) {
   const found = await findHashes([ipHash, googleHash].filter(Boolean));
   return { ip: found.has(ipHash), google: found.has(googleHash) };
 }
-// 어린이 모드를 이미 물어본 IP인지 기억하는 값. 동의 기록과 이어지지 않게 다른 종류로 만든다.
-function kidsHashes(req) {
+// 처음 온 사람에게 하는 질문을 이미 본 IP인지 기억하는 값. 동의 기록과 이어지지 않게 다른 종류로 만든다.
+// 종류 이름 "kids"는 예전 어린이 모드 질문 때의 것이다. 바꾸면 이미 답한 사람에게 다시 묻게 되므로 그대로 둔다.
+function firstVisitHashes(req) {
   const address = remoteIp(req);
   return [net.isIP(address) && consentHash("kids", address)].filter(Boolean);
 }
@@ -369,10 +371,11 @@ function shopLimited(id) {
 
 // 상점 요청. 누구의 계정인지는 서버가 확인한 구글 로그인으로만 정하고, 게스트는 볼 수만 있다.
 async function handleShop(req, res, action, url) {
-  const subject = currentGoogleSession(req)?.subject;
+  const session = currentGoogleSession(req);
+  const subject = session?.subject;
   const account = subject ? accountId(subject) : null;
   try {
-    if (!["return", "fail"].includes(action) && shopLimited(account || remoteIp(req))) { sendJson(res, 429, { error: "잠시 뒤 다시 시도해 주세요." }); return; }
+    if (shopLimited(account || remoteIp(req))) { sendJson(res, 429, { error: "잠시 뒤 다시 시도해 주세요." }); return; }
     if (req.method === "GET" && action === "status") { sendJson(res, 200, await shop.status(account)); return; }
     if (req.method === "GET" && action === "result") {
       if (!account) { sendJson(res, 401, { error: "Google 계정을 연결해 주세요." }); return; }
@@ -384,14 +387,21 @@ async function handleShop(req, res, action, url) {
     if (!String(req.headers["content-type"] || "").toLowerCase().startsWith("application/json")) { sendJson(res, 415, { error: "JSON 요청이 필요합니다." }); return; }
     if (!account) { sendJson(res, 401, { error: "Google 계정을 연결하면 이용할 수 있습니다." }); return; }
     const input = await readJson(req) || {};
-    if (action === "order") { sendJson(res, 200, await shop.order(account)); return; }
+    if (action === "order") {
+      sendJson(res, 200, await shop.order(account, session?.user?.email || ""));
+      return;
+    }
     if (action === "complete") { sendJson(res, 200, await shop.complete(account, String(input.paymentId || ""))); return; }
     if (action !== "frame") { sendJson(res, 404, { error: "요청을 찾을 수 없습니다." }); return; }
     await accounts.setFrame(account, input.frame ?? null);
     sendJson(res, 200, { ok: true });
   } catch (error) {
     if (!error.status) process.stderr.write(`상점 오류: ${error.message}\n`);
-    sendJson(res, error.status || 503, { error: error.status ? error.message : "상점을 잠시 사용할 수 없습니다." });
+    const diagnostic = typeof error.diagnostic === "string" && /^[A-Z0-9_-]{1,48}$/.test(error.diagnostic) ? error.diagnostic : "";
+    sendJson(res, error.status || 503, {
+      error: error.status ? error.message : "상점을 잠시 사용할 수 없습니다.",
+      ...(diagnostic ? { diagnostic } : {}),
+    });
   }
 }
 
@@ -436,7 +446,7 @@ async function serveStatic(pathname, res, visitor = {}) {
   let decoded;
   try { decoded = decodeURIComponent(requested); } catch { res.writeHead(400); res.end("Bad request"); return; }
   if (/^\/(?:data(?:\/|$)|\.env(?:[./]|$))/i.test(decoded)) { res.writeHead(404); res.end("Not found"); return; }
-  const isPublicAsset = /^\/assets\/(?:[a-z0-9_-]+\/){0,3}[a-z0-9_-]+\.(?:svg|webp|png|jpe?g|wav|ogg|woff2)$/i.test(decoded);
+  const isPublicAsset = /^\/assets\/(?:[a-z0-9_-]+\/){0,3}[a-z0-9_-]+\.(?:svg|webp|png|jpe?g|wav|ogg|mp3|woff2)$/i.test(decoded);
   if (!PUBLIC_FILES.has(decoded) && !isPublicAsset) { res.writeHead(404); res.end("Not found"); return; }
   res.setHeader("Content-Security-Policy", securityHeaders(SECURITY_HASHES, decoded)["Content-Security-Policy"]);
   const fullPath = path.resolve(ROOT, `.${decoded}`);
@@ -496,16 +506,16 @@ const server = http.createServer(async (req, res) => {
     } catch (error) { sendJson(res, error.status || 503, { error: error.status ? error.message : "consent store unavailable" }); }
     return;
   }
-  // 어린이 모드는 IP마다 한 번만 묻는다.
-  if (req.method === "GET" && url.pathname === "/api/kids-mode") {
-    try { sendJson(res, 200, { asked: (await findHashes(kidsHashes(req))).size > 0 }); }
+  // 화면 스타일은 처음 온 IP에게 한 번만 묻는다.
+  if (req.method === "GET" && url.pathname === "/api/first-visit") {
+    try { sendJson(res, 200, { seen: (await findHashes(firstVisitHashes(req))).size > 0 }); }
     catch { sendJson(res, 503, { error: "store unavailable" }); }
     return;
   }
-  if (req.method === "POST" && url.pathname === "/api/kids-mode") {
+  if (req.method === "POST" && url.pathname === "/api/first-visit") {
     if (!validOrigin(req)) { sendJson(res, 403, { error: "origin rejected" }); return; }
     if (!auditLimited(remoteIp(req))) { sendJson(res, 429, { error: "too many requests" }); return; }
-    try { await recordHashes(kidsHashes(req)); sendJson(res, 200, { ok: true }); }
+    try { await recordHashes(firstVisitHashes(req)); sendJson(res, 200, { ok: true }); }
     catch { sendJson(res, 503, { error: "store unavailable" }); }
     return;
   }

@@ -1,7 +1,7 @@
 // Cloudflare 입구. 화면 파일은 여기서 바로 내보내고, /api 와 /ws 는 게임 서버 컨테이너로 넘긴다.
 import { DurableObject } from "cloudflare:workers";
 import { localizePage } from "../page-language.js";
-import { inlineScripts, securityHeaders } from "../security-headers.js";
+import { cacheRule, inlineScripts, securityHeaders } from "../security-headers.js";
 
 const PORT = 8080;
 // 방 12개(144명)를 돌려도 메모리 60MB 정도다. CPU는 쓴 만큼만 요금이 붙으므로 빨리 켜지도록 넉넉히 둔다.
@@ -143,11 +143,6 @@ function loadFirstPage(env, url) {
   return firstPage;
 }
 
-// 배포하는 동안에는 새 화면이 옛 파일을 받을 수 있다. 화면이 찾는 버전과 이 배포의 버전이 다르면 저장하지 못하게 한다.
-function isOtherVersion(html, version) {
-  return version !== null && !html.includes(`?v=${version}"`);
-}
-
 async function toFile(request, env, url) {
   if (request.method !== "GET" && request.method !== "HEAD") return json(405, { error: "method not allowed" });
   if (url.pathname === "/") url.pathname = "/index.html";
@@ -157,7 +152,7 @@ async function toFile(request, env, url) {
   const response = new Response(page ? localizePage(await file.text(), { country: request.cf?.country, lang: url.searchParams.get("lang") }) : file.body, file);
   if (page) for (const name of ["Content-Length", "ETag"]) response.headers.delete(name);
   for (const [name, value] of Object.entries(securityHeaders(hashes, url.pathname))) response.headers.set(name, value);
-  response.headers.set("Cache-Control", file.ok && !url.pathname.endsWith(".html") && !isOtherVersion(html, url.searchParams.get("v")) ? "public, max-age=300" : "no-store");
+  response.headers.set("Cache-Control", file.ok ? cacheRule(html, url.pathname, url.searchParams.get("v")) : "no-store");
   return response;
 }
 

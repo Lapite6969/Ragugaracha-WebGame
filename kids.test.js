@@ -10,7 +10,7 @@ const words = require("./lang-words.js");
 
 const read = (name) => fs.readFileSync(path.join(__dirname, name), "utf8");
 
-test("어린이 모드는 IP마다 한 번만 묻고, 참여 동의와는 따로 기억한다", async (t) => {
+test("화면 스타일은 처음 온 IP에게 한 번만 묻고, 참여 동의와는 따로 기억한다", async (t) => {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), "kids-"));
   t.after(() => fs.rmSync(folder, { recursive: true, force: true }));
   const code = `
@@ -19,8 +19,8 @@ test("어린이 모드는 IP마다 한 번만 묻고, 참여 동의와는 따로
     require("./server.js");
     async function run(port) {
       const origin = "http://127.0.0.1:" + port, ask = async (path, options) => { const reply = await fetch(origin + path, options); return [reply.status, await reply.json()]; };
-      const answer = (from) => ask("/api/kids-mode", { method: "POST", headers: { Origin: from, "Content-Type": "application/json" }, body: "{}" });
-      const seen = [await ask("/api/kids-mode"), (await answer("https://example.com"))[0], (await ask("/api/kids-mode"))[1], (await answer(origin))[0], (await ask("/api/kids-mode"))[1], (await ask("/api/consent/status"))[1].matches];
+      const answer = (from) => ask("/api/first-visit", { method: "POST", headers: { Origin: from, "Content-Type": "application/json" }, body: "{}" });
+      const seen = [await ask("/api/first-visit"), (await answer("https://example.com"))[0], (await ask("/api/first-visit"))[1], (await answer(origin))[0], (await ask("/api/first-visit"))[1], (await ask("/api/consent/status"))[1].matches];
       process.stdout.write("\\n@" + JSON.stringify(seen) + "\\n", () => process.exit(0));
     }`;
   const child = spawn(process.execPath, ["-e", code], { cwd: __dirname, env: { ...process.env, PORT: "0", AUDIT_DIR: folder, SUPABASE_URL: "", SUPABASE_SECRET_KEY: "" } });
@@ -28,7 +28,7 @@ test("어린이 모드는 IP마다 한 번만 묻고, 참여 동의와는 따로
   for (const stream of [child.stdout, child.stderr]) stream.on("data", (chunk) => { out += chunk; });
   await new Promise((resolve) => child.on("close", resolve));
   const seen = JSON.parse(/^@(.*)$/m.exec(out)?.[1] || "null");
-  assert.deepEqual(seen, [[200, { asked: false }], 403, { asked: false }, 200, { asked: true }, { ip: false, google: false }], out);
+  assert.deepEqual(seen, [[200, { seen: false }], 403, { seen: false }, 200, { seen: true }, { ip: false, google: false }], out);
 });
 
 test("어린이 화면의 글은 모두 영어와 일본어로 옮겨진다", () => {
@@ -55,11 +55,25 @@ test("설정에서 어린이 모드를 바꿀 수 있다", () => {
 });
 
 test("배포하는 동안 다른 버전의 파일은 저장하지 않는다", () => {
-  const source = /^function isOtherVersion\([\s\S]*?^}$/m.exec(read("cloudflare/worker.js"))[0];
-  const other = Function(`${source} return isOtherVersion;`)(), page = read("index.html");
-  for (const [, version] of [...page, ...read("about.html"), ...read("privacy.html")].join("").matchAll(/\?v=([\w-]+)"/g)) assert.equal(other(page, version), false, version);
-  assert.equal(other(page, null), false);
-  assert.equal(other(page, "play-20200101a"), true);
+  const { cacheRule } = require("./security-headers.js"), page = read("index.html");
+  const year = "public, max-age=31536000, immutable";
+  const files = [page, read("pay.html")].join("").matchAll(/([\w-]+\.(?:js|css))\?v=(\w+)/g);
+  for (const [, file, version] of files) assert.equal(cacheRule(page, `/${file}`, version), year, file);
+  assert.equal(cacheRule(page, "/game.js", "0123456789"), "no-store");
+  assert.equal(cacheRule(page, "/game.js", null), "public, max-age=300");
+  assert.equal(cacheRule(page, "/index.html", null), "no-store");
+  assert.doesNotMatch(cacheRule(page, "/assets/site-icon.svg", null), /immutable/);
+});
+
+test("올릴 파일이 최신이고, 화면이 찾는 파일은 모두 공개되어 있다", () => {
+  const { build, LATER } = require("./tools/build.js");
+  assert.deepEqual(build({ write: false }), [], "node tools/build.js 를 다시 돌려야 한다");
+  const open = read("server.js").match(/const PUBLIC_FILES = new Set\(\[(.*?)\]\)/)[1], ignore = read(".assetsignore").split(/\r?\n/);
+  const wanted = [read("index.html"), read("pay.html"), read("about.html")].join("").matchAll(/"\.\/([\w-]+\.(?:js|css))/g);
+  for (const file of new Set([...[...wanted].map((found) => found[1]), ...LATER])) {
+    assert.ok(open.includes(`"/${file}"`), `server.js: ${file}`);
+    assert.ok(ignore.includes(`!/${file}`), `.assetsignore: ${file}`);
+  }
 });
 
 test("내 직업 그림은 비지 않는다", () => {

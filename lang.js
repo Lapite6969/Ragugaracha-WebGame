@@ -166,5 +166,8 @@
 
   root.LANG = Object.freeze({ code, locale: LOCALES[code], t: (text) => translate(text), apply, start, choose });
   document.documentElement.lang = code;
-  if (code !== "ko") document.write(`<script src="./lang-words.js${new URL(document.currentScript.src).search}"><\/script>`);
+  // 필요할 때 받는 파일의 주소. 파일마다의 지문은 tools/build.js 가 index.html 에 적어 둔다.
+  const files = (document.querySelector('meta[name="files"]')?.content || "").split(" ");
+  root.fileUrl = (name) => `./${files.find((file) => file.startsWith(`${name}?`)) || name}`;
+  if (code !== "ko") document.write(`<script src="${root.fileUrl("lang-words.js")}"><\/script>`);
 })(globalThis);

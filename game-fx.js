@@ -15,7 +15,7 @@ function setupGameFx() {
   mood.id = "fxMood";
   mood.setAttribute("aria-hidden", "true");
   document.body.append(mood);
-  $("fxLevels").addEventListener("click", (event) => {
+  document.addEventListener("click", (event) => {
     const button = event.target.closest("[data-fx-level]");
     if (!button) return;
     FX.setLevel(button.dataset.fxLevel);
@@ -25,7 +25,7 @@ function setupGameFx() {
   renderFxLevels();
 }
 function renderFxLevels() {
-  for (const button of $("fxLevels").querySelectorAll("[data-fx-level]")) button.setAttribute("aria-pressed", String(button.dataset.fxLevel === FX.level));
+  for (const button of document.querySelectorAll(".fx-levels [data-fx-level]")) button.setAttribute("aria-pressed", String(button.dataset.fxLevel === FX.level));
 }
 
 /* ---------- 게임에서 일어난 일 ---------- */

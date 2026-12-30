@@ -7,15 +7,20 @@
     <meta name="google" content="notranslate" />
     <title>프로필 테두리 뽑기 | 라꾸까라차</title>
     <link rel="icon" href="./assets/site-icon.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="./styles.css?v=pay-diagnostic-20261229b" />
-    <script src="./profile-frames.js?v=play-20261227a" defer></script>
-    <script src="https://cdn.portone.io/v2/browser-sdk.js" defer></script>
-    <script src="./pay.js?v=pay-diagnostic-20261229a" defer></script>
+    <link rel="preconnect" href="https://checkout-service.prod.iamport.co" />
+    <link rel="preload" href="https://cdn.portone.io/v2/browser-sdk.js" as="script" />
+    <link rel="stylesheet" href="./frames.css?v=54feda3d9a" />
+    <link rel="stylesheet" href="./pay.css?v=3b2684a636" />
+    <script src="./profile-frames.js?v=5d205fe721" defer></script>
+    <script src="./pay.js?v=c25e96b84b" defer></script>
   </head>
   <body class="pay-page">
     <main class="pay-window">
-      <h1>프로필 테두리 뽑기</h1>
-      <div class="pay-body" id="payBody"></div>
+      <div class="pay-titlebar">
+        <h1>프로필 테두리 뽑기</h1>
+        <a class="pay-exit" href="/">나가기</a>
+      </div>
+      <div class="pay-body" id="payBody"><p>불러오는 중입니다.</p></div>
     </main>
   </body>
 </html>

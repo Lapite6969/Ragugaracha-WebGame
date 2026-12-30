@@ -1,0 +1,167 @@
+/* tools/build.js 가 themes.css 에서 만든 파일이다. 고칠 때는 themes.css 를 고치고 다시 만든다. */
+@font-face { font-family: "RaguSans"; src: url("./assets/fonts/ui-pretendard-Medium-more.woff2") format("woff2"); unicode-range: U+AC00-D7A3; font-weight: 100 599; font-display: swap; }
+@font-face { font-family: "RaguSans"; src: url("./assets/fonts/ui-pretendard-Medium.woff2") format("woff2"); font-weight: 100 599; font-display: swap; }
+@font-face { font-family: "RaguSans"; src: url("./assets/fonts/ui-pretendard-Bold-more.woff2") format("woff2"); unicode-range: U+AC00-D7A3; font-weight: 600 900; font-display: swap; }
+@font-face { font-family: "RaguSans"; src: url("./assets/fonts/ui-pretendard-Bold.woff2") format("woff2"); font-weight: 600 900; font-display: swap; }
+@font-face { font-family: "RaguDokdo"; src: url("./assets/fonts/theme-dokdo-more.woff2") format("woff2"); unicode-range: U+AC00-D7A3; font-weight: 400; font-display: swap; size-adjust: 122%; }
+@font-face { font-family: "RaguDokdo"; src: url("./assets/fonts/theme-dokdo.woff2") format("woff2"); font-weight: 400; font-display: swap; size-adjust: 122%; }
+@font-face { font-family: "RaguBlackHan"; src: url("./assets/fonts/theme-blackhan-more.woff2") format("woff2"); unicode-range: U+AC00-D7A3; font-weight: 400; font-display: swap; size-adjust: 97%; }
+@font-face { font-family: "RaguBlackHan"; src: url("./assets/fonts/theme-blackhan.woff2") format("woff2"); font-weight: 400; font-display: swap; size-adjust: 97%; }
+@font-face { font-family: "RaguJua"; src: url("./assets/fonts/theme-jua-more.woff2") format("woff2"); unicode-range: U+AC00-D7A3; font-weight: 400; font-display: swap; size-adjust: 103%; }
+@font-face { font-family: "RaguJua"; src: url("./assets/fonts/theme-jua.woff2") format("woff2"); font-weight: 400; font-display: swap; size-adjust: 103%; }
+@font-face { font-family: "RaguDoHyeon"; src: url("./assets/fonts/theme-dohyeon-more.woff2") format("woff2"); unicode-range: U+AC00-D7A3; font-weight: 400; font-display: swap; size-adjust: 106%; }
+@font-face { font-family: "RaguDoHyeon"; src: url("./assets/fonts/theme-dohyeon.woff2") format("woff2"); font-weight: 400; font-display: swap; size-adjust: 106%; }
+@font-face { font-family: "RaguSongMyung"; src: url("./assets/fonts/theme-songmyung-more.woff2") format("woff2"); unicode-range: U+AC00-D7A3; font-weight: 400; font-display: swap; size-adjust: 102%; }
+@font-face { font-family: "RaguSongMyung"; src: url("./assets/fonts/theme-songmyung.woff2") format("woff2"); font-weight: 400; font-display: swap; size-adjust: 102%; }
+@font-face { font-family: "RaguHahmlet"; src: url("./assets/fonts/theme-hahmlet-more.woff2") format("woff2"); unicode-range: U+AC00-D7A3; font-weight: 400; font-display: swap; }
+@font-face { font-family: "RaguHahmlet"; src: url("./assets/fonts/theme-hahmlet.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "RaguGugi"; src: url("./assets/fonts/theme-gugi-more.woff2") format("woff2"); unicode-range: U+AC00-D7A3; font-weight: 400; font-display: swap; size-adjust: 94%; }
+@font-face { font-family: "RaguGugi"; src: url("./assets/fonts/theme-gugi.woff2") format("woff2"); font-weight: 400; font-display: swap; size-adjust: 94%; }
+@font-face { font-family: "RaguCoding"; src: url("./assets/fonts/theme-coding-more.woff2") format("woff2"); unicode-range: U+AC00-D7A3; font-weight: 400; font-display: swap; size-adjust: 100%; }
+@font-face { font-family: "RaguCoding"; src: url("./assets/fonts/theme-coding.woff2") format("woff2"); font-weight: 400; font-display: swap; size-adjust: 100%; }
+@font-face { font-family: "RaguCoding"; src: url("./assets/fonts/theme-coding-bold-more.woff2") format("woff2"); unicode-range: U+AC00-D7A3; font-weight: 700; font-display: swap; size-adjust: 100%; }
+@font-face { font-family: "RaguCoding"; src: url("./assets/fonts/theme-coding-bold.woff2") format("woff2"); font-weight: 700; font-display: swap; size-adjust: 100%; }
+[data-ui-style="classic"] { --st-desk: none; --st-desk-color: #008080; --st-panel: #c0c0c0; --st-card: #fff; --st-title: linear-gradient(90deg, #102982, #2d91b1); --st-line: #555; --st-btn: #d9edff; --st-primary: #f0b43c; }
+[data-ui-style="horror"] {
+  --st-wall: url("./assets/themes/horror-wall.svg"); --st-plaque: url("./assets/themes/horror-plaque.svg"); --st-plaque-text: #1d0f0a; --st-row: url("./assets/themes/horror-row.svg"); --st-btn-art: url("./assets/themes/horror-btn.svg"); --st-go-art: url("./assets/themes/horror-go.svg"); --st-strip: url("./assets/themes/horror-strip.svg");
+  --st-open: st-open-horror .42s cubic-bezier(.3, 1.3, .5, 1); --st-tap: st-tap-horror; --fx-glow: #ff5a4a;
+  --st-garage: url("./assets/themes/horror-garage.svg"); --st-part: url("./assets/themes/horror-part.svg"); --st-relic: url("./assets/themes/horror-relic.svg");
+  --st-face: "RaguBlackHan"; --st-logo-face: "RaguDokdo", "RaguBlackHan", var(--font); --st-head-shadow: 0 2px 0 #4a0709;
+  --st-paper: url("./assets/themes/horror-paper.svg"); --sp-panel: #b9ab97; --sp-text: #26160f; --sp-soft: #4a3226; --sp-accent: #7a1013; --sp-line: #7d6754; --sp-card: #d2c6b3; --sp-pick: #e6c3b2; --sp-pick-text: #4a0b0d;
+  --st-desk: url("./assets/scene/horror-still.webp?v=4"); --st-frame: url("./assets/themes/horror-frame.svg"); --st-desk-color: #140f0e; --st-scheme: dark;
+  --st-panel: #1f1815; --st-text: #efe4d6; --st-soft: #c4b3a2; --st-accent: #ff9a86; --st-line: #6b564a;
+  --st-card: #2c221e; --st-card-text: #efe4d6; --st-card-soft: #c4b3a2; --st-card-accent: #ff9a86; --st-pick: #571b1a; --st-pick-text: #fff0e6;
+  --st-title: linear-gradient(#54413a, #2a1f1b); --st-title-text: #f7e9d8; --st-btn: linear-gradient(#4a3a33, #2f2420); --st-btn-text: #f4e7d7; --st-btn-line: #8d7566;
+  --st-primary: linear-gradient(#b21d26, #7c1016); --st-primary-text: #fff; --st-primary-line: #e2685f; --st-danger: #9c1720; --st-danger-line: #e2685f; --st-ok: #3c6137;
+  --st-input: #120d0b; --st-input-text: #f4e7d7; --st-note: #3a2a14; --st-note-text: #f7dda3; --st-note-line: #a07a35;
+  --st-map: #141a17; --st-map-line: #6f5747; --st-map-road: #4a392e; --st-map-text: #f0e0ca; --st-map-name: #fff3e6; --st-map-halo: #0b0807; --st-map-danger: #ff9184; --st-map-warn: #ffb877;
+  --st-logo: #d9c6ae; --st-logo-shadow: 0 3px 0 #5a0c10, 0 0 14px #000;
+}
+[data-ui-style="pink"] {
+  --st-wall: url("./assets/themes/pink-wall.svg"); --st-plaque: url("./assets/themes/pink-plaque.svg"); --st-plaque-text: #6d1c40; --st-row: url("./assets/themes/pink-row.svg"); --st-btn-art: url("./assets/themes/pink-btn.svg"); --st-go-art: url("./assets/themes/pink-go.svg"); --st-strip: url("./assets/themes/pink-strip.svg");
+  --st-open: st-open-pink .42s cubic-bezier(.3, 1.5, .5, 1); --st-tap: st-tap-pink; --fx-glow: #ff8fc0;
+  --st-garage: url("./assets/themes/pink-garage.svg"); --st-part: url("./assets/themes/pink-part.svg"); --st-relic: url("./assets/themes/pink-relic.svg");
+  --st-face: "RaguJua"; --st-head-shadow: 1px 1px 0 #fff, -1px 1px 0 #fff, 0 2px 0 #ffc9dc;
+  --st-desk: url("./assets/scene/pink-bg.webp?v=4"); --st-frame: url("./assets/themes/pink-frame.svg"); --st-desk-color: #ffcfe1; --st-scheme: light;
+  --st-panel: #fff1f6; --st-text: #572039; --st-soft: #834261; --st-accent: #b01f5e; --st-line: #f0a3c0;
+  --st-card: #fff; --st-card-text: #572039; --st-card-soft: #834261; --st-card-accent: #b01f5e; --st-pick: #ffdbe8; --st-pick-text: #6d1c40;
+  --st-title: linear-gradient(#ffc4da, #ff9dc1); --st-title-text: #6d1c40; --st-btn: linear-gradient(#fff, #ffe6ef); --st-btn-text: #9c1f55; --st-btn-line: #f08fb3;
+  --st-primary: linear-gradient(#d93f7e, #bd2562); --st-primary-text: #fff; --st-primary-line: #ffb3cd; --st-danger: #c22440; --st-danger-line: #ffb3bd; --st-ok: #217a58;
+  --st-input: #fff; --st-input-text: #572039; --st-note: #fff4cf; --st-note-text: #6a4710; --st-note-line: #e6b94e;
+  --st-map: #ffd5e3; --st-map-line: #f5a9c5; --st-map-road: #fff; --st-map-text: #8a2656; --st-map-name: #4d1a33; --st-map-halo: #fff; --st-map-danger: #b8122e; --st-map-warn: #a34708;
+  --st-logo: #d2346f; --st-logo-shadow: 0 0 0 #fff, 2px 2px 0 #fff, -2px 2px 0 #fff, 2px -2px 0 #fff, -2px -2px 0 #fff, 0 5px 0 #f7a8c6; --st-radius: 12px;
+}
+[data-ui-style="cyber"] {
+  --st-wall: url("./assets/themes/cyber-wall.svg"); --st-plaque: url("./assets/themes/cyber-plaque.svg"); --st-plaque-text: #c9fbff; --st-row: url("./assets/themes/cyber-row.svg"); --st-btn-art: url("./assets/themes/cyber-btn.svg"); --st-go-art: url("./assets/themes/cyber-go.svg"); --st-strip: url("./assets/themes/cyber-strip.svg");
+  --st-open: st-open-cyber .32s cubic-bezier(.2, .8, .2, 1); --st-tap: st-tap-cyber; --fx-glow: #4beaff;
+  --st-garage: url("./assets/themes/cyber-garage.svg"); --st-part: url("./assets/themes/cyber-part.svg"); --st-relic: url("./assets/themes/cyber-relic.svg");
+  --st-face: "RaguDoHyeon"; --st-face-space: .02em; --st-head-shadow: 0 0 9px rgba(75, 234, 255, .65);
+  --st-desk: url("./assets/scene/cyber-bg.webp?v=4"); --st-frame: url("./assets/themes/cyber-frame.svg"); --st-desk-color: #0b1730; --st-scheme: dark;
+  --st-panel: #0a1426; --st-text: #dcf7ff; --st-soft: #9cc4d3; --st-accent: #4beaff; --st-line: #1f7f96;
+  --st-card: #10213a; --st-card-text: #dcf7ff; --st-card-soft: #9cc4d3; --st-card-accent: #4beaff; --st-pick: #3a1f63; --st-pick-text: #ffe3fa;
+  --st-title: linear-gradient(90deg, #0e3350, #14264f 60%, #4a1c5e); --st-title-text: #8ff4ff; --st-btn: linear-gradient(#123454, #0d2440); --st-btn-text: #c4f7ff; --st-btn-line: #25b9d1;
+  --st-primary: linear-gradient(#ab2ea4, #74208f); --st-primary-text: #fff; --st-primary-line: #ff6bdc; --st-danger: #a91c49; --st-danger-line: #ff6b8f; --st-ok: #0f6d5a;
+  --st-input: #060d1a; --st-input-text: #dcf7ff; --st-note: #2a2508; --st-note-text: #ffe574; --st-note-line: #d9b51c;
+  --st-map: #04081a; --st-map-line: #1d5f7a; --st-map-road: #14304c; --st-map-text: #b4f3ff; --st-map-name: #f1fcff; --st-map-halo: #03060f; --st-map-danger: #ff8fae; --st-map-warn: #ffb45e;
+  --st-logo: #9af6ff; --st-logo-shadow: 0 0 12px #13b9d8, 0 0 3px #13b9d8, 3px 3px 0 #a1268f;
+}
+[data-ui-style="dungeon"] {
+  --st-wall: url("./assets/themes/dungeon-wall.svg"); --st-plaque: url("./assets/themes/dungeon-plaque.svg"); --st-plaque-text: #fbe7bc; --st-row: url("./assets/themes/dungeon-row.svg"); --st-btn-art: url("./assets/themes/dungeon-btn.svg"); --st-go-art: url("./assets/themes/dungeon-go.svg"); --st-strip: url("./assets/themes/dungeon-strip.svg");
+  --st-open: st-open-dungeon .4s cubic-bezier(.2, .9, .3, 1); --st-tap: st-tap-dungeon; --fx-glow: #ffb454;
+  --st-garage: url("./assets/themes/dungeon-garage.svg"); --st-part: url("./assets/themes/dungeon-part.svg"); --st-relic: url("./assets/themes/dungeon-relic.svg");
+  --st-face: "RaguSongMyung"; --st-head-shadow: 0 2px 0 rgba(0, 0, 0, .65);
+  --st-paper: url("./assets/themes/dungeon-paper.svg"); --sp-panel: #d8c08c; --sp-text: #33220f; --sp-soft: #573f22; --sp-accent: #6e2413; --sp-line: #98763d; --sp-card: #ead9ae; --sp-pick: #f6d98a; --sp-pick-text: #33220f;
+  --st-desk: url("./assets/scene/dungeon-still.webp?v=4"); --st-frame: url("./assets/themes/dungeon-frame.svg"); --st-desk-color: #2b2620; --st-scheme: dark;
+  --st-panel: #2a241e; --st-text: #f2e6cd; --st-soft: #cdbb9b; --st-accent: #f3cb78; --st-line: #846639;
+  --st-card: #dcc79b; --st-card-text: #33220f; --st-card-soft: #573f22; --st-card-accent: #6e2413; --st-pick: #f3dfac; --st-pick-text: #33220f;
+  --st-title: linear-gradient(#6a5844, #3a3026); --st-title-text: #fbe7bc; --st-btn: linear-gradient(#5b4730, #3c2e1e); --st-btn-text: #f9e8c5; --st-btn-line: #b58c49;
+  --st-primary: linear-gradient(#a23422, #6f1d13); --st-primary-text: #fff3df; --st-primary-line: #e0a05a; --st-danger: #8a2318; --st-danger-line: #e08a6a; --st-ok: #45612d;
+  --st-input: #f2e3bc; --st-input-text: #2b1c0c; --st-note: #ead395; --st-note-text: #38260b; --st-note-line: #a37c30;
+  --st-map: #2a251f; --st-map-line: #6c5f4d; --st-map-road: #4c4336; --st-map-text: #ffecc4; --st-map-name: #fff5df; --st-map-halo: #14100b; --st-map-danger: #ff9c86; --st-map-warn: #ffbe78;
+  --st-logo: #f0cb7e; --st-logo-shadow: 0 3px 0 #59401b, 0 0 14px #000;
+}
+[data-ui-style="pirate"] {
+  --st-wall: url("./assets/themes/pirate-wall.svg"); --st-plaque: url("./assets/themes/pirate-plaque.svg"); --st-plaque-text: #ffeec6; --st-row: url("./assets/themes/pirate-row.svg"); --st-btn-art: url("./assets/themes/pirate-btn.svg"); --st-go-art: url("./assets/themes/pirate-go.svg"); --st-strip: url("./assets/themes/pirate-strip.svg");
+  --st-open: st-open-pirate .6s cubic-bezier(.3, .9, .4, 1); --st-tap: st-tap-pirate; --fx-glow: #ffd071;
+  --st-garage: url("./assets/themes/pirate-garage.svg"); --st-part: url("./assets/themes/pirate-part.svg"); --st-relic: url("./assets/themes/pirate-relic.svg");
+  --st-face: "RaguHahmlet"; --st-head-shadow: none;
+  --st-paper: url("./assets/themes/pirate-paper.svg"); --sp-panel: #1c130d; --sp-text: #f3e6c8; --sp-soft: #c9b38a; --sp-accent: #e0b06a; --sp-line: #6d4a2e; --sp-card: #2a1d13; --sp-pick: #5a2b1a; --sp-pick-text: #ffe9c4;
+  --st-desk: url("./assets/scene/pirate-bg.webp?v=4"); --st-frame: url("./assets/themes/pirate-frame.svg"); --st-desk-color: #1c1612; --st-scheme: dark;
+  --st-panel: #1c130d; --st-text: #f3e6c8; --st-soft: #c9b38a; --st-accent: #e0b06a; --st-line: #6d4a2e;
+  --st-card: #2a1d13; --st-card-text: #f3e6c8; --st-card-soft: #c9b38a; --st-card-accent: #e0b06a; --st-pick: #5a2b1a; --st-pick-text: #ffe9c4;
+  --st-title: linear-gradient(#33241a, #261a12); --st-title-text: #f0d5a0; --st-btn: linear-gradient(#3f2d20, #2c1f15); --st-btn-text: #f3e6c8; --st-btn-line: #7d5a3a;
+  --st-primary: linear-gradient(#8a3020, #652014); --st-primary-text: #fff4e0; --st-primary-line: #b5664a; --st-danger: #7a2416; --st-danger-line: #e58f6c; --st-ok: #55683a;
+  --st-input: #120b07; --st-input-text: #f3e6c8; --st-note: #33240f; --st-note-text: #f0d5a0; --st-note-line: #8f6b34;
+  --st-map: #c9b083; --st-map-line: #6b4a2a; --st-map-road: #7a5530; --st-map-text: #2b1a0b; --st-map-name: #2b1a0b; --st-map-halo: #ecd9ae; --st-map-danger: #8a1f10; --st-map-warn: #7a4a08;
+  --st-logo: #ffe9c0; --st-logo-shadow: 0 2px 0 #3a1c0c, 0 0 10px #000;
+}
+[data-ui-style="space"] {
+  --st-wall: url("./assets/themes/space-wall.svg"); --st-plaque: url("./assets/themes/space-plaque.svg"); --st-plaque-text: #f0f8ff; --st-row: url("./assets/themes/space-row.svg"); --st-btn-art: url("./assets/themes/space-btn.svg"); --st-go-art: url("./assets/themes/space-go.svg"); --st-strip: url("./assets/themes/space-strip.svg");
+  --st-open: st-open-space .36s cubic-bezier(.2, .8, .2, 1); --st-tap: st-tap-space; --fx-glow: #7fdcff;
+  --st-garage: url("./assets/themes/space-garage.svg"); --st-part: url("./assets/themes/space-part.svg"); --st-relic: url("./assets/themes/space-relic.svg");
+  --st-face: "RaguGugi"; --st-head-shadow: 0 0 10px rgba(103, 211, 255, .6);
+  --st-desk: url("./assets/scene/space-bg.webp?v=4"); --st-frame: url("./assets/themes/space-frame.svg"); --st-desk-color: #0a1a38; --st-scheme: dark;
+  --st-panel: #0f1d33; --st-text: #e5f1ff; --st-soft: #a9c0d6; --st-accent: #86dbff; --st-line: #47708f;
+  --st-card: #182b49; --st-card-text: #e5f1ff; --st-card-soft: #a9c0d6; --st-card-accent: #86dbff; --st-pick: #24507c; --st-pick-text: #fff;
+  --st-title: linear-gradient(#4a6078, #23364d); --st-title-text: #f0f8ff; --st-btn: linear-gradient(#28486d, #18304f); --st-btn-text: #e6f5ff; --st-btn-line: #68b6e4;
+  --st-primary: linear-gradient(#1c70b0, #114f86); --st-primary-text: #fff; --st-primary-line: #9be0ff; --st-danger: #a22c42; --st-danger-line: #ff9aac; --st-ok: #166b5b;
+  --st-input: #081325; --st-input-text: #e5f1ff; --st-note: #2b3142; --st-note-text: #ffe6a8; --st-note-line: #c9a649;
+  --st-map: #04060f; --st-map-line: #2f5a7d; --st-map-road: #1a3557; --st-map-text: #cfeaff; --st-map-name: #fff; --st-map-halo: #04070f; --st-map-danger: #ff9aac; --st-map-warn: #ffbd6b;
+  --st-logo: #eaf6ff; --st-logo-shadow: 0 0 14px #2b8fd0, 0 3px 0 #2f5878;
+}
+[data-ui-style="dev"] {
+  --st-wall: url("./assets/themes/dev-wall.svg"); --st-plaque: none; --st-plaque-text: #94f7b5; --st-row: url("./assets/themes/dev-row.svg"); --st-btn-art: url("./assets/themes/dev-btn.svg"); --st-go-art: url("./assets/themes/dev-go.svg"); --st-strip: url("./assets/themes/dev-strip.svg");
+  --st-open: st-open-dev .3s steps(9, end); --st-tap: st-tap-dev; --fx-glow: #6cf298;
+  --st-garage: url("./assets/themes/dev-garage.svg"); --st-part: url("./assets/themes/dev-part.svg"); --st-relic: url("./assets/themes/dev-relic.svg");
+  --st-face: "RaguCoding"; --st-face-weight: 700; --st-head-shadow: 0 0 8px rgba(80, 230, 130, .4);
+  --st-desk: url("./assets/scene/dev-still.webp?v=4"); --st-frame: url("./assets/themes/dev-frame.svg"); --st-desk-color: #0d1410; --st-scheme: dark;
+  --st-panel: #151a18; --st-text: #d3f3dc; --st-soft: #90bd9f; --st-accent: #6cf298; --st-line: #2f7d4a;
+  --st-card: #1c2420; --st-card-text: #d3f3dc; --st-card-soft: #90bd9f; --st-card-accent: #6cf298; --st-pick: #1f4a30; --st-pick-text: #eafff0;
+  --st-title: #262d2a; --st-title-text: #94f7b5; --st-btn: #14261b; --st-btn-text: #b2f5c7; --st-btn-line: #3a9a5c;
+  --st-primary: #1c6f3d; --st-primary-text: #fff; --st-primary-line: #5df08c; --st-danger: #8a2b2b; --st-danger-line: #f08a8a; --st-ok: #1c6f3d;
+  --st-input: #070c09; --st-input-text: #cdf6d8; --st-note: #1f2411; --st-note-text: #efe19a; --st-note-line: #8a7f35;
+  --st-map: #050f0a; --st-map-line: #1f5a35; --st-map-road: #13251a; --st-map-text: #a8f5c2; --st-map-name: #e6ffee; --st-map-halo: #030704; --st-map-danger: #ff9d9d; --st-map-warn: #f0c06a;
+  --st-logo: #7ff5a6; --st-logo-shadow: 0 0 10px #1c8a48;
+  --st-font: "RaguCoding", "D2Coding", Consolas, "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", "Yu Gothic UI", "Hiragino Sans", monospace;
+}
+@layer ui-pro, ui-style;
+@layer ui-style {
+:where(html[data-ui-style] body) :where(:is(p, span, b, strong, small, em, i, u, h1, h2, h3, h4, label, legend, summary, li, dt, dd, time, output, a, td, th, div, section, article, header, footer, form, details, ul, ol, dl, fieldset, nav, aside):not(svg *, #kidsGame, #kidsGame *, .gangnam-map, .gangnam-map *, .game-cutin, .game-cutin *, .garage-scene, .garage-scene *, .restaurant-soup-canvas, .restaurant-soup-canvas *, .church-prayer-game *, .has-frame, .has-frame *, .frame-sample, .frame-sample *, .promo-card, .promo-card *, .style-sample, .style-sample *, .skin-sample, .player-app-avatar, .player-app-avatar *, .avatar-block, .avatar-block *, .live-chat-avatar, .live-chat-avatar *, .social-avatar, .social-avatar *, .vote-chat-avatar, .vote-chat-avatar *, .rank-avatar, .rank-avatar *, .profile-avatar, .profile-avatar *, .brand-glyph, .brand-glyph *, .settings-entry > i, .quick-action-icon, .quick-action-icon *, .app-notification-dot, .count-badge, .fx-desk, .fx-desk *, .modal-backdrop, .job-picker[data-mode="ranked"], .job-picker[data-mode="ranked"] *, .google-logo, #storyTalk, #storyTalk *, #movie, #movie *, .way, .way *, .way-beat, .way-beat *)) {
+  color: inherit !important; background-color: transparent !important; background-image: none !important; border-color: var(--st-line) !important; text-shadow: none !important;
+}
+:where(html[data-ui-style] body) :where(:is(button, .howto-questions li p b, .rules-app-body p > b, .modal-body p > b, .chat-report):not(#kidsGame *, .talk-choices *, .talk-tools *, .gangnam-map *, .movie-skip, .promo-card, .promo-dots *, .garage-scene *, .restaurant-soup-canvas *, .church-prayer-game *, .job-picker[data-mode="ranked"] *, .game-player-name, .incident-place, .settings-entry > i, .app-window-resize-handle)) {
+  border-color: var(--st-btn-line) !important; border-style: solid !important; background: var(--st-btn) !important; color: var(--st-btn-text) !important; text-shadow: none !important; box-shadow: none !important;
+}
+html.world-wait body { visibility: hidden !important; }
+#sceneLive { position: absolute !important; inset: 0 !important; display: block !important; width: 100% !important; height: 100% !important; }
+html[data-wallpaper] body:not(.story-talking) #sceneLive { display: none !important; }
+body.game-immersive .fx-desk i { animation-play-state: paused !important; }
+[data-ui-style][data-fx="calm"] .fx-desk i { animation-play-state: paused !important; }
+}
+@layer ui-pro {
+}
+@keyframes st-open-horror { from { opacity: 0; translate: 0 -44px; rotate: -1.8deg; } 55% { opacity: 1; translate: 0 5px; rotate: .8deg; } 80% { translate: 0 -2px; rotate: -.3deg; } }
+@keyframes st-open-pink { from { opacity: 0; scale: .7; rotate: -2deg; } 60% { opacity: 1; scale: 1.035; rotate: .6deg; } }
+@keyframes st-open-cyber { from { clip-path: inset(49% -30px 49% -30px); translate: -12px 0; } 60% { clip-path: inset(0 -30px 0 -30px); translate: 4px 0; } to { clip-path: inset(-30px); } }
+@keyframes st-open-dungeon { from { opacity: 0; clip-path: inset(-30px -30px 100% -30px); translate: 0 -14px; } 30% { opacity: 1; } to { clip-path: inset(-30px); } }
+@keyframes st-open-pirate { from { opacity: 0; rotate: 4deg; translate: 0 -26px; } 35% { opacity: 1; rotate: -1.8deg; translate: 0 2px; } 65% { rotate: .9deg; translate: 0 0; } }
+@keyframes st-open-space { from { clip-path: inset(-30px 50%); filter: brightness(1.4); } to { clip-path: inset(-30px); } }
+@keyframes st-open-dev { from { clip-path: inset(-30px -30px 100% -30px); } to { clip-path: inset(-30px); } }
+@keyframes st-tap-horror { 30% { translate: -3px 1px; rotate: -.8deg; filter: brightness(.8); } 65% { translate: 2px 0; rotate: .5deg; } }
+@keyframes st-tap-pink { 35% { scale: 1.06 .88; } 70% { scale: .97 1.05; } }
+@keyframes st-tap-cyber { 25% { translate: 5px 0; } 50% { translate: -4px 0; } 75% { translate: 2px 0; } }
+@keyframes st-tap-dungeon { 40% { translate: 0 4px; filter: brightness(.78); } }
+@keyframes st-tap-pirate { 35% { rotate: 2.2deg; } 70% { rotate: -1.2deg; } }
+@keyframes st-tap-space { 40% { scale: .96; filter: brightness(1.25); } }
+@keyframes st-tap-dev { 0%, 60% { filter: hue-rotate(0) contrast(1.5) brightness(1.3); } }
+.style-choices { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.style-choices > button { display: grid; gap: 7px; justify-items: center; align-content: start; min-width: 0; padding: 7px 7px 9px; border: 3px solid #999; background: #fff; color: #111; font: 16px/1.25 var(--sans); word-break: keep-all; cursor: pointer; }
+.style-choices > button[aria-pressed="true"] { border-color: #1a56c4; background: #dfeeff; }
+.style-sample { display: grid; place-items: center; width: 100%; aspect-ratio: 16 / 10; background: var(--st-desk-color) var(--st-desk) center / cover no-repeat; }
+.style-sample-window { display: grid; align-content: start; gap: 4px; width: 56%; height: 66%; border: 1px solid var(--st-line); background: var(--st-panel); }
+.style-sample-window > i { display: block; height: 7px; margin: 0 5px; background: var(--st-card); box-shadow: 0 0 0 1px var(--st-line); }
+.style-sample-window > i:first-child { height: 10px; margin: 0; background: var(--st-title); }
+.style-sample-window > i:last-child { width: 45%; background: var(--st-primary); }
+@media (max-width: 620px) {
+.style-choices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

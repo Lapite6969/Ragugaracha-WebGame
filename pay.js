@@ -5,23 +5,81 @@ const params = new URLSearchParams(location.search);
 const orderId = params.get("order") || "";
 const escapeText = (text) => String(text ?? "").replace(/[&<>"']/g, (letter) => `&#${letter.charCodeAt(0)};`);
 
+/* ---------- 미리 준비하기 ---------- */
+
+// 결제창 파일은 화면과 따로 받는다. 늦게 와도 상점은 먼저 보이고, 못 받았으면 누를 때 다시 받는다.
+let sdkLoading = null;
+function loadSdk() {
+  if (window.PortOne?.requestPayment) return Promise.resolve(window.PortOne);
+  sdkLoading ||= new Promise((done, fail) => {
+    const script = document.createElement("script"), problem = () => { sdkLoading = null; script.remove(); fail(new Error("포트원 결제창을 불러오지 못했습니다. 잠시 뒤 다시 시도해 주세요.")); };
+    script.src = "https://cdn.portone.io/v2/browser-sdk.js";
+    script.addEventListener("load", () => window.PortOne?.requestPayment ? done(window.PortOne) : problem());
+    script.addEventListener("error", problem);
+    document.head.append(script);
+  });
+  return sdkLoading;
+}
+// 주문을 미리 만들어 두면 누르자마자 결제창이 열린다. 끝나지 않은 주문은 계정마다 하나뿐이고 다시 쓰이므로, 결제하지 않고 나가도 쌓이지 않는다.
+const ORDER_FRESH_MS = 5 * 60_000;
+let prepared = null;
+async function requestOrder() {
+  const response = await fetch("/api/shop/order", {
+    method: "POST",
+    credentials: "same-origin",
+    headers: { "Content-Type": "application/json" },
+    body: "{}",
+  });
+  const order = await response.json();
+  if (!response.ok) throw Object.assign(new Error(order.error || "주문을 만들지 못했습니다."), { code: order.diagnostic });
+  return order;
+}
+function prepareOrder() {
+  if (!prepared || Date.now() - prepared.at > ORDER_FRESH_MS) {
+    const mine = { at: Date.now(), order: requestOrder() };
+    mine.order.catch(() => { if (prepared === mine) prepared = null; });
+    prepared = mine;
+  }
+  return prepared.order;
+}
+// 게임 화면의 상점에서 방금 본 내용이 있으면 그것부터 보여 준다.
+function recentShop() {
+  try {
+    const { at, shop } = JSON.parse(sessionStorage.getItem("blockout_shop") || "{}");
+    sessionStorage.removeItem("blockout_shop");
+    return shop?.account && Date.now() - at < 60_000 ? shop : null;
+  } catch { return null; }
+}
+
+// 결제창이 보안 정책에 막히면 기록만 남긴다. 화면에는 테스트 결제일 때만 보여 준다.
+let testMode = false;
 window.addEventListener("securitypolicyviolation", (event) => {
   const blocked = String(event.blockedURI || "unknown");
   let blockedHost = blocked;
   try { blockedHost = new URL(blocked).host || blocked; } catch {}
-  const diagnostic = `CSP 차단: ${event.violatedDirective || "unknown"} · ${blockedHost}`;
   console.warn("Payment CSP violation", { directive: event.violatedDirective, blockedHost, documentPath: location.pathname });
+  if (testMode) showStatus(`CSP 차단: ${event.violatedDirective || "unknown"} · ${blockedHost}`);
+});
+
+const won = (price) => `${Number(price || 5000).toLocaleString()}원`;
+// 손님에게는 쉬운 말만 보여 주고, 문의할 때 쓸 짧은 코드만 뒤에 붙인다. 결제사 오류 전문은 테스트 결제일 때만 보인다.
+function problemText(error, fallback) {
+  if (error?.pgMessage || error?.pgCode) console.warn("Payment failed", { code: error.code, pgCode: error.pgCode, pgMessage: error.pgMessage });
+  const details = testMode ? [error?.pgCode && `pgCode=${error.pgCode}`, error?.pgMessage && String(error.pgMessage).slice(0, 180)] : [];
+  return [error?.message || fallback, error?.code && `문의 코드 ${error.code}`, ...details].filter(Boolean).join(" · ");
+}
+function showStatus(text) {
   let status = document.getElementById("paymentStatus");
   if (!status) {
     status = document.createElement("p");
     status.id = "paymentStatus";
     status.setAttribute("role", "status");
     status.setAttribute("aria-live", "polite");
+    const button = document.getElementById("drawFrame");
+    if (button) button.before(status); else payBody.append(status);
   }
-  status.classList.add("pay-diagnostic");
-  document.body.append(status);
-  status.textContent = diagnostic;
-});
+  status.textContent = text;
+}
 
 function frameSample(id, stage) {
   return `<span class="frame-sample has-frame">${profileFrameMarkup({ id, stage })}</span>`;
@@ -38,10 +96,10 @@ function renderShop(shop, message = "") {
   const chance = remaining.length ? Number((100 / remaining.length).toFixed(1)) : 0;
   const disabled = !shop.open || !remaining.length;
   payBody.innerHTML = `
-    <div class="pay-price"><span>프로필 테두리 뽑기 1회</span><span>${Number(shop.price || 5000).toLocaleString()}원</span></div>
+    <div class="pay-price"><span>프로필 테두리 뽑기 1회</span><span>${won(shop.price)}</span></div>
     ${remaining.length ? `<p>남은 ${remaining.length}개 중 하나가 같은 확률(${chance}%)로 나옵니다. 이미 가진 테두리는 다시 나오지 않습니다.</p><div class="pay-frames">${remaining.map((id) => `<span>${frameSample(id, account.stage)}${escapeText(PROFILE_FRAMES[id].name)}</span>`).join("")}</div>` : "<p>모든 테두리를 이미 가지고 있습니다.</p>"}
     ${message ? `<p id="paymentStatus" role="status" aria-live="polite">${escapeText(message)}</p>` : ""}
-    <button type="button" class="is-main" id="drawFrame" ${disabled ? "disabled" : ""}>${shop.open ? "뽑기 · 5,000원" : "결제 연결 필요"}</button>`;
+    <button type="button" class="is-main" id="drawFrame" ${disabled ? "disabled" : ""}>${!remaining.length ? "모두 모았습니다" : shop.open ? `뽑기 · ${won(shop.price)}` : "지금은 결제할 수 없습니다"}</button>`;
   document.getElementById("drawFrame")?.addEventListener("click", beginDraw);
 }
 
@@ -53,27 +111,24 @@ async function getShop() {
 }
 
 async function beginDraw(event) {
-  const button = event.currentTarget;
+  const button = event.currentTarget, label = button.textContent;
+  let requestedPaymentId = "";
   button.disabled = true;
+  button.dataset.busy = "1";
   button.textContent = "결제창을 여는 중입니다.";
   try {
-    if (!window.PortOne?.requestPayment) throw new Error("포트원 결제창을 불러오지 못했습니다. 잠시 뒤 다시 시도해 주세요.");
-    const response = await fetch("/api/shop/order", {
-      method: "POST",
-      credentials: "same-origin",
-      headers: { "Content-Type": "application/json" },
-      body: "{}",
-    });
-    const order = await response.json();
-    if (!response.ok) throw new Error(order.error || "주문을 만들지 못했습니다.");
+    const [portone, order] = await Promise.all([loadSdk(), prepareOrder()]);
+    // 한 번 쓴 주문은 다음에 누를 때 서버에 다시 물어본다. 그사이 결제됐으면 서버가 알려 준다.
+    prepared = null;
+    if (order.completed && order.orderId) {
+      await showVerifiedReward(order.orderId, true);
+      return;
+    }
     if (order.orderId !== order.payment?.paymentId || !order.payment?.storeId || !order.payment?.channelKey) throw new Error("주문 정보를 확인하지 못했습니다.");
-    const result = await window.PortOne.requestPayment(order.payment);
+    requestedPaymentId = order.orderId;
+    const result = await portone.requestPayment(order.payment);
     if (!result) return;
     if (result.code) {
-      if (result.code === "PAYMENT_ALREADY_PAID") {
-        await showVerifiedReward(order.orderId);
-        return;
-      }
       const error = new Error(result.message || "결제가 완료되지 않았습니다.");
       error.code = result.code;
       error.pgCode = result.pgCode;
@@ -82,25 +137,23 @@ async function beginDraw(event) {
     }
     await showVerifiedReward(result.paymentId || order.orderId);
   } catch (error) {
-    button.disabled = false;
-    button.textContent = "뽑기 · 5,000원";
-    let status = document.getElementById("paymentStatus");
-    if (!status) {
-      status = document.createElement("p");
-      status.id = "paymentStatus";
-      status.setAttribute("role", "status");
-      payBody.insertBefore(status, button);
+    const alreadyPaid = error?.code === "PAYMENT_ALREADY_PAID" || String(error?.message || "").includes("PAYMENT_ALREADY_PAID");
+    if (alreadyPaid && requestedPaymentId) {
+      try {
+        await showVerifiedReward(requestedPaymentId);
+        return;
+      } catch (verificationError) {
+        error = verificationError;
+      }
     }
-    status.textContent = [
-      error.message || "결제를 시작하지 못했습니다.",
-      error.code && `code=${error.code}`,
-      error.pgCode && `pgCode=${error.pgCode}`,
-      error.pgMessage && `pgMessage=${String(error.pgMessage).slice(0, 180)}`,
-    ].filter(Boolean).join(" · ");
+    button.disabled = false;
+    delete button.dataset.busy;
+    button.textContent = label;
+    showStatus(problemText(error, "결제를 시작하지 못했습니다."));
   }
 }
 
-async function showVerifiedReward(paymentId) {
+async function showVerifiedReward(paymentId, earlier = false) {
   const response = await fetch("/api/shop/complete", {
     method: "POST",
     credentials: "same-origin",
@@ -108,49 +161,74 @@ async function showVerifiedReward(paymentId) {
     body: JSON.stringify({ paymentId }),
   });
   const result = await response.json();
-  if (!response.ok) throw new Error(result.error || "결제 결과를 확인하지 못했습니다.");
+  if (!response.ok) {
+    const error = new Error(result.error || "결제 결과를 확인하지 못했습니다.");
+    if (typeof result.diagnostic === "string") error.code = result.diagnostic;
+    throw error;
+  }
   if (result.status !== "paid" || !result.frame) throw new Error("결제 결과를 확인하지 못했습니다.");
+  // 주소에 남은 주문 번호를 지운다. 새로고침해도 뽑기 결과가 다시 뜨지 않는다.
+  history.replaceState(null, "", location.pathname);
   const updated = await getShop();
   renderShop(updated);
-  showReward(result.frame, updated.account?.stage || 1);
+  showReward(result.frame, updated.account?.stage || 1, earlier);
 }
 
-function showReward(frameId, stage) {
+function showReward(frameId, stage, earlier = false) {
   const reward = document.createElement("div");
   reward.className = "pay-reward-shade";
   reward.setAttribute("role", "dialog");
   reward.setAttribute("aria-modal", "true");
   reward.setAttribute("aria-label", "뽑기 보상");
-  reward.innerHTML = `<div class="pay-reward-card"><p>뽑기 완료</p><div class="pay-reward-frame">${frameSample(frameId, stage)}</div><strong>${escapeText(PROFILE_FRAMES[frameId]?.name || "프로필 테두리")}</strong><small>화면을 누르면 뽑기 화면으로 돌아갑니다.</small></div>`;
+  reward.innerHTML = `<div class="pay-reward-card"><p>${earlier ? "지난번에 결제한 뽑기입니다" : "뽑기 완료"}</p><div class="pay-reward-frame">${frameSample(frameId, stage)}</div><strong>${escapeText(PROFILE_FRAMES[frameId]?.name || "프로필 테두리")}</strong><small>화면을 누르면 뽑기 화면으로 돌아갑니다.</small></div>`;
+  reward.tabIndex = -1;
   reward.addEventListener("click", () => reward.remove(), { once: true });
+  reward.addEventListener("keydown", (event) => { if (["Enter", " ", "Escape"].includes(event.key)) reward.remove(); });
   document.body.append(reward);
-  reward.focus?.();
+  reward.focus();
 }
 
 async function showOrder() {
+  const paymentId = params.get("paymentId"), code = params.get("code"), returned = Boolean(orderId || paymentId || code);
+  const recent = returned ? null : recentShop();
+  if (recent) { testMode = Boolean(recent.test); renderShop(recent); }
+  if (!returned) loadSdk().catch(() => {});
   let shop;
   try {
     shop = await getShop();
+    testMode = Boolean(shop.test);
   } catch (error) {
+    if (recent) return;
     payBody.innerHTML = `<p role="alert">${escapeText(error.message || "상점을 열지 못했습니다.")}</p>`;
     return;
   }
+  // 먼저 보여 준 화면에서 이미 뽑기를 눌렀으면 그쪽에 맡긴다. 지난 주문이 있었다면 그때 서버가 함께 알려 준다.
+  if (document.getElementById("drawFrame")?.dataset.busy) return;
 
-  const paymentStatus = params.get("payment");
-  const paymentId = params.get("paymentId");
-  const paymentError = params.get("code");
-  if (paymentError) {
-    renderShop(shop, params.get("message") || "결제가 완료되지 않았습니다.");
+  // 결제하고 나서 화면이 닫혔던 주문은 상점을 여는 순간 서버가 마저 처리해서 알려 준다.
+  if (shop.restored) {
+    history.replaceState(null, "", location.pathname);
+    renderShop(shop);
+    showReward(shop.restored, shop.account?.stage || 1, !paymentId);
     return;
   }
-  if (paymentStatus === "failed") { renderShop(shop, "결제가 완료되지 않았습니다."); return; }
-  if (!paymentId) { renderShop(shop); return; }
-  if (orderId && orderId !== paymentId) { renderShop(shop, "주문 정보를 확인할 수 없습니다."); return; }
+  if (orderId && paymentId && orderId !== paymentId) { renderShop(shop, "주문 정보를 확인할 수 없습니다."); return; }
+  if (code && code !== "PAYMENT_ALREADY_PAID") {
+    renderShop(shop, problemText({ message: params.get("message"), code, pgCode: params.get("pgCode"), pgMessage: params.get("pgMessage") }, "결제가 완료되지 않았습니다."));
+    history.replaceState(null, "", location.pathname);
+    return;
+  }
+  const paidId = paymentId || (code && orderId);
+  if (!paidId) {
+    renderShop(shop);
+    if (document.querySelector("#drawFrame:not(:disabled)")) prepareOrder().catch(() => {});
+    return;
+  }
   renderShop(shop, "결제 결과를 확인하고 있습니다.");
   try {
-    await showVerifiedReward(paymentId);
+    await showVerifiedReward(paidId);
   } catch (error) {
-    renderShop(shop, error.message || "결제 결과를 확인하지 못했습니다.");
+    renderShop(shop, problemText(error, "결제 결과를 확인하지 못했습니다."));
   }
 }
 

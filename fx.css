@@ -101,6 +101,11 @@ html:not([data-fx="off"]) .map-nearby-pin.is-mafia { filter: drop-shadow(0 0 7px
 .game-cutin[data-look="vote"] { --cutin-line: #d9a441; --cutin-text: #f3e8d0; }
 .game-cutin[data-look="voteEnd"] { --cutin-line: #7f8fb5; --cutin-text: #dde4f2; }
 .game-cutin[data-look="win"] { --cutin-line: #3fa27a; --cutin-text: #d3efe2; }
+.cutin-boss { display: block; width: min(260px, 34vh); height: min(260px, 34vh); margin: 0 auto 10px; object-fit: contain; }
+.cutin-boss.hidden { display: none; }
+.game-cutin.message-visible:not(.is-still) .cutin-boss { animation: cutin-boss .7s cubic-bezier(.2, .9, .3, 1) both; }
+@keyframes cutin-boss { from { opacity: 0; transform: scale(1.5); } }
+.game-cutin[data-look="boss"] { --cutin-line: #b34a5e; --cutin-text: #f3d8dd; }
 .game-cutin[data-look="lose"] { --cutin-line: #b34a5e; --cutin-text: #f3d8dd; }
 .game-cutin.hidden { display: none; }
 .game-cutin.is-still { opacity: 0; transition: opacity .2s ease; }
@@ -114,10 +119,10 @@ html:not([data-fx="off"]) .map-nearby-pin.is-mafia { filter: drop-shadow(0 0 7px
 .game-immersive:not(.game-starting) .phone-device-row { animation: none; }
 
 /* ---------- 화면 효과 고르기 ---------- */
-.volume-panel fieldset { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin: 13px 10px 0; padding: 0; border: 0; }
-.volume-panel legend { padding: 0 0 5px; font: 700 14px var(--sans); }
-.volume-panel fieldset button { min-width: 0; min-height: 34px; padding: 0; border: 2px outset #f4f4f4; background: #d4d0c8; color: #111; font: 14px var(--sans); letter-spacing: -.04em; white-space: nowrap; cursor: pointer; }
-.volume-panel fieldset button[aria-pressed="true"] { border-style: inset; background: #cfe6ff; font-weight: 700; }
+.fx-levels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 18px 0 0; padding: 0; border: 0; }
+.fx-levels legend { padding: 0 0 7px; font: 700 17px var(--sans); }
+.fx-levels button { min-width: 0; min-height: 44px; padding: 0 4px; border: 2px outset #f4f4f4; background: #fff; color: #111; font: 17px var(--sans); letter-spacing: -.03em; white-space: nowrap; cursor: pointer; }
+.fx-levels button[aria-pressed="true"] { border-style: inset; background: #cfe6ff; font-weight: 700; }
 
 /* 작은 화면은 가볍게: 흐리기와 그림자를 줄인다. */
 @media (max-width: 760px) {

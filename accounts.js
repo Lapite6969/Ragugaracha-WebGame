@@ -47,7 +47,7 @@ function supabaseStore({ url, headers }) {
     // 저장만 하는 요청은 성공해도 답이 비어 있다.
     if (response.ok) return JSON.parse(await response.text() || "null");
     const problem = await response.json().catch(() => ({}));
-    throw Object.assign(new Error(`Supabase ${target} ${response.status} ${problem.code || ""}`.trim()), { duplicate: problem.code === "23505" });
+    throw Object.assign(new Error(`Supabase ${target} ${response.status} ${problem.code || ""}`.trim()), { code: problem.code, duplicate: problem.code === "23505" });
   }
   return {
     async read(id) {

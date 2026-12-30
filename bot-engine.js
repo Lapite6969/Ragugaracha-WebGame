@@ -12,41 +12,78 @@ const personalities = Object.freeze({
   playful: Object.freeze({ label: "가벼운 농담꾼" }),
 });
 
+// 캐릭터마다 다른 말투와 습관. 성격(personality)은 판단의 바탕이고, 여기서 그 캐릭터다움을 얹는다.
+//  polite 존댓말 · talk 말수 · msPerChar 타자 속도 · laugh 웃음 · typo 급하게 치는 버릇 · eye/nerves 눈썰미와 배짱의 작은 차이
+//  open/close 입버릇(한국어|영어|일본어)과 그 버릇이 나오는 정도(habit) · favorite 자주 들르는 시설
+const CHARACTERS = Object.freeze({
+  "classic-hanbyeol": { label: "앞장서는 탐정", polite: false, talk: 0.85, msPerChar: 95, laugh: 0.2, typo: 0.05, eye: 0, nerves: -0.02, open: ["좋아,|Okay,|よし、", "잠깐,|Wait,|待って、"], close: ["!|!|！"], habit: 0.45, favorite: "garage" },
+  "classic-seoyun": { label: "메모하는 분석가", polite: true, talk: 0.5, msPerChar: 135, laugh: 0.02, typo: 0, eye: 0.03, nerves: 0, open: ["음,|Hmm,|うーん、", "정리하면,|To sum up,|まとめると、"], close: [".|.|。"], habit: 0.45, favorite: "church" },
+  "classic-yuna": { label: "다독이는 상담가", polite: true, talk: 0.6, msPerChar: 125, laugh: 0.15, typo: 0.02, eye: 0, nerves: 0.02, open: ["저기요,|Excuse me,|あの、"], close: ["~|~|〜"], habit: 0.5, favorite: "church" },
+  "horror-lea": { label: "겁 없는 생존자", polite: false, talk: 0.75, msPerChar: 95, laugh: 0.08, typo: 0.04, eye: 0, nerves: -0.03, open: ["쉿,|Shh,|しっ、", "가자,|Let's go,|行こう、"], close: ["!|!|！"], habit: 0.45, favorite: "garage" },
+  "horror-eve": { label: "속삭이는 소녀", polite: false, talk: 0.22, msPerChar: 175, laugh: 0, typo: 0, eye: 0.03, nerves: 0, open: ["……|……|……"], close: ["…|…|…"], habit: 0.7, favorite: "church" },
+  "horror-mori": { label: "촛불 든 겁쟁이", polite: true, talk: 0.45, msPerChar: 145, laugh: 0, typo: 0.03, eye: 0, nerves: 0.03, open: ["저, 저기…|U-um…|あ、あの…", "후…|Phew…|ふう…"], close: ["…|…|…"], habit: 0.55, favorite: "church" },
+  "pink-mochi": { label: "장난꾸러기 고양이", polite: false, talk: 0.9, msPerChar: 80, laugh: 0.5, typo: 0.07, eye: 0, nerves: 0, open: ["에헤헤,|Hehe,|えへへ、"], close: ["냥|, meow|にゃ", "냥!|, meow!|にゃ！"], habit: 0.8, favorite: "garage" },
+  "pink-latte": { label: "도도한 토끼", polite: false, talk: 0.6, msPerChar: 118, laugh: 0.02, typo: 0.01, eye: 0.02, nerves: 0, open: ["흥,|Hmph,|ふん、", "귀가 쫑긋했어.|My ears perked up.|耳がぴんとした。"], close: [".|.|。"], habit: 0.5, favorite: "restaurant" },
+  "pink-pudding": { label: "느긋한 강아지", polite: false, talk: 0.8, msPerChar: 125, laugh: 0.25, typo: 0.03, eye: 0, nerves: 0.02, open: ["킁킁,|Sniff sniff,|くんくん、"], close: ["멍|, woof|わん", "멍!|, woof!|わん！"], habit: 0.65, favorite: "restaurant" },
+  "cyber-neon": { label: "성질 급한 해커", polite: false, talk: 0.8, msPerChar: 75, laugh: 0.15, typo: 0.08, eye: 0, nerves: -0.04, open: ["로딩 끝,|Loaded,|読み込み完了、", "빨리,|Quick,|早く、"], close: ["!|!|！"], habit: 0.45, favorite: "garage" },
+  "cyber-arc": { label: "숫자로 말하는 해커", polite: false, talk: 0.6, msPerChar: 110, laugh: 0, typo: 0, eye: 0.03, nerves: 0, open: ["확인.|Confirmed.|確認。", "계산 끝.|Calculated.|計算完了。"], close: [".|.|。"], habit: 0.5, favorite: "church" },
+  "cyber-yuki": { label: "수줍은 정비사", polite: true, talk: 0.45, msPerChar: 140, laugh: 0.08, typo: 0.02, eye: 0, nerves: 0.02, open: ["에, 그게…|Um, well…|え、えっと…"], close: ["…|…|…"], habit: 0.5, favorite: "garage" },
+  "dungeon-ria": { label: "정의로운 기사", polite: false, talk: 0.75, msPerChar: 100, laugh: 0.06, typo: 0.02, eye: 0, nerves: -0.02, open: ["맹세코,|I swear,|誓って、", "나를 따라와,|Follow me,|ついてきて、"], close: ["!|!|！"], habit: 0.45, favorite: "garage" },
+  "dungeon-serena": { label: "책 읽는 마법사", polite: false, talk: 0.28, msPerChar: 165, laugh: 0, typo: 0, eye: 0.04, nerves: 0, open: ["흥미롭네.|Interesting.|興味深いね。"], close: [".|.|。"], habit: 0.5, favorite: "church" },
+  "dungeon-miel": { label: "기도하는 사제", polite: true, talk: 0.75, msPerChar: 115, laugh: 0.1, typo: 0.01, eye: 0, nerves: 0.02, open: ["빛이 함께하길.|May light be with you.|光とともに。"], close: ["~|~|〜"], habit: 0.4, favorite: "church" },
+  "pirate-marie": { label: "호탕한 선장", polite: false, talk: 0.85, msPerChar: 95, laugh: 0.4, typo: 0.05, eye: 0, nerves: -0.03, open: ["하하,|Haha,|ははっ、", "자, 다들,|All right, everyone,|さあ、みんな、"], close: ["!|!|！"], habit: 0.5, favorite: "restaurant" },
+  "pirate-coral": { label: "과묵한 항해사", polite: true, talk: 0.36, msPerChar: 145, laugh: 0, typo: 0, eye: 0.03, nerves: 0, open: ["바람이 바뀌었네요.|The wind has changed.|風が変わりましたね。"], close: [".|.|。"], habit: 0.5, favorite: "church" },
+  "pirate-isla": { label: "꼼꼼한 갑판원", polite: true, talk: 0.75, msPerChar: 110, laugh: 0.15, typo: 0.02, eye: 0, nerves: 0, open: ["네네,|Right, right,|はいはい、"], close: ["!|!|！"], habit: 0.45, favorite: "restaurant" },
+  "space-nova": { label: "덤벙대는 조종사", polite: false, talk: 0.8, msPerChar: 80, laugh: 0.3, typo: 0.1, eye: -0.02, nerves: -0.02, open: ["앗,|Oops,|あっ、", "출발,|Lift off,|発進、"], close: ["!|!|！"], habit: 0.5, favorite: "garage" },
+  "space-luna": { label: "졸린 관제사", polite: true, talk: 0.4, msPerChar: 155, laugh: 0, typo: 0.02, eye: 0.02, nerves: 0.02, open: ["하암…|Yawn…|ふぁ…"], close: ["…|…|…"], habit: 0.55, favorite: "church" },
+  "space-stella": { label: "방송하는 별", polite: false, talk: 0.95, msPerChar: 85, laugh: 0.4, typo: 0.05, eye: 0, nerves: 0, open: ["여러분,|Everyone,|みんな、"], close: ["☆|☆|☆", "~|~|〜"], habit: 0.55, favorite: "restaurant" },
+  "dev-pi": { label: "커피 마신 개발자", polite: false, talk: 0.9, msPerChar: 80, laugh: 0.45, typo: 0.08, eye: 0, nerves: 0, open: ["빌드 성공,|Build passed,|ビルド成功、", "커피 한 잔 하고,|After a coffee,|コーヒー飲んで、"], close: ["!|!|！"], habit: 0.45, favorite: "garage" },
+  "dev-ruby": { label: "깐깐한 리뷰어", polite: false, talk: 0.65, msPerChar: 110, laugh: 0, typo: 0, eye: 0.03, nerves: 0, open: ["근거부터,|Evidence first,|まず根拠、", "그래서,|So,|それで、"], close: [".|.|。"], habit: 0.5, favorite: "restaurant" },
+  "dev-lint": { label: "친절한 도우미", polite: true, talk: 0.75, msPerChar: 110, laugh: 0.08, typo: 0, eye: 0, nerves: 0, open: ["참고로,|By the way,|ちなみに、"], close: [" :)| :)| :)"], habit: 0.45, favorite: "church" },
+  "extra-coco": { label: "까불거리는 배달부", polite: false, talk: 0.9, msPerChar: 85, laugh: 0.55, typo: 0.08, eye: 0, nerves: 0, open: ["띵동,|Ding dong,|ピンポーン、"], close: ["!|!|！"], habit: 0.45, favorite: "garage" },
+  "extra-lena": { label: "시간 지키는 기관사", polite: true, talk: 0.5, msPerChar: 130, laugh: 0.02, typo: 0, eye: 0, nerves: 0, open: ["정시입니다.|Right on time.|定刻です。"], close: [".|.|。"], habit: 0.45, favorite: "garage" },
+  "extra-mina": { label: "그림 그리는 아이", polite: false, talk: 0.22, msPerChar: 165, laugh: 0, typo: 0, eye: 0, nerves: 0.02, open: ["…음,|…Mm,|…ん、"], close: ["…|…|…"], habit: 0.55, favorite: "restaurant" },
+  "extra-eri": { label: "메모광 기자", polite: false, talk: 0.65, msPerChar: 108, laugh: 0.03, typo: 0.02, eye: 0.02, nerves: 0, open: ["메모, 메모.|Noted, noted.|メモ、メモ。"], close: [".|.|。"], habit: 0.45, favorite: "restaurant" },
+  "extra-karin": { label: "수다쟁이 이웃", polite: false, talk: 0.95, msPerChar: 85, laugh: 0.35, typo: 0.05, eye: 0, nerves: 0, open: ["있잖아,|You know,|ねえねえ、"], close: ["~|~|〜"], habit: 0.55, favorite: "restaurant" },
+});
+
+// 봇은 모두 이야기에 나오는 캐릭터다. castId 는 cast.js 의 "스타일-캐릭터"이고, 성격은 그 캐릭터의 성격에 맞춘다.
 const catalog = Object.freeze([
-  ["연두모자", "observer", "civilian"],
-  ["새벽산책", "quiet", "ninja"],
-  ["편의점야간", "social", "influencer"],
-  ["빈칸연습", "skeptic", "impersonator"],
-  ["정류장기록", "observer", "bus_union"],
-  ["전력반장", "helper", "power_worker"],
-  ["동네확성기", "bold", "agitator"],
-  ["파란우산", "skeptic", "social_admin"],
-  ["한표더", "bold", "politician"],
-  ["창문너머", "cautious", "civilian"],
-  ["막차수집", "curious", "civilian"],
-  ["지도접기", "observer", "dimension_walker"],
-  ["라디오고장", "playful", "civilian"],
-  ["모퉁이기록", "quiet", "watcher"],
-  ["초록불", "helper", "doctor"],
-  ["손목시계", "skeptic", "civilian"],
-  ["새벽편의점", "social", "civilian"],
-  ["열두시공원", "cautious", "herbalist"],
-  ["종이컵", "playful", "civilian"],
-  ["조용한연필", "quiet", "civilian"],
-  ["남쪽출구", "observer", "civilian"],
-  ["낡은키", "curious", "warden"],
-  ["택시정류장", "bold", "racer"],
-  ["작은신호등", "helper", "architect"],
-  ["물결무늬", "cautious", "civilian"],
-  ["보도블록", "skeptic", "civilian"],
-  ["유리창청소", "social", "civilian"],
-  ["비상계단", "bold", "civilian"],
-  ["유리병수집", "playful", "civilian"],
-].map(([nickname, personality, jobId], index) => Object.freeze({
+  ["이담", "observer", "civilian", "classic-seoyun"],
+  ["오딜리", "quiet", "ninja", "horror-eve"],
+  ["라이라", "social", "influencer", "space-stella"],
+  ["미르", "skeptic", "impersonator", "cyber-arc"],
+  ["클라라", "observer", "bus_union", "extra-lena"],
+  ["헬렌", "helper", "power_worker", "dev-lint"],
+  ["지안", "bold", "agitator", "cyber-neon"],
+  ["에이다", "skeptic", "social_admin", "dev-ruby"],
+  ["에델린", "bold", "politician", "dungeon-ria"],
+  ["다온", "cautious", "civilian", "classic-yuna"],
+  ["해솔", "curious", "civilian", "classic-hanbyeol"],
+  ["디오네", "observer", "dimension_walker", "space-luna"],
+  ["묘미", "playful", "civilian", "pink-mochi"],
+  ["윌로", "quiet", "watcher", "dungeon-serena"],
+  ["아넬", "helper", "doctor", "dungeon-miel"],
+  ["라비타", "skeptic", "civilian", "pink-latte"],
+  ["포멜", "social", "civilian", "pink-pudding"],
+  ["네티", "cautious", "herbalist", "horror-mori"],
+  ["모카", "playful", "civilian", "dev-pi"],
+  ["팔레", "quiet", "civilian", "extra-mina"],
+  ["셀린", "observer", "civilian", "pirate-coral"],
+  ["베로나", "curious", "warden", "pirate-marie"],
+  ["카시아", "bold", "racer", "space-nova"],
+  ["베키", "helper", "architect", "pirate-isla"],
+  ["루체", "cautious", "civilian", "cyber-yuki"],
+  ["헤디", "skeptic", "civilian", "extra-eri"],
+  ["메이벨", "social", "civilian", "extra-karin"],
+  ["로완", "bold", "civilian", "horror-lea"],
+  ["피코", "playful", "civilian", "extra-coco"],
+].map(([nickname, personality, jobId, castId], index) => Object.freeze({
   id: `bot_${String(index + 1).padStart(2, "0")}`,
   nickname,
   personality,
   jobId,
+  castId,
 })));
 
 const FACILITY_IDS = Object.freeze(["garage", "restaurant", "church"]);
@@ -107,7 +144,7 @@ function chooseFacilityPlan(bot, context = {}, random = Math.random) {
   const ranked = FACILITY_IDS.map((facilityId) => {
     const progress = facilityProgressFactor(facilityId, context);
     const distance = Math.max(0, Number(context.distances?.[facilityId] || 0));
-    const priority = (personality[facilityId] || 0.6) + (job[facilityId] || 0);
+    const priority = (personality[facilityId] || 0.6) + (job[facilityId] || 0) + (!context.recorded && CHARACTERS[bot.castId]?.favorite === facilityId ? 0.4 : 0);
     const bloodReports = Math.max(0, Number(context.recentBloodReports || 0));
     const witnessReports = Math.max(0, Number(context.recentWitnessReports || 0));
     const transitDemand = Math.max(0, Number(context.transitDemand || 0));
@@ -150,6 +187,6 @@ function facilityRequestFromText(text) {
 }
 
 module.exports = {
-  catalog, personalities, FACILITY_IDS, ticTacToeWinner, ticTacToeMove, chooseFacilityPlan, shouldRequestFacilityHelp,
+  catalog, CHARACTERS, personalities, FACILITY_IDS, ticTacToeWinner, ticTacToeMove, chooseFacilityPlan, shouldRequestFacilityHelp,
   acceptsFacilityRequest, facilityRequestFromText,
 };

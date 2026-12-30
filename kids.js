@@ -33,6 +33,7 @@ function syncKidsScreen() {
   if (!kids.mapHome) { kids.mapHome = document.createComment("map"); map.before(kids.mapHome); }
   document.body.classList.toggle("kids-play", on);
   $("kidsGame").classList.toggle("hidden", !on);
+  WORLD.refresh();
   clearInterval(kids.ticker);
   if (on) kids.ticker = setInterval(tickKidsClocks, 200);
   if (on) { $("kidsMap").append(map); state.mapCamera = { scale: 1, x: 0, y: 0 }; renderMapApp(); }
@@ -81,39 +82,8 @@ function showKidsMic({ enabled = false, pending = false, message = "", kind = ""
   renderKids();
 }
 
-/* ---------- 처음 온 사람에게 한 번만 묻기 ---------- */
+/* ---------- 설정 ---------- */
 
-async function askKidsOnce() {
-  if (storeRead("blockout_kids", "") !== "" || /bot|crawl|spider|lighthouse|slurp|yeti|daum/i.test(navigator.userAgent)) return;
-  try {
-    const response = await fetch("/api/kids-mode", { cache: "no-store", credentials: "same-origin" });
-    if (!response.ok || (await response.json()).asked) return;
-  } catch { return; }
-  // 다른 창이 열려 있거나 첫 화면이 아니면 기다린다.
-  const waiting = setInterval(() => {
-    if (state.screen !== "homeScreen" || !$("modalBackdrop").classList.contains("hidden")) return;
-    clearInterval(waiting);
-    if (storeRead("blockout_kids", "") === "") showKidsQuestion();
-  }, 400);
-}
-function showKidsQuestion() {
-  const choose = (on) => {
-    setKidsMode(on);
-    void fetch("/api/kids-mode", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ asked: true }) }).catch(() => {});
-  };
-  openModal({
-    title: "어떤 화면으로 할까요?",
-    body: `<div class="kids-ask"><button type="button" data-kids-choice="1"><span class="kids-ask-art is-kids" aria-hidden="true"><i></i><i></i><i></i></span><b>어린이 모드</b><span>큰 버튼으로 하나씩 알려 줍니다.</span></button>
-      <button type="button" data-kids-choice="0"><span class="kids-ask-art is-basic" aria-hidden="true"><i></i><i></i><i></i><i></i></span><b>기본 화면</b><span>여러 창을 열어 놓고 합니다.</span></button></div><p>어린이 모드에서는 랭킹전을 할 수 없습니다. 설정에서 언제든 바꿀 수 있습니다.</p>`,
-    hideCancel: true,
-    onConfirm: () => choose(false),
-    onCancel: () => choose(false),
-  });
-  for (const button of $("modalBody").querySelectorAll("[data-kids-choice]")) button.addEventListener("click", () => {
-    $("modalBackdrop").classList.add("hidden");
-    choose(button.dataset.kidsChoice === "1");
-  });
-}
 function kidsSettings() {
   const on = kidsMode();
   return settingsChoices("kids-mode", [["1", "<b>켜짐</b>", on, "큰 버튼으로 하나씩 알려 줍니다. 랭킹전은 할 수 없습니다."], ["0", "<b>꺼짐</b>", !on, "여러 창을 열어 놓고 합니다."]]);
@@ -174,13 +144,7 @@ function kidsSay(text) {
 
 /* ---------- 알고 있는 것 정리 ---------- */
 
-const kidsPlace = (location) => String(location || "").replace(/^강남구 /, "").replace(/ \d\d-\d\d$/, "");
-const kidsCell = (location) => { const [, x, y] = /(\d\d)-(\d\d)$/.exec(location || "") || []; return x ? { x: x - 1, y: y - 1 } : null; };
 const kidsGap = (first, second) => Math.hypot(Number(first.x) - Number(second.x), Number(first.y) - Number(second.y));
-function kidsAgo(at) {
-  const minutes = Math.floor(Math.max(0, Date.now() - at) / 60_000);
-  return minutes ? `${minutes}분 전` : "방금";
-}
 function kidsPeople(game) {
   const places = new Map((game.nearbyCoordinates || []).map((place) => [place.id, place]));
   return game.players.filter((player) => player.id !== state.userId).map((player) => ({ player, place: places.get(player.id) || null }));
@@ -195,15 +159,7 @@ const kidsClose = (place) => Boolean(place && (place.reachable || place.distance
 // 사건 글과, 그때 가까이 있던 사람. 모두 참가자 창에 나오는 위치 기록으로만 찾는다.
 function kidsIncidents(game) {
   return (game.socialFeed || []).filter((post) => ["witness", "blood"].includes(post.kind) && Number.isFinite(Number(post.x)) && Number.isFinite(Number(post.y)))
-    .sort((first, second) => second.at - first.at).slice(0, 4).map((post) => {
-      const cell = { x: Math.floor(post.x / 500), y: Math.floor(post.y / 500) };
-      const near = game.players.filter((player) => player.id !== state.userId && player.alive).map((player) => {
-        const record = [...(player.locationHistory || [])].sort((first, second) => Math.abs(first.at - post.at) - Math.abs(second.at - post.at))[0];
-        const at = record && Math.abs(record.at - post.at) <= 100_000 ? kidsCell(record.location) : null;
-        return { player, gap: at ? Math.max(Math.abs(at.x - cell.x), Math.abs(at.y - cell.y)) : 99 };
-      }).filter((item) => item.gap <= 1).sort((first, second) => first.gap - second.gap).slice(0, 4).map((item) => item.player);
-      return { post, near };
-    });
+    .sort((first, second) => second.at - first.at).slice(0, 4).map((post) => ({ post, near: peopleNearSpot(game, post) }));
 }
 const kidsUnseen = (game) => (game.socialFeed || []).filter((post) => ["witness", "blood"].includes(post.kind) && !kids.seen.has(post.id));
 function kidsRestroom(game) {
@@ -277,7 +233,7 @@ function kidsMoving(game) {
   const transit = game.world?.transit;
   if (transit?.direction !== "route" || !transit.destination) return null;
   const stopped = transitPauseSeconds(game);
-  return { title: "버스를 타고 가는 중이에요", text: stopped ? "버스가 멈췄어요." : LANG.t(kidsPlace(worldLocationLabel(transit.destination))), clock: stopped ? ["stopped", stopped] : ["bus", secondsUntil(game.world.clientTransitArrivalAt)] };
+  return { title: "버스를 타고 가는 중이에요", text: stopped ? "버스가 멈췄어요." : LANG.t(dongName(worldLocationLabel(transit.destination))), clock: stopped ? ["stopped", stopped] : ["bus", secondsUntil(game.world.clientTransitArrivalAt)] };
 }
 function kidsCitizenTask(game, me) {
   const own = game.world?.position || { x: 0, y: 0 }, places = game.world?.facilities || {}, off = secondsUntil(game.world?.buildingsOffClientUntil);
@@ -421,13 +377,13 @@ function kidsPhrases(game, me) {
   if (nominee && nominee.id !== me.id) texts.push(`${nominee.nickname}님이 수상해요.`, `${nominee.nickname}님은 아닌 것 같아요.`);
   else if (nominee) texts.push("저는 시민이에요. 믿어 주세요.");
   texts.push(...near.slice(0, 2).map((player) => `${player.nickname}님, 그때 어디 있었어요?`), "누가 수상해요?", "저는 시민이에요.");
-  const place = kidsPlace(worldLocationLabel(game.world?.position));
+  const place = dongName(worldLocationLabel(game.world?.position));
   if (place) texts.push(`저는 ${place}에 있어요.`);
   texts.push("네!", "아니에요.");
   return [...new Set(texts)].slice(0, 7).map((text) => LANG.t(text));
 }
 function kidsClueSheet(game) {
-  const cards = kidsIncidents(game).map(({ post, near }) => `<article class="kids-clue"><h3>${esc(kidsPlace(post.location))} · ${kidsAgo(post.at)}</h3><p>${post.kind === "blood" ? "피 묻은 사람을 봤대요." : "누가 암살당했대요."}</p>${near.length ? `<p class="kids-note">그때 근처에 있던 사람</p><div class="kids-faces">${near.map((player) => kidsFace(player)).join("")}</div>` : '<p class="kids-note">그때 근처에 있던 사람을 몰라요.</p>'}</article>`).join("");
+  const cards = kidsIncidents(game).map(({ post, near }) => `<article class="kids-clue"><h3>${esc(dongName(post.location))} · ${agoLabel(post.at)}</h3><p>${post.kind === "blood" ? "피 묻은 사람을 봤대요." : "누가 암살당했대요."}</p>${near.length ? `<p class="kids-note">그때 근처에 있던 사람</p><div class="kids-faces">${near.map((player) => kidsFace(player)).join("")}</div>` : '<p class="kids-note">그때 근처에 있던 사람을 몰라요.</p>'}</article>`).join("");
   return `${cards || '<p class="kids-empty">아직 사건이 없어요. 사건이 나면 여기에 나와요.</p>'}<h3 class="kids-title">모든 사람</h3><div class="kids-faces">${kidsPeople(game).sort((first, second) => second.player.alive - first.player.alive).map(({ player }) => kidsFace(player, player.alive ? "" : "탈락")).join("")}</div>`;
 }
 function kidsPeopleSheet(game) {
@@ -439,7 +395,7 @@ function kidsPeopleSheet(game) {
 function kidsPersonSheet(game, me) {
   const player = findPlayer(kids.playerId), place = (game.nearbyCoordinates || []).find((item) => item.id === kids.playerId);
   if (!player) return '<p class="kids-empty">찾을 수 없어요.</p>';
-  const rows = [...(player.locationHistory || [])].slice(-4).reverse().map((record) => `<li><b>${esc(kidsPlace(record.location))}</b><span>${kidsAgo(record.at)}</span></li>`).join("");
+  const rows = [...(player.locationHistory || [])].slice(-4).reverse().map((record) => `<li><b>${esc(dongName(record.location))}</b><span>${agoLabel(record.at)}</span></li>`).join("");
   const mate = (game.mafiaIds || []).includes(player.id) || knownMafiaIds(game).has(player.id), vote = game.voteState || {}, rest = voteRestSeconds(game);
   const buttons = [];
   if (player.alive && me.alive && !game.ended) {
@@ -494,7 +450,7 @@ function kidsMenuSheet(game, me) {
   return `${wait < 0 ? "" : `<p class="kids-lead">다음 비급까지 ${kidsClock("scroll", wait) || "00:00"}</p>`}<div class="kids-actions">${skillMenuItems(game, me).map((item) => kidsButton("option", `${esc(item.title)}${kidsClock(`option-${item.option}`, item.disabled ? kidsWait(item.detail) : 0) || `<small>${esc(item.detail)}</small>`}`, { className: "kids-go is-soft", option: item.option, key: item.key || "", disabled: item.disabled })).join("")}</div>`;
 }
 function kidsPostsSheet(game) {
-  return [...(game.socialFeed || [])].reverse().slice(0, 12).map((post) => `<article class="kids-clue"><h3>${esc(kidsPlace(post.location))} · ${kidsAgo(post.at)}</h3><p>${esc(post.text)}</p>${kidsButton("erase", "이 글 지우기", { post: post.id })}</article>`).join("") || '<p class="kids-empty">아직 글이 없어요.</p>';
+  return [...(game.socialFeed || [])].reverse().slice(0, 12).map((post) => `<article class="kids-clue"><h3>${esc(dongName(post.location))} · ${agoLabel(post.at)}</h3><p>${esc(post.text)}</p>${kidsButton("erase", "이 글 지우기", { post: post.id })}</article>`).join("") || '<p class="kids-empty">아직 글이 없어요.</p>';
 }
 function useKidsSkill() {
   const game = state.game, me = currentPlayer(), skill = ownSkill(game, me);
@@ -672,6 +628,8 @@ const KIDS_SKILL_RESULTS = {
   illusionist: (game, data) => { game.world.illusion = { x: data.x, y: data.y }; },
   stage_fighter: (game, data) => { if (data.skill === "flash") tutorialMoveMe(game, data); },
   power_worker: (game) => { game.world.facilities.power.active = false; },
+  pirate: (game) => { game.coins = (game.coins || 0) + 1; },
+  trader: (game) => { game.coins = 0; },
   social_admin: (game, data) => { game.socialFeed = game.socialFeed.filter((post) => post.id !== data.postId); },
 };
 function kidsJobScene(game) {
@@ -682,6 +640,7 @@ function kidsJobScene(game) {
   game.world.herbs = job === "herbalist" ? [{ id: "tutorial-herb", x: 1260, y: 3760, distance: 12 }] : [];
   if (job === "stage_fighter") game.moveCounts = { flash: 1, kick: 1, stomp: 1 };
   if (job === "usermon_master") game.collection = [];
+  if (job === "trader") game.coins = 1; // 코인이 있어야 보낼 수 있다
   if (job === "impersonator") game.impersonationTargets = game.players.slice(2).map((player) => ({ id: player.id, nickname: player.nickname }));
 }
 function kidsJobSteps(job) {

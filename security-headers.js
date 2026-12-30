@@ -45,4 +45,12 @@ function securityHeaders(scriptHashes = [], page = "") {
   };
 }
 
-module.exports = { inlineScripts, securityHeaders };
+// 브라우저가 파일을 얼마나 저장해도 되는지. 주소에 붙은 지문(?v=)이 지금 화면이 찾는 것과 같으면 1년, 다르면 저장하지 않는다.
+// 배포하는 동안에는 새 화면이 옛 파일을 받을 수 있어서, 지문이 다를 때 저장하면 안 된다. 그림과 소리는 저장한 것을 먼저 쓰고 뒤에서 새로 받는다.
+function cacheRule(html, pathname, version) {
+  if (pathname.endsWith(".html")) return "no-store";
+  if (/\.(?:js|css)$/.test(pathname)) return version && [`?v=${version}"`, `?v=${version} `].some((mark) => html.includes(mark)) ? "public, max-age=31536000, immutable" : version ? "no-store" : "public, max-age=300";
+  return "public, max-age=3600, stale-while-revalidate=2592000";
+}
+
+module.exports = { cacheRule, inlineScripts, securityHeaders };

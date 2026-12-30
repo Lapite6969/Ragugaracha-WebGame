@@ -46,6 +46,8 @@ const FX = (() => {
   }
   const easeOut = (value) => 1 - (1 - value) ** 3;
   const DRAW = {
+    // 화면 스타일에 맞춘 모양. 그리는 방법은 theme-fx.js 에 있다.
+    art(item, age) { context.save(); item.draw(context, item, age, tools); context.restore(); },
     glow(item, age) {
       const size = item.size * (item.grow ? .4 + age * item.grow : 1 - age * .5);
       context.globalAlpha = item.alpha * Math.min(1, age * 8) * (1 - age) ** 1.4;
@@ -140,10 +142,15 @@ const FX = (() => {
     if (!frame) { last = performance.now(); frame = requestAnimationFrame(draw); }
   }
   const calm = () => level !== "full";
+  const tools = { add, sprite, get calm() { return calm(); } };
+  // 고른 화면 스타일의 이름. 원래 화면이면 null 이다.
+  const themed = () => (typeof THEME_FX === "object" ? THEME_FX.current() : null);
 
   /* ---------- 바깥에서 쓰는 효과 ---------- */
 
   function burst(x, y, { color = "#7fd4ff", count = 20, power = 260, size = 13, life = 800, fall = 0, sparks = .4, spread = TAU, turn = 0 } = {}) {
+    const theme = themed();
+    if (theme) return THEME_FX.effects.burst(theme, tools, x, y, { color, count, power, size, life, fall, spread, turn });
     const many = Math.round(count * (calm() ? .45 : 1));
     for (let index = 0; index < many; index += 1) {
       const angle = turn + (Math.random() - .5) * spread, speed = power * (.25 + Math.random() * .85) * (calm() ? .5 : 1);
@@ -152,10 +159,22 @@ const FX = (() => {
       else add({ kind: "glow", size: size * (.5 + Math.random()), alpha: .9, ...move });
     }
   }
-  function ring(x, y, { color = "#ffffff", size = 90, width = 4, life = 650, wait = 0, alpha = .9 } = {}) { add({ kind: "ring", x, y, color, size: calm() ? size * .7 : size, width, life, wait, alpha: calm() ? alpha * .6 : alpha }); }
-  function wash(color, { alpha = .5, life = 1_100, from } = {}) { add({ kind: "wash", color, alpha: calm() ? alpha * .4 : alpha, life: calm() ? life * 1.6 : life, from, solid: true }); }
-  function beam(color = "#ffffff", { alpha = .35, size = 260, life = 900, wait = 0 } = {}) { if (!calm()) add({ kind: "beam", color, alpha, size, life, wait }); }
+  function ring(x, y, { color = "#ffffff", size = 90, width = 4, life = 650, wait = 0, alpha = .9 } = {}) {
+    const theme = themed(), item = { kind: "ring", x, y, color, size: calm() ? size * .7 : size, width, life, wait, alpha: calm() ? alpha * .6 : alpha };
+    if (theme) THEME_FX.effects.ring(theme, tools, item); else add(item);
+  }
+  function wash(color, { alpha = .5, life = 1_100, from } = {}) {
+    const theme = themed(), item = { kind: "wash", color, alpha: calm() ? alpha * .4 : alpha, life: calm() ? life * 1.6 : life, from, solid: true };
+    if (theme) THEME_FX.effects.wash(theme, tools, item); else add(item);
+  }
+  function beam(color = "#ffffff", { alpha = .35, size = 260, life = 900, wait = 0 } = {}) {
+    if (calm()) return;
+    const theme = themed(), item = { kind: "beam", color, alpha, size, life, wait };
+    if (theme) THEME_FX.effects.beam(theme, tools, item); else add(item);
+  }
   function rain({ colors = ["#ffd23f", "#ff6b9d", "#5ad1ff", "#7be08a", "#b48bff"], count = 90 } = {}) {
+    const theme = themed();
+    if (theme) return THEME_FX.effects.rain(theme, tools, count);
     for (let index = 0; index < (calm() ? count * .3 : count); index += 1) add({
       kind: "ribbon", x: Math.random() * window.innerWidth, y: -20 - Math.random() * 160, vx: (Math.random() - .5) * 60, vy: 90 + Math.random() * 150, fall: 60,
       size: 4 + Math.random() * 4, color: colors[index % colors.length], life: 2_600 + Math.random() * 1_600, wait: Math.random() * 900, turn: Math.random() * TAU, spin: 3 + Math.random() * 7,
@@ -186,6 +205,8 @@ const FX = (() => {
   }
   function lose(color = "#5a1020") {
     wash(color, { alpha: .8, life: 2_400, from: .2 });
+    const theme = themed();
+    if (theme) return THEME_FX.effects.sink(theme, tools);
     for (let index = 0; index < (calm() ? 10 : 34); index += 1) add({ kind: "glow", x: Math.random() * window.innerWidth, y: window.innerHeight * (.55 + Math.random() * .45), vx: (Math.random() - .5) * 24, vy: -18 - Math.random() * 46, size: 14 + Math.random() * 26, color: "#c2314b", alpha: .5, life: 2_200 + Math.random() * 1_600, wait: Math.random() * 700 });
   }
   function setLevel(next) {
@@ -206,5 +227,7 @@ const FX = (() => {
     if (strong) burst(event.clientX, event.clientY, { color: "#8fe3ff", count: 12, power: 190, size: 8, life: 520 });
   }, { passive: true, capture: true });
 
-  return Object.freeze({ burst, ring, wash, beam, rain, firework, pop, win, lose, setLevel, centerOf, get level() { return level; }, get calm() { return calm(); } });
+  return Object.freeze({ burst, ring, wash, beam, rain, firework, pop, win, lose, setLevel, centerOf, get level() { return level; },
+    // 컴퓨터에서 움직임을 꺼 두었어도 게임 설정에서 직접 '화려하게'를 고르면 움직인다.
+    get still() { return level === "off" || (level !== "full" && Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches)); }, get calm() { return calm(); } });
 })();

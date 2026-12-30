@@ -101,10 +101,13 @@ progress::-moz-progress-bar { background: repeating-linear-gradient(90deg, var(-
 .settings-menu span { color: #444; font-size: 15px; }
 :is(.settings-menu, .settings-choices) button:is(:hover, :focus-visible) { background: #dbeaff; }
 .settings-menu i { position: relative; width: 44px; height: 40px; box-sizing: border-box; border: 2px solid #111; background: #0a7a8a; font: 700 17px/36px var(--font-display); }
+.settings-menu .is-sound i { background: #5a2d91; color: #fff; }
+.settings-menu .is-sound i::before { content: "♪"; }
 .settings-menu .is-language i { background: #1a56c4; color: #fff; }
 .settings-menu .is-language i::before { content: "Aa"; }
 .settings-menu .is-wallpaper i { background: linear-gradient(#7cc6f2 55%, #2c8a4b 55%); }
 .settings-menu .is-wallpaper i::before { content: ""; position: absolute; top: 5px; right: 6px; width: 9px; height: 9px; background: #ffd84a; }
+.settings-menu .is-style i { background: linear-gradient(90deg, #7c1016 25%, #ff9dc1 25% 50%, #1f7f96 50% 75%, #b58c49 75%); }
 .settings-menu .is-bag i { background: linear-gradient(#8a4b12 45%, #111 45% 52%, #c47a2c 52%); }
 .settings-menu .is-bag i::before { content: ""; position: absolute; top: 14px; left: 16px; width: 8px; height: 10px; background: #ffd84a; }
 .settings-menu .is-auto i { background: #ffd84a; color: #111; }

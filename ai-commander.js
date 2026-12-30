@@ -494,7 +494,7 @@ function createCommander(world, model, { study = 0 } = {}) {
 
   function citizenOrders(room, bot, now) {
     const game = room.game, mind = mindOf(bot), want = genes.citizen;
-    // 500m 안의 이름 없는 빨간 핀을 본다.
+    // 250m 안의 이름 없는 빨간 핀을 본다.
     const hunter = world.nearestMafiaPosition(game, bot);
     if (!hunter) mind.alarmAt = 0;
     else mind.alarmAt ||= now + NOTICE_MS;

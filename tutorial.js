@@ -41,7 +41,7 @@ function createTutorialGame(role, names, own, jobId = "civilian") {
     voteChat: [], messages: [], socialFeed: [], assassinationTargets: [], nearbyCoordinates: [], nearbyPings: [], mafiaBystanders: [], myBloodRisk: 0,
     ownedPersonas: [{ id: state.userId, nickname: userNickname(), pendingLengths: [] }], activePersonaId: state.userId,
     teleportClientReadyAt: 0, assassinationClientReadyAt: 0, socialDeleteClientReadyAt: 0, transitStopClientReadyAt: 0,
-    jobClientReadyAt: 0, jobUsesLeft: { doctor: 1, ninja: 1, game_master: 1, architect: 2, martial_artist: 1, sniper: 1 }[jobId] ?? null, unmaskedMafiaIds: [], ticTacToe: null,
+    jobClientReadyAt: 0, jobUsesLeft: { doctor: 1, ninja: 1, game_master: 1, architect: 2, martial_artist: 1, sniper: 1, astronaut: 1 }[jobId] ?? null, unmaskedMafiaIds: [], ticTacToe: null,
     facilityTask: null, currentApp: "home", createdAt: now,
   };
 }
@@ -61,7 +61,7 @@ function tutorialLocate(game, id, point, live) {
   };
   game.nearbyCoordinates = [...game.nearbyCoordinates.filter((item) => item.id !== id), place];
 }
-// 500m 안의 사람은 이름 없이 보인다. 빨간 핀만 마피아다.
+// 250m 안의 사람은 이름 없이 보인다. 빨간 핀만 마피아다.
 function tutorialPing(game, kind, point) {
   const own = game.world.position;
   game.nearbyPings = [...game.nearbyPings, { kind, x: point.x, y: point.y, distance: Math.round(Math.hypot(point.x - own.x, point.y - own.y)) }];
@@ -266,6 +266,23 @@ function stageTutorialScene(game) {
   game.moveCounts = { flash: 0, kick: 0, stomp: 0 };
   game.world.moves = [{ id: "move-near", kind: "flash", name: "산셴부", x: 1600, y: 3350, distance: 530 }, { id: "move-far", kind: "stomp", name: "룽둥쾅", x: 2900, y: 4650, distance: 1_880 }];
 }
+function goldTutorialScene(game) {
+  agitatorTutorialScene(game);
+  game.world.golds = [{ id: "gold-near", x: 1600, y: 3350, distance: 530 }, { id: "gold-far", x: 2900, y: 4650, distance: 1_880 }];
+}
+// 코인을 쓸 시설을 지도에서 고르는 모습
+function coinTutorialScene(game) {
+  citizenTutorialScene(game);
+  tutorialPlacesScene(game);
+  game.coins = 1;
+  tutorialPickPoint();
+  state.jobPick.coin = true;
+}
+function coinTutorialUsed(game, changes) {
+  state.jobPick = null;
+  game.coins = 0;
+  game.upgrades = { tires: 0, stepMs: 5_000, baseStepMs: 5_000, soup: 0, recordMs: 60_000, baseRecordMs: 60_000, ...changes };
+}
 function gameMasterTutorialBoard(game, board, myTurn = true) {
   game.ticTacToe = { id: "tutorial-ttt", side: "master", board, myTurn, clientTurnEndsAt: Date.now() + 35_000, result: null };
   game.jobUsesLeft = 0;
@@ -388,7 +405,7 @@ const TUTORIAL_COURSES = {
       },
       {
         app: "map", scene: citizenTutorialApproach,
-        say: "마피아가 접근하고 있습니다! 지도의 [빨간 핀이 마피아]입니다. 500m 안에 들어오면 보입니다.",
+        say: "마피아가 접근하고 있습니다! 지도의 [빨간 핀이 마피아]입니다. 250m 안에 들어오면 보입니다.",
         ask: "버스를 타고 어디로 갈까요?",
         picks: [
           { on: '.map-player-pin[data-player-id="하린"]', name: "하린이 있는 곳", ok: true, after: (game) => { citizenTutorialFlee(game, { x: 2500, y: 2950 }); tutorialPing(game, "player", TUTORIAL_PLACE.대치동); }, result: "하린 곁으로 피했습니다. 보는 사람이 있으면 마피아가 나서기 어렵습니다. 실제 게임에서는 핀을 누른 뒤 [이동]을 누르면 출발합니다." },
@@ -460,10 +477,10 @@ const TUTORIAL_COURSES = {
       },
       {
         app: "chat", scene: mafiaTutorialAsked,
-        say: "암살한 뒤 첫 채팅은 정해진 글자 수로만 보낼 수 있습니다. 이번에는 [5글자]입니다. 사건 때 내 위치 기록은 [도곡동]입니다.",
+        say: "암살한 뒤 첫 채팅은 정해진 글자 수로만 보낼 수 있습니다. 사건 때 내 위치 기록은 [도곡동]입니다.",
         ask: "뭐라고 답할까요?",
         picks: [
-          { text: "“집에 있었어요”", result: "띄어쓰기까지 7글자라서 보낼 수 없습니다. 대답을 못 하고 있으면 의심받습니다." },
+          { text: "“집에 있었어요”", result: "글자 수가 맞지 않아 보낼 수 없습니다. 대답을 못 하고 있으면 의심받습니다." },
           { text: "“대치동이요”", after: (game) => { game.ownedPersonas[0].pendingLengths = []; tutorialSay(game, "me", "대치동이요"); tutorialSay(game, "재민", "기록에는 도곡동인데요?"); }, result: "글자 수는 맞지만 기록과 다릅니다. 재민이 거짓말을 알아챘습니다." },
           { text: "“도곡동이요”", ok: true, after: (game) => { game.ownedPersonas[0].pendingLengths = []; tutorialSay(game, "me", "도곡동이요"); tutorialSay(game, "윤서", "기록이랑 맞네요."); }, result: "글자 수도 맞고 기록과도 맞습니다. 아무도 의심하지 않습니다." },
         ],
@@ -1242,12 +1259,137 @@ const TUTORIAL_JOBS = {
     ],
     done: { points: ["산셴부: 원 안에서 고른 곳으로 순간이동합니다.", "랑쓰티치오: 가까운 한 사람을 멀리 날려 보냅니다.", "룽둥쾅: 가까운 2칸을 30초 동안 봉쇄합니다."], note: "비급은 6분마다 하나씩 나타납니다. 쓰면 SNS에 내가 있던 장소가 올라옵니다." },
   },
+  pirate: {
+    name: "해적", about: "골드를 줍고 남의 코인을 빼앗습니다",
+    steps: [
+      {
+        app: "map", scene: goldTutorialScene,
+        say: "노란 동전은 [골드]입니다. 해적이 있는 판에는 모두에게 보이는 골드가 4개 떨어져 있습니다. 가면 저절로 코인이 됩니다.",
+        ask: "어느 골드부터 주울까요?",
+        picks: [
+          { on: '.map-gold-pin[data-gold-id="gold-near"]', name: "가까운 골드", ok: true, after: (game) => { tutorialMoveMe(game, { x: 1600, y: 3350 }); game.world.golds.shift(); game.coins = 1; }, result: "코인 1개를 얻었습니다. 다른 사람도 골드를 노리므로 가까운 것부터 빨리 주우세요." },
+          { on: '.map-gold-pin[data-gold-id="gold-far"]', name: "먼 골드", result: "멀리 다녀오는 동안 다른 사람이 먼저 주울 수 있습니다. 가까운 것부터 주우세요." },
+        ],
+      },
+      {
+        app: "home", scene: (game) => { citizenTutorialScene(game); tutorialPing(game, "player", { x: 1400, y: 3850 }); },
+        say: "골드를 주운 사람이 곁을 지나갑니다. 해적은 [250m 안]에 있는 한 사람의 코인을 빼앗을 수 있습니다.",
+        ask: "무엇을 누를까요?",
+        picks: [
+          { on: "#openMap", name: "지도", app: "map", result: "그 골드는 이미 없습니다. 지금은 스킬 버튼으로 코인을 빼앗으세요." },
+          { on: "skill", name: "코인 빼앗기", ok: true, after: (game) => { game.coins = 1; tutorialUseJob(game, 60, "해적이 코인을 빼앗았습니다."); }, result: "코인 1개를 빼앗았습니다. 누구의 코인인지는 나오지 않습니다." },
+        ],
+      },
+      {
+        app: "map", scene: coinTutorialScene,
+        say: "코인 1개는 시설 한 곳의 성장을 [5번] 한 것과 같습니다. 빠른 행동의 [코인 쓰기]를 누르면 이렇게 지도가 열립니다.",
+        ask: "어디에 쓸까요?",
+        picks: [
+          { on: '.map-facility-marker[data-facility-id="garage"]', name: "정비소", ok: true, after: (game) => coinTutorialUsed(game, { tires: 5 }), result: "버스가 훨씬 빨라졌습니다. 달아나거나 쫓아갈 때 좋습니다." },
+          { on: '.map-facility-marker[data-facility-id="church"]', name: "교회", ok: true, after: (game) => coinTutorialUsed(game, { recordMs: 35_000 }), result: "내 위치 기록이 훨씬 자주 남습니다. 의심받을 때 결백을 보여 주기 좋습니다." },
+          { on: '.map-facility-marker[data-facility-id="restaurant"]', name: "식당", ok: true, after: (game) => coinTutorialUsed(game, { soup: 5 }), result: "나를 암살한 마피아에게 피가 더 많이 묻습니다. 친구들이 범인을 찾기 쉬워집니다." },
+        ],
+      },
+    ],
+    done: { points: ["골드가 있는 곳에 가면 코인이 됩니다.", "250m 안에 있는 사람의 코인을 빼앗습니다.", "코인은 정비소, 식당, 교회 가운데 한 곳에 씁니다."], note: "빼앗기는 1분마다 할 수 있습니다. 쓰면 SNS에 내가 있던 장소가 올라옵니다." },
+  },
+  trader: {
+    name: "무역 사장", about: "골드를 모아 믿는 사람에게 코인을 보냅니다",
+    steps: [
+      {
+        app: "map", scene: goldTutorialScene,
+        say: "노란 동전은 [골드]입니다. 무역 사장에게는 나만 보이는 골드가 12개 있습니다. 가면 저절로 코인이 됩니다.",
+        ask: "어느 골드부터 주울까요?",
+        picks: [
+          { on: '.map-gold-pin[data-gold-id="gold-near"]', name: "가까운 골드", ok: true, after: (game) => { tutorialMoveMe(game, { x: 1600, y: 3350 }); game.world.golds.shift(); game.coins = 1; }, result: "코인 1개를 얻었습니다. 코인이 생기면 스킬 버튼이 [코인 보내기]로 바뀝니다." },
+          { on: '.map-gold-pin[data-gold-id="gold-far"]', name: "먼 골드", result: "멀리 다녀오는 동안 마피아를 만날 수 있습니다. 가까운 것부터 주우세요." },
+        ],
+      },
+      {
+        app: "players", scene: (game) => { citizenTutorialAsked(game); game.coins = 1; },
+        say: "코인을 받은 사람은 시설 한 곳을 크게 키웁니다. 사건 때 이진우는 역삼동에 있었는데 대치동에 있었다고 말했습니다.",
+        ask: "누구에게 코인을 보낼까요?",
+        picks: [
+          { on: '[data-job-target="하린"]', name: "하린", ok: true, after: (game) => { game.coins = 0; tutorialUseJob(game, 120); }, result: "기록이 깨끗한 하린이 강해졌습니다. 믿을 수 있는 시민이 많아질수록 이기기 쉽습니다." },
+          { on: '[data-job-target="이진우"]', name: "이진우", result: "거짓말을 한 사람에게 주면 마피아를 도와주게 됩니다. 기록과 말이 맞는 사람에게 보내세요." },
+        ],
+      },
+      {
+        app: "map", scene: coinTutorialScene,
+        say: "코인 1개는 시설 한 곳의 성장을 [5번] 한 것과 같습니다. 빠른 행동의 [코인 쓰기]를 누르면 이렇게 지도가 열립니다.",
+        ask: "어디에 쓸까요?",
+        picks: [
+          { on: '.map-facility-marker[data-facility-id="garage"]', name: "정비소", ok: true, after: (game) => coinTutorialUsed(game, { tires: 5 }), result: "버스가 훨씬 빨라졌습니다. 달아나거나 쫓아갈 때 좋습니다." },
+          { on: '.map-facility-marker[data-facility-id="church"]', name: "교회", ok: true, after: (game) => coinTutorialUsed(game, { recordMs: 35_000 }), result: "내 위치 기록이 훨씬 자주 남습니다. 의심받을 때 결백을 보여 주기 좋습니다." },
+          { on: '.map-facility-marker[data-facility-id="restaurant"]', name: "식당", ok: true, after: (game) => coinTutorialUsed(game, { soup: 5 }), result: "나를 암살한 마피아에게 피가 더 많이 묻습니다. 친구들이 범인을 찾기 쉬워집니다." },
+        ],
+      },
+    ],
+    done: { points: ["나만 보이는 골드를 주워 코인을 모읍니다.", "2분마다 한 사람에게 코인을 보냅니다.", "내가 가진 코인은 직접 쓸 수도 있습니다."], note: "마피아라면 시민에게 코인을 주고 믿음을 살 수 있습니다. 마피아는 코인을 정비소에만 쓸 수 있습니다." },
+  },
+  astronaut: {
+    name: "우주인", about: "우주정거장에서 잠시 쉽니다",
+    steps: [
+      {
+        app: "home", scene: citizenTutorialApproach,
+        say: "마피아가 다가옵니다. 우주인은 한 게임에 [딱 한 번] 지도를 벗어나 우주정거장으로 갈 수 있습니다.",
+        ask: "무엇을 누를까요?",
+        picks: [
+          { on: "skill", name: "우주정거장으로", ok: true, after: (game) => { game.nearbyPings = []; game.stationClientUntil = Date.now() + 180_000; tutorialUseJob(game, 0); }, result: "우주정거장에 왔습니다. 최대 3분 동안 아무도 나를 찾거나 암살할 수 없습니다." },
+          { on: "#openMap", name: "지도", app: "map", result: "버스를 타기에는 마피아가 너무 가깝습니다. 이럴 때 쓰려고 아껴 둔 능력입니다." },
+        ],
+      },
+      {
+        app: "chat", scene: (game) => { citizenTutorialAsked(game); game.stationClientUntil = Date.now() + 160_000; },
+        say: "우주정거장에서는 [채팅과 투표]만 할 수 있습니다. 스킬 버튼을 다시 누르면 일찍 돌아옵니다.",
+        ask: "돌아오면 어디에 있을까요?",
+        picks: [
+          { text: "떠났던 그 자리", ok: true, result: "그래서 마피아가 떠났을 때쯤 돌아오는 것이 좋습니다. 돌아오면 바로 사람들 곁으로 가세요." },
+          { text: "가고 싶은 곳 어디든", result: "순간이동은 아닙니다. 떠났던 자리로 돌아오니, 돌아온 다음에 어디로 갈지 생각해 두세요." },
+        ],
+      },
+    ],
+    done: { points: ["한 게임에 한 번, 최대 3분 동안 숨을 수 있습니다.", "그동안 채팅과 투표만 할 수 있습니다.", "떠났던 자리로 돌아옵니다."], note: "마피아라면 암살한 뒤 의심을 피할 때 쓸 수 있습니다. 하지만 사라진 것을 누군가 알아챌 수 있습니다." },
+  },
+  streamer: {
+    name: "스트리머", about: "내 주위를 모두에게 보여 줍니다",
+    steps: [
+      {
+        app: "home", scene: citizenTutorialScene,
+        say: "스트리머는 2분 동안 방송합니다. 그동안 내 위치와 내 주위 250m에 보이는 핀을 [모두가] 봅니다.",
+        ask: "언제 켜면 가장 좋을까요?",
+        picks: [
+          { text: "마피아가 다가왔을 때", ok: true, result: "모두의 지도에 빨간 핀이 보입니다. 마피아는 암살하기 어려워집니다." },
+          { text: "멀리 혼자 있을 때", result: "보여 줄 것이 없고, 내가 혼자 있다는 것만 알려 주게 됩니다." },
+        ],
+      },
+      {
+        app: "home", scene: citizenTutorialApproach,
+        say: "마피아가 다가왔습니다. 지금입니다.",
+        ask: "무엇을 누를까요?",
+        picks: [
+          { on: "skill", name: "방송 시작", ok: true, app: "chat", after: (game) => { game.broadcastClientUntil = Date.now() + 120_000; tutorialUseJob(game, 420, "스트리머가 방송을 시작했습니다."); tutorialSay(game, "하린", "방송에 빨간 핀이 보여요!"); tutorialSay(game, "재민", "그 옆 기록은 이진우님인데요?"); }, result: "모두가 함께 봅니다. 그때 위치 기록이 빨간 핀과 가까운 사람이 마피아입니다." },
+          { on: "#openMap", name: "지도", app: "map", result: "달아나도 되지만, 방송을 켜면 마피아가 누구인지 모두가 함께 찾을 수 있습니다." },
+        ],
+      },
+    ],
+    done: { points: ["2분 동안 내 위치와 주위의 핀을 모두가 봅니다.", "7분마다 쓸 수 있습니다."], note: "정전이면 방송도 보이지 않습니다. 마피아라면 결백한 척할 때 쓸 수 있습니다." },
+  },
 };
 for (const [job, course] of Object.entries(TUTORIAL_JOBS)) {
   TUTORIAL_COURSES[`job-${job}`] = { ...TUTORIAL_CITIZEN_JOB, ...course, job, title: `직업 · ${course.name}`, done: { title: `${course.name} 배우기 끝!`, ...course.done } };
 }
 
 /* ---------- 진행 ---------- */
+
+// 배우는 화면은 어디서 열든 인물이 말로 설명한다. 글과 꾸밈은 처음 열 때 받고(story-mode.js 의 loadStory), 못 받으면 글만 보인다.
+const storyWorld = () => kidsMode() ? null : globalThis.STORY?.WORLDS[uiStyle()] || null;
+const lessonSteps = (course = TUTORIAL_COURSES[tutorial.course]) => tutorial.story?.steps ? tutorial.story.steps.map((index) => course.steps[index]) : course.steps;
+// 이야기 글은 말투까지 맞춰 써 두었으므로 이름만 그 세계의 것으로 바꾼다.
+function storyText(text) {
+  const values = String(text || "").split("|"), value = values[Math.max(0, ["ko", "en", "ja"].indexOf(LANG.code))] || values[0];
+  return value.split(/(\[[^\]]+\])/).map((part, index) => index % 2 ? `<b>${esc(WORLD.names(part.slice(1, -1)))}</b>` : esc(WORLD.names(part))).join("");
+}
 
 function openTutorialPicker() {
   // 직업 연습은 직업 도감에서 시작하므로 도감의 그 직업으로 돌아간다.
@@ -1277,10 +1419,12 @@ function renderTutorialPicker() {
     if (mark) mark.textContent = done.has(course) ? "✓ 해 봤어요" : course === "citizen" ? "처음이면 여기부터" : "";
   }
 }
-function startTutorial(course) {
+// story 는 스토리 모드에서 열었을 때 넘어온다: { steps: 배울 문제의 번호, done: 다 배운 뒤 할 일 }
+function startTutorial(course, story = null) {
   if (!TUTORIAL_COURSES[course]) return;
+  if (!kidsMode() && !globalThis.STORY) loadStory().then(() => { if (state.tutorialMode && !kids.lesson && tutorial.pick < 0) renderTutorial(); }).catch(() => {});
   if (!state.tutorialMode) tutorial.previous = { room: state.room, game: state.game, selectedPlayerId: state.selectedPlayerId, jobPick: state.jobPick, skillPick: state.skillPick, skillMenuOpen: false, mapCamera: state.mapCamera, socialMapPins: state.socialMapPins, hiddenPlayerLocationIds: state.hiddenPlayerLocationIds, quickActionsOpen: state.quickActionsOpen };
-  Object.assign(tutorial, { course, index: 0, pick: -1, place: "", tried: new Set(), visited: new Set(), incidentAt: Math.floor(Date.now() / 60_000) * 60_000 - 60_000 });
+  Object.assign(tutorial, { course, story, index: 0, pick: -1, place: "", told: "", tried: new Set(), visited: new Set(), incidentAt: Math.floor(Date.now() / 60_000) * 60_000 - 60_000 });
   state.tutorialMode = true;
   clearInterval(tutorial.clock);
   tutorial.clock = setInterval(tickTutorial, 250);
@@ -1308,7 +1452,8 @@ function stopTutorialRun() {
   state.tutorialMode = false;
   kids.lesson = null;
   clearInterval(tutorial.clock);
-  document.body.classList.remove("tutorial-active", "tutorial-actions");
+  clearTimeout(tutorial.tellTimer);
+  document.body.classList.remove("tutorial-active", "tutorial-actions", "tutorial-slim");
   $("tutorialGuide").classList.add("hidden");
   clearTutorialTargets();
   minimizePhoneAppWindows();
@@ -1335,7 +1480,7 @@ function holdTutorialSnapshot(snapshot) {
 
 function currentTutorialStep() {
   const course = TUTORIAL_COURSES[tutorial.course];
-  if (!course.places) return course.steps[tutorial.index] || null;
+  if (!course.places) return lessonSteps(course)[tutorial.index] || null;
   if (tutorial.place) return { app: "map", scene: tutorialPlacesScene, ...course.places[tutorial.place] };
   const total = Object.keys(course.places).length, seen = tutorial.visited.size;
   return {
@@ -1359,16 +1504,31 @@ function chooseTutorial(index) {
   }
   renderTutorial();
 }
+function finishStoryLesson() {
+  const { done } = tutorial.story;
+  leaveTutorial();
+  done();
+}
+// 스토리에서 배우던 중에 닫으면 이야기 지도로 돌아간다.
+function closeTutorialLesson() {
+  if (!tutorial.story) { openTutorialPicker(); return; }
+  leaveTutorial();
+  void openStoryMode();
+}
 function moveTutorial(action) {
   const course = TUTORIAL_COURSES[tutorial.course];
   if (action === "retry") tutorial.pick = -1;
+  else if (action === "hear") tutorial.told = "";
   else if (action === "next" || action === "back") {
     if (course.places) tutorial.place = "";
-    else tutorial.index = Math.max(0, Math.min(course.steps.length, tutorial.index + (action === "next" ? 1 : -1)));
+    else tutorial.index = Math.max(0, Math.min(lessonSteps(course).length, tutorial.index + (action === "next" ? 1 : -1)));
     tutorial.pick = -1;
     tutorial.tried = new Set();
-    if (action === "next" && (course.places ? tutorial.visited.size === Object.keys(course.places).length : tutorial.index === course.steps.length)) markTutorialDone(tutorial.course);
-  } else if (action === "list") { openTutorialPicker(); return; }
+    if (action === "next" && (course.places ? tutorial.visited.size === Object.keys(course.places).length : tutorial.index === lessonSteps(course).length)) markTutorialDone(tutorial.course);
+    // 이야기에서 문제 몇 개만 배우러 왔으면 정리 없이 바로 이야기로 돌아간다.
+    if (tutorial.story?.steps && tutorial.index === lessonSteps(course).length) { finishStoryLesson(); return; }
+  } else if (action === "story") { finishStoryLesson(); return; }
+  else if (action === "list") { openTutorialPicker(); return; }
   else if (action === "play") { leaveTutorial(); $("onlineMatchButton").click(); return; }
   else if (TUTORIAL_COURSES[action]) { startTutorial(action); return; }
   renderTutorial();
@@ -1380,10 +1540,13 @@ function tutorialText(text) {
   const time = new Date(tutorial.incidentAt).toLocaleTimeString(LANG.locale, { hour: "2-digit", minute: "2-digit" });
   return esc(LANG.t(text).replaceAll("{time}", time)).replace(/\[([^\]]+)\]/g, "<b>$1</b>");
 }
+// 이야기 화면에서 하는 말. 안내역은 그 세계의 말투로, 친구는 자기 성격대로 말한다.
+const tellHtml = (words) => esc(words.replaceAll("{time}", new Date(tutorial.incidentAt).toLocaleTimeString(LANG.locale, { hour: "2-digit", minute: "2-digit" }))).replace(/\[([^\]]+)\]/g, "<b>$1</b>");
+const friendSays = (text, person) => tellHtml(WORLD.say(LANG.t(text), person.type === "kind" ? "kind" : "casual"));
 function renderTutorial() {
   const course = TUTORIAL_COURSES[tutorial.course];
-  const finished = Boolean(course.steps && tutorial.index >= course.steps.length);
-  const step = finished ? course.steps[course.steps.length - 1] : currentTutorialStep();
+  const finished = Boolean(course.steps && tutorial.index >= lessonSteps(course).length);
+  const step = finished ? lessonSteps(course).at(-1) : currentTutorialStep();
   const pick = finished ? step.picks.find((item) => item.ok) : step.picks[tutorial.pick];
   state.selectedPlayerId = null;
   state.jobPick = null;
@@ -1403,41 +1566,104 @@ function renderTutorial() {
   renderGame();
   renderTutorialGuide(course, step, finished ? null : pick, finished);
   layoutTutorial();
+  tellTutorial(course, step, finished ? null : pick, finished);
+}
+// 설명과 대화는 게임 화면 위에 띄우지 않고 전용 이야기 화면(story-mode.js 의 playScene)에서 한다. 게임 화면에는 할 일 한 줄만 남는다.
+const tellsLesson = () => Boolean(storyWorld()) && !kids.lesson;
+function tellTutorial(course, step, pick, finished) {
+  clearTimeout(tutorial.tellTimer);
+  if (!tellsLesson()) return;
+  const world = uiStyle(), [friend] = storyFriends(world), lines = [];
+  const key = finished ? "end" : pick ? `pick-${tutorial.index}-${tutorial.place}-${tutorial.pick}` : step.tour && tutorial.visited.size !== Object.keys(course.places).length ? "tour" : `step-${tutorial.index}-${tutorial.place}`;
+  if (!pick && tutorial.told === key) return;
+  if (!pick) tutorial.told = key;
+  if (pick) wayBeat(pick.ok, tutorialFilled(course, pick) - 1);
+  let after = null;
+  if (finished) {
+    const points = [...(TUTORIAL_NO_SKILL_BUTTON.includes(course.job || "") ? [] : ["화면 아래의 스킬 버튼을 누르면 능력을 씁니다."]), ...course.done.points];
+    lines.push({ who: friend.id, mood: "happy", html: lessonWord("done"), note: "♪", card: `<ol class="lesson-points">${points.map((point) => `<li>${esc(point)}</li>`).join("")}</ol>` });
+    if (course.done.note) lines.push({ who: "guide", html: tellHtml(WORLD.t(LANG.t(course.done.note))) });
+    if (tutorial.story) after = finishStoryLesson;
+  } else if (pick) {
+    if (pick.text) lines.push({ who: storyHero(world).id, mood: pick.ok ? "firm" : "normal", html: tellHtml(WORLD.names(LANG.t(pick.text))) });
+    lines.push({ who: friend.id, mood: pick.ok ? "happy" : "worry", note: pick.ok ? "♪" : "…", html: `${step.picks.length === 1 ? "" : `${lessonWord(pick.ok ? "ok" : "no")} `}${friendSays(pick.result, friend)}` });
+    after = () => moveTutorial(pick.ok ? "next" : "retry");
+  } else {
+    const told = tutorialTold(course, step);
+    lines.push({ who: "guide", html: told ? storyText(told) : tellHtml(WORLD.t(LANG.t(step.say))), card: tutorial.place ? placeCard(tutorial.place) : "" }, { who: friend.id, mood: "think", note: "?", html: friendSays(step.ask, friend) });
+  }
+  // 고른 결과는 바뀐 게임 화면을 잠깐 보여 준 다음 이야기한다.
+  tutorial.tellTimer = setTimeout(() => {
+    if (!state.tutorialMode) return;
+    story.world = world;
+    playScene(lines, () => { closeScene(); if (after) after(); else layoutTutorial(); });
+  }, pick ? FX.still ? 900 : pick.ok ? 1_650 : 1_250 : 0);
 }
 // 스킬 버튼이 없거나, 버튼 설명을 따로 적은 직업. 빈 글은 직업 편이 아닌 연습이다.
 const TUTORIAL_NO_SKILL_BUTTON = ["", "civilian", "racer", "politician", "social_admin", "herbalist"];
+// 말 한마디. 안내역과 친구는 왼쪽, 나는 오른쪽에 얼굴과 함께 나온다. 이야기를 아직 못 받았으면 글만 보인다.
+function lessonLine(who, html, { raw = false, mood = "normal" } = {}) {
+  const world = storyWorld(), style = uiStyle();
+  if (!world) return who === "me" ? "" : `<p class="tutorial-say">${html}</p>`;
+  const person = who === "guide" ? null : who === "me" ? storyHero(style) : storyFriends(style)[0];
+  const face = person ? CAST.portrait(person.name[0], style, mood) : `./assets/themes/${style}-guide.svg`;
+  return `<div class="lesson-line is-${who}"><img src="${face}" alt="" width="56" height="56" /><div><b data-raw>${person ? esc(person.name[storyLang()]) : storyText(world.guide)}</b><p${raw ? " data-raw" : ""}>${html}</p></div></div>`;
+}
+const lessonWord = (key) => storyWorld() ? storyText(STORY.REACT[key][storyFriends(uiStyle())[0].type]) : "";
+// 그 세계의 안내역이 하는 말. 시설은 세계마다 다른 곳이라 소개도 다르다.
+const tutorialTold = (course, step) => !storyWorld() ? "" : tutorial.place ? STORY.PLACES[uiStyle()][tutorial.place] : storyWorld()[tutorial.course]?.clue?.[course.steps?.indexOf(step)];
+const tutorialFilled = (course, pick) => course.places ? tutorial.visited.size : tutorial.index + (pick?.ok ? 1 : 0);
 function renderTutorialGuide(course, step, pick, finished) {
-  const total = course.places ? Object.keys(course.places).length : course.steps.length;
-  const filled = course.places ? tutorial.visited.size : tutorial.index + (pick?.ok ? 1 : 0);
+  const steps = lessonSteps(course), total = course.places ? Object.keys(course.places).length : steps.length;
+  const filled = tutorialFilled(course, pick), inStory = Boolean(tutorial.story);
   $("tutorialGuide").classList.toggle("finished", finished);
+  const slim = tellsLesson();
+  $("tutorialGuide").classList.toggle("is-slim", slim);
+  document.body.classList.toggle("tutorial-slim", slim);
   $("tutorialGuideTitle").textContent = course.title;
-  $("tutorialProgress").innerHTML = Array.from({ length: total }, (_, index) => `<i class="${index < filled ? "on" : ""}"></i>`).join("");
+  $("tutorialProgress").classList.toggle("way", slim);
+  if (slim) [$("tutorialProgress"), $("talkWay")].forEach((track) => drawWay(track, total, filled));
+  else { delete $("tutorialProgress").dataset.way; $("tutorialProgress").innerHTML = Array.from({ length: total }, (_, index) => `<i class="${index < filled ? "on" : ""}"></i>`).join(""); }
   $("tutorialProgress").setAttribute("aria-label", `${total}개 중 ${Math.min(filled, total)}개 마침`);
   const actions = [];
   const action = (id, label, primary = false) => actions.push(`<button type="button" class="${primary ? "primary-button" : "secondary-button"}" data-tutorial-move="${id}">${label}</button>`);
   let body;
-  if (finished) {
-    body = `<h2 class="tutorial-ask">${esc(course.done.title)}</h2><p class="tutorial-say">이것만 기억하세요.</p><ol class="tutorial-points">${[...(TUTORIAL_NO_SKILL_BUTTON.includes(course.job || "") ? [] : ["화면 아래의 스킬 버튼을 눌러 씁니다."]), ...course.done.points].map((point) => `<li>${esc(point)}</li>`).join("")}</ol><p class="tutorial-say">${esc(course.done.note)}</p>`;
-    const jobs = Object.keys(TUTORIAL_JOBS), nextJob = course.job && jobs[jobs.indexOf(course.job) + 1];
-    action("list", course.job ? "직업 도감으로" : "목록으로", tutorial.course === "alerts" || Boolean(course.job && !nextJob));
-    if (nextJob) action(`job-${nextJob}`, `다음 직업: ${TUTORIAL_JOBS[nextJob].name}`, true);
-    if (tutorial.course === "citizen") action("mafia", "마피아로 해 보기", true);
-    else if (tutorial.course === "mafia") action("play", "온라인 대전 하러 가기", true);
+  if (slim) {
+    const choices = step.picks.map((item, index) => `<button type="button" class="tutorial-choice" data-tutorial-pick="${index}">${esc(item.text)}</button>`).join("");
+    body = finished ? `<p class="tutorial-ask">${esc(course.done.title)}</p>` : pick ? `<p class="tutorial-ask tutorial-stamp ${pick.ok ? "ok" : "no"}">${esc(pick.text || pick.name)}</p>`
+      : `<p class="tutorial-ask">${tutorialText(step.ask)}</p>${step.picks.some((item) => item.on) ? '<p class="tutorial-tap" id="tutorialTap">빛나는 곳을 눌러 보세요.</p>' : `<div class="tutorial-choices">${choices}</div>`}`;
+    if (finished) {
+      const jobs = Object.keys(TUTORIAL_JOBS), nextJob = course.job && jobs[jobs.indexOf(course.job) + 1];
+      if (!inStory) { action("list", course.job ? "직업 도감으로" : "목록으로", !nextJob); if (nextJob) action(`job-${nextJob}`, `다음 직업: ${TUTORIAL_JOBS[nextJob].name}`, true); }
+    } else if (!pick) {
+      action("hear", "설명 다시 듣기");
+      if (step.tour && (tutorial.visited.size || inStory)) action(inStory ? "story" : "list", tutorial.visited.size === total ? "마치기" : "그만 보기", tutorial.visited.size === total);
+    }
+  } else if (finished) {
+    const points = [...(TUTORIAL_NO_SKILL_BUTTON.includes(course.job || "") ? [] : ["화면 아래의 스킬 버튼을 누르면 능력을 씁니다."]), ...course.done.points];
+    body = `${lessonLine("friend", lessonWord("done") || esc(course.done.title), { raw: true, mood: "happy" })}<ol class="tutorial-points">${points.map((point) => `<li>${esc(point)}</li>`).join("")}</ol>${course.done.note ? lessonLine("guide", esc(course.done.note)) : ""}`;
+    if (inStory) action("story", "다음", true);
+    else {
+      const jobs = Object.keys(TUTORIAL_JOBS), nextJob = course.job && jobs[jobs.indexOf(course.job) + 1];
+      action("list", course.job ? "직업 도감으로" : "목록으로", !nextJob);
+      if (nextJob) action(`job-${nextJob}`, `다음 직업: ${TUTORIAL_JOBS[nextJob].name}`, true);
+    }
   } else if (pick) {
-    const single = step.picks.length === 1;
-    body = `<p class="tutorial-picked">내 선택: ${esc(pick.text || pick.name)}</p><div class="tutorial-result ${pick.ok ? "ok" : "no"}"><b>${single ? "이렇게 됐습니다" : pick.ok ? "잘 골랐습니다" : "아쉽습니다"}</b><p>${tutorialText(pick.result)}</p></div>`;
+    // 내가 고른 것은 내 말이 되고, 친구가 그 결과를 말해 준다.
+    body = `${lessonLine("me", esc(pick.text || pick.name))}<div class="tutorial-result ${pick.ok ? "ok" : "no"}">${lessonLine("friend", `${step.picks.length === 1 ? "" : `<em data-raw>${lessonWord(pick.ok ? "ok" : "no") || (pick.ok ? "잘 골랐습니다" : "아쉽습니다")}</em> `}${tutorialText(pick.result)}`, { mood: pick.ok ? "smile" : "worry" })}</div>`;
     if (!pick.ok) action("retry", "다시 고르기", true);
     else {
       if (tutorial.tried.size < step.picks.length) action("retry", "다른 것도 골라 보기");
-      action("next", course.places ? "지도로" : tutorial.index === course.steps.length - 1 ? "마치기" : "다음", true);
+      action("next", course.places ? "지도로" : tutorial.index === total - 1 ? "마치기" : "다음", true);
     }
   } else {
     const onScreen = step.picks.some((item) => item.on);
     const choices = step.picks.map((item, index) => `<button type="button" class="tutorial-choice" data-tutorial-pick="${index}">${esc(item.text)}${tutorial.tried.has(index) ? "<small>골라 봄</small>" : ""}</button>`).join("");
-    body = `<p class="tutorial-say">${tutorialText(step.say)}</p><h2 class="tutorial-ask">${tutorialText(step.ask)}</h2>${onScreen
+    const told = tutorialTold(course, step);
+    body = `${lessonLine("guide", told ? storyText(told) : tutorialText(step.say), { raw: Boolean(told) })}${lessonLine("friend", tutorialText(step.ask), { mood: "think" })}${onScreen
       ? `<p class="tutorial-tap" id="tutorialTap">${step.picks.length === 1 ? "초록 테두리를 눌러 보세요." : "초록 테두리 중 하나를 눌러 보세요."}</p>`
       : `<div class="tutorial-choices">${choices}</div>`}`;
-    if (step.tour) action("list", tutorial.visited.size === total ? "마치기" : tutorial.visited.size ? "그만 보기" : "목록으로", tutorial.visited.size === total);
+    if (step.tour) action(inStory ? "story" : "list", tutorial.visited.size === total ? "마치기" : tutorial.visited.size || inStory ? "그만 보기" : "목록으로", tutorial.visited.size === total);
     else if (tutorial.place || tutorial.index > 0) action("back", course.places ? "지도로" : "이전");
   }
   $("tutorialGuideBody").innerHTML = body;
@@ -1450,7 +1676,11 @@ function renderTutorialGuide(course, step, pick, finished) {
 function layoutTutorial() {
   if (!state.tutorialMode || kids.lesson) return;
   document.documentElement.style.setProperty("--tutorial-guide-height", `${Math.ceil($("tutorialGuide").getBoundingClientRect().height)}px`);
-  document.querySelectorAll("#gameScreen .phone-app:not(.hidden)").forEach(updatePhoneAppWindowScale);
+  document.querySelectorAll("#gameScreen .phone-app:not(.hidden)").forEach((app) => {
+    // 안내 줄의 높이가 정해진 다음에 창을 그 아래로 다시 맞춘다.
+    if (document.body.classList.contains("tutorial-slim") && window.innerWidth >= 900) { delete app.dataset.windowPlaced; placePhoneAppWindow(app, state.phoneView); }
+    updatePhoneAppWindowScale(app);
+  });
   $("gameChatFeed").scrollTop = $("gameChatFeed").scrollHeight;
   renderSkillButton();
   markTutorialTargets();
@@ -1474,11 +1704,13 @@ function clearTutorialTargets() {
     if (element.dataset.tutorialTab) { element.removeAttribute("tabindex"); element.removeAttribute("role"); delete element.dataset.tutorialTab; }
   });
 }
+// 이야기 화면에서 설명하는 동안에는 게임 화면을 누를 수 없다.
+const tutorialTelling = () => Boolean(tellsLesson() && story.scene?.done);
 function markTutorialTargets() {
   clearTutorialTargets();
   if (!state.tutorialMode) return;
   if (tutorial.place) document.querySelector(`.map-facility-marker[data-facility-id="${tutorial.place}"]`)?.classList.add("tutorial-spot");
-  if (tutorial.pick >= 0) return;
+  if (tutorial.pick >= 0 || tutorialTelling()) return;
   const elements = (currentTutorialStep()?.picks || []).map(tutorialPickElement).filter(Boolean);
   for (const element of elements) {
     element.classList.add("tutorial-target");
@@ -1490,7 +1722,7 @@ function markTutorialTargets() {
 /* ---------- 입력 ---------- */
 
 function tutorialPickAt(event) {
-  const picks = tutorial.pick >= 0 ? [] : currentTutorialStep()?.picks || [];
+  const picks = tutorial.pick >= 0 || tutorialTelling() ? [] : currentTutorialStep()?.picks || [];
   const elements = picks.map(tutorialPickElement);
   const direct = elements.findIndex((element) => element?.contains(event.target));
   if (direct >= 0 || !event.target.closest("#gangnamMap") || !event.detail) return direct;
@@ -1505,13 +1737,13 @@ function tutorialPickAt(event) {
   return best;
 }
 function captureTutorialPointer(event) {
-  if (!state.tutorialMode || kids.lesson || event.target?.closest?.("#tutorialGuide")) return;
+  if (!state.tutorialMode || kids.lesson || event.target?.closest?.("#tutorialGuide, #storyTalk")) return;
   // 연습 중에는 실제 게임 동작이 일어나지 않게 막고, 고른 것만 처리한다. 스크롤은 그대로 된다.
   event.stopImmediatePropagation();
   if (event.type === "mousedown" && event.target.closest("input, textarea, select")) event.preventDefault();
   if (event.type !== "click") return;
   event.preventDefault();
-  if (event.target.closest("#exitGameButton")) { openTutorialPicker(); return; }
+  if (event.target.closest("#exitGameButton")) { closeTutorialLesson(); return; }
   const index = tutorialPickAt(event);
   if (index >= 0) {
     unlockGameAudio();
@@ -1526,8 +1758,8 @@ function captureTutorialPointer(event) {
 }
 function captureTutorialKeydown(event) {
   if (event.key === "Escape" && state.screen === "tutorialPicker") { event.preventDefault(); closeTutorialPicker(); return; }
-  if (!state.tutorialMode) return;
-  if (event.key === "Escape") { event.preventDefault(); event.stopImmediatePropagation(); openTutorialPicker(); return; }
+  if (!state.tutorialMode || !$("storyTalk").classList.contains("hidden")) return;
+  if (event.key === "Escape") { event.preventDefault(); event.stopImmediatePropagation(); closeTutorialLesson(); return; }
   if ((event.key === "Enter" || event.key === " ") && event.target?.dataset?.tutorialTab) { event.preventDefault(); chooseTutorial(tutorialPickAt(event)); }
 }
 function setupTutorial() {
@@ -1537,7 +1769,7 @@ function setupTutorial() {
   // 글꼴이 늦게 와서 줄이 늘어나도 게임 창이 안내창에 가리지 않게 다시 맞춘다.
   new ResizeObserver(layoutTutorial).observe($("tutorialGuide"));
   $("tutorialPickerClose").addEventListener("click", closeTutorialPicker);
-  $("tutorialGuideClose").addEventListener("click", openTutorialPicker);
+  $("tutorialGuideClose").addEventListener("click", closeTutorialLesson);
   $("tutorialPicker").addEventListener("click", (event) => {
     const button = event.target.closest("[data-tutorial-course]");
     if (button) startTutorial(button.dataset.tutorialCourse);
