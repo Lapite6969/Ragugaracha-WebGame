@@ -40,7 +40,8 @@ async function playPart(number, from = 0, skip = false) {
   // 실전이 마지막 자리면, 이긴 뒤에는 남은 것이 없다. 그때는 다음 자리로 넘어간다.
   if (from > beats.length) from = 0;
   // 이어서 할 때도 그때의 보스와 쪽의 제목을 기억한다.
-  story.stage = [...beats.slice(0, from)].reverse().find((beat) => ["b", "f"].includes(beat[0]))?.[1] || 0;
+  const met = beats.slice(0, from).findLast((beat) => ["b", "f"].includes(beat[0]) || (beat[0] === "m" && beat[2]));
+  story.stage = (met?.[0] === "m" ? met[2] : met?.[1]) || 0;
   // 이름표는 이야기에서 바뀐다. 어디서 이어 보든 그 자리까지의 이름을 다시 찾는다.
   story.names = {};
   for (const beat of [...(await bookText(world)).slice(0, number - 1).flat(), ...beats.slice(0, from)]) if (beat[0] === "k") story.names[beat[1]] = beat[2];
