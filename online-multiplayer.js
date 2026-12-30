@@ -32,7 +32,8 @@ const LOCATION_SAMPLE_INTERVAL_MS = 90_000;
 const LOCATION_LIVE_RANGE = 250;
 const LOCATION_MIN_SAMPLE_INTERVAL_MS = 30_000;
 const LOCATION_MAX_SAMPLE_INTERVAL_MS = 180_000;
-const RECENT_INCIDENTS = 2;
+// 사건은 일어난 뒤 2분 동안 가장 최근 것 하나만 알린다.
+const RECENT_INCIDENTS = 1, RECENT_INCIDENT_MS = 120_000;
 const TELEPORT_COOLDOWN_MS = 360_000;
 // 사람을 암살한 뒤 다음 사람까지 기다리는 시간. 목격한 행인을 막는 일은 따로 센다.
 const ASSASSINATION_COOLDOWN_MS = 60_000;
@@ -908,14 +909,14 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     if (ownValue !== undefined) result.set(viewerId, ownValue);
     return result;
   }
-  // 지도에 늘 띄우는 최근 사건. 참가자 암살과 혈흔 목격을 합쳐 가장 새로운 두 건만 보낸다.
+  // 지도에 늘 띄우는 최근 사건. 참가자 암살과 혈흔 목격을 합쳐 가장 새로운 한 건만 보낸다.
   // 혈흔은 SNS에 올라온 글로만 안다. 암살 바로 뒤 그 자리에서 본 혈흔은 같은 사건으로 친다. 행인 암살은 알리지 않는다.
   function recentIncidents(game, now) {
     const kills = (game.killSpots || []).map((spot) => ({ id: spot.id, kind: "kill", at: spot.at, x: spot.x, y: spot.y }));
     const blood = BotBrain.incidentsOf({ socialFeed: game.socialFeed }, now, Infinity).filter((item) => item.kind === "blood"
       && !kills.some((kill) => Math.abs(kill.at - item.at) <= 45_000 && distanceBetween(kill, item) <= 400))
       .map((item) => ({ id: item.id, kind: "blood", at: item.at, x: item.x, y: item.y }));
-    return [...kills, ...blood].sort((first, second) => second.at - first.at).slice(0, RECENT_INCIDENTS)
+    return [...kills, ...blood].filter((item) => now - item.at < RECENT_INCIDENT_MS).sort((first, second) => second.at - first.at).slice(0, RECENT_INCIDENTS)
       .map((item) => ({ ...item, x: Math.round(item.x), y: Math.round(item.y), location: locationLabel(item) }));
   }
   function snapshotFor(room, viewerId) {
@@ -1957,9 +1958,10 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
   function addBlood(mafia, target = null) {
     mafia.bloodRisk = Math.min(100, Number(mafia.bloodRisk || 0) + randomInt(5, 25) + Math.max(0, Number(target?.soupBloodBonus || 0)));
   }
+  // 1%에 0.1초. 가득 묻어도 10초면 씻는다.
   function bloodCleaningDurationMs(bloodRisk) {
     const percent = Math.max(0, Math.min(100, Number(bloodRisk) || 0));
-    return Math.round(percent * 1_200);
+    return Math.round(percent * 100);
   }
   function beginCitizenFacilityTask(room, actor, action, now = Date.now()) {
     const game = room.game;

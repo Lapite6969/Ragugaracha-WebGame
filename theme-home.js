@@ -219,7 +219,8 @@
     const who = heroNow(), home = $("homeScreen");
     if (hero && hero.who === who && hero.world === WORLD.id) return;
     heroLeave();
-    if (!who || home.classList.contains("hidden")) return;
+    // 대기실이나 설정 창 뒤에도 메인 화면이 깔려 있다. 그때 세우면 큰 그림이 참가자 칸과 겹친다.
+    if (!who || home.classList.contains("hidden") || state.screen !== "homeScreen") return;
     const picture = CAST.live(WORLD.id, who), box = layer("section", "home-hero"), high = picture.face[1];
     box.setAttribute("aria-label", "대표 캐릭터");
     // 누구든 얼굴이 같은 높이에 오도록 그림에서 얼굴이 있는 높이를 알려 준다.

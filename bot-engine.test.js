@@ -549,14 +549,18 @@ test("전력 해킹과 상수도 차단과 혈흔 씻기는 서로 막지 않는
   // 씻는 도중에 물이 끊기면 피가 남는다.
   game.waterActiveUntil = 0;
   game.waterReadyAt = 0;
-  mafia.bloodRisk = 50;
+  mafia.bloodRisk = 80;
   mafia.position = { x: game.restrooms[0].x, y: game.restrooms[0].y };
   internals.handleGameAction(actAs(mafia), room, { action: "restroom.clean", data: { restroomId: game.restrooms[0].id } }, { broadcast: false });
+  // 씻는 시간은 1%에 0.1초다.
+  assert.ok(Math.abs(game.facilityTasks[0].completesAt - Date.now() - 8_000) < 200);
   internals.handleGameAction(actAs(citizen), room, { action: "facility.action", data: { action: "water.shut" } }, { broadcast: false });
-  internals.advanceWorld(room, now + 20_000);
+  // 시민이 먼저 와서 막고 있었다면 씻기보다 일찍 끝난다.
+  game.facilityTasks.find((task) => task.action === "water.shut").completesAt -= 5_000;
+  internals.advanceWorld(room, now + 6_000);
   assert.equal(game.facilityTasks.length, 0);
   internals.advanceWorld(room, now + 90_000);
-  assert.equal(mafia.bloodRisk, 50);
+  assert.equal(mafia.bloodRisk, 80);
 });
 
 test("해킹, 복구, 차단, 씻기는 끝나기 전에 자리를 벗어나면 바로 취소된다", () => {
@@ -866,7 +870,7 @@ test("탈락한 사람의 위치 기록은 남은 사람이 볼 수 있고, 정�
   assert.equal(records(mafia).length, 2, "마피아는 정전에 막히지 않는다");
 });
 
-test("지도에는 참가자 암살과 혈흔을 합쳐 최근 두 건만 보내고, 행인 암살은 알리지 않는다", () => {
+test("지도에는 참가자 암살과 혈흔을 합쳐 가장 최근 한 건만 보내고, 행인 암살은 알리지 않는다", () => {
   const { room, internals, game, others, mafia, view } = makeJobGame("civilian");
   const now = Date.now(), watcher = others[0];
   const seen = () => view(watcher).recentIncidents.map((item) => [item.kind, item.x]);
@@ -877,19 +881,24 @@ test("지도에는 참가자 암살과 혈흔을 합쳐 최근 두 건만 보내
     assert.equal(internals.applyAssassination(room, mafia, target, mafia.id, at), true);
   };
   assert.deepEqual(seen(), []);
-  blood(now - 500_000, 5_000);
-  kill(others[1], 1_000, now - 300_000);
-  assert.deepEqual(seen(), [["kill", 1_000], ["blood", 5_000]]);
-  blood(now - 290_000, 1_100);
-  assert.deepEqual(seen(), [["kill", 1_000], ["blood", 5_000]], "암살 바로 뒤 그 자리의 혈흔은 같은 사건이다");
-  blood(now - 200_000, 3_000);
-  blood(now - 190_000, 3_100);
-  assert.deepEqual(seen(), [["blood", 3_000], ["kill", 1_000]], "가까운 때와 곳의 혈흔은 한 건으로 묶는다");
-  internals.applyBystanderAssassination(room, mafia, { id: "bystander_x", isBystander: true, position: { ...mafia.position } }, mafia.id, now - 100_000);
-  assert.deepEqual(seen(), [["blood", 3_000], ["kill", 1_000]], "행인 암살은 나오지 않는다");
+  blood(now - 119_000, 5_000);
+  kill(others[1], 1_000, now - 100_000);
+  assert.deepEqual(seen(), [["kill", 1_000]]);
+  blood(now - 90_000, 1_100);
+  assert.deepEqual(seen(), [["kill", 1_000]], "암살 바로 뒤 그 자리의 혈흔은 같은 사건이다");
+  blood(now - 70_000, 3_000);
+  blood(now - 60_000, 3_100);
+  assert.deepEqual(seen(), [["blood", 3_000]], "가까운 때와 곳의 혈흔은 한 건으로 묶는다");
+  internals.applyBystanderAssassination(room, mafia, { id: "bystander_x", isBystander: true, position: { ...mafia.position } }, mafia.id, now - 50_000);
+  assert.deepEqual(seen(), [["blood", 3_000]], "행인 암살은 나오지 않는다");
   kill(others[2], 4_000, now);
-  assert.deepEqual(seen(), [["kill", 4_000], ["blood", 3_000]]);
+  assert.deepEqual(seen(), [["kill", 4_000]]);
   assert.ok(!JSON.stringify(view(watcher).recentIncidents).includes(mafia.id), "누가 했는지는 알리지 않는다");
+  // 2분이 지난 사건은 내린다.
+  for (const spot of game.killSpots) spot.at -= 120_000;
+  assert.deepEqual(seen(), [["blood", 3_000]]);
+  for (const post of game.socialFeed) post.at -= 120_000;
+  assert.deepEqual(seen(), []);
 });
 
 test("시민 봇도 사람처럼 250m 안의 마피아만 알아챈다", () => {

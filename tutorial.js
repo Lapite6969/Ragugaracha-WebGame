@@ -1661,7 +1661,8 @@ function captureTutorialKeydown(event) {
 function setupTutorial() {
   for (const type of ["pointerdown", "pointerup", "mousedown", "click", "dblclick", "wheel"]) window.addEventListener(type, captureTutorialPointer, { capture: true, passive: type === "wheel" });
   window.addEventListener("keydown", captureTutorialKeydown, true);
-  window.addEventListener("resize", layoutTutorial);
+  // 작은 화면은 크기가 바뀐 뒤에 배율이 따라 바뀐다. 다 바뀐 다음에 한 번 더 맞춘다.
+  window.addEventListener("resize", () => { layoutTutorial(); setTimeout(layoutTutorial, 120); });
   // 글꼴이 늦게 와서 줄이 늘어나도 게임 창이 안내창에 가리지 않게 다시 맞춘다.
   new ResizeObserver(layoutTutorial).observe($("tutorialGuide"));
   $("tutorialPickerClose").addEventListener("click", closeTutorialPicker);

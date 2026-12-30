@@ -1,6 +1,6 @@
 "use strict";
 
-// 처음 온 사람에게 어떤 세계에서 시작할지 묻는 화면. 이 브라우저에 고른 스타일이 없을 때만 themes.js 가 부른다.
+// 처음 온 사람에게 어떤 스킨으로 시작할지 묻는 화면. 이 브라우저에 고른 스타일이 없을 때만 themes.js 가 부른다.
 // 여덟 세계를 한 화면에 보여 주고, 고르면 그 세계의 첫 사건으로 바로 들어간다. 그림자 안에 그려 테마의 꾸밈이 섞이지 않는다.
 (function () {
   // [이야기의 첫마디, 무슨 일이 벌어졌는지]. "한국어|영어|일본어" 순서다.
@@ -15,10 +15,11 @@
     dev: ["로그에 남은 내 이름|My name is in the log|ログに残った私の名前", "내 계정이 서버를 멈췄다. 아침까지 진짜 범인을 못 찾으면 내 자리는 없다.|My account took the server down. If I can't find who did it by morning, I'm out.|私のアカウントがサーバーを止めた。朝までに犯人を見つけないと、席がなくなる。"],
   };
   const WORDS = {
-    ask: "어떤 세계에서 시작할까요?|Which world will you start in?|どの世界から始めますか？",
-    later: "테마가 달라도 같이 만납니다. 나중에 설정에서 언제든 바꿀 수 있어요.|You still meet everyone, whatever theme you pick. You can change it any time in Settings.|テーマが違っても一緒に遊べます。あとで設定からいつでも変えられます。",
+    ask: "마피아 게임에 사용할 스킨을 선택해 주세요!|Choose a skin for your Mafia game!|マフィアゲームで使うスキンを選んでください！",
+    same: "(서버는 통합됩니다)|(Everyone plays on the same server)|（サーバーは共通です）",
+    later: "나중에 설정에서 언제든 바꿀 수 있어요.|You can change it any time in Settings.|あとで設定からいつでも変えられます。",
     who: "누구로 시작할까요?|Who will you be?|誰で始めますか？",
-    start: "이야기 시작하기|Start the story|物語を始める", look: "먼저 둘러보기|Look around first|先に見て回る", back: "다른 세계 보기|Other worlds|ほかの世界を見る", wait: "여는 중…|Opening...|開いています…",
+    start: "이야기 시작하기|Start the story|物語を始める", look: "먼저 둘러보기|Look around first|先に見て回る", back: "다른 스킨 보기|Other skins|ほかのスキンを見る", wait: "여는 중…|Opening...|開いています…",
   };
   const at = (text) => { const parts = text.split("|"); return parts[Math.max(0, ["ko", "en", "ja"].indexOf(LANG.code))] || parts[0]; };
   const lang = () => Math.max(0, ["ko", "en", "ja"].indexOf(LANG.code));
@@ -30,7 +31,7 @@
   host.setAttribute("role", "dialog");
   host.setAttribute("aria-modal", "true");
   host.setAttribute("aria-label", at(WORDS.ask));
-  root.innerHTML = `<link rel="stylesheet" href="${fileUrl("welcome.css")}" /><section class="pick"><h1>${at(WORDS.ask)}</h1><div class="worlds">${UI_STYLES.map(([id, name]) => `<button type="button" class="world" data-w="${id}"><img src="${CAST.portrait(lead(id).name[0], id)}" alt="" /><span><b>${LANG.t(name)}</b><small>${at(HOOKS[id][0])}</small></span></button>`).join("")}</div><p>${at(WORDS.later)}</p></section><section class="cover" hidden></section>`;
+  root.innerHTML = `<link rel="stylesheet" href="${fileUrl("welcome.css")}" /><section class="pick"><h1>${at(WORDS.ask)} <small>${at(WORDS.same)}</small></h1><div class="worlds">${UI_STYLES.map(([id, name]) => `<button type="button" class="world" data-w="${id}"><img src="${CAST.portrait(lead(id).name[0], id)}" alt="" /><span><b>${LANG.t(name)}</b><small>${at(HOOKS[id][0])}</small></span></button>`).join("")}</div><p>${at(WORDS.later)}</p></section><section class="cover" hidden></section>`;
   const pick = root.querySelector(".pick"), cover = root.querySelector(".cover");
 
   function close() {

@@ -6203,10 +6203,15 @@ body.game-immersive .map-bus-paused { fill: #b00000 !important; text-anchor: mid
   box-shadow: 3px 3px 0 rgba(0, 0, 0, .35);
 }
 .volume-panel.hidden { display: none; }
+/* 곡 목록이 길어도 제목과 닫기, 맨 아래 단추는 늘 보인다. 목록만 굴러간다. */
+.volume-panel:not(.hidden) { display: flex; flex-direction: column; box-sizing: border-box; max-height: calc(100 * var(--dvh, 1dvh) - var(--volume-b, 60px) - 10px) !important; overflow: hidden; } .volume-panel > * { flex: none; } .volume-panel > .music-list { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
 .music-list { display: grid; gap: 5px; margin: 10px; }
 .music-list button { min-height: 38px; padding: 4px 12px; border: 2px outset #f4f4f4; background: #fff; color: #111; font: 16px var(--sans); text-align: left; cursor: pointer; }
 .music-list button[aria-pressed="true"] { border-style: inset; background: #cfe6ff; }
 .music-list button[aria-pressed="true"]::before { content: "♪ "; }
+.music-bosses { display: grid; gap: 5px; grid-column: 1 / -1; }
+.music-bosses > summary { min-height: 34px; padding: 6px 12px; font: 16px var(--sans); cursor: pointer; }
+.music-bosses[open] { grid-template-columns: 1fr 1fr; } .music-bosses[open] > summary { grid-column: 1 / -1; } .music-bosses[open] > button { width: 100%; }
 .music-list b { font-weight: 400; } .music-list button[aria-pressed="true"] b { font-weight: 700; }
 .volume-panel .music-more { width: calc(100% - 20px); min-height: 40px; margin: 0 10px 10px; font-size: 15px; }
 .sound-settings label { display: flex; justify-content: space-between; gap: 10px; margin: 16px 0 4px; font: 700 17px var(--sans); }
@@ -6230,7 +6235,7 @@ body.game-immersive .map-bus-paused { fill: #b00000 !important; text-anchor: mid
   body.game-immersive:not(.tutorial-active) .phone-bottom :is(.phone-exit-button, #toggleQuickActions, #minimizeGameApps) { order: 4; flex: 1 1 0 !important; width: auto !important; max-width: none !important; padding-inline: 2px !important; font-size: clamp(11.5px, calc(3.3 * var(--vw, 1vw)), 13px) !important; white-space: nowrap; }
   body.game-immersive:not(.tutorial-active) .phone-bottom #gameControlModeToggle:not(.hidden) { order: 5; flex: 1.35 1 0 !important; width: auto !important; min-width: 0 !important; max-width: none !important; padding-inline: 4px !important; }
   body.game-immersive:not(.tutorial-active) :is(.game-action-panel, .game-action-picker) { bottom: 84px; }
-  body.game-immersive .volume-panel { bottom: 84px; }
+  body.game-immersive .volume-panel { --volume-b: 84px; bottom: 84px; }
 }
 
 /* 게임 화면 다듬기: 작은 글씨와 단추를 키우고, 알림이 버튼을 가리지 않게 한다. */
@@ -6315,7 +6320,7 @@ body.game-immersive .game-action-panel { z-index: 11; }
   body.game-immersive.has-skill:not(.tutorial-active) .phone-bottom #skillButton .quick-action-icon { flex-basis: 34px; width: 34px; height: 34px; }
   body.game-immersive.has-skill:not(.tutorial-active) .phone-bottom #skillButton b { font-size: 16px; line-height: 20px; }
   body.game-immersive.has-skill:not(.tutorial-active) .phone-bottom #skillButton small { font-size: 13px !important; line-height: 17px !important; }
-  body.game-immersive.has-skill:not(.tutorial-active) :is(.game-action-panel, .game-action-picker), body.game-immersive.has-skill:not(.tutorial-active) .volume-panel { bottom: 134px; }
+  body.game-immersive.has-skill:not(.tutorial-active) :is(.game-action-panel, .game-action-picker), body.game-immersive.has-skill:not(.tutorial-active) .volume-panel { --volume-b: 134px; bottom: 134px; }
   body.game-immersive.has-skill:not(.tutorial-active) #toast { bottom: 138px; }
 }
 /* 화면 폭이 좁으면 표시줄의 단추를 줄이고, 빠른 행동은 가운데 위의 상태 칸 아래에서 시작한다. */
@@ -6376,6 +6381,7 @@ body.game-immersive:has(#skillMenu:not(.hidden)) #toast.toast { bottom: var(--sk
 body.game-immersive :is(.is-facility-picking .map-facility-marker, .map-facility-marker.is-chosen) .map-facility-marker-base { stroke: #d40000 !important; stroke-width: 4px !important; }
 .player-app-actions .player-job-button { border-color: #d9ccff !important; background: #e3d9ff !important; color: #3a2470 !important; font-weight: 700; }
 .quick-action-icon-heal { background: #ffe0e0; color: #b01818; }
+.quick-action-icon-kill { background: #ffd9d9; color: #a51212; }
 .quick-action-icon-bomb { background: #e2e2e2; color: #1c1c1c; }
 .quick-action-icon-hide { background: #d9d9e8; color: #2c2c4a; }
 .quick-action-icon-lock { background: #e9dccb; color: #5a3a14; }
@@ -6630,6 +6636,13 @@ body.task-panel-open:not(.tutorial-active) #gameTaskbarNotice#gameTaskbarNotice 
 #gameActionPanel#gameActionPanel #gameQuickActionButtons .is-task :is(b, small, .quick-action-icon) { color: inherit !important; opacity: 1 !important; text-shadow: none !important; }
 #gameActionPanel#gameActionPanel #gameQuickActionButtons .is-task b { font-size: 19px !important; } #gameActionPanel#gameActionPanel #gameQuickActionButtons .is-task small { font-size: 14px !important; } #gameActionPanel#gameActionPanel #gameQuickActionButtons .is-task small:empty { display: none; }
 #gameActionPanel#gameActionPanel #gameQuickActionButtons .is-task .quick-action-icon { border-color: transparent !important; background: none !important; box-shadow: none !important; }
+/* 암살할 수 있는 동안 휴대폰에서는 단추부터 보인다. */
+@media (max-width: 899px) {
+  #gameActionPanel.has-kill :is(#gameTaskLine, #gameTaskWhy, #gameActionClocks) { display: none !important; }
+  /* 할 일 바로 아래에 단추를 두고, 남은 시간은 그 뒤에 적는다. */
+  body.game-immersive #gameActionPanel#gameActionPanel .game-action-panel-body { display: flex !important; flex-direction: column; align-items: stretch; }
+  #gameActionPanel .game-action-panel-body > * { flex: none; } #gameActionPanel #gameActionClocks { order: 1; margin-top: 8px; } #gameActionPanel :is(#gameIncidents, .game-action-hint) { order: 2; }
+}
 #gameActionPanel#gameActionPanel #gameQuickActionButtons .is-task:is(:hover, :focus-visible) { filter: brightness(1.12); }
 /* 투표 결과: 누구였는지를 가장 크게 */
 #voteResultApp #voteResultWindowText { display: grid; gap: 14px; }

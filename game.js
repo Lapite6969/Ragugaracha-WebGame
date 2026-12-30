@@ -1734,8 +1734,13 @@ function setupFacilityPuzzleInteractions() {
 // 스타일이 비워 둔 자리. 좁은 화면이나 기본 스타일처럼 따로 정하지 않았으면 null 이다.
 function styleWorkArea(width, height) {
   const css = getComputedStyle(document.documentElement), [l, t, r, b] = ["l", "t", "r", "b"].map((side) => Number.parseFloat(css.getPropertyValue("--work-" + side)));
-  // 배우는 동안에는 할 일 한 줄 아래에서 창을 연다.
-  const guide = state.tutorialMode && $("tutorialGuide").classList.contains("is-slim") ? $("tutorialGuide").offsetHeight + 10 : 0;
+  // 배우는 동안에는 안내하는 사람의 칸을 비켜서 창을 연다. 칸이 위에 있으면 그 아래에, 아래에 있으면 그 위에 연다.
+  const slim = state.tutorialMode && $("tutorialGuide").classList.contains("is-slim") ? $("tutorialGuide") : null;
+  const guide = slim ? slim.offsetHeight + 10 : 0, low = guide > 0 && slim.offsetTop + slim.offsetHeight / 2 > height / 2;
+  if (low && width >= 900) {
+    const from = Number.isFinite(t) ? t : 12;
+    return { left: Number.isFinite(l) ? l : 326, top: from, width: Math.max(320, width - (Number.isFinite(l) && Number.isFinite(r) ? l + r : 346)), height: Math.max(220, slim.offsetTop - 14 - from) };
+  }
   if ([l, t, r, b].every(Number.isFinite)) return { left: l, top: t + guide, width: Math.max(320, width - l - r), height: Math.max(220, height - t - guide - (guide ? 8 : b)) };
   return guide && width >= 900 ? { left: 326, top: 12 + guide, width: width - 346, height: height - 24 - guide } : null;
 }
@@ -2447,6 +2452,8 @@ function recordGap(record, spot) {
   const at = record && Math.abs(record.at - spot.at) <= 100_000 ? locationCell(record.location) : null;
   return at ? Math.max(Math.abs(at.x - Math.floor(spot.x / 500)), Math.abs(at.y - Math.floor(spot.y / 500))) : 99;
 }
+// 지금 알릴 사건. 서버가 다음 소식을 보내기 전이라도 2분이 지나면 바로 내린다.
+const freshIncidents = (game) => (game?.recentIncidents || []).filter((item) => Date.now() + Number(game.clockGap || 0) - Number(item.at) < 120_000);
 // 사건이 난 때 가까이 있던 사람. 누구나 참가자 창에서 볼 수 있는 기록으로만 찾는다.
 function peopleNearSpot(game, spot) {
   return game.players.filter((player) => player.id !== state.userId && player.alive).map((player) => {
@@ -2455,9 +2462,9 @@ function peopleNearSpot(game, spot) {
   }).filter((item) => item.gap <= 1).sort((first, second) => first.gap - second.gap).slice(0, 4).map((item) => item.player);
 }
 const incidentName = (incident) => incident.kind === "blood" ? "혈흔 발견" : "암살 사건";
-// 빠른 행동 창의 최근 사건 두 건. 누르면 지도에서 그곳을 보여 주고, 이름을 누르면 그 사람의 기록이 열린다.
+// 빠른 행동 창의 최근 사건 한 건. 누르면 지도에서 그곳을 보여 주고, 이름을 누르면 그 사람의 기록이 열린다.
 function renderRecentIncidents(game, me) {
-  const box = $("gameIncidents"), incidents = game?.recentIncidents;
+  const box = $("gameIncidents"), incidents = game?.recentIncidents && freshIncidents(game);
   box.classList.toggle("hidden", !incidents);
   if (!incidents) return;
   const blackout = me.role === "citizen" && me.alive && Boolean(game.world?.facilities?.power?.active)
@@ -2467,7 +2474,7 @@ function renderRecentIncidents(game, me) {
     return `<article class="incident-card is-${incident.kind}">${head}
       ${near.length ? `<div class="incident-people"><span>그때 근처</span>${near.map((player) => `<button type="button" data-incident-player="${esc(player.id)}">${esc(player.nickname)}</button>`).join("")}</div>` : `<p>${blackout ? "정전 중에는 기록이 안 보입니다." : "그때 근처에 기록된 사람이 없습니다."}</p>`}</article>`;
   }).join("");
-  setMarkup(box, `<h3>최근 사건</h3>${cards || "<p>아직 사건이 없습니다.</p>"}`);
+  setMarkup(box, `<h3>최근 사건</h3>${cards || "<p>지금은 새 사건이 없습니다.</p>"}`);
 }
 function openIncidentOnMap(id) {
   const incident = state.game?.recentIncidents?.find((item) => item.id === id);
@@ -2517,7 +2524,7 @@ function renderPlayersApp() {
     const hiddenByViewer = !self && hiddenPlayerLocationIds.has(player.id);
     const locationHistory = hiddenByViewer ? [] : player.locationHistory || [];
     const historyRows = [...locationHistory].reverse().map((record) => {
-      const incident = (game.recentIncidents || []).find((item) => recordGap(record, item) <= 1);
+      const incident = freshIncidents(game).find((item) => recordGap(record, item) <= 1);
       return `<li${incident ? ' class="is-near-incident"' : ""}><time>${esc(clockLabel(record.at))}</time><span>${esc(plainPlace(record.location))}</span>${incident ? `<i>${incident.kind === "blood" ? "혈흔 근처" : "암살 근처"}</i>` : ""}</li>`;
     }).join("");
     // 버스를 탄 사람은 방금 지나온 길까지 서버가 재서 알려 준다.
@@ -2969,7 +2976,7 @@ function recommendedGameActions(game, me) {
     }
     // 사건이 나면 시설보다 단서를 먼저 보게 한다. 마피아를 찾는 길은 여기서 시작한다.
     if (state.appUnread.social) add("새 SNS 제보를 확인하세요.");
-    if (game.recentIncidents?.length) add("참가자 위치와 기록을 확인하세요.");
+    if (freshIncidents(game).length) add("참가자 위치와 기록을 확인하세요.");
     if (!task && !waterActive && waterReady) {
       add(near(facilities.water)
         ? "\uC0C1\uC218\uB3C4 \uC2DC\uC124\uC5D0\uC11C \uC218\uB3C4\uB97C \uCC28\uB2E8\uD558\uC138\uC694."
@@ -3687,6 +3694,7 @@ function renderGame() {
   renderGameActionPanel();
   refreshActionNavigation();
   restoreTextInputState($("gameScreen"), textInputs);
+  MUSIC.follow();
 }
 
 function stopChurchPrayerHold(sendRelease = true, resetPosition = true) {
@@ -3751,6 +3759,7 @@ const QUICK_ACTION_ICONS = {
   search: '<svg viewBox="0 0 24 24"><path d="M10 3a7 7 0 1 0 4.5 12.4L20 21l1-1-5.5-5.5A7 7 0 0 0 10 3zm0 2a5 5 0 1 1 0 10 5 5 0 0 1 0-10z"/></svg>',
   vote: '<svg viewBox="0 0 24 24"><path d="M4 3h16v18H4zm3 3v2h10V6zm0 5v2h2v-2zm4 0v2h2v-2zm4 0v2h2v-2zm-8 4v2h2v-2zm4 0v2h2v-2zm4 0v2h2v-2z"/></svg>',
   impersonate: '<svg viewBox="0 0 24 24"><path d="M12 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM3 21v-2c0-4 4-6 9-6s9 2 9 6v2zm9-6c-3.8 0-7 1.3-7 4h14c0-2.7-3.2-4-7-4z"/></svg>',
+  kill: '<svg viewBox="0 0 24 24"><path d="M21 2 9.500 12.200l2.300 2.300L22 3zM8.200 11.600l4.200 4.200-1.400 1.400-1.500-1.500L5 20.200 6 21.200 4.600 22.600 1.400 19.400 2.800 18l1 1 4.500-4.500-1.500-1.500z"/></svg>',
   wrench: '<svg viewBox="0 0 24 24"><path d="M21 5.5a7 7 0 0 1-9.7 6.5l-6.8 6.8a2 2 0 0 1-2.8-2.8l6.8-6.8A7 7 0 0 1 17 2l-4 4 1 3 3 1 4-4z"/><circle cx="5" cy="18" r="1.4"/></svg>',
   soup: '<svg viewBox="0 0 24 24"><path d="M3 11h18v2a7 7 0 0 1-7 7h-4a7 7 0 0 1-7-7zm2 0a7 7 0 0 1 14 0zM7 3h2v5H7zm5-1h2v6h-2zm5 2h2v4h-2z"/><path d="M5 21h14v2H5z"/></svg>',
   church: '<svg viewBox="0 0 24 24"><path d="M10 2h4v4h4v2h-4v2l7 4v8h-6v-5h-6v5H3v-8l7-4V8H6V6h4zm-4 13v5h3v-5zm9 0v5h3v-5z"/></svg>',
@@ -3779,6 +3788,14 @@ function taskShortcut(game, me) {
   const place = places.filter((item) => Number.isFinite(Number(item?.x))).sort((one, two) => away(one) - away(two))[0];
   if (!place || away(place) <= 10) return null;
   return { key: "task-go", title: "바로 출발", detail: `버스로 ${formatTimer(Math.ceil(away(place) / 1000 * currentTransitStepMs(game, me) / 1000))}`, icon: "bus", target: `${Number(place.x)},${Number(place.y)},${task.includes("화장실") ? "화장실" : place.name || ""}` };
+}
+
+// 지금 암살할 수 있는 거리의 시민 가운데 가장 가까운 사람. 배우기에서는 참가자 창에서 고르는 법을 배우므로 없다.
+function nearestVictim(game, me) {
+  if (state.tutorialMode || me?.role !== "mafia" || !me.alive || game.ended) return null;
+  const spots = new Map((game.nearbyCoordinates || game.mafiaCoordinates || []).map((player) => [player.id, player]));
+  return (game.assassinationTargets || []).filter((target) => { const spot = spots.get(target.id); return spot && (spot.reachable || Number(spot.distance) <= 20) && game.players.some((player) => player.id === target.id && player.alive); })
+    .sort((one, two) => spots.get(one.id).distance - spots.get(two.id).distance)[0] || null;
 }
 
 function renderGameActionPanel() {
@@ -3837,16 +3854,26 @@ function renderGameActionPanel() {
     const targetAttribute = target ? ` data-game-quick-target="${esc(target)}"` : "";
     quickButtons.push(`<button type="button" class="game-quick-action ${icon ? "has-icon" : ""}${main ? " is-task" : ""}" data-game-quick-action="${key}"${targetAttribute} ${disabled ? "disabled" : ""}>${iconMarkup}<span class="game-quick-action-copy"><b>${title}</b><small>${detail}</small></span></button>`);
   };
-  const shortcut = taskShortcut(game, me);
+  // 20m 안에 들어온 시민과 목격 행인은 참가자 창을 열지 않고 여기서 바로 암살한다. 배우기에서는 참가자 창에서 고르는 법을 배우므로 두지 않는다.
+  const victim = nearestVictim(game, me), waitSeconds = remaining(game.assassinationClientReadyAt);
+  const witness = me.role === "mafia" && me.alive && !state.tutorialMode ? (game.mafiaBystanders || [])[0] : null; // 서버가 20m 안의 목격자만 가까운 차례로 보낸다.
+  const canKill = Boolean((victim && !waitSeconds) || witness);
+  if (victim && !waitSeconds) addButton("kill-player", "암살하기", esc(victim.nickname), false, "kill", victim.id, true);
+  if (witness) addButton("kill-bystander", "행인 암살하기", witness.kind === "blood" ? "혈흔 목격 행인" : "암살 목격 행인", false, "kill", witness.id, !victim || waitSeconds > 0);
+  const killKey = canKill ? `${waitSeconds ? "" : victim?.id || ""}/${witness?.id || ""}` : "";
+  // 기회는 금방 지나간다. 암살할 수 있는 동안에는 다른 할 일을 접어 단추가 맨 위에 보이게 한다.
+  panel.classList.toggle("has-kill", canKill);
+  const shortcut = canKill ? null : taskShortcut(game, me);
   if (shortcut) addButton(shortcut.key, shortcut.title, shortcut.detail, false, shortcut.icon, shortcut.target, true);
+  if (victim && waitSeconds) addButton("kill-player", "암살하기", `쿨타임 ${formatTimer(waitSeconds)}`, true, "kill", victim.id);
   if (me.role === "mafia") {
     const nearbyWitnessCount = (game.mafiaBystanders || []).length;
-    addButton("players", nearbyWitnessCount ? `목격 행인 ${nearbyWitnessCount}명 확인` : "참가자 확인", "순간이동과 암살은 여기서", !me.alive, "players");
+    addButton("players", nearbyWitnessCount && !witness ? `목격 행인 ${nearbyWitnessCount}명 확인` : "참가자 확인", victim || witness ? "" : "순간이동과 암살은 여기서", !me.alive, "players");
     const witnessHeading = $("mafiaTargetPanelHeading");
     if (witnessHeading) witnessHeading.textContent = `근처 목격 행인 ${nearbyWitnessCount}명`;
   } else {
     // 사건이 나면 카드의 이름을 누르면 되므로 같은 일을 하는 단추를 두지 않는다.
-    if (!game.recentIncidents?.length && !shortcut) addButton("players", "참가자 확인", "", !me.alive, "players");
+    if (!freshIncidents(game).length && !shortcut) addButton("players", "참가자 확인", "", !me.alive, "players");
   }
   const position = game.world?.position || { x: 0, y: 0 };
   const distanceToFacility = (facility) => facility ? Math.hypot(position.x - Number(facility.x), position.y - Number(facility.y)) : Infinity;
@@ -3919,6 +3946,8 @@ function renderGameActionPanel() {
   if (!churchEligible && state.prayerLocalHolding) stopChurchPrayerHold();
   if (!me.alive) clocks.length = quickButtons.length = 0;
   setMarkup($("gameActionClocks"), clocks.map(([label, value, key]) => `<div class="game-action-clock"${key ? ` data-action-clock="${esc(key)}"` : ""}><span>${label}</span><b>${value}</b></div>`).join(""));
+  // 단추가 막 나타난 순간에 누르려던 다른 단추 대신 눌리지 않게, 나타난 때를 적어 둔다.
+  if (state.killShown?.key !== killKey) state.killShown = { key: killKey, at: Date.now() };
   setMarkup($("gameQuickActionButtons"), quickButtons.join(""));
   const hint = document.querySelector(".game-action-hint");
   if (hint) hint.textContent = me.alive || state.room?.story ? "" : "탈락했습니다. 지도와 채팅을 보며 관전할 수 있습니다.";
@@ -4399,8 +4428,8 @@ function renderMapApp() {
     if (labelled) reportLabels.push({ x, y: middle });
     return `<g class="map-social-pin" data-transit-destination="true" data-map-destination-label="제보글" data-map-point-x="${Number(post.x)}" data-map-point-y="${Number(post.y)}"><circle class="map-destination-hit" cx="${x}" cy="${middle}" r="13"/><path d="M${x} ${y}l-4 ${up * 6}h-7v${up * 16}h22v${up * -16}h-7z"/><path class="map-social-mark" d="M${x} ${middle - 5}v6M${x} ${middle + 5}v.1"/>${labelled ? `<text x="${Math.max(24, Math.min(576, x))}" y="${y + (up < 0 ? -26 : 37)}">제보글</text>` : ""}<title>제보글</title></g>`;
   }).join("");
-  // 최근 사건 두 건. SNS에서 직접 올린 핀과 따로 늘 보인다. 핀은 위쪽, 사건은 아래쪽에 이름을 써서 겹치지 않는다.
-  const incidentMarkers = (game.recentIncidents || []).map((incident, index, all) => {
+  // 최근 사건 한 건. SNS에서 직접 올린 핀과 따로 늘 보인다. 핀은 위쪽, 사건은 아래쪽에 이름을 써서 겹치지 않는다.
+  const incidentMarkers = freshIncidents(game).map((incident, index, all) => {
     const [x, y] = point(incident.x, incident.y).split(",").map(Number);
     const label = `${incidentName(incident)} · ${agoLabel(incident.at)}`;
     const above = y > 560 || all.slice(0, index).some((other) => Math.abs(other.x - incident.x) < 900 && Math.abs(other.y - incident.y) < 260);
@@ -5274,7 +5303,7 @@ async function enterMatchmaking(next = continueToMatchmaking) {
 
 // 규칙은 핵심 네 단계만 먼저 보여 주고, 나머지는 궁금한 질문을 눌러 펼쳐 본다.
 const RULE_QUESTIONS = [
-  ["사건이 나면 무엇부터 하나요?", ["[SNS]를 엽니다. 행인이 쓴 글에 사건이 난 시각과 장소가 있습니다.", "[참가자]에서 그때 그곳에 있던 사람을 찾습니다. 위치는 저절로 기록됩니다.", "250m 안에 있는 사람은 지도에 지금 위치가 보입니다. 누구인지는 나오지 않습니다.", "지도에는 가장 최근 사건 2건이 표시됩니다. 멀리 있는 사람의 기록은 최대 3분마다 새로 남고, 탈락한 사람의 기록도 볼 수 있습니다."], "alarm"],
+  ["사건이 나면 무엇부터 하나요?", ["[SNS]를 엽니다. 행인이 쓴 글에 사건이 난 시각과 장소가 있습니다.", "[참가자]에서 그때 그곳에 있던 사람을 찾습니다. 위치는 저절로 기록됩니다.", "250m 안에 있는 사람은 지도에 지금 위치가 보입니다. 누구인지는 나오지 않습니다.", "지도에는 2분 안에 일어난 가장 최근 사건 하나가 표시됩니다. 멀리 있는 사람의 기록은 최대 3분마다 새로 남고, 탈락한 사람의 기록도 볼 수 있습니다."], "alarm"],
   ["투표는 어떻게 하나요?", ["[투표]에서 한 사람을 지목하고 이유를 적어 제안합니다.", "살아 있는 사람 5명 중 2명꼴로 찬성하면 투표가 열립니다. 몇 명이 필요한지는 투표 창에 나옵니다.", "살아 있는 사람의 절반이 넘는 표를 받으면 탈락합니다. 그 사람이 마피아였다면 모두에게 알려 줍니다.", "투표 기회는 한 판에 마피아 1명당 2번입니다. 탈락한 사람이 없으면 기회는 줄지 않습니다.", "투표는 시민만 제안할 수 있습니다. 누가 제안했는지는 나오지 않습니다.", "한 번 제안한 사람은 5분 뒤에 다시 제안할 수 있습니다. 누가 암살당하면 바로 제안할 수 있습니다."], "vote"],
   ["다른 곳으로 어떻게 가나요?", ["[지도]에서 가고 싶은 곳을 누르고 [이동]을 누르면 버스가 출발합니다.", "멀수록 오래 걸립니다. 걸리는 시간은 출발하기 전에 보입니다.", "가는 동안에는 지도 아래에 남은 시간이 나옵니다."], "bus"],
   ["마피아는 무엇을 할 수 있나요?", ["모두의 위치를 실시간으로 보고, 버스도 조금 더 빠릅니다. 대신 250m 안의 시민에게는 자신이 빨간 핀으로 보입니다. 이름은 보이지 않습니다.", "20m 안에 있는 시민을 암살합니다. 버스를 타고 지나가는 시민도 암살할 수 있습니다. 한 번 암살하면 1분을 기다려야 합니다.", "다른 참가자 곁으로 순간이동합니다. 6분마다 한 번 쓸 수 있습니다."], "knife"],
@@ -6345,6 +6374,7 @@ function setupEvents() {
     else if (action === "power-hack") onlineGameAction("facility.action", { action: "power.hack" });
     else if (action === "water-shut") onlineGameAction("facility.action", { action: "water.shut" });
     else if (action === "restroom-clean") onlineGameAction("restroom.clean", { restroomId: button.dataset.gameQuickTarget });
+    else if ((action === "kill-player" || action === "kill-bystander") && Date.now() - state.killShown.at > 400) onlineGameAction("mafia.assassinate", { targetId: button.dataset.gameQuickTarget });
     else if (action === "bus-stop") onlineGameAction("transit.pause");
   };
   $("gameIncidents").addEventListener("click", (event) => {

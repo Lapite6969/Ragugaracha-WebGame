@@ -2001,6 +2001,9 @@ html[data-ui-style="space"][data-ui-style] body.game-immersive:not(.tutorial-act
 html[data-ui-style="space"][data-ui-style] body.game-immersive .game-action-panel #gameTaskLine { grid-area: task !important; } html[data-ui-style="space"][data-ui-style] body.game-immersive .game-action-panel #gameTaskWhy { grid-area: why !important; } html[data-ui-style="space"][data-ui-style] body.game-immersive .game-action-panel #gameActionClocks { grid-area: clock !important; } html[data-ui-style="space"][data-ui-style] body.game-immersive .game-action-panel #gameQuickActionButtons { grid-area: go !important; align-self: start !important; } html[data-ui-style="space"][data-ui-style] body.game-immersive .game-action-panel #gameIncidents { grid-area: news !important; }
 }
 
+/* 암살할 수 있는 동안에는 단추 둘이 모두 보이게 설명과 시간을 접는다 */
+@media (min-width: 900px) { html[data-ui-style="pirate"][data-ui-style] body.game-immersive #gameActionPanel#gameActionPanel.has-kill :is(#gameTaskWhy, #gameActionClocks) { display: none !important; } }
+
 @keyframes st-none { to { opacity: 1; } }
 
 }
