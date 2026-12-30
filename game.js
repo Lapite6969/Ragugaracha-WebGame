@@ -5645,7 +5645,7 @@ function exitGameToLobby() {
     return;
   }
   if (state.room?.story) {
-    openModal({ title: "실전에서 나가기", body: "<p>지금 나가도 점수는 깎이지 않습니다. 이 편은 처음부터 다시 할 수 있습니다.</p>", confirmText: "이야기 지도로", onConfirm: () => { sendLeaveRoom(state.room.id); resetToRoomList(); void openStoryMode(); } });
+    openModal({ title: "실전에서 나가기", body: "<p>지금 나가도 점수는 깎이지 않습니다. 이 실전은 언제든 다시 할 수 있습니다.</p>", confirmText: "이야기로 돌아가기", onConfirm: () => { sendLeaveRoom(state.room.id); resetToRoomList(); void openStoryMode(); } });
     return;
   }
   if (!state.game || state.game.ended) { showScreen("lobbyScreen"); renderLobby(); return; }

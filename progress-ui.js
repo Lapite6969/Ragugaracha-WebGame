@@ -314,6 +314,9 @@ function applyProgress(data) {
   const before = progressUi.data?.owner === data.owner ? progressUi.data : null;
   progressUi.data = data;
   checkTheme();
+  // 소개 페이지에서 세계를 누르고 온 사람에게는 그 세계를 바로 보여 준다. 산 세계면 그 테마로 바꾼다.
+  const world = /^#world-([a-z]+)$/.exec(location.hash)?.[1];
+  if (Object.hasOwn(SKINS.WORLDS, world || "") && state.screen === "homeScreen") { history.replaceState(null, "", location.pathname); pickTheme(world); }
   if (location.hash === "#skins" && state.screen === "homeScreen") { history.replaceState(null, "", location.pathname); void showSkinStore("mine"); }
   if (data.skin !== document.documentElement.dataset.skin) applySkin(data.skin);
   if (JSON.stringify(before?.looks) !== JSON.stringify(data.looks)) { updateProfileUI(); MUSIC.follow(); }
@@ -366,8 +369,9 @@ function promoSlides() {
   // 받을 별이 있으면 맨 앞에 나온다. 미션 창은 이 배너로만 들어가므로 다 받은 뒤에도 남겨 둔다.
   if (task) slides.splice(isReady(task) ? 0 : 1, 0, { key: `task-${task.id}`, star: task.stars, tag: task.tag, title: task.text, text: task.got ? "모두 받았습니다" : isReady(task) ? "다 했습니다. 별을 받으세요" : `하면 별 ${task.stars}개를 받습니다`, value: task.count, need: task.need, go: () => openMissionScreen("basic") });
   // 배너의 마지막은 스킨 상점이다. 지금 테마의 보스가 먼저이고, 기본 테마면 아직 사지 않은 테마의 보스가 날마다 바뀌어 나온다.
-  const bosses = data.looks?.bosses || [], worldOf = (item) => item.id.split("-")[1], near = uiStyle() === SKINS.FREE ? bosses.filter((item) => !hasTheme(worldOf(item))) : bosses.filter((item) => worldOf(item) === uiStyle()), list = near.length ? near : bosses, boss = list[dayTurn % list.length];
-  if (boss) { slides.push({ key: `shop-${boss.id}`, boss: boss.id.slice(5), tag: "스킨 상점", title: data.looks.bossSale ? boss.names[Math.max(0, ["ko", "en", "ja"].indexOf(LANG.code))] : `${SKINS.WORLDS[worldOf(boss)]} 이야기`, text: data.looks.bossSale ? "보스 스킨과 보스 테마곡" : "캐릭터를 사면 이야기와 테마, 음악이 열립니다", go: () => showSkinStore(worldOf(boss), data.looks.bossSale ? boss.id : "") }); return slides; }
+  const bosses = data.looks?.bosses || [], worldOf = (item) => item.id.split("-")[1], asked = new URLSearchParams(location.search).get("style"), near = bosses.some((item) => worldOf(item) === asked) && !hasTheme(asked) ? bosses.filter((item) => worldOf(item) === asked) : uiStyle() === SKINS.FREE ? bosses.filter((item) => !hasTheme(worldOf(item))) : bosses.filter((item) => worldOf(item) === uiStyle()), list = near.length ? near : bosses, boss = list[dayTurn % list.length];
+  // 어떤 세계의 그림이 붙은 주소로 왔으면 그 세계를 맨 앞에 보여 준다.
+  if (boss) { slides.splice(worldOf(boss) === asked ? 0 : slides.length, 0, { key: `shop-${boss.id}`, boss: boss.id.slice(5), tag: "스킨 상점", title: data.looks.bossSale ? boss.names[Math.max(0, ["ko", "en", "ja"].indexOf(LANG.code))] : `${SKINS.WORLDS[worldOf(boss)]} 이야기`, text: data.looks.bossSale ? "보스 스킨과 보스 테마곡" : "캐릭터를 사면 이야기와 테마, 음악이 열립니다", go: () => showSkinStore(worldOf(boss), data.looks.bossSale ? boss.id : "") }); return slides; }
   const faces = ["pink-mochi", "pirate-marie", "cyber-neon", "horror-eve", "space-luna", "dungeon-serena", "dev-ruby"], face = faces[dayTurn % faces.length];
   slides.push({ key: `shop-${face}`, face, tag: "스킨 상점", title: "다른 테마의 캐릭터", text: "내 얼굴과 이름표, 승리 장면을 바꿉니다", go: () => showSkinStore(face.split("-")[0]) });
   return slides;
