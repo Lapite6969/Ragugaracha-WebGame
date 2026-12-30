@@ -971,7 +971,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
         id: room.id, name: room.name, hostId: room.hostId, durationMinutes: room.durationMinutes,
         mafiaCount: room.mafiaCount, maxPlayers: room.maxPlayers || MAX_PLAYERS, bannedJobs: [...(room.bannedJobs || [])], randomJobs: Boolean(room.randomJobs), secret: Boolean(room.secret),
         ranked: Boolean(room.ranked), boss: ((boss) => boss ? { id: boss.id, stage: boss.bossStage } : null)(game && [...room.members.values()].find((member) => member.bossStage)), story: room.story ? storyFor(room) : null, autoAllowed: !room.ranked || Boolean(room.members.get(viewerId)?.autoAllowed), prep: room.prep && !game ? prepFor(room, viewerId) : null,
-        availableBotCount: BotEngine.catalog.filter((bot) => !room.members.has(bot.id) && !room.bannedPlayerIds?.has(bot.id)).length,
+        availableBotCount: BotEngine.catalog.filter((bot) => bot.plain && !room.members.has(bot.id) && !room.bannedPlayerIds?.has(bot.id)).length,
         members, chat: room.chat.slice(-80), gameActive: Boolean(room.game && !room.game.ended),
       },
       game: null,
@@ -1363,9 +1363,9 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     const usedIds = new Set(roomPlayers(room).filter((member) => member.isBot).map((member) => member.id));
     for (const id of room.bannedPlayerIds || []) usedIds.add(id);
     const available = BotEngine.catalog.filter((bot) => !usedIds.has(bot.id) && !taken.includes(bot.castId));
-    if (!available.length) actionError("이 방에는 봇 29명이 모두 참가했습니다.");
+    if (!available.some((bot) => bot.plain)) actionError("이 방에는 봇 29명이 모두 참가했습니다.");
     const owned = ownedIn(room), friends = room.story ? available : available.filter((bot) => SKINS.hasBot(bot.castId, owned));
-    const profile = randomOf(friends.length ? friends : available), isCast = friends.length > 0;
+    const profile = randomOf(friends.length ? friends : available.filter((bot) => bot.plain)), isCast = friends.length > 0;
     const member = {
       id: profile.id, nickname: isCast ? profile.nickname : profile.plain, castId: isCast ? profile.castId : null, avatarUrl: null, connected: true, isBot: true,
       botPersonality: profile.personality, botStyle: isCast ? BotEngine.CHARACTERS[profile.castId].label : BotEngine.personalities[profile.personality].label,

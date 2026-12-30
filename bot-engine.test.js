@@ -13,7 +13,7 @@ function makeHarness() {
   createOnlineMultiplayer({ testHooks: (value) => { internals = value; } });
   const host = { id: "human_host", nickname: "테스트유저", connected: true, isBot: false, jobId: "civilian", rankingKey: "human_host" };
   const members = new Map([[host.id, host]]);
-  for (const bot of BotEngine.catalog) {
+  for (const bot of BotEngine.catalog.filter((one) => one.plain)) {
     members.set(bot.id, { ...bot, botPersonality: bot.personality, isBot: true, connected: true, rankingKey: bot.id });
   }
   const room = { id: "test-room", name: "전략 테스트", hostId: host.id, members, durationMinutes: 20, mafiaCount: 1, chat: [] };
@@ -385,7 +385,7 @@ test("탈락한 사람이 없는 투표는 기회를 쓰지 않고, 한 번 제�
 test("봇마다 캐릭터의 말투와 입버릇이 있고, 세 언어에서 같은 버릇이 나온다", () => {
   const { CHARACTERS, catalog } = BotEngine;
   assert.deepEqual(catalog.map((bot) => bot.castId).sort(), Object.keys(CHARACTERS).sort());
-  assert.equal(new Set(Object.values(CHARACTERS).map((one) => one.label)).size, 29, "소개말은 모두 다르다");
+  assert.equal(new Set(Object.values(CHARACTERS).map((one) => one.label)).size, catalog.length, "소개말은 모두 다르다");
   for (const bot of catalog) {
     const own = CHARACTERS[bot.castId], voice = BotBrain.voiceOf({ ...bot, botPersonality: bot.personality });
     assert.ok([...own.open, ...own.close].every((word) => word.split("|").length === 3), bot.nickname);
@@ -420,7 +420,9 @@ test("봇은 이름을 줄여 불러도, 이름 없이 이어 말해도 자기�
   assert.deepEqual(heard("where is towa?"), ["토와"]);
   assert.deepEqual(heard("クララはどこ"), ["클라라"]);
   for (const text of ["please search every canada store", "カシアンはミルクを飲む"]) assert.deepEqual(heard(text), [], text);
-  assert.equal(new Set(heroes.map((player) => player.nickname)).size, 29);
+  assert.equal(new Set(heroes.map((player) => player.nickname)).size, heroes.length);
+  assert.deepEqual(BotBrain.mentionedPlayers("렌아 어디야", heroes).map((player) => player.nickname), ["렌"]);
+  assert.deepEqual(BotBrain.mentionedPlayers("렌즈 닦고 트렌드 봤어", heroes), []);
   assert.equal(BotBrain.understand("주소 불러라"), "private");
   assert.equal(BotBrain.understand("확성기야 너가 마피아인거 아니까 조용히 있고"), "accuse");
   const { room, host, internals } = makeHarness();

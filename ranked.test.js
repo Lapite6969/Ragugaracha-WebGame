@@ -56,6 +56,10 @@ test("산 캐릭터만 봇으로 오고, 나머지 자리는 이야기 없는 �
   assert.deepEqual(people.map((bot) => bot.nickname).sort(), ["나기", "하나비"]);
   assert.equal(new Set(bots(after).map((bot) => bot.nickname)).size, 10);
   assert.ok(bots(after).filter((bot) => !bot.castId).every((bot) => plain.includes(bot.nickname)));
+  // 파는 캐릭터는 한 명도 빠짐없이 봇으로 있다.
+  const shop = require("./skins.js");
+  for (const person of Object.values(shop.PEOPLE).flat()) assert.deepEqual(catalog.filter((bot) => bot.castId === person && shop.hasBot(bot.castId, [`who-${person}`])).length, 1, person);
+  assert.equal(plain.filter(Boolean).length, 29);
   // 게임 안에서도 이름과 성격만 쓰고, 산 사람이 누구인지는 알리지 않는다.
   assert.ok(!JSON.stringify(hooks.publicRooms?.() || []).includes("castId"));
 });

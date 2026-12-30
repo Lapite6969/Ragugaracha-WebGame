@@ -509,6 +509,7 @@ const CALL_NAMES = Object.freeze({
   "묘미": ["묘묘", "Myo-chan"], "라비타": ["비타", "라비"], "포멜": ["멜멜", "Pome"], "지안": ["지앙"], "미르": ["미르링"], "루체": ["체체"],
   "에델린": ["에델", "델린", "Edel"], "윌로": ["윌윌"], "아넬": ["넬넬"], "나기": ["나깅"], "시오리": ["시오", "Shio"], "하나비": ["하나빙", "Hana"],
   "카시아": ["카시", "시아", "Cass"], "디오네": ["디오"], "라이라": ["라잉", "ライラン"], "모카": ["모캉"], "에이다": ["에다"], "헬렌": ["렌렌"],
+  "해솔": ["솔이", "Sol"], "이담": ["담담"], "다온": ["온이"], "로완": ["로로"], "오딜리": ["딜리", "Odi"], "네티": ["티티"], "렌": ["렌렝"], "베로나": ["베로", "로나", "Vero"], "셀린": ["셀셀"], "베키": ["벡키"],
   "피코": ["피콩"], "클라라": ["클라"], "팔레": ["레레"], "헤디": ["디디"], "메이벨": ["메벨", "벨벨"],
 });
 // 그 말이 다른 낱말의 일부가 아니라 따로 떨어져 있는지 본다(모카포트, 라디오네, 제이담당).
@@ -534,13 +535,13 @@ function mentionedPlayers(text, players) {
   const value = String(text || ""), called = calledByPart(value, players);
   return players.filter((player) => {
     const name = String(player.nickname || "");
-    if (name.length < 2) return false;
+    if (name.length < 2 && !/^[가-힣]$/.test(name)) return false;
     if (called.includes(player)) return true;
     // 캐릭터 이름은 짧아서 다른 말 속에 들어 있기 쉽다. 따로 떨어져 있을 때만 이름으로 본다. 줄임 호칭은 같은 이름의 사람이 없을 때만 듣는다.
     const calls = CALL_NAMES[name] || [];
     if (calls.some((word) => standsAlone(value, word) && !players.some((other) => other !== player && String(other.nickname || "").includes(word)))) return true;
     if (!/[가-힣]/.test(value) && calledInForeign(value, player)) return true;
-    if (/^[가-힣]{2,3}$/.test(name)) return standsAlone(value, name);
+    if (/^[가-힣]{1,3}$/.test(name)) return standsAlone(value, name);
     if (value.includes(name)) return true;
     const characters = Array.from(name);
     if (characters.length < 4) return false;

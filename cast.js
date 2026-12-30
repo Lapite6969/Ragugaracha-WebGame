@@ -428,6 +428,16 @@
     "extra-eri": { habit: ["단서 하나로 결론을 내리고, 남의 말은 잘 안 듣는다", "Decides on one clue and rarely listens", "手がかり一つで結論を出し、人の話はあまり聞かない"], mind: ["우연에서도 줄거리를 찾는다", "Finds a plot even in coincidence", "偶然にも筋書きを見つける"] },
     "extra-karin": { habit: ["말이 끊기면 불안해하고, 위험을 크게 본다", "Uneasy when talk stops, sees danger as bigger than it is", "話が途切れると不安になり、危険を大きく見る"], mind: ["조용해지면 나쁜 일이 떠오른다", "Bad things come to mind when it's quiet", "静かになると悪いことが浮かぶ"] },
     "horror-towa": { habit: ["한곳에 오래 머물지 않고 버스로 계속 옮겨 다닌다", "Never stays long in one place, always taking the next bus", "一つの所に長くとどまらず、バスで動き続ける"], mind: ["버려지기 전에 먼저 떠난다", "Leaves first, before anyone can leave her", "捨てられる前に、先に去る"] },
+    "classic-hanbyeol": { habit: ["핏자국을 쫓아다니고, 틀려도 금방 또 의심한다", "Chases bloodstains, and soon suspects again even when wrong", "血の跡を追い、外してもすぐまた疑う"], mind: ["사건이 끝나기 전에는 잠들지 못한다", "Can't sleep until the case is closed", "事件が終わるまで眠れない"] },
+    "classic-seoyun": { habit: ["확실해질 때까지 같은 기록을 다시 본다", "Rereads the same records until certain", "確信できるまで同じ記録を見直す"], mind: ["확인을 멈추지 못한다", "Cannot stop checking", "確認をやめられない"] },
+    "classic-yuna": { habit: ["말없이 곁에 있어 주고, 여럿의 의견을 따른다", "Stays quietly beside people and goes with the group", "黙ってそばにいて、みんなの意見に合わせる"], mind: ["남의 말만 듣다 자기 말을 잃었다", "Listened to others until her own words were gone", "人の話ばかり聞いて自分の言葉をなくした"] },
+    "horror-lea": { habit: ["위험한 곳에 먼저 들어가고, 마피아가 와도 도망치지 않는다", "First into danger, won't run from the mafia", "危ない場所に先に入り、マフィアが来ても逃げない"], mind: ["혼자 살아남은 일을 갚으려 한다", "Trying to repay being the only survivor", "一人だけ生き残ったことを償おうとする"] },
+    "horror-eve": { habit: ["교회에 혼자 머물고, 무슨 일에도 잘 놀라지 않는다", "Stays alone in the church, hardly ever startled", "教会に一人でいて、何があってもあまり驚かない"], mind: ["자기를 멀리서 보는 느낌이 든다", "Feels like watching herself from far away", "自分を遠くから見ている感じがする"] },
+    "horror-mori": { habit: ["전력 관리소의 불을 지키고, 마피아를 가장 먼저 알아챈다", "Guards the lights, first to sense the mafia", "発電所の明かりを守り、マフィアに一番早く気づく"], mind: ["갑자기 숨이 막히는 때가 있다", "Sometimes her breath suddenly stops", "急に息が詰まることがある"] },
+    "pirate-marie": { habit: ["사건이 난 곳으로 먼저 뛰어들고, 다수의 의견을 거스른다", "First to jump into a scene, and goes against the crowd", "事件の場所へ真っ先に飛び込み、多数の意見に逆らう"], mind: ["멈춰 서면 무서워져서 계속 달린다", "Keeps running, because stopping is frightening", "立ち止まると怖くなるので走り続ける"] },
+    "pirate-coral": { habit: ["시각이 맞는지 따지고, 혼자 오래 지켜본다", "Checks whether the times fit, and watches alone for long", "時刻が合うかを調べ、一人で長く見守る"], mind: ["기분을 물으면 날씨로 답한다", "Asked how she feels, she answers with the weather", "気分を聞かれると天気で答える"] },
+    "pirate-isla": { habit: ["정비소를 돌며 빠진 것이 없는지 되풀이해 살핀다", "Goes around the garage, checking again and again for anything missing", "整備所を回り、抜けがないか何度も見る"], mind: ["할 일이 없으면 불안해서 일을 만든다", "Uneasy without a task, so she makes one up", "やることがないと不安で、仕事を作ってしまう"] },
+    "horror-ren": { habit: ["누군가의 곁에 조용히 있고, 아는 것도 한 박자 늦게 말한다", "Stays quietly beside someone, and tells what he knows a beat late", "誰かのそばに静かにいて、知っていることも一拍遅れて言う"], mind: ["말하면 끝나 버릴 일을 혼자 안고 있다", "Carries alone something that would end if he said it", "言えば終わってしまうことを、一人で抱えている"] },
     "extra-coco": { habit: ["잘 나서지 않고, 자기 의견을 농담처럼 말한다", "Rarely steps up, and says her opinion like a joke", "あまり前に出ず、自分の意見を冗談みたいに言う"], mind: ["거절당할까 봐 먼저 자기를 깎는다", "Puts herself down before others can", "断られる前に自分を下げる"] },
   };
   const WORLD_OF = {
