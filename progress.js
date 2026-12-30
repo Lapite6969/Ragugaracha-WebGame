@@ -258,6 +258,8 @@ function createProgress({ store, now = () => Date.now() }) {
     for (let attempt = 0; attempt < 3 && entry.waiting.includes(mine); attempt += 1) await flush();
     if (!isSaved(id) || entry.waiting.includes(mine)) throw problem("저장하지 못했습니다. 잠시 뒤 다시 시도해 주세요.", 503);
   }
+  // 이미 불러온 기록에서 산 것만 바로 본다. 아직 불러오지 않았으면 없는 것으로 친다.
+  const ownedNow = (id) => { const data = cache.get(id)?.data; return data?.looks ? looksIn(data).owned : []; };
   // 다른 사람에게 보일 내 모습. 아직 불러오지 않았으면 아무것도 보이지 않는다.
   function look(id) {
     const data = cache.get(id)?.data;
@@ -397,7 +399,7 @@ function createProgress({ store, now = () => Date.now() }) {
     setInterval(flush, RETRY_MS).unref();
   }
   return {
-    start, load, flush, refreshLeaders, isReady: () => ready, isLoaded: (id) => !isSaved(id) || Boolean(cache.get(id)?.loadedAt), count, claimMission, claimLevel, useSkin, hasJob, openJob, looks, keepLooks, look, mmr, recordRanked, ranking, moveGuest, view,
+    start, load, flush, refreshLeaders, isReady: () => ready, isLoaded: (id) => !isSaved(id) || Boolean(cache.get(id)?.loadedAt), count, claimMission, claimLevel, useSkin, hasJob, openJob, looks, keepLooks, look, ownedNow, mmr, recordRanked, ranking, moveGuest, view,
     rename: (id, nickname) => { if (cache.has(id)) cache.get(id).nickname = nickname; },
     onChange: (listener) => { listeners.add(listener); },
   };

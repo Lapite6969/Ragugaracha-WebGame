@@ -7,7 +7,7 @@ const personalities = Object.freeze({
   social: Object.freeze({ label: "사교적인 분위기꾼" }),
   skeptic: Object.freeze({ label: "의심 많은 검토자" }),
   helper: Object.freeze({ label: "협력적인 안내자" }),
-  bold: Object.freeze({ label: "결단 빠른 행동가" }),
+  bold: Object.freeze({ label: "결단이 빠른 해결사" }),
   cautious: Object.freeze({ label: "신중한 중재자" }),
   playful: Object.freeze({ label: "가벼운 농담꾼" }),
 });
@@ -81,7 +81,10 @@ const PLAY = Object.freeze({
   "horror-towa": { obsess: "bus", view: "personal", snap: "isolate", pace: 0.6, near: -0.1, crowd: 0, hold: 0 },
   "extra-coco": { obsess: "restaurant", view: "mirror", snap: "repeat", pace: 0.7, near: 0.3, crowd: 0.3, hold: 0 },
 });
-// 봇은 모두 이야기에 나오는 캐릭터다. castId 는 cast.js 의 "스타일-캐릭터"이고, 성격은 그 캐릭터의 성격에 맞춘다.
+// 캐릭터를 산 사람이 없는 방에는 캐릭터 대신 이 이웃들이 앉는다. 순서는 아래 캐릭터와 같고, 성격과 능력도 같다. 이야기나 버릇은 없다.
+const PLAIN = Object.freeze(["연두모자", "새벽산책", "편의점야간", "빈칸연습", "정류장기록", "전력반장", "동네확성기", "파란우산", "한표더", "창문너머", "막차수집", "지도접기", "라디오고장", "모퉁이기록", "초록불",
+  "손목시계", "새벽편의점", "열두시공원", "종이컵", "조용한연필", "남쪽출구", "낡은키", "택시정류장", "작은신호등", "물결무늬", "보도블록", "유리창청소", "비상계단", "유리병수집"]);
+// 이야기에 나오는 캐릭터. castId 는 cast.js 의 "스타일-캐릭터"이고, 성격은 그 캐릭터의 성격에 맞춘다.
 const catalog = Object.freeze([
   ["미오", "observer", "civilian", "classic-mio"],
   ["시즈", "quiet", "ninja", "horror-shizu"],
@@ -118,6 +121,7 @@ const catalog = Object.freeze([
   personality,
   jobId,
   castId,
+  plain: PLAIN[index],
 })));
 
 const FACILITY_IDS = Object.freeze(["garage", "restaurant", "church"]);

@@ -412,8 +412,10 @@ function nameMark(name, look) { return /^[a-z]+$/.test(look?.plate || "") ? `<ma
 function avatarMarkup(name, picture = null, className = "post-avatar", frame = null, color = "", look = null) {
   const skin = skinFace(look);
   const safePicture = typeof picture === "string" && /^https:\/\/[a-z0-9.-]+\.googleusercontent\.com\//i.test(picture) ? picture : "";
+  // 캐릭터와 보스만 그림 얼굴로 보인다. 다른 사람과 이웃 봇은 이름 첫 글자라서 산 캐릭터와 헷갈리지 않는다.
+  const drawn = bossPicture(name) || (CAST.IDS.has(name) || CAST.byName(String(name || ""), uiStyle()) ? CAST.portrait(String(name), uiStyle()) : "");
   const border = profileFrameMarkup(frame);
-  return '<span class="' + className + (border ? ' has-frame"' + (color ? ' data-ui-color="--player-color:' + color + '"' : "") : '"') + '>' + (skin ? '<img class="cast-face-icon" src="' + skin + '" alt="" />' : safePicture ? '<img src="' + esc(safePicture) + '" alt="" referrerpolicy="no-referrer" />' : '<img class="cast-face-icon" src="' + (bossPicture(name) || CAST.portrait(String(name || "게스트"), uiStyle())) + '" alt="" />') + border + '</span>';
+  return '<span class="' + className + (border ? ' has-frame"' + (color ? ' data-ui-color="--player-color:' + color + '"' : "") : '"') + '>' + (skin ? '<img class="cast-face-icon" src="' + skin + '" alt="" />' : safePicture ? '<img src="' + esc(safePicture) + '" alt="" referrerpolicy="no-referrer" />' : drawn ? '<img class="cast-face-icon" src="' + drawn + '" alt="" />' : esc(avatarLetter(name))) + border + '</span>';
 }
 // 봇의 소개. 사칭하는 사람도 똑같이 보이도록, 지금 보이는 이름의 주인이 봇인지를 본다.
 function botNote(name) { return state.room?.members?.some((member) => member.isBot && member.nickname === name) ? CAST.note(name, LANG.code) : null; }

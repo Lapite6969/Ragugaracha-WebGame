@@ -39,6 +39,27 @@ const until = (hooks, room, done) => { let at = Date.now(); for (let count = 0; 
 const ANY_JOB = ["politician", "doctor", "racer", "agitator", "influencer", "bomber", "ninja", "warden", "herbalist", "architect", "clown", "sniper", "watcher"];
 const freeJob = (room) => ANY_JOB.find((id) => !room.bannedJobs.has(id));
 
+test("산 캐릭터만 봇으로 오고, 나머지 자리는 이야기 없는 이웃이 앉는다", async (t) => {
+  const { hooks, join, open, progress } = await setup(t), { catalog, personalities } = require("./bot-engine.js"), plain = catalog.map((bot) => bot.plain);
+  const bots = (room) => [...room.members.values()].filter((member) => member.isBot);
+  join("가"); join("나");
+  const before = open();
+  assert.ok(bots(before).every((bot) => plain.includes(bot.nickname) && bot.castId === null && Object.values(personalities).some((one) => one.label === bot.botStyle)), "아무도 사지 않은 방");
+  hooks.rooms.clear();
+  // 한 사람만 샀어도 그 방에는 온다. 따로 팔지 않는 하나비는 같은 테마를 산 사람과 함께 온다. 환불된 것은 오지 않는다.
+  await progress.keepLooks("google_다", (looks) => {
+    looks.orders.a = { item: "who-pirate-nagi", price: 5_000, gives: ["who-pirate-nagi"], at: 1, status: "paid", paidAt: 1 };
+    looks.orders.b = { item: "who-horror-sayo", price: 5_000, gives: ["who-horror-sayo"], at: 1, status: "cancelled", paidAt: 1 };
+  });
+  join("다"); join("라");
+  const after = open(), people = bots(after).filter((bot) => bot.castId);
+  assert.deepEqual(people.map((bot) => bot.nickname).sort(), ["나기", "하나비"]);
+  assert.equal(new Set(bots(after).map((bot) => bot.nickname)).size, 10);
+  assert.ok(bots(after).filter((bot) => !bot.castId).every((bot) => plain.includes(bot.nickname)));
+  // 게임 안에서도 이름과 성격만 쓰고, 산 사람이 누구인지는 알리지 않는다.
+  assert.ok(!JSON.stringify(hooks.publicRooms?.() || []).includes("castId"));
+});
+
 test("랭킹전은 30초가 지나면 봇으로 12명을 채우고 30분, 마피아 두 명으로 한다", async (t) => {
   const { hooks, join, open } = await setup(t);
   join("가"); join("나");

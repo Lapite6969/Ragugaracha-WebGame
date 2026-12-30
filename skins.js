@@ -40,6 +40,13 @@
     const mine = peopleOf(world, owned);
     return mine.includes(hero) || (hero === own[0] && mine.some((id) => !own.includes(id)));
   }
+  // 캐릭터 봇은 그 캐릭터를 산 사람이 있는 방에만 온다. 따로 팔지 않는 친구는 같은 테마의 캐릭터를 산 사람과 함께 온다.
+  function hasBot(person, owned = []) {
+    const [world, hero] = String(person).split("-");
+    if (!Object.hasOwn(PEOPLE, world)) return false;
+    const mine = peopleOf(world, owned);
+    return PEOPLE[world].includes(person) ? mine.includes(hero) : mine.length > 0;
+  }
   const singles = () => Object.keys(WORLDS).flatMap(partsOf);
   // 물건 하나를 사면 받는 낱개들. 없는 물건이면 빈 배열이다.
   function contains(id) {
@@ -66,7 +73,7 @@
   // 그림이 있는 자리. 보스와 캐릭터는 폴더가 다르다. size: ""(보통) · "m"(작은 전신) · "face"(얼굴)
   const fileOf = (picture, size = "") => /^[a-z]+-\d+$/.test(picture) ? `./assets/boss/${size === "face" ? "face/" : ""}${picture}.webp` : `./assets/cast/${size ? `${size}/` : ""}${picture}.webp`;
 
-  const api = { WORLDS, PEOPLE, DRESSES, BOSSES, PRICE, KINDS, SLOTS, items, contains, partsOf, bossesOf, bossSale, STORIES, FREE, hasTheme, hasStory, hasSong, fileOf, quote, kindOf, worldOf, pictureOf, worthOf };
+  const api = { WORLDS, PEOPLE, DRESSES, BOSSES, PRICE, KINDS, SLOTS, items, contains, partsOf, bossesOf, bossSale, STORIES, FREE, hasTheme, hasStory, hasSong, hasBot, fileOf, quote, kindOf, worldOf, pictureOf, worthOf };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.SKINS = api;
 }(typeof globalThis === "undefined" ? this : globalThis));

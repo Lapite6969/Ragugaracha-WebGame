@@ -10,6 +10,7 @@ const BotMind = require("./bot-mind.js");
 const BotWords = require("./bot-words.js");
 const CAST = require("./cast.js");
 const STORY = require("./story-words.js");
+const SKINS = require("./skins.js");
 
 // AUTO 모드가 투표를 제안할 때 적는 이유. 화면에는 보는 사람의 언어로 적히므로 받을 때 한국어로 되돌린다.
 const ASSISTANT_REASON = "최근 목격 글과 같은 시간대의 위치 기록을 함께 확인해 보자는 제안입니다.";
@@ -1355,16 +1356,19 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
   }
   // 봇의 실력(0~1). 티어가 높을수록 빨리 움직이고, 제보를 덜 놓치고, 덜 틀린다.
   function botSkill(room, member = null) { return Math.min(1, (room.ranked ? room.botLevel + (member?.bossStage ? 1 : 0) : member?.storyLevel ?? ROOM_BOT_LEVEL) / (TIERS.length - 2)); }
+  // 방에 있는 사람들이 산 스킨 모두. 캐릭터 봇은 여기 있는 캐릭터만 온다.
+  function ownedIn(room) { return roomPlayers(room).filter((member) => !member.isBot).flatMap((member) => progress?.ownedNow?.(member.rankingKey) || []); }
+  // 산 캐릭터가 먼저 앉고, 남는 자리는 이야기 없는 이웃이 앉는다. 이야기 모드에는 늘 그 세계의 인물이 나온다.
   function seatBot(room, randomJob = false, taken = []) {
     const usedIds = new Set(roomPlayers(room).filter((member) => member.isBot).map((member) => member.id));
     for (const id of room.bannedPlayerIds || []) usedIds.add(id);
     const available = BotEngine.catalog.filter((bot) => !usedIds.has(bot.id) && !taken.includes(bot.castId));
     if (!available.length) actionError("이 방에는 봇 29명이 모두 참가했습니다.");
-    const profile = randomOf(available);
-    const character = BotEngine.CHARACTERS[profile.castId];
+    const owned = ownedIn(room), friends = room.story ? available : available.filter((bot) => SKINS.hasBot(bot.castId, owned));
+    const profile = randomOf(friends.length ? friends : available), isCast = friends.length > 0;
     const member = {
-      id: profile.id, nickname: profile.nickname, castId: profile.castId, avatarUrl: null, connected: true, isBot: true,
-      botPersonality: profile.personality, botStyle: character.label,
+      id: profile.id, nickname: isCast ? profile.nickname : profile.plain, castId: isCast ? profile.castId : null, avatarUrl: null, connected: true, isBot: true,
+      botPersonality: profile.personality, botStyle: isCast ? BotEngine.CHARACTERS[profile.castId].label : BotEngine.personalities[profile.personality].label,
       jobId: "civilian", randomJob,
     };
     room.members.set(member.id, member);
