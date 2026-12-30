@@ -812,6 +812,7 @@ const LANG_WORDS = [
   ["투표 완료 {0} / {1}명","Voted {0} / {1}","投票済み {0} / {1}人"],
   ["투표가 종료되었습니다","The vote has ended","投票が終わりました"],
   ["투표가 종료되었습니다.","The vote has ended.","投票が終了しました。"],
+  ["업데이트 중입니다. 끝나면 바로 시작합니다.","Updating. Your match starts as soon as it is done.","更新中です。終わりしだい始まります。"],
   ["이번 게임은 끝났습니다.","This game is over.","このゲームは終わりました。"],
   ["게임 중에 투표할 수 있습니다","You can vote during the game","ゲーム中に投票できます"],
   ["예: 사건 시각에 현장 근처에 있었음","e.g. Was near the scene when it happened","例：事件の時刻に現場の近くにいた"],

@@ -70,3 +70,14 @@ test("모든 직업에 도감 그림과 능력 효과가 있다", () => {
   const [looks, effects] = [/const LOOKS = \{([\s\S]*?)\n  \};/, /const EFFECTS = \{([\s\S]*?)\n  \};/].map((part) => part.exec(art.replace(/\r/g, ""))[1]);
   for (const job of jobs) { assert.match(looks, new RegExp(`^    ${job}: \\{`, "m"), `${job} 그림`); assert.match(effects, new RegExp(`^    ${job}: \\{`, "m"), `${job} 효과`); }
 });
+
+// 실전이 열린 뒤에도 안내 카드가 남으면 게임을 누를 수 없다(2026-12-30에 실제로 있었던 일).
+test("스토리 실전이 열리면 안내 카드를 닫고, 거절당하면 다시 누를 수 있다", () => {
+  const code = fs.readFileSync(path.join(__dirname, "story-mode.js"), "utf8").replace(/\r\n/g, "\n");
+  const opened = code.slice(code.indexOf('addEventListener("screenchange"')).split("\n});")[0];
+  assert.match(opened, /gameScreen/);
+  assert.match(opened, /hideStoryCard\(\)/);
+  assert.match(opened, /closeScene\(\)/);
+  const refused = code.slice(code.indexOf('addEventListener("online:error"')).split("\n});")[0];
+  assert.match(refused, /story\.fighting = false/);
+});

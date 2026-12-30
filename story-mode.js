@@ -4,7 +4,7 @@
 // 대화는 서 있는 인물, 아래 대사창, 선택지로 이루어진다. 선택지는 게임에서 이기는 데 필요한 생각만 묻는다.
 // 규칙과 이름은 story-words.js, 이어지는 이야기는 story-tales.js, 그림은 cast.js, 배우는 문제는 tutorial.js 를 쓴다. 글과 꾸밈 파일은 처음 열 때만 받는다.
 
-const story = { movie: false, world: "", stage: 0, picked: 0, trying: "", scene: null, auto: false, fighting: false };
+const story = { movie: false, world: "", stage: 0, picked: 0, trying: "", scene: null, auto: false, fighting: false, queued: 0 };
 let storyReady = null;
 function loadStory() {
   storyReady ||= Promise.all([
@@ -105,6 +105,7 @@ async function openStoryMode() {
   try { await loadStory(); } catch { openTutorialPicker(); return; }
   story.world = uiStyle();
   story.fighting = false;
+  story.queued = 0;
   if (state.tutorialMode) stopTutorialRun();
   closeScene();
   closeGameActionPicker();
@@ -273,6 +274,25 @@ async function startStoryFight(number) {
     onlineSend("story.start", { stage: number, style: story.world, hero: storyHero().id });
   } catch (error) { story.fighting = false; toast(error.message); }
 }
+// 실전이 열리면 안내 카드를 닫는다. 닫지 않으면 카드가 게임 화면을 덮어 아무것도 누를 수 없다.
+document.addEventListener("screenchange", (event) => {
+  if (event.detail !== "gameScreen" || !state.room?.story) return;
+  story.queued = 0;
+  hideStoryCard();
+  closeScene();
+});
+// 서버가 시작을 거절하면 단추를 다시 누를 수 있게 한다. 업데이트 중이면 끝나는 대로 저절로 시작한다.
+window.addEventListener("online:error", () => {
+  if (!story.fighting || state.room) return;
+  story.fighting = false;
+  if (state.serverClosing) { story.queued = story.stage; setTimeout(() => toast("업데이트 중입니다. 끝나면 바로 시작합니다.", 6000), 0); }
+});
+window.addEventListener("online:ready", (event) => {
+  const number = story.queued;
+  if (!number || event.detail?.closing) return;
+  story.queued = 0;
+  if ($("storyTalk").classList.contains("is-card") && !state.room) void startStoryFight(number);
+});
 // 실전이 끝났을 때 game.js 가 부른다.
 async function storyFightEnd(game, number, bossId) {
   try { await loadStory(); } catch { void openStoryMode(); return; }
