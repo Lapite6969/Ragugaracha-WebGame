@@ -444,7 +444,7 @@ function petTalk(who, html) {
     const plain = html.replace(/, meow(?=[.!?~])/g, "");
     return bark ? plain.replace(/(\w(?:<\/\w+>)*)([.!?~]+)((?:<\/\w+>|\s)*)$/, `$1, ${bark}$2$3`) : plain;
   }
-  // "어디냥?"은 "어디야?", "있었냥?"은 "있었어?", "이진우가냥?"은 "이진우가?"로 푼다. 냥체를 쓰는 친구의 말은 그대로 둔다.
+  // "어디냥?"은 "어디야?", "있었냥?"은 "있었어?", "메이벨이냥?"은 "메이벨이?"로 푼다. 냥체를 쓰는 친구의 말은 그대로 둔다.
   const human = sound === "냥" ? html : html.replace(/([가-힣])냥(?=[?!])/g, (_, end) => {
     const code = (end.charCodeAt(0) - 0xac00) % 28;
     return /[다라까자가는도고]/.test(end) ? end : code === 20 ? `${end}어` : code ? `${end}이야` : `${end}야`;

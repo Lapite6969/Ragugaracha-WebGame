@@ -9,27 +9,27 @@
   const OPENING = {
     classic: {
       before: [
-        ["n", "밤 9시, 편의점 앞. 수빈이 우산을 건네며 웃었다. “내일 돌려줘.”|9 p.m., outside the corner store. Subin handed me an umbrella and smiled. “Give it back tomorrow.”|夜9時、コンビニの前。スビンが傘を差し出して笑った。「明日返してね」"],
-        ["n", "그날 밤, 수빈이 쓰러진 채 발견됐다. 그리고 모두가 나를 돌아봤다.|That night, Subin was found on the ground. And everyone turned to look at me.|その夜、スビンが倒れているのが見つかった。そして全員が私を見た。"],
-        ["n", "“마지막으로 같이 있던 사람, 저 사람이잖아요.”|“That's the last person who was with Subin.”|「最後に一緒にいたの、あの人ですよね」"],
+        ["n", "밤 9시, 편의점 앞. 피코가 우산을 건네며 웃었다. “내일 돌려줘.”|9 p.m., outside the corner store. Pico handed me an umbrella and smiled. “Give it back tomorrow.”|夜9時、コンビニの前。ピコが傘を差し出して笑った。「明日返してね」"],
+        ["n", "그날 밤, 피코가 쓰러진 채 발견됐다. 그리고 모두가 나를 돌아봤다.|That night, Pico was found on the ground. And everyone turned to look at me.|その夜、ピコが倒れているのが見つかった。そして全員が私を見た。"],
+        ["n", "“마지막으로 같이 있던 사람, 저 사람이잖아요.”|“That's the last person who was with Pico.”|「最後に一緒にいたの、あの人ですよね」"],
         ["h", "firm", "아니야. 난 그때 도곡동에 있었어.|No. I was in Dogok at that time.|違う。私はその時、トゴク洞にいた。"],
         ["f", "normal", "그럼 보여 주자. 버스 카드에는 언제 어디서 내렸는지 다 남거든.|Then let's prove it. Bus cards record when and where you got off.|じゃあ見せよう。バスのカードには、いつどこで降りたか全部残るから。"],
       ],
       goal: "카드를 뒤집어, 9시에 누가 어디 있었는지 보세요|Flip the cards to see who was where at 9|カードをめくって、9時に誰がどこにいたか見てください",
       after: [
         ["f", "smile", "봐, 넌 도곡동이었어. 이제 아무도 널 의심 못 해.|See? You were in Dogok. Nobody can suspect you now.|ほら、トゴク洞だった。もう誰も疑えないよ。"],
-        ["f", "firm", "그런데 이진우는… 수빈이 쓰러진 역삼동에 있었어.|But Jinwoo... was in Yeoksam, right where Subin fell.|でもジヌは…スビンが倒れたヨクサム洞にいた。"],
+        ["f", "firm", "그런데 메이벨은… 피코가 쓰러진 역삼동에 있었어.|But Mabel... was in Yeoksam, right where Pico fell.|でもメイベルは…ピコが倒れたヨクサム洞にいた。"],
         ["h", "firm", "우산, 아직 못 돌려줬어. 내가 찾아낼게.|I never got to return that umbrella. I'll find out who did it.|傘、まだ返せてない。私が見つける。"],
       ],
       end: [
-        ["n", "이진우가 떠난 뒤 빗소리만 남았다. 집 앞에는, 누가 두고 갔는지 모를 검은 우산이 하나 놓여 있었다.|With Jinwoo gone, only the rain remained. At my door lay a black umbrella nobody had seen before.|ジヌが去ると、雨の音だけが残った。家の前には、誰のものか分からない黒い傘が一本。"],
+        ["n", "메이벨이 떠난 뒤 빗소리만 남았다. 집 앞에는, 누가 두고 갔는지 모를 검은 우산이 하나 놓여 있었다.|With Mabel gone, only the rain remained. At my door lay a black umbrella nobody had seen before.|メイベルが去ると、雨の音だけが残った。家の前には、誰のものか分からない黒い傘が一本。"],
         ["f", "worry", "…이거, 아직 끝난 게 아닌 것 같아.|...I don't think this is over.|…これ、まだ終わってないみたい。"],
       ],
     },
     horror: {
       before: [
         ["n", "산장에 모인 사람은 일곱. 종이 아홉 번 울리고, 촛불이 모두 꺼졌다.|Seven of us at the lodge. The bell rang nine times, and every candle went out.|山荘に集まったのは7人。鐘が9回鳴り、ろうそくが全部消えた。"],
-        ["n", "다시 불을 켰을 때 수빈의 의자는 비어 있었고, 내 손에는 흙이 묻어 있었다.|When the light returned, Subin's chair was empty, and there was dirt on my hands.|明かりが戻ると、スビンの椅子は空で、私の手には土がついていた。"],
+        ["n", "다시 불을 켰을 때 피코의 의자는 비어 있었고, 내 손에는 흙이 묻어 있었다.|When the light returned, Pico's chair was empty, and there was dirt on my hands.|明かりが戻ると、ピコの椅子は空で、私の手には土がついていた。"],
         ["n", "“문을 잠가. 저 사람부터 가둬.” 누군가 속삭였다.|“Lock the door. Lock that one up first.” Someone whispered.|「扉を閉めろ。まずあいつを閉じ込めろ」誰かがささやいた。"],
         ["h", "worry", "난 도곡동에 있었어. 발자국을 보면 알 거야.|I was in Dogok. The footprints will show you.|私はトゴク洞にいた。足あとを見れば分かる。"],
         ["f", "normal", "손전등 받아. 바닥은 거짓말을 안 해.|Take the flashlight. The floor doesn't lie.|懐中電灯を持って。床は嘘をつかない。"],
@@ -37,18 +37,18 @@
       goal: "빛을 움직여 발자국을 찾으세요|Move the light to find the footprints|光を動かして足あとを探してください",
       after: [
         ["f", "smile", "네 발자국은 도곡동에서 왔어. 넌 아니야.|Your footprints came from Dogok. It wasn't you.|あなたの足あとはトゴク洞から。あなたじゃない。"],
-        ["f", "worry", "저 붉은 흙은 역삼동 흙이야. 수빈이 사라진 곳. 신발 주인은… 이진우.|That red dirt is from Yeoksam, where Subin vanished. The shoes are... Jinwoo's.|あの赤い土はヨクサム洞の土。スビンが消えた場所。靴の主は…ジヌ。"],
+        ["f", "worry", "저 붉은 흙은 역삼동 흙이야. 피코가 사라진 곳. 신발 주인은… 메이벨.|That red dirt is from Yeoksam, where Pico vanished. The shoes are... Mabel's.|あの赤い土はヨクサム洞の土。ピコが消えた場所。靴の主は…メイベル。"],
         ["h", "firm", "촛불이 다 타기 전에 찾아내자.|Let's find him before the candles burn out.|ろうそくが燃え尽きる前に見つけよう。"],
       ],
       end: [
-        ["n", "이진우가 문밖으로 끌려 나가자, 안개가 한 걸음 물러섰다.|As Jinwoo was dragged outside, the fog took one step back.|ジヌが外へ引きずり出されると、霧が一歩下がった。"],
+        ["n", "메이벨이 문밖으로 끌려 나가자, 안개가 한 걸음 물러섰다.|As Mabel was dragged outside, the fog took one step back.|メイベルが外へ引きずり出されると、霧が一歩下がった。"],
         ["n", "그런데 식탁의 의자가, 아직도 하나 남는다.|And yet, at the table, there is still one chair too many.|なのに食卓の椅子が、まだ一つ余っている。"],
       ],
     },
     pink: {
       before: [
-        ["n", "오늘은 수빈의 생일이다냥! 3단 딸기 케이크가 역삼동에 놓였다냥.|It's Subin's birthday, meow! A three-layer strawberry cake waits in Yeoksam, meow.|今日はスビンの誕生日だにゃ！3段のいちごケーキがヨクサム洞にあるにゃ。"],
-        ["n", "종이 아홉 번 울리자 케이크도 왕관도 사라졌다냥. 수빈은 엉엉 울었다냥.|The bell rang nine times, and the cake and the crown were gone, meow. Subin burst into tears, meow.|鐘が9回鳴ると、ケーキも冠も消えたにゃ。スビンはわんわん泣いたにゃ。"],
+        ["n", "오늘은 피코의 생일이다냥! 3단 딸기 케이크가 역삼동에 놓였다냥.|It's Pico's birthday, meow! A three-layer strawberry cake waits in Yeoksam, meow.|今日はピコの誕生日だにゃ！3段のいちごケーキがヨクサム洞にあるにゃ。"],
+        ["n", "종이 아홉 번 울리자 케이크도 왕관도 사라졌다냥. 피코는 엉엉 울었다냥.|The bell rang nine times, and the cake and the crown were gone, meow. Pico burst into tears, meow.|鐘が9回鳴ると、ケーキも冠も消えたにゃ。ピコはわんわん泣いたにゃ。"],
         ["n", "그런데 내 볼에 크림이 묻어 있었다냥. 모두가 나를 빤히 봤다냥.|And there was cream on my cheek, meow. Everyone stared at me, meow.|なのに私のほっぺにクリームがついてたにゃ。みんながじーっと見たにゃ。"],
         ["h", "worry", "이건 도곡동에서 먹은 간식이다냥! 내가 아니다냥!|This is from my snack in Dogok, meow! It wasn't me, meow!|これはトゴク洞で食べたおやつだにゃ！私じゃないにゃ！"],
         ["f", "happy", "쿠키 부스러기가 떨어져 있다냥. 따라가 보자냥!|There are cookie crumbs here, meow. Let's follow them, meow!|クッキーのかけらが落ちてるにゃ。たどってみるにゃ！"],
@@ -56,17 +56,17 @@
       goal: "부스러기를 하나씩 눌러 따라가 보세요|Tap the crumbs one by one and follow them|かけらを一つずつ押してたどってください",
       after: [
         ["f", "happy", "네 자리는 도곡동 간식뿐이다냥. 너는 아니다냥!|Your seat only has snacks from Dogok, meow. It wasn't you, meow!|あなたの席はトゴク洞のおやつだけにゃ。あなたじゃないにゃ！"],
-        ["f", "firm", "부스러기는 역삼동에 있던 이진우 자리에서 끝났다냥!|The trail ends with Jinwoo, who was in Yeoksam, meow!|かけらはヨクサム洞にいたジヌの席で終わってるにゃ！"],
-        ["h", "firm", "수빈의 왕관, 내가 꼭 찾아 주겠다냥!|I'll get Subin's crown back, meow!|スビンの冠、私が必ず取り返すにゃ！"],
+        ["f", "firm", "부스러기는 역삼동에 있던 메이벨 자리에서 끝났다냥!|The trail ends with Mabel, who was in Yeoksam, meow!|かけらはヨクサム洞にいたメイベルの席で終わってるにゃ！"],
+        ["h", "firm", "피코의 왕관, 내가 꼭 찾아 주겠다냥!|I'll get Pico's crown back, meow!|ピコの冠、私が必ず取り返すにゃ！"],
       ],
       end: [
-        ["n", "왕관을 돌려주자 수빈이 활짝 웃었다냥. 제일 큰 케이크 조각이 내 접시에 놓였다냥.|Subin beamed when the crown came back, meow. The biggest slice of cake landed on my plate, meow.|冠を返すとスビンがにっこり笑ったにゃ。いちばん大きいケーキが私のお皿に来たにゃ。"],
+        ["n", "왕관을 돌려주자 피코가 활짝 웃었다냥. 제일 큰 케이크 조각이 내 접시에 놓였다냥.|Pico beamed when the crown came back, meow. The biggest slice of cake landed on my plate, meow.|冠を返すとピコがにっこり笑ったにゃ。いちばん大きいケーキが私のお皿に来たにゃ。"],
         ["n", "그런데 창밖에, 까만 솜사탕이 하나 떠 있었다냥.|But outside the window, a single black cotton candy was floating, meow.|でも窓の外に、黒いわたあめが一つ浮かんでいたにゃ。"],
       ],
     },
     cyber: {
       before: [
-        ["n", "21시 정각. 룸메이트 수빈의 신호가 역삼동에서 끊겼다.|21:00 sharp. My roommate Subin's signal went dead in Yeoksam.|21時ちょうど。ルームメイトのスビンの信号がヨクサム洞で途切れた。"],
+        ["n", "21시 정각. 룸메이트 피코의 신호가 역삼동에서 끊겼다.|21:00 sharp. My roommate Pico's signal went dead in Yeoksam.|21時ちょうど。ルームメイトのピコの信号がヨクサム洞で途切れた。"],
         ["n", "3초 뒤, 도시의 모든 화면에 내 얼굴이 떴다. ‘용의자’.|Three seconds later, my face was on every screen in the city. SUSPECT.|3秒後、街じゅうの画面に私の顔が映った。「容疑者」"],
         ["n", "10분 뒤 내 신분이 지워진다. 지워지면, 나는 없던 사람이 된다.|In ten minutes my identity gets wiped. Then I never existed.|10分後、私の身分は消される。消えれば、最初からいなかった人になる。"],
         ["h", "firm", "난 도곡동에 있었어. 누가 내 이름을 쓴 거야.|I was in Dogok. Somebody used my name.|私はトゴク洞にいた。誰かが私の名前を使ったんだ。"],
@@ -75,35 +75,35 @@
       goal: "막대를 끌어 21:00으로 되감으세요|Drag the bar back to 21:00|バーを動かして21:00まで巻き戻してください",
       after: [
         ["f", "smile", "21시, 너는 도곡동. 용의자 해제, 삭제 취소.|21:00, you were in Dogok. Suspect status cleared. Wipe cancelled.|21時、あなたはトゴク洞。容疑者解除、消去は中止。"],
-        ["f", "firm", "그 시각 역삼동에 있던 신호는 하나뿐이야. 이진우.|Only one other signal was in Yeoksam at that moment. Jinwoo.|その時刻、ヨクサム洞にいた信号は一つだけ。ジヌ。"],
+        ["f", "firm", "그 시각 역삼동에 있던 신호는 하나뿐이야. 메이벨.|Only one other signal was in Yeoksam at that moment. Mabel.|その時刻、ヨクサム洞にいた信号は一つだけ。メイベル。"],
         ["h", "firm", "내 이름을 쓴 값, 받으러 가자.|Let's go collect for the use of my name.|私の名前を使った代金、もらいに行こう。"],
       ],
       end: [
-        ["n", "이진우의 접속이 끊기고, 거리의 화면에서 내 얼굴이 사라졌다.|Jinwoo's connection dropped, and my face vanished from the streets.|ジヌの接続が切れ、街の画面から私の顔が消えた。"],
+        ["n", "메이벨의 접속이 끊기고, 거리의 화면에서 내 얼굴이 사라졌다.|Mabel's connection dropped, and my face vanished from the streets.|メイベルの接続が切れ、街の画面から私の顔が消えた。"],
         ["n", "마지막 로그에 한 글자가 남아 있었다. ∅|One character remained in the last log. ∅|最後のログに一文字だけ残っていた。∅"],
       ],
     },
     dungeon: {
       before: [
-        ["n", "아홉 번째 종이 울린 직후, 함께 온 수빈이 역삼동에서 쓰러졌다.|Right after the ninth bell, our companion Subin fell in Yeoksam.|9つ目の鐘が鳴った直後、仲間のスビンがヨクサム洞で倒れた。"],
-        ["n", "“내가 봤어. 네가 그랬잖아.” 하린이 나를 가리켰다. 분명히 내 얼굴이었다고 했다.|“I saw it. It was you.” Harin pointed at me. It had my face, no doubt about it.|「見たの。あなただった」ハリンが私を指した。確かに私の顔だったという。"],
+        ["n", "아홉 번째 종이 울린 직후, 함께 온 피코가 역삼동에서 쓰러졌다.|Right after the ninth bell, our companion Pico fell in Yeoksam.|9つ目の鐘が鳴った直後、仲間のピコがヨクサム洞で倒れた。"],
+        ["n", "“내가 봤어. 네가 그랬잖아.” 헤디가 나를 가리켰다. 분명히 내 얼굴이었다고 했다.|“I saw it. It was you.” Hedy pointed at me. It had my face, no doubt about it.|「見たの。あなただった」ヘディが私を指した。確かに私の顔だったという。"],
         ["h", "worry", "난 도곡동에 있었어. 그건 내가 아니야.|I was in Dogok. That wasn't me.|私はトゴク洞にいた。それは私じゃない。"],
         ["f", "firm", "마피아가 네 얼굴을 훔친 거야. 하지만 발자취는 못 훔치지. 문을 열어 보자.|The mafia stole your face. But footprints can't be stolen. Let's open the doors.|マフィアがあなたの顔を盗んだのよ。でも足あとは盗めない。扉を開けてみましょう。"],
       ],
       goal: "문을 열어, 종이 울릴 때 누가 있었는지 보세요|Open the doors to see who was there when the bell rang|扉を開けて、鐘が鳴った時に誰がいたか見てください",
       after: [
         ["f", "smile", "도곡동에 네 횃불이 아직 따뜻해. 넌 진짜야.|Your torch in Dogok is still warm. You're the real one.|トゴク洞のあなたのたいまつ、まだ温かい。あなたは本物よ。"],
-        ["f", "firm", "수빈이 쓰러진 역삼동에는 이진우의 발자취뿐이야.|In Yeoksam, where Subin fell, there are only Jinwoo's footprints.|スビンが倒れたヨクサム洞には、ジヌの足あとだけ。"],
+        ["f", "firm", "피코가 쓰러진 역삼동에는 메이벨의 발자취뿐이야.|In Yeoksam, where Pico fell, there are only Mabel's footprints.|ピコが倒れたヨクサム洞には、メイベルの足あとだけ。"],
         ["h", "firm", "내 얼굴을 훔친 녀석, 끌어내자.|Let's drag out the one who stole my face.|私の顔を盗んだやつを引きずり出そう。"],
       ],
       end: [
-        ["n", "이진우의 얼굴이 촛농처럼 흘러내렸다. 그 아래에는 아무 얼굴도 없었다.|Jinwoo's face ran down like candle wax. There was no face beneath it.|ジヌの顔がろうのように流れ落ちた。その下に、顔はなかった。"],
+        ["n", "메이벨의 얼굴이 촛농처럼 흘러내렸다. 그 아래에는 아무 얼굴도 없었다.|Mabel's face ran down like candle wax. There was no face beneath it.|メイベルの顔がろうのように流れ落ちた。その下に、顔はなかった。"],
         ["n", "어둠 속에서 누군가 웃었다. “하나쯤은 내줘도 되지.”|Someone laughed in the dark. “I can spare one.”|闇の中で誰かが笑った。「一つくらい、くれてやる」"],
       ],
     },
     pirate: {
       before: [
-        ["n", "첫 항해 사흘째. 나를 배에 태워 준 수빈이 역삼동 앞에서 사라졌다.|Day three of my first voyage. Subin, who got me aboard, vanished off Yeoksam.|初航海の3日目。私を船に乗せてくれたスビンが、ヨクサム洞の沖で消えた。"],
+        ["n", "첫 항해 사흘째. 나를 배에 태워 준 피코가 역삼동 앞에서 사라졌다.|Day three of my first voyage. Pico, who got me aboard, vanished off Yeoksam.|初航海の3日目。私を船に乗せてくれたピコが、ヨクサム洞の沖で消えた。"],
         ["n", "모두가 제일 만만한 신참을 골랐다. 나는 지금 널빤지 끝에 서 있다.|They picked the easiest target, the rookie. Now I'm standing at the end of the plank.|みんなは一番弱い新入りを選んだ。私は今、板の先に立っている。"],
         ["n", "발밑에서 상어가 돈다. “마지막으로 할 말 있나?”|Sharks circle below. “Any last words?”|足元でサメが回る。「最後に言うことは？」"],
         ["h", "worry", "아홉 번째 종이 칠 때 난 도곡동에 있었어!|When the ninth bell rang, I was at Dogok!|9つ目の鐘の時、私はトゴク洞にいた！"],
@@ -112,18 +112,18 @@
       goal: "배를 눌러 뱃길을 따라가 보세요|Tap a ship to follow its route|船を押して航路をたどってください",
       after: [
         ["f", "happy", "봐, 도곡동이잖아! 얼른 내려와, 떨어지겠어!|Look, Dogok! Now get down before you fall!|ほら、トゴク洞！早く降りて、落ちちゃう！"],
-        ["f", "firm", "그때 역삼동으로 간 배는 하나뿐이야. 이진우.|Only one ship went to Yeoksam then. Jinwoo's.|その時ヨクサム洞へ行った船は一隻だけ。ジヌ。"],
+        ["f", "firm", "그때 역삼동으로 간 배는 하나뿐이야. 메이벨.|Only one ship went to Yeoksam then. Mabel's.|その時ヨクサム洞へ行った船は一隻だけ。メイベル。"],
         ["h", "firm", "날 상어 밥으로 만들 뻔했겠다? 잡으러 가자!|So he nearly made me shark food? Let's get him!|危うくサメのエサだったじゃない？捕まえに行こう！"],
       ],
       end: [
-        ["n", "이진우의 주머니에서 검은 천 조각이 나왔다. 돛을 찢은 조각이었다.|A scrap of black cloth fell from Jinwoo's pocket. A piece of a sail.|ジヌのポケットから黒い布切れが出てきた。帆の切れ端だった。"],
+        ["n", "메이벨의 주머니에서 검은 천 조각이 나왔다. 돛을 찢은 조각이었다.|A scrap of black cloth fell from Mabel's pocket. A piece of a sail.|メイベルのポケットから黒い布切れが出てきた。帆の切れ端だった。"],
         ["n", "겁먹은 선장은 그날 밤 작은 배로 달아났다. 선원들은 남은 모자를 내 머리에 씌웠다.|That night the scared captain fled in a rowboat. The crew put the hat left behind on my head.|怖くなった船長はその夜、小舟で逃げた。船員たちは残された帽子を私の頭にかぶせた。"],
         ["f", "firm", "검은 돛… 전설이 아니었네. 어때, 새 선장. 끝까지 쫓아가 볼래?|Black sails... so the legend is real. Well, new captain? Shall we chase it to the end?|黒い帆…伝説じゃなかったのね。どう、新しい船長。最後まで追ってみる？"],
       ],
     },
     space: {
       before: [
-        ["n", "21시. 기관사 수빈의 심장 신호가 역삼동에서 멈췄다.|21:00. Engineer Subin's heartbeat stopped at Yeoksam.|21時。機関士スビンの心拍がヨクサム洞で止まった。"],
+        ["n", "21시. 기관사 피코의 심장 신호가 역삼동에서 멈췄다.|21:00. Engineer Pico's heartbeat stopped at Yeoksam.|21時。機関士ピコの心拍がヨクサム洞で止まった。"],
         ["n", "함선이 나를 ‘위험’으로 표시했다. 5분 뒤, 내 방의 산소가 끊긴다.|The ship marked me as DANGER. In five minutes, the air in my cabin gets cut.|艦が私を「危険」と表示した。5分後、私の部屋の酸素が止まる。"],
         ["h", "worry", "난 도곡동에 있었어. 다시 확인해 줘!|I was at Dogok. Check it again!|私はトゴク洞にいた。もう一度確認して！"],
         ["f", "firm", "스캐너를 돌리자. 심장 신호는 거짓말을 못 해.|Let's run the scanner. A heartbeat can't lie.|スキャナーを回そう。心拍は嘘をつけない。"],
@@ -131,17 +131,17 @@
       goal: "[스캔]을 누르고 있으세요|Hold down [Scan]|[スキャン]を押し続けてください",
       after: [
         ["f", "happy", "도곡동에 네 신호. 산소 차단 취소! 숨 쉬어도 돼.|Your signal, at Dogok. Air cutoff cancelled! You can breathe.|トゴク洞にあなたの信号。酸素停止は中止！息していいよ。"],
-        ["f", "firm", "수빈이 멈춘 역삼동에 신호가 하나 더 있었어. 이진우야.|At Yeoksam, where Subin stopped, there was one more signal. Jinwoo.|スビンが止まったヨクサム洞に、信号がもう一つ。ジヌだよ。"],
+        ["f", "firm", "피코가 멈춘 역삼동에 신호가 하나 더 있었어. 메이벨이야.|At Yeoksam, where Pico stopped, there was one more signal. Mabel.|ピコが止まったヨクサム洞に、信号がもう一つ。メイベルだよ。"],
         ["h", "firm", "이 배에서 나갈 문은 없어. 찾자.|There's no way off this ship. Let's find him.|この艦に逃げ道はない。探そう。"],
       ],
       end: [
-        ["n", "이진우가 격리실로 들어가자 경보가 꺼졌다.|The alarm went quiet once Jinwoo was in quarantine.|ジヌが隔離室に入ると、警報が止まった。"],
+        ["n", "메이벨이 격리실로 들어가자 경보가 꺼졌다.|The alarm went quiet once Mabel was in quarantine.|メイベルが隔離室に入ると、警報が止まった。"],
         ["n", "그런데 노바의 화면 구석에서, 심장 신호가 하나 더 깜빡였다.|But in a corner of NOVA's screen, one more heartbeat was blinking.|でもノヴァの画面の隅で、心拍がもうひとつ点滅していた。"],
       ],
     },
     dev: {
       before: [
-        ["n", "21:00. 서비스가 죽었다. 옆자리 수빈의 계정도 역삼동에서 끊겼다.|21:00. The service went down. So did the account of Subin, my desk mate, in Yeoksam.|21:00。サービスが落ちた。隣の席のスビンのアカウントもヨクサム洞で切れた。"],
+        ["n", "21:00. 서비스가 죽었다. 옆자리 피코의 계정도 역삼동에서 끊겼다.|21:00. The service went down. So did the account of Pico, my desk mate, in Yeoksam.|21:00。サービスが落ちた。隣の席のピコのアカウントもヨクサム洞で切れた。"],
         ["n", "로그에 남은 이름은 나. 내일 아침이면 내 자리는 없다.|The name in the log is mine. By morning, my desk will be gone.|ログに残った名前は私。明日の朝には、私の席はない。"],
         ["h", "firm", "그때 난 도곡동에 있었어. 누가 내 이름으로 한 거야.|I was in Dogok then. Someone did it under my name.|その時私はトゴク洞にいた。誰かが私の名前でやったんだ。"],
         ["f", "normal", "그럼 기록을 뽑자. 명령어 네 줄이면 돼.|Then let's pull the records. Four commands, that's all.|じゃあ記録を出そう。コマンド4行で済む。"],
@@ -149,17 +149,17 @@
       goal: "명령어를 눌러 21:00의 기록을 확인할 것|Tap the commands to check the 21:00 records|コマンドを押して21:00の記録を確認すること",
       after: [
         ["f", "smile", "너는 도곡동. 무죄 확정, 자리 유지.|You were in Dogok. Cleared. You keep your desk.|あなたはトゴク洞。無罪確定、席も無事。"],
-        ["f", "firm", "수빈이 끊긴 역삼동에는 이진우 하나.|In Yeoksam, where Subin dropped, there was only Jinwoo.|スビンが切れたヨクサム洞には、ジヌ一人。"],
+        ["f", "firm", "피코가 끊긴 역삼동에는 메이벨 하나.|In Yeoksam, where Pico dropped, there was only Mabel.|ピコが切れたヨクサム洞には、メイベル一人。"],
         ["h", "firm", "내 이름으로 저지른 일, 내가 되돌린다.|It was done in my name. I'll be the one to undo it.|私の名前でやったこと、私が元に戻す。"],
       ],
       end: [
-        ["n", "이진우의 권한이 사라지자 서비스가 다시 살아났다.|With Jinwoo's access gone, the service came back to life.|ジヌの権限が消えると、サービスが復活した。"],
+        ["n", "메이벨의 권한이 사라지자 서비스가 다시 살아났다.|With Mabel's access gone, the service came back to life.|メイベルの権限が消えると、サービスが復活した。"],
         ["n", "새 기록이 한 줄 올라왔다. “나 아직 여기 있는데?”|One new line appeared. “I'm still here, you know.”|新しい記録が一行。「まだここにいるけど？」"],
       ],
     },
   };
   // 그 시각에 있던 곳. 배우기(tutorial.js)의 기록과 같다. 마지막 사람이 사건이 난 곳에 있었다.
-  const PEOPLE = [["", "도곡동|Dogok|トゴク洞"], ["재민|Jaemin|ジェミン", "삼성동|Samseong|サムソン洞"], ["하린|Harin|ハリン", "대치동|Daechi|テチ洞"], ["이진우|Jinwoo|ジヌ", "역삼동|Yeoksam|ヨクサム洞"]];
+  const PEOPLE = [["", "도곡동|Dogok|トゴク洞"], ["팔레|Palle|パレ", "삼성동|Samseong|サムソン洞"], ["헤디|Hedy|ヘディ", "대치동|Daechi|テチ洞"], ["메이벨|Mabel|メイベル", "역삼동|Yeoksam|ヨクサム洞"]];
   const WORDS = { me: "나|Me|私", next: "계속|Continue|続ける", skip: "건너뛰기|Skip|スキップ", scan: "스캔|Scan|スキャン", card: "버스 카드|Bus card|バスカード", here: "사건이 난 곳|Where it happened|事件の場所" };
   root.FIRST_CASE = { OPENING, PEOPLE, WORDS };
   if (typeof document === "undefined") { if (typeof module === "object") module.exports = root.FIRST_CASE; return; }
@@ -318,7 +318,7 @@
     const show = () => { if (layer) layer.hidden = false; };
     inside.querySelector("link").addEventListener("load", show);
     inside.querySelector("link").addEventListener("error", show);
-    people.lost = text("수빈|Subin|スビン");
+    people.lost = text("피코|Pico|ピコ");
     const leave = () => { root.FIRST_CASE.stop(); done(); };
     next.addEventListener("click", leave);
     inside.querySelector(".case-skip").addEventListener("click", leave);

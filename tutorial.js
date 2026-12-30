@@ -88,18 +88,18 @@ function tutorialPost(game, author, text, point, kind = "witness") {
 }
 const TUTORIAL_KILL_TEXT = "이 근처에서 참가자 한 명이 암살당하는 장면을 목격했습니다.";
 
-// 시민 편: 수빈이 역삼동에서 당했고, 이진우가 마피아다.
+// 시민 편: 피코가 역삼동에서 당했고, 메이벨이 마피아다.
 function citizenTutorialScene(game) {
-  tutorialPerson(game, "이진우").role = "mafia";
-  tutorialLocate(game, "재민", TUTORIAL_PLACE.삼성동, false);
-  tutorialLocate(game, "하린", TUTORIAL_PLACE.대치동, false);
-  tutorialLocate(game, "이진우", TUTORIAL_PLACE.역삼동, false);
-  tutorialKill(game, "수빈");
+  tutorialPerson(game, "메이벨").role = "mafia";
+  tutorialLocate(game, "팔레", TUTORIAL_PLACE.삼성동, false);
+  tutorialLocate(game, "헤디", TUTORIAL_PLACE.대치동, false);
+  tutorialLocate(game, "메이벨", TUTORIAL_PLACE.역삼동, false);
+  tutorialKill(game, "피코");
   tutorialPost(game, "행인 0001", TUTORIAL_KILL_TEXT, TUTORIAL_PLACE.역삼동);
 }
 function citizenTutorialAsk(game) {
-  tutorialSay(game, "me", "이진우님, 그때 어디 있었어요?");
-  tutorialSay(game, "이진우", "저는 대치동에 있었어요.");
+  tutorialSay(game, "me", "메이벨님, 그때 어디 있었어요?");
+  tutorialSay(game, "메이벨", "저는 대치동에 있었어요.");
 }
 function citizenTutorialAsked(game) {
   citizenTutorialScene(game);
@@ -107,7 +107,7 @@ function citizenTutorialAsked(game) {
 }
 function citizenTutorialDraft(game, nominee = "") {
   citizenTutorialAsked(game);
-  tutorialSay(game, "하린", "저 대치동인데 이진우님 못 봤어요.");
+  tutorialSay(game, "헤디", "저 대치동인데 메이벨님 못 봤어요.");
   game.voteState.status = "draft";
   game.voteState.draft = { proposerId: state.userId, nominees: nominee ? [nominee] : [], evidenceText: "기록은 역삼동인데 대치동에 있었다고 말했습니다." };
 }
@@ -126,12 +126,12 @@ function tutorialOpenVote(game, nominee, ballots = {}) {
   game.voteState.draft = { ...(game.voteState.draft || {}), nominees: [nominee] };
 }
 
-// 마피아 편: 민준은 혼자, 윤서와 재민은 함께 있다.
+// 마피아 편: 피코는 혼자, 클라라와 팔레는 함께 있다.
 function mafiaTutorialScene(game) {
   game.assassinationTargets = game.players.slice(1).map((player) => ({ id: player.id, nickname: player.nickname, avatarUrl: null }));
-  tutorialLocate(game, "민준", TUTORIAL_PLACE.삼성동, true);
-  tutorialLocate(game, "윤서", TUTORIAL_PLACE.대치동, true);
-  tutorialLocate(game, "재민", { x: TUTORIAL_PLACE.대치동.x + 6, y: TUTORIAL_PLACE.대치동.y + 5 }, true);
+  tutorialLocate(game, "피코", TUTORIAL_PLACE.삼성동, true);
+  tutorialLocate(game, "클라라", TUTORIAL_PLACE.대치동, true);
+  tutorialLocate(game, "팔레", { x: TUTORIAL_PLACE.대치동.x + 6, y: TUTORIAL_PLACE.대치동.y + 5 }, true);
 }
 function mafiaTutorialArrived(game) {
   mafiaTutorialScene(game);
@@ -140,7 +140,7 @@ function mafiaTutorialArrived(game) {
 }
 function mafiaTutorialKilled(game, witness = false) {
   mafiaTutorialArrived(game);
-  tutorialKill(game, "민준");
+  tutorialKill(game, "피코");
   game.myBloodRisk = 20;
   if (witness) game.mafiaBystanders = [{ id: "tutorial-witness", kind: "crime", x: 3764, y: 1756, distance: 13, location: tutorialPlaceLabel(TUTORIAL_PLACE.삼성동) }];
   game.world.restrooms = [{ id: "tutorial-restroom", x: 4350, y: 2350, distance: 850 }];
@@ -150,27 +150,27 @@ function mafiaTutorialAsked(game) {
   tutorialMoveMe(game, game.world.restrooms[0]);
   game.myBloodRisk = 0;
   game.ownedPersonas[0].pendingLengths = [LANG.t("도곡동이요").length];
-  tutorialSay(game, "윤서", "민준님이 당했을 때 다들 어디 있었어요?");
+  tutorialSay(game, "클라라", "피코님이 당했을 때 다들 어디 있었어요?");
 }
 function mafiaTutorialBetrayed(game, id, other) {
   mafiaTutorialScene(game);
   tutorialKill(game, id);
   tutorialPost(game, other, "이 좌표에서 참가자 한 명이 암살당하는 장면을 목격했습니다.", TUTORIAL_PLACE.대치동);
 }
-// 알림 설정: 이진우가 역삼동 04-04에 나타나면 알려 달라고 해 둔다.
+// 알림 설정: 메이벨이 역삼동 04-04에 나타나면 알려 달라고 해 둔다.
 const TUTORIAL_ALERT_CELL = { x: 3, y: 3 };
 function alertTutorialScene(game) {
-  tutorialLocate(game, "하린", TUTORIAL_PLACE.대치동, false);
-  tutorialLocate(game, "이진우", TUTORIAL_PLACE.도곡동, false);
+  tutorialLocate(game, "헤디", TUTORIAL_PLACE.대치동, false);
+  tutorialLocate(game, "메이벨", TUTORIAL_PLACE.도곡동, false);
 }
 function alertTutorialSaved(game) {
   alertTutorialScene(game);
-  game.subscriptions = [{ id: "tutorial-rule", targetId: "이진우", cells: [TUTORIAL_ALERT_CELL] }];
+  game.subscriptions = [{ id: "tutorial-rule", targetId: "메이벨", cells: [TUTORIAL_ALERT_CELL] }];
 }
 function alertTutorialArrived(game) {
   alertTutorialSaved(game);
-  tutorialLocate(game, "이진우", TUTORIAL_PLACE.역삼동, false);
-  game.subscriptionAlerts = [{ id: "tutorial-alert", kind: "location", targetId: "이진우", at: tutorial.incidentAt, text: "이진우님이 관심 구역 4-4에 들어왔습니다.", ...TUTORIAL_PLACE.역삼동, cellX: TUTORIAL_ALERT_CELL.x, cellY: TUTORIAL_ALERT_CELL.y }];
+  tutorialLocate(game, "메이벨", TUTORIAL_PLACE.역삼동, false);
+  game.subscriptionAlerts = [{ id: "tutorial-alert", kind: "location", targetId: "메이벨", at: tutorial.incidentAt, text: "메이벨님이 관심 구역 4-4에 들어왔습니다.", ...TUTORIAL_PLACE.역삼동, cellX: TUTORIAL_ALERT_CELL.x, cellY: TUTORIAL_ALERT_CELL.y }];
 }
 // 직업 편: 시민 쪽은 시민 편과 같은 사건, 마피아 쪽은 마피아 편과 같은 상황에서 능력을 써 본다.
 // 능력을 쓰면 실제 게임처럼 SNS에 쓴 장소가 올라온다. 이름은 나오지 않는다. 금방 다시 쓸 수 있는 능력은 올라오지 않는다.
@@ -179,8 +179,8 @@ function tutorialSkillPost(game, text, point = game.world.position, kind = "skil
   Object.assign(game.socialFeed.at(-1), { id: "tutorial-skill", at: Date.now() });
 }
 function politicianTutorialScene(game, choices = [], done = false) {
-  citizenTutorialDraft(game, "이진우");
-  tutorialOpenVote(game, "이진우", { 하린: ["이진우"], 재민: [SKIP_BALLOT], 이진우: [SKIP_BALLOT], ...(choices.length ? { [state.userId]: { choices, done } } : {}) });
+  citizenTutorialDraft(game, "메이벨");
+  tutorialOpenVote(game, "메이벨", { 헤디: ["메이벨"], 팔레: [SKIP_BALLOT], 메이벨: [SKIP_BALLOT], ...(choices.length ? { [state.userId]: { choices, done } } : {}) });
 }
 function racerTutorialScene(game) {
   citizenTutorialScene(game);
@@ -195,7 +195,7 @@ function busUnionTutorialPaused(game) {
 }
 function socialAdminTutorialMafia(game) {
   mafiaTutorialScene(game);
-  tutorialKill(game, "민준");
+  tutorialKill(game, "피코");
   tutorialPost(game, "시스템", "전력관리자가 전력 시설을 즉시 복구했습니다.", { x: 3250, y: 4500 }, "facility");
   tutorialPost(game, "행인 0001", TUTORIAL_KILL_TEXT, TUTORIAL_PLACE.삼성동);
 }
@@ -205,9 +205,9 @@ function socialAdminTutorialDelete(game, id) {
   game.socialDeleteClientReadyAt = Date.now() + 240_000;
 }
 function agitatorTutorialScene(game) {
-  tutorialLocate(game, "하린", TUTORIAL_PLACE.대치동, false);
-  tutorialLocate(game, "재민", { x: 4250, y: 1250 }, false);
-  tutorialLocate(game, "이진우", { x: 4280, y: 1290 }, false);
+  tutorialLocate(game, "헤디", TUTORIAL_PLACE.대치동, false);
+  tutorialLocate(game, "팔레", { x: 4250, y: 1250 }, false);
+  tutorialLocate(game, "메이벨", { x: 4280, y: 1290 }, false);
 }
 function agitatorTutorialApplied(game) {
   agitatorTutorialScene(game);
@@ -247,8 +247,8 @@ function illusionTutorialUsed(game, id) {
 function usermonTutorialScene(game) {
   mafiaTutorialScene(game);
   game.collection = [
-    { key: "민준", place: tutorialPlaceLabel(TUTORIAL_PLACE.도곡동), nickname: "민준" },
-    { key: "윤서", place: tutorialPlaceLabel(TUTORIAL_PLACE.도곡동), nickname: "윤서" },
+    { key: "피코", place: tutorialPlaceLabel(TUTORIAL_PLACE.도곡동), nickname: "피코" },
+    { key: "클라라", place: tutorialPlaceLabel(TUTORIAL_PLACE.도곡동), nickname: "클라라" },
   ];
 }
 function usermonTutorialSummon(game, id) {
@@ -299,15 +299,15 @@ function architectTutorialMove(game, id, { x, y }) {
   tutorialUseJob(game, 0, `건축가가 ${facility.name}${id === "restaurant" ? "을" : "를"} 옮겼습니다.`, { x, y });
 }
 function exilerTutorialScene(game) {
-  tutorialPerson(game, "이진우").role = "mafia";
-  tutorialLocate(game, "재민", TUTORIAL_PLACE.삼성동, false);
-  tutorialLocate(game, "하린", TUTORIAL_PLACE.대치동, false);
-  tutorialLocate(game, "이진우", { x: 2850, y: 3150 }, false);
+  tutorialPerson(game, "메이벨").role = "mafia";
+  tutorialLocate(game, "팔레", TUTORIAL_PLACE.삼성동, false);
+  tutorialLocate(game, "헤디", TUTORIAL_PLACE.대치동, false);
+  tutorialLocate(game, "메이벨", { x: 2850, y: 3150 }, false);
   game.world.facilities.water = { id: "water", name: "상수도 관리소", x: 650, y: 5250, active: false };
 }
 function swapperTutorialScene(game) {
   citizenTutorialApproach(game);
-  tutorialLocate(game, "하린", { x: 1750, y: 4100 }, false);
+  tutorialLocate(game, "헤디", { x: 1750, y: 4100 }, false);
 }
 function martialTutorialScene(game) {
   citizenTutorialAsked(game);
@@ -323,18 +323,18 @@ function powerTutorialMafia(game) {
 }
 function impersonatorTutorialScene(game) {
   citizenTutorialScene(game);
-  game.impersonationTargets = ["재민", "하린", "이진우"].map((name) => ({ id: name, nickname: name }));
+  game.impersonationTargets = ["팔레", "헤디", "메이벨"].map((name) => ({ id: name, nickname: name }));
 }
 function impersonatorTutorialPossessed(game) {
   state.skillPick = "";
   impersonatorTutorialScene(game);
-  game.impersonationTargets = game.impersonationTargets.filter((target) => target.id !== "하린");
-  game.possessedBodyId = "하린";
-  game.possessedBodyNickname = "하린";
+  game.impersonationTargets = game.impersonationTargets.filter((target) => target.id !== "헤디");
+  game.possessedBodyId = "헤디";
+  game.possessedBodyNickname = "헤디";
 }
 // 사칭하고 쓴 글은 채팅에 그 사람 이름으로 보인다.
 function impersonatorTutorialAsk(game, name) {
-  tutorialSay(game, "me", "이진우님, 그때 역삼동에 있었죠?");
+  tutorialSay(game, "me", "메이벨님, 그때 역삼동에 있었죠?");
   game.messages[game.messages.length - 1].nickname = name;
 }
 function tutorialPlacesScene(game) {
@@ -350,11 +350,11 @@ function tutorialPlacesScene(game) {
 
 const TUTORIAL_COURSES = {
   citizen: {
-    title: "시민으로 해 보기", role: "citizen", names: ["수빈", "재민", "하린", "이진우"], own: TUTORIAL_PLACE.도곡동,
+    title: "시민으로 해 보기", role: "citizen", names: ["피코", "팔레", "헤디", "메이벨"], own: TUTORIAL_PLACE.도곡동,
     steps: [
       {
         app: "home", scene: citizenTutorialScene,
-        say: "당신은 시민입니다. 마피아를 투표로 찾아내면 이깁니다. 방금 수빈이 암살당했습니다.",
+        say: "당신은 시민입니다. 마피아를 투표로 찾아내면 이깁니다. 방금 피코가 암살당했습니다.",
         ask: "무엇부터 열어 볼까요?",
         picks: [
           { on: "#openSNS", name: "SNS", app: "social", result: "지나가던 행인이 사건을 보면 SNS에 글을 올립니다. 사건이 나면 SNS부터 보세요." },
@@ -373,23 +373,23 @@ const TUTORIAL_COURSES = {
         say: "참가자 창에는 사람들의 위치 기록이 있습니다. 기록은 저절로 남습니다.",
         ask: "{time}에 역삼동 04-04에 있던 사람은 누구일까요?",
         picks: [
-          { on: "row:이진우", name: "이진우", after: () => { state.selectedPlayerId = "이진우"; }, result: "이진우가 그 시각에 사건 장소에 있었습니다. 이름을 누르면 지난 기록도 볼 수 있습니다." },
+          { on: "row:메이벨", name: "메이벨", after: () => { state.selectedPlayerId = "메이벨"; }, result: "메이벨이 그 시각에 사건 장소에 있었습니다. 이름을 누르면 지난 기록도 볼 수 있습니다." },
         ],
       },
       {
         app: "chat", scene: citizenTutorialScene,
-        say: "이진우가 수상합니다. 하지만 우연히 지나가던 길이었을 수도 있습니다.",
+        say: "메이벨이 수상합니다. 하지만 우연히 지나가던 길이었을 수도 있습니다.",
         ask: "채팅에 뭐라고 쓸까요?",
         picks: [
-          { text: "“이진우님, 그때 어디 있었어요?”", after: citizenTutorialAsk, result: "이진우는 대치동에 있었다고 답했습니다." },
+          { text: "“메이벨님, 그때 어디 있었어요?”", after: citizenTutorialAsk, result: "메이벨은 대치동에 있었다고 답했습니다." },
         ],
       },
       {
         app: "chat", scene: citizenTutorialAsked,
-        say: "기록에는 역삼동인데, 이진우는 대치동에 있었다고 합니다.",
+        say: "기록에는 역삼동인데, 메이벨은 대치동에 있었다고 합니다.",
         ask: "왜 서로 다를까요?",
         picks: [
-          { text: "이진우가 거짓말을 했다", after: (game) => tutorialSay(game, "하린", "저 대치동인데 이진우님 못 봤어요."), result: "위치 기록은 아무도 고칠 수 없습니다. 말과 기록이 다르면 의심하세요." },
+          { text: "메이벨이 거짓말을 했다", after: (game) => tutorialSay(game, "헤디", "저 대치동인데 메이벨님 못 봤어요."), result: "위치 기록은 아무도 고칠 수 없습니다. 말과 기록이 다르면 의심하세요." },
         ],
       },
       {
@@ -397,7 +397,7 @@ const TUTORIAL_COURSES = {
         say: "마피아가 접근하고 있습니다! 지도의 [빨간 핀이 마피아]입니다. 250m 안에 들어오면 보입니다.",
         ask: "버스를 타고 어디로 갈까요?",
         picks: [
-          { on: '.map-player-pin[data-player-id="하린"]', name: "하린이 있는 곳", after: (game) => { citizenTutorialFlee(game, { x: 2500, y: 2950 }); tutorialPing(game, "player", TUTORIAL_PLACE.대치동); }, result: "하린 곁으로 피했습니다. 보는 사람이 있으면 마피아가 나서기 어렵습니다. 실제 게임에서는 핀을 누른 뒤 [이동]을 누르면 출발합니다." },
+          { on: '.map-player-pin[data-player-id="헤디"]', name: "헤디가 있는 곳", after: (game) => { citizenTutorialFlee(game, { x: 2500, y: 2950 }); tutorialPing(game, "player", TUTORIAL_PLACE.대치동); }, result: "헤디 곁으로 피했습니다. 보는 사람이 있으면 마피아가 나서기 어렵습니다. 실제 게임에서는 핀을 누른 뒤 [이동]을 누르면 출발합니다." },
         ],
       },
       {
@@ -405,37 +405,37 @@ const TUTORIAL_COURSES = {
         say: "무사히 피했습니다. 이제 투표를 제안합니다. 이유를 적으면 다른 사람도 믿기 쉽습니다.",
         ask: "누구를 지목할까요?",
         picks: [
-          { on: '[data-vote-nominee="이진우"]', name: "이진우", after: (game) => tutorialOpenVote(game, "이진우"), result: "재민도 찬성해 투표가 열렸습니다. 지금은 살아 있는 4명 중 2명이 찬성하면 열립니다." },
+          { on: '[data-vote-nominee="메이벨"]', name: "메이벨", after: (game) => tutorialOpenVote(game, "메이벨"), result: "팔레도 찬성해 투표가 열렸습니다. 지금은 살아 있는 4명 중 2명이 찬성하면 열립니다." },
         ],
       },
       {
-        app: "vote", scene: (game) => { citizenTutorialDraft(game, "이진우"); tutorialOpenVote(game, "이진우"); },
+        app: "vote", scene: (game) => { citizenTutorialDraft(game, "메이벨"); tutorialOpenVote(game, "메이벨"); },
         say: "투표 시간은 2분입니다. 살아 있는 사람의 절반이 넘는 표가 모이면 바로 끝납니다.",
         ask: "누구에게 표를 줄까요?",
         picks: [
-          { on: '[data-vote-ballot="이진우"]', name: "이진우", app: "home", after: (game) => { tutorialPerson(game, "이진우").alive = false; game.ended = true; }, result: "4명 중 3명이 이진우를 골랐습니다. 이진우는 마피아였습니다. 시민이 이겼습니다!" },
+          { on: '[data-vote-ballot="메이벨"]', name: "메이벨", app: "home", after: (game) => { tutorialPerson(game, "메이벨").alive = false; game.ended = true; }, result: "4명 중 3명이 메이벨을 골랐습니다. 메이벨은 마피아였습니다. 시민이 이겼습니다!" },
         ],
       },
     ],
     done: { title: "시민 팀 승리!", points: ["SNS에서 사건의 시각과 장소를 봅니다.", "참가자 기록에서 그때 그곳에 있던 사람을 찾습니다.", "말과 기록이 다르면 이유를 적어 투표합니다.", "마피아가 가까이 오면 사람이 있는 곳으로 피합니다."], note: "마피아가 여러 명이면 모두 찾아야 이깁니다. 못 찾아도 시간이 끝날 때까지 버티면 시민이 이깁니다." },
   },
   mafia: {
-    title: "마피아로 해 보기", role: "mafia", names: ["민준", "윤서", "재민"], own: TUTORIAL_PLACE.도곡동,
+    title: "마피아로 해 보기", role: "mafia", names: ["피코", "클라라", "팔레"], own: TUTORIAL_PLACE.도곡동,
     steps: [
       {
         app: "players", scene: mafiaTutorialScene,
         say: "당신은 마피아입니다. 시민 수가 마피아 수와 같아지면 이깁니다. 지금은 시민 3명, 마피아 1명입니다.",
         ask: "누구 곁으로 순간이동할까요? 각자 있는 곳을 보고 고르세요.",
         picks: [
-          { on: "teleport:민준", name: "민준", after: mafiaTutorialArrived, result: "민준은 삼성동에 혼자 있었습니다. 순간이동은 6분마다 한 번 쓸 수 있습니다." },
+          { on: "teleport:피코", name: "피코", after: mafiaTutorialArrived, result: "피코는 삼성동에 혼자 있었습니다. 순간이동은 6분마다 한 번 쓸 수 있습니다." },
         ],
       },
       {
         app: "players", scene: mafiaTutorialArrived,
-        say: "민준이 바로 앞에 있습니다. 민준에게도 마피아가 가까이 왔다고 보이니 서둘러야 합니다.",
+        say: "피코가 바로 앞에 있습니다. 피코에게도 마피아가 가까이 왔다고 보이니 서둘러야 합니다.",
         ask: "[암살하기]를 누르면 어떻게 될까요?",
         picks: [
-          { on: '[data-assassinate-target="민준"]', name: "암살하기", after: (game) => mafiaTutorialKilled(game, true), result: "20m 안에 있어서 암살했습니다. 그런데 옷에 피가 묻었고, 지나가던 행인이 그 장면을 봤습니다." },
+          { on: '[data-assassinate-target="피코"]', name: "암살하기", after: (game) => mafiaTutorialKilled(game, true), result: "20m 안에 있어서 암살했습니다. 그런데 옷에 피가 묻었고, 지나가던 행인이 그 장면을 봤습니다." },
         ],
       },
       {
@@ -459,15 +459,15 @@ const TUTORIAL_COURSES = {
         say: "암살한 뒤 첫 채팅은 정해진 글자 수로만 보낼 수 있습니다. 사건 때 내 위치 기록은 [도곡동]입니다.",
         ask: "뭐라고 답할까요?",
         picks: [
-          { text: "“도곡동이요”", after: (game) => { game.ownedPersonas[0].pendingLengths = []; tutorialSay(game, "me", "도곡동이요"); tutorialSay(game, "윤서", "기록이랑 맞네요."); }, result: "글자 수도 맞고 기록과도 맞습니다. 아무도 의심하지 않습니다." },
+          { text: "“도곡동이요”", after: (game) => { game.ownedPersonas[0].pendingLengths = []; tutorialSay(game, "me", "도곡동이요"); tutorialSay(game, "클라라", "기록이랑 맞네요."); }, result: "글자 수도 맞고 기록과도 맞습니다. 아무도 의심하지 않습니다." },
         ],
       },
       {
-        app: "vote", scene: (game) => { mafiaTutorialAsked(game); game.voteState.draft = { proposerId: "윤서", nominees: [], evidenceText: "재민님 말이 자꾸 바뀌어요." }; tutorialOpenVote(game, "재민", { 윤서: ["재민"] }); },
-        say: "윤서가 재민을 의심해 투표가 열렸습니다. 지금은 시민 2명, 마피아 1명입니다.",
+        app: "vote", scene: (game) => { mafiaTutorialAsked(game); game.voteState.draft = { proposerId: "클라라", nominees: [], evidenceText: "팔레님 말이 자꾸 바뀌어요." }; tutorialOpenVote(game, "팔레", { 클라라: ["팔레"] }); },
+        say: "클라라가 팔레를 의심해 투표가 열렸습니다. 지금은 시민 2명, 마피아 1명입니다.",
         ask: "누구에게 표를 줄까요?",
         picks: [
-          { on: '[data-vote-ballot="재민"]', name: "재민", app: "home", after: (game) => { tutorialPerson(game, "재민").alive = false; game.ended = true; }, result: "재민이 탈락해 시민 1명, 마피아 1명이 됐습니다. 수가 같아졌으니 마피아가 이겼습니다!" },
+          { on: '[data-vote-ballot="팔레"]', name: "팔레", app: "home", after: (game) => { tutorialPerson(game, "팔레").alive = false; game.ended = true; }, result: "팔레가 탈락해 시민 1명, 마피아 1명이 됐습니다. 수가 같아졌으니 마피아가 이겼습니다!" },
         ],
       },
     ],
@@ -509,19 +509,19 @@ const TUTORIAL_COURSES = {
     },
   },
   alerts: {
-    title: "알림 설정 써 보기", role: "citizen", names: ["하린", "이진우"], own: { x: 2900, y: 3000 },
+    title: "알림 설정 써 보기", role: "citizen", names: ["헤디", "메이벨"], own: { x: 2900, y: 3000 },
     steps: [
       {
         app: "subscriptions", scene: alertTutorialScene,
-        say: "[알림 설정]에서는 사람 한 명과 지도 칸을 골라 둡니다. 그 사람이 그 칸에 나타나면 알려 줍니다. 역삼동에서 사건이 났고, 이진우가 의심됩니다.",
+        say: "[알림 설정]에서는 사람 한 명과 지도 칸을 골라 둡니다. 그 사람이 그 칸에 나타나면 알려 줍니다. 역삼동에서 사건이 났고, 메이벨이 의심됩니다.",
         ask: "무엇을 골라 둘까요?",
         picks: [
-          { text: "이진우와 역삼동 칸", after: alertTutorialSaved, result: "‘내 구독’에 저장됐습니다. 이제 지도를 계속 보고 있지 않아도 됩니다." },
+          { text: "메이벨과 역삼동 칸", after: alertTutorialSaved, result: "‘내 구독’에 저장됐습니다. 이제 지도를 계속 보고 있지 않아도 됩니다." },
         ],
       },
       {
         app: "subscriptions", scene: alertTutorialArrived,
-        say: "잠시 뒤 이진우가 역삼동에 나타나 알림이 왔습니다.",
+        say: "잠시 뒤 메이벨이 역삼동에 나타나 알림이 왔습니다.",
         ask: "알림을 누르면 어떻게 될까요?",
         picks: [
           { on: "[data-subscription-alert]", name: "알림", app: "map", result: "지도가 열리고 그 자리에 핀이 보입니다. 이제 채팅에서 왜 그곳에 갔는지 물어보면 됩니다." },
@@ -533,16 +533,16 @@ const TUTORIAL_COURSES = {
 };
 
 // 직업 편. on 의 skill 은 작업 표시줄의 스킬 버튼, quick: 은 빠른 행동 창의 단추다.
-const TUTORIAL_CITIZEN_JOB = { role: "citizen", names: ["수빈", "재민", "하린", "이진우"], own: TUTORIAL_PLACE.도곡동 };
-const TUTORIAL_MAFIA_STEP = { role: "mafia", names: ["민준", "윤서", "재민"] };
+const TUTORIAL_CITIZEN_JOB = { role: "citizen", names: ["피코", "팔레", "헤디", "메이벨"], own: TUTORIAL_PLACE.도곡동 };
+const TUTORIAL_MAFIA_STEP = { role: "mafia", names: ["피코", "클라라", "팔레"] };
 const TUTORIAL_JOBS = {
   civilian: {
     name: "일반인", about: "특별한 능력이 없습니다",
     steps: [
       {
-        app: "chat", scene: (game) => { citizenTutorialScene(game); tutorialSay(game, "하린", "다들 직업이 뭐예요?"); },
-        say: "일반인은 특별한 능력이 없습니다. 하린이 채팅에서 직업을 물어봅니다.",
-        ask: "대답하지 않으면 하린이 내 직업을 알 수 있을까요?",
+        app: "chat", scene: (game) => { citizenTutorialScene(game); tutorialSay(game, "헤디", "다들 직업이 뭐예요?"); },
+        say: "일반인은 특별한 능력이 없습니다. 헤디가 채팅에서 직업을 물어봅니다.",
+        ask: "대답하지 않으면 헤디가 내 직업을 알 수 있을까요?",
         picks: [
           { text: "알 수 없다", result: "직업은 게임이 끝날 때까지 나만 볼 수 있습니다. 말할지 말지는 내가 정합니다." },
         ],
@@ -563,18 +563,18 @@ const TUTORIAL_JOBS = {
     steps: [
       {
         app: "vote", scene: (game) => politicianTutorialScene(game),
-        say: "정치인은 투표할 때 [2표]를 씁니다. 지금은 이진우 1표, 건너뛰기 2표입니다. 이진우가 마피아로 의심됩니다.",
+        say: "정치인은 투표할 때 [2표]를 씁니다. 지금은 메이벨 1표, 건너뛰기 2표입니다. 메이벨이 마피아로 의심됩니다.",
         ask: "첫 번째 표를 어디에 쓸까요?",
         picks: [
-          { on: '[data-vote-ballot="이진우"]', name: "이진우", after: (game) => politicianTutorialScene(game, ["이진우"]), result: "이진우가 2표가 됐습니다. 그리고 내 표가 아직 하나 남았습니다." },
+          { on: '[data-vote-ballot="메이벨"]', name: "메이벨", after: (game) => politicianTutorialScene(game, ["메이벨"]), result: "메이벨이 2표가 됐습니다. 그리고 내 표가 아직 하나 남았습니다." },
         ],
       },
       {
-        app: "vote", scene: (game) => politicianTutorialScene(game, ["이진우"]),
-        say: "이진우와 건너뛰기가 2표씩 같습니다. 살아 있는 사람은 4명이라 3표가 모여야 합니다.",
+        app: "vote", scene: (game) => politicianTutorialScene(game, ["메이벨"]),
+        say: "메이벨과 건너뛰기가 2표씩 같습니다. 살아 있는 사람은 4명이라 3표가 모여야 합니다.",
         ask: "남은 한 표를 어떻게 할까요?",
         picks: [
-          { on: '[data-vote-ballot="이진우"]', name: "이진우", app: "home", after: (game) => { tutorialPerson(game, "이진우").alive = false; game.ended = true; }, result: "두 표를 몰아 주어 3표가 됐습니다. 이진우는 마피아였습니다. 시민이 이겼습니다!" },
+          { on: '[data-vote-ballot="메이벨"]', name: "메이벨", app: "home", after: (game) => { tutorialPerson(game, "메이벨").alive = false; game.ended = true; }, result: "두 표를 몰아 주어 3표가 됐습니다. 메이벨은 마피아였습니다. 시민이 이겼습니다!" },
         ],
       },
     ],
@@ -593,10 +593,10 @@ const TUTORIAL_JOBS = {
       },
       {
         app: "map", scene: racerTutorialScene,
-        say: "마피아가 가까이 왔습니다. 전력 관리소는 가깝고, 하린은 멀리 있습니다.",
+        say: "마피아가 가까이 왔습니다. 전력 관리소는 가깝고, 헤디는 멀리 있습니다.",
         ask: "어디로 달아날까요?",
         picks: [
-          { on: '.map-player-pin[data-player-id="하린"]', name: "하린이 있는 곳", after: (game) => { citizenTutorialFlee(game, { x: 2500, y: 2950 }); tutorialPing(game, "player", TUTORIAL_PLACE.대치동); }, result: "멀리 있는 하린 곁까지 금방 갔습니다. 다른 사람보다 2배 빨리 도착합니다." },
+          { on: '.map-player-pin[data-player-id="헤디"]', name: "헤디가 있는 곳", after: (game) => { citizenTutorialFlee(game, { x: 2500, y: 2950 }); tutorialPing(game, "player", TUTORIAL_PLACE.대치동); }, result: "멀리 있는 헤디 곁까지 금방 갔습니다. 다른 사람보다 2배 빨리 도착합니다." },
         ],
       },
     ],
@@ -607,7 +607,7 @@ const TUTORIAL_JOBS = {
     steps: [
       {
         app: "home", scene: citizenTutorialScene,
-        say: "방금 수빈이 역삼동에서 암살당했습니다. 마피아가 버스를 타고 달아나려고 합니다.",
+        say: "방금 피코가 역삼동에서 암살당했습니다. 마피아가 버스를 타고 달아나려고 합니다.",
         ask: "마피아를 잡아 두려면 무엇을 누를까요?",
         picks: [
           { on: "skill", name: "버스 운행 중단", app: "players", after: busUnionTutorialPaused, result: "모든 버스가 멈췄습니다. 마피아가 멀리 가지 못합니다. 이제 역삼동에 있는 사람을 찾으면 됩니다." },
@@ -632,12 +632,12 @@ const TUTORIAL_JOBS = {
         say: "사건은 {time}, 역삼동에서 났습니다. 채팅에 쓰면 다른 말에 밀려 금방 올라가 버립니다.",
         ask: "모두가 계속 볼 수 있게 하려면 무엇을 누를까요?",
         picks: [
-          { on: "#chatPinForm button", name: "고정하기", app: "chat", after: (game) => { game.pinnedChatMessage = { nickname: game.players[0].nickname, text: "사건은 역삼동에서 났습니다. 그때 어디 있었는지 말해 주세요." }; tutorialSay(game, "하린", "저는 대치동이요."); tutorialSay(game, "재민", "저는 삼성동에 있었어요."); }, result: "고정한 글은 채팅 맨 위에 계속 남습니다. 언제든 바꿀 수 있습니다. 글 옆에 내 이름도 보입니다." },
+          { on: "#chatPinForm button", name: "고정하기", app: "chat", after: (game) => { game.pinnedChatMessage = { nickname: game.players[0].nickname, text: "사건은 역삼동에서 났습니다. 그때 어디 있었는지 말해 주세요." }; tutorialSay(game, "헤디", "저는 대치동이요."); tutorialSay(game, "팔레", "저는 삼성동에 있었어요."); }, result: "고정한 글은 채팅 맨 위에 계속 남습니다. 언제든 바꿀 수 있습니다. 글 옆에 내 이름도 보입니다." },
         ],
       },
       {
         ...TUTORIAL_MAFIA_STEP, app: "social", scene: socialAdminTutorialMafia,
-        say: "이번에는 [마피아]입니다. 내가 삼성동에서 민준을 암살한 것을 행인이 보고 글을 올렸습니다.",
+        say: "이번에는 [마피아]입니다. 내가 삼성동에서 피코를 암살한 것을 행인이 보고 글을 올렸습니다.",
         ask: "어느 글을 지울까요?",
         picks: [
           { on: '[data-delete-social-post="tutorial-post-1"]', name: "암살을 목격한 글", after: (game) => socialAdminTutorialDelete(game, "tutorial-post-1"), result: "이제 사건이 어디서 났는지 알기 어렵습니다. 이미 읽은 사람은 기억하니 빨리 지울수록 좋습니다." },
@@ -651,10 +651,10 @@ const TUTORIAL_JOBS = {
     steps: [
       {
         app: "map", scene: (game) => { agitatorTutorialScene(game); tutorialPickCells(); },
-        say: "선동가가 지도 칸을 고르면 그곳의 행인이 [더 멀리] 봅니다. 사건을 볼 가능성이 커집니다. 하린은 대치동에 혼자 있습니다.",
+        say: "선동가가 지도 칸을 고르면 그곳의 행인이 [더 멀리] 봅니다. 사건을 볼 가능성이 커집니다. 헤디는 대치동에 혼자 있습니다.",
         ask: "어느 칸을 고를까요?",
         picks: [
-          { on: "region:5-5", name: "하린이 있는 칸", after: () => tutorialPickCells([5, 5]), result: "마피아는 혼자 있는 사람을 노립니다. 사건이 날 만한 곳을 잘 골랐습니다. 칸은 4개까지 고를 수 있습니다." },
+          { on: "region:5-5", name: "헤디가 있는 칸", after: () => tutorialPickCells([5, 5]), result: "마피아는 혼자 있는 사람을 노립니다. 사건이 날 만한 곳을 잘 골랐습니다. 칸은 4개까지 고를 수 있습니다." },
         ],
       },
       {
@@ -667,10 +667,10 @@ const TUTORIAL_JOBS = {
       },
       {
         ...TUTORIAL_MAFIA_STEP, app: "map", scene: (game) => { mafiaTutorialScene(game); tutorialPickCells(); },
-        say: "이번에는 [마피아]입니다. 마피아 선동가가 고른 칸에서는 행인이 [가까운 곳만] 봅니다. 곧 혼자 있는 민준을 암살하려고 합니다.",
+        say: "이번에는 [마피아]입니다. 마피아 선동가가 고른 칸에서는 행인이 [가까운 곳만] 봅니다. 곧 혼자 있는 피코를 암살하려고 합니다.",
         ask: "어느 칸을 고를까요?",
         picks: [
-          { on: "region:7-3", name: "민준이 있는 칸", after: () => tutorialPickCells([7, 3]), result: "[적용]을 누르고 가면 민준 주변의 행인이 멀리 보지 못합니다. 들킬 위험이 줄어듭니다." },
+          { on: "region:7-3", name: "피코가 있는 칸", after: () => tutorialPickCells([7, 3]), result: "[적용]을 누르고 가면 피코 주변의 행인이 멀리 보지 못합니다. 들킬 위험이 줄어듭니다." },
         ],
       },
     ],
@@ -689,7 +689,7 @@ const TUTORIAL_JOBS = {
       },
       {
         ...TUTORIAL_MAFIA_STEP, app: "actions", scene: powerTutorialMafia,
-        say: "이번에는 [마피아]입니다. 혼자 있는 민준을 암살하러 가려고 합니다.",
+        say: "이번에는 [마피아]입니다. 혼자 있는 피코를 암살하러 가려고 합니다.",
         ask: "가기 전에 무엇부터 할까요?",
         picks: [
           { on: "skill", name: "전력 해킹", app: "map", after: (game) => { game.world.facilities.power.active = true; }, result: "잠시 뒤 정전이 됩니다. 시민은 멀리 보지 못하고, 행인도 바로 앞만 봅니다. 마피아의 지도는 그대로입니다." },
@@ -711,18 +711,18 @@ const TUTORIAL_JOBS = {
       },
       {
         app: "players", scene: impersonatorTutorialScene,
-        say: "마피아로 의심되는 사람은 이진우입니다. 내가 묻는다는 것을 숨기고 싶습니다.",
+        say: "마피아로 의심되는 사람은 메이벨입니다. 내가 묻는다는 것을 숨기고 싶습니다.",
         ask: "누구의 [사칭]을 누를까요?",
         picks: [
-          { on: '[data-possess-body="하린"]', name: "하린 사칭", after: impersonatorTutorialPossessed, result: "이제 내가 쓰는 채팅은 하린의 이름과 사진으로 보입니다. 내 위치는 그대로입니다." },
+          { on: '[data-possess-body="헤디"]', name: "헤디 사칭", after: impersonatorTutorialPossessed, result: "이제 내가 쓰는 채팅은 헤디의 이름과 사진으로 보입니다. 내 위치는 그대로입니다." },
         ],
       },
       {
         app: "chat", scene: impersonatorTutorialPossessed,
-        say: "이진우가 의심됩니다. 누가 의심하는지 알게 되면 이진우가 다음에 그 사람을 노릴 수 있습니다.",
+        say: "메이벨이 의심됩니다. 누가 의심하는지 알게 되면 메이벨이 다음에 그 사람을 노릴 수 있습니다.",
         ask: "누구 이름으로 말할까요?",
         picks: [
-          { text: "하린의 이름으로 말한다", after: (game) => impersonatorTutorialAsk(game, "하린"), result: "채팅에 하린으로 나옵니다. 누가 쓴 글인지 바로 알기 어렵습니다. 스킬 버튼을 다시 눌러 [되돌리기]를 누르면 내 이름으로 돌아옵니다." },
+          { text: "헤디의 이름으로 말한다", after: (game) => impersonatorTutorialAsk(game, "헤디"), result: "채팅에 헤디로 나옵니다. 누가 쓴 글인지 바로 알기 어렵습니다. 스킬 버튼을 다시 눌러 [되돌리기]를 누르면 내 이름으로 돌아옵니다." },
         ],
       },
     ],
@@ -733,7 +733,7 @@ const TUTORIAL_JOBS = {
     steps: [
       {
         app: "home", scene: agitatorTutorialScene,
-        say: "하린이 대치동에 혼자 있습니다. 마피아가 노리기 쉽습니다. 인플루언서는 고른 곳에 [행인을 불러 모읍니다].",
+        say: "헤디가 대치동에 혼자 있습니다. 마피아가 노리기 쉽습니다. 인플루언서는 고른 곳에 [행인을 불러 모읍니다].",
         ask: "무엇을 누를까요?",
         picks: [
           { on: "skill", name: "행인 부르기", app: "map", after: () => tutorialPickCells(), result: "지도가 열렸습니다. 이제 행인을 부를 칸을 고르면 됩니다." },
@@ -744,7 +744,7 @@ const TUTORIAL_JOBS = {
         say: "행인이 많은 곳에서 사건이 나면 [목격될 가능성]이 큽니다.",
         ask: "어느 칸에 부를까요?",
         picks: [
-          { on: "region:5-5", name: "하린이 있는 칸", after: (game) => { game.world.crowds = [{ x: 5, y: 5 }]; tutorialUseJob(game, 360, "인플루언서가 행인을 불러 모았습니다."); }, result: "하린 주변에 행인이 많아졌습니다. 마피아가 하린을 노리면 누군가 볼 것입니다. 게임에서는 칸을 고른 뒤 [적용]을 누르세요." },
+          { on: "region:5-5", name: "헤디가 있는 칸", after: (game) => { game.world.crowds = [{ x: 5, y: 5 }]; tutorialUseJob(game, 360, "인플루언서가 행인을 불러 모았습니다."); }, result: "헤디 주변에 행인이 많아졌습니다. 마피아가 헤디를 노리면 누군가 볼 것입니다. 게임에서는 칸을 고른 뒤 [적용]을 누르세요." },
         ],
       },
     ],
@@ -777,10 +777,10 @@ const TUTORIAL_JOBS = {
     steps: [
       {
         app: "players", scene: citizenTutorialScene,
-        say: "수빈이 암살당했습니다. 의사는 탈락한 사람을 [한 번] 되살릴 수 있습니다.",
-        ask: "수빈을 되살려 볼까요?",
+        say: "피코가 암살당했습니다. 의사는 탈락한 사람을 [한 번] 되살릴 수 있습니다.",
+        ask: "피코를 되살려 볼까요?",
         picks: [
-          { on: '[data-job-target="수빈"]', name: "수빈 되살리기", after: (game) => { Object.assign(tutorialPerson(game, "수빈"), { alive: true, spectating: false }); tutorialUseJob(game, 0); }, result: "수빈이 다시 게임을 합니다. 마지막에 누가 곁에 있었는지 물어보세요. 모두에게 되살렸다는 안내가 나옵니다." },
+          { on: '[data-job-target="피코"]', name: "피코 되살리기", after: (game) => { Object.assign(tutorialPerson(game, "피코"), { alive: true, spectating: false }); tutorialUseJob(game, 0); }, result: "피코가 다시 게임을 합니다. 마지막에 누가 곁에 있었는지 물어보세요. 모두에게 되살렸다는 안내가 나옵니다." },
         ],
       },
       {
@@ -807,10 +807,10 @@ const TUTORIAL_JOBS = {
       },
       {
         ...TUTORIAL_MAFIA_STEP, app: "map", scene: mafiaTutorialScene,
-        say: "이번에는 [마피아]입니다. 내가 가까이 가면 시민에게 마피아가 왔다고 뜹니다. 혼자 있는 민준에게 가려고 합니다.",
+        say: "이번에는 [마피아]입니다. 내가 가까이 가면 시민에게 마피아가 왔다고 뜹니다. 혼자 있는 피코에게 가려고 합니다.",
         ask: "언제 숨을까요?",
         picks: [
-          { text: "민준에게 가기 직전", after: (game) => { mafiaTutorialArrived(game); game.world.hiddenClientUntil = Date.now() + 25_000; tutorialUseJob(game, 0); }, result: "민준에게는 마피아가 왔다고 뜨지 않습니다. 25초 안에 암살하고 떠나세요." },
+          { text: "피코에게 가기 직전", after: (game) => { mafiaTutorialArrived(game); game.world.hiddenClientUntil = Date.now() + 25_000; tutorialUseJob(game, 0); }, result: "피코에게는 마피아가 왔다고 뜨지 않습니다. 25초 안에 암살하고 떠나세요." },
         ],
       },
     ],
@@ -821,10 +821,10 @@ const TUTORIAL_JOBS = {
     steps: [
       {
         app: "players", scene: citizenTutorialAsked,
-        say: "사건은 역삼동에서 났고, 그때 이진우가 그곳에 있었습니다. 교도소장은 고른 사람을 [2분 동안] 움직이지 못하게 합니다.",
+        say: "사건은 역삼동에서 났고, 그때 메이벨이 그곳에 있었습니다. 교도소장은 고른 사람을 [2분 동안] 움직이지 못하게 합니다.",
         ask: "누구를 가둘까요?",
         picks: [
-          { on: '[data-job-target="이진우"]', name: "이진우 가두기", after: (game) => { tutorialLocate(game, "이진우", TUTORIAL_PLACE.역삼동, true); game.nearbyCoordinates.at(-1).jailedUntil = Date.now() + 120_000; tutorialUseJob(game, 420, "교도소장이 참가자 한 명을 가뒀습니다.", TUTORIAL_PLACE.역삼동); }, result: "이진우는 움직일 수 없고, 어디 있는지 모두에게 보입니다. 이 사이에 투표를 제안해 보세요." },
+          { on: '[data-job-target="메이벨"]', name: "메이벨 가두기", after: (game) => { tutorialLocate(game, "메이벨", TUTORIAL_PLACE.역삼동, true); game.nearbyCoordinates.at(-1).jailedUntil = Date.now() + 120_000; tutorialUseJob(game, 420, "교도소장이 참가자 한 명을 가뒀습니다.", TUTORIAL_PLACE.역삼동); }, result: "메이벨은 움직일 수 없고, 어디 있는지 모두에게 보입니다. 이 사이에 투표를 제안해 보세요." },
         ],
       },
       {
@@ -920,7 +920,7 @@ const TUTORIAL_JOBS = {
         say: "마피아가 다가옵니다. 차원 이동자는 지도에서 고른 곳으로 [바로] 갈 수 있습니다.",
         ask: "어디로 갈까요?",
         picks: [
-          { on: '.map-player-pin[data-player-id="하린"]', name: "하린이 있는 곳", after: (game) => { citizenTutorialFlee(game, { x: 2600, y: 2900 }); tutorialPing(game, "player", TUTORIAL_PLACE.대치동); tutorialUseJob(game, 360, "차원 이동자가 다른 곳으로 이동했습니다.", TUTORIAL_PLACE.도곡동); }, result: "눈 깜짝할 사이에 하린 곁으로 왔습니다. 둘이 있으면 마피아가 노리기 어렵습니다." },
+          { on: '.map-player-pin[data-player-id="헤디"]', name: "헤디가 있는 곳", after: (game) => { citizenTutorialFlee(game, { x: 2600, y: 2900 }); tutorialPing(game, "player", TUTORIAL_PLACE.대치동); tutorialUseJob(game, 360, "차원 이동자가 다른 곳으로 이동했습니다.", TUTORIAL_PLACE.도곡동); }, result: "눈 깜짝할 사이에 헤디 곁으로 왔습니다. 둘이 있으면 마피아가 노리기 어렵습니다." },
         ],
       },
       {
@@ -939,18 +939,18 @@ const TUTORIAL_JOBS = {
     steps: [
       {
         app: "players", scene: exilerTutorialScene,
-        say: "의심스러운 이진우가 하린과 함께 대치동에 있습니다. 차원 유폐자는 고른 사람을 [원하는 곳]으로 보냅니다.",
+        say: "의심스러운 메이벨이 헤디와 함께 대치동에 있습니다. 차원 유폐자는 고른 사람을 [원하는 곳]으로 보냅니다.",
         ask: "누구를 보낼까요?",
         picks: [
-          { on: '[data-job-target="이진우"]', name: "이진우 보내기", app: "map", after: () => tutorialPickPoint("이진우"), result: "지도가 열렸습니다. 이제 이진우를 보낼 곳을 고르면 됩니다." },
+          { on: '[data-job-target="메이벨"]', name: "메이벨 보내기", app: "map", after: () => tutorialPickPoint("메이벨"), result: "지도가 열렸습니다. 이제 메이벨을 보낼 곳을 고르면 됩니다." },
         ],
       },
       {
-        app: "map", scene: (game) => { exilerTutorialScene(game); tutorialPickPoint("이진우"); },
-        say: "이진우를 시민들에게서 떼어 놓으려고 합니다.",
+        app: "map", scene: (game) => { exilerTutorialScene(game); tutorialPickPoint("메이벨"); },
+        say: "메이벨을 시민들에게서 떼어 놓으려고 합니다.",
         ask: "어디로 보낼까요?",
         picks: [
-          { on: '.map-facility-marker[data-facility-id="water"]', name: "상수도 관리소", after: (game) => { tutorialLocate(game, "이진우", { x: 700, y: 5300 }, false); tutorialUseJob(game, 540, "차원 유폐자가 참가자 한 명을 다른 곳으로 보냈습니다."); }, result: "아무도 없는 먼 곳으로 보냈습니다. 이진우가 돌아오는 동안 모두가 안전합니다." },
+          { on: '.map-facility-marker[data-facility-id="water"]', name: "상수도 관리소", after: (game) => { tutorialLocate(game, "메이벨", { x: 700, y: 5300 }, false); tutorialUseJob(game, 540, "차원 유폐자가 참가자 한 명을 다른 곳으로 보냈습니다."); }, result: "아무도 없는 먼 곳으로 보냈습니다. 메이벨이 돌아오는 동안 모두가 안전합니다." },
         ],
       },
     ],
@@ -961,18 +961,18 @@ const TUTORIAL_JOBS = {
     steps: [
       {
         app: "players", scene: swapperTutorialScene,
-        say: "마피아가 다가옵니다. 차원 교환자는 고른 사람과 [자리를 바꿉니다]. 하린은 바로 옆 동네에, 재민은 멀리 삼성동에 있습니다.",
+        say: "마피아가 다가옵니다. 차원 교환자는 고른 사람과 [자리를 바꿉니다]. 헤디는 바로 옆 동네에, 팔레는 멀리 삼성동에 있습니다.",
         ask: "누구와 바꿀까요?",
         picks: [
-          { on: '[data-job-target="재민"]', name: "재민과 자리 바꾸기", app: "map", after: (game) => { citizenTutorialFlee(game, TUTORIAL_PLACE.삼성동); tutorialLocate(game, "재민", TUTORIAL_PLACE.도곡동, false); tutorialUseJob(game, 180); }, result: "단번에 멀리 왔습니다. 대신 재민이 마피아 가까이에 있습니다. 채팅으로 얼른 알려 주세요." },
+          { on: '[data-job-target="팔레"]', name: "팔레와 자리 바꾸기", app: "map", after: (game) => { citizenTutorialFlee(game, TUTORIAL_PLACE.삼성동); tutorialLocate(game, "팔레", TUTORIAL_PLACE.도곡동, false); tutorialUseJob(game, 180); }, result: "단번에 멀리 왔습니다. 대신 팔레가 마피아 가까이에 있습니다. 채팅으로 얼른 알려 주세요." },
         ],
       },
       {
         ...TUTORIAL_MAFIA_STEP, app: "map", scene: (game) => { mafiaTutorialScene(game); game.teleportClientReadyAt = Date.now() + 200_000; },
-        say: "이번에는 [마피아]입니다. 재민을 노리는데 윤서가 곁에 있습니다. 순간이동은 아직 쓸 수 없습니다.",
+        say: "이번에는 [마피아]입니다. 팔레를 노리는데 클라라가 곁에 있습니다. 순간이동은 아직 쓸 수 없습니다.",
         ask: "누구와 자리를 바꾸면 좋을까요?",
         picks: [
-          { text: "재민과 함께 있는 윤서", after: (game) => { tutorialMoveMe(game, TUTORIAL_PLACE.대치동); tutorialLocate(game, "윤서", TUTORIAL_PLACE.도곡동, true); tutorialUseJob(game, 180); }, result: "재민과 단둘이 남았습니다. 윤서는 멀리 떨어져서 암살을 볼 수 없습니다." },
+          { text: "팔레와 함께 있는 클라라", after: (game) => { tutorialMoveMe(game, TUTORIAL_PLACE.대치동); tutorialLocate(game, "클라라", TUTORIAL_PLACE.도곡동, true); tutorialUseJob(game, 180); }, result: "팔레와 단둘이 남았습니다. 클라라는 멀리 떨어져서 암살을 볼 수 없습니다." },
         ],
       },
     ],
@@ -1005,7 +1005,7 @@ const TUTORIAL_JOBS = {
     steps: [
       {
         app: "home", scene: citizenTutorialScene,
-        say: "방금 수빈이 암살당했습니다. 마피아는 화장실에서 피를 씻으려고 합니다. 천공의 초월자는 [모든 건물]을 멈춥니다.",
+        say: "방금 피코가 암살당했습니다. 마피아는 화장실에서 피를 씻으려고 합니다. 천공의 초월자는 [모든 건물]을 멈춥니다.",
         ask: "무엇을 누를까요?",
         picks: [
           { on: "skill", name: "모든 건물 멈추기", app: "actions", after: (game) => { game.world.buildingsOffClientUntil = Date.now() + 90_000; tutorialUseJob(game, 900, "천공의 초월자가 모든 건물을 멈췄습니다."); }, result: "1분 30초 동안 화장실과 시설을 아무도 쓸 수 없습니다. 마피아는 옷에 피가 묻은 채로 있어야 합니다." },
@@ -1060,7 +1060,7 @@ const TUTORIAL_JOBS = {
         say: "가까이에 마피아만 있습니다. 더 다가오면 내가 당합니다.",
         ask: "무엇을 누를까요?",
         picks: [
-          { on: "skill", name: "가까운 사람 암살", app: "home", after: (game) => { tutorialPerson(game, "이진우").alive = false; game.ended = true; }, result: "이진우가 암살됐습니다. 마피아가 모두 사라져 시민이 이겼습니다!" },
+          { on: "skill", name: "가까운 사람 암살", app: "home", after: (game) => { tutorialPerson(game, "메이벨").alive = false; game.ended = true; }, result: "메이벨이 암살됐습니다. 마피아가 모두 사라져 시민이 이겼습니다!" },
         ],
       },
     ],
@@ -1082,7 +1082,7 @@ const TUTORIAL_JOBS = {
         say: "마피아가 다른 칸으로 가면 맞지 않습니다.",
         ask: "지도 아래의 [적용]을 눌러 볼까요?",
         picks: [
-          { on: "#applyJobPick", name: "적용", app: "home", after: (game) => { tutorialPerson(game, "이진우").alive = false; game.ended = true; }, result: "이진우가 맞았습니다. 마피아가 모두 사라져 시민이 이겼습니다!" },
+          { on: "#applyJobPick", name: "적용", app: "home", after: (game) => { tutorialPerson(game, "메이벨").alive = false; game.ended = true; }, result: "메이벨이 맞았습니다. 마피아가 모두 사라져 시민이 이겼습니다!" },
         ],
       },
     ],
@@ -1096,12 +1096,12 @@ const TUTORIAL_JOBS = {
         say: "감시자가 칸을 고르면 그 칸에 누가 있는지 [모두에게] 이름까지 보입니다. 게임이 끝날 때까지 보입니다.",
         ask: "어느 칸을 감시할까요?",
         picks: [
-          { on: "region:3-3", name: "사건이 난 칸", after: (game) => { game.world.watchedCells = [{ x: 3, y: 3 }]; tutorialLocate(game, "이진우", { x: 1780, y: 1820 }, true); tutorialUseJob(game, 480, "감시자가 감시할 칸을 늘렸습니다."); }, result: "이진우가 아직 사건 장소에 있는 것이 모두에게 보입니다. 다음부터는 누가 드나드는지 바로 알 수 있습니다." },
+          { on: "region:3-3", name: "사건이 난 칸", after: (game) => { game.world.watchedCells = [{ x: 3, y: 3 }]; tutorialLocate(game, "메이벨", { x: 1780, y: 1820 }, true); tutorialUseJob(game, 480, "감시자가 감시할 칸을 늘렸습니다."); }, result: "메이벨이 아직 사건 장소에 있는 것이 모두에게 보입니다. 다음부터는 누가 드나드는지 바로 알 수 있습니다." },
         ],
       },
       {
         app: "home", scene: (game) => { citizenTutorialScene(game); game.world.watchedCells = [{ x: 3, y: 3 }]; game.jobClientReadyAt = Date.now() + 480_000; },
-        say: "감시하던 칸에서 사건이 났습니다. 그때 그 칸에는 이진우만 있었습니다.",
+        say: "감시하던 칸에서 사건이 났습니다. 그때 그 칸에는 메이벨만 있었습니다.",
         ask: "이제 무엇을 할까요?",
         picks: [
           { text: "채팅으로 알리고 투표를 제안한다", result: "다른 사람도 지도에서 함께 본 단서라 믿기 쉽습니다. 언제 어디였는지 말해 주세요." },
@@ -1140,15 +1140,15 @@ const TUTORIAL_JOBS = {
         say: "스킬 버튼을 눌러 목록을 열었습니다. 유저몬 마스터는 500m 안의 사람을 [모을] 수 있습니다.",
         ask: "근처의 사람을 모아 볼까요?",
         picks: [
-          { on: '#skillMenu [data-skill-option="collect"]', name: "가까운 사람 모으기", after: (game) => { game.collection = [{ key: "first", place: "강남구 도곡동 04-08", nickname: "하린" }]; game.collectClientReadyAt = Date.now() + 90_000; }, result: "하린이 목록에 생겼습니다. 이름을 누르면 언제든 내 근처로 부를 수 있습니다." },
+          { on: '#skillMenu [data-skill-option="collect"]', name: "가까운 사람 모으기", after: (game) => { game.collection = [{ key: "first", place: "강남구 도곡동 04-08", nickname: "헤디" }]; game.collectClientReadyAt = Date.now() + 90_000; }, result: "헤디가 목록에 생겼습니다. 이름을 누르면 언제든 내 근처로 부를 수 있습니다." },
         ],
       },
       {
         ...TUTORIAL_MAFIA_STEP, app: "home", scene: (game) => { usermonTutorialScene(game); state.skillMenuOpen = true; },
-        say: "이번에는 [마피아]입니다. 윤서는 재민과 함께 있고, 민준은 혼자 있습니다. 모은 사람을 [내 곁으로] 부를 수 있습니다.",
+        say: "이번에는 [마피아]입니다. 클라라는 팔레와 함께 있고, 피코는 혼자 있습니다. 모은 사람을 [내 곁으로] 부를 수 있습니다.",
         ask: "누구를 부를까요?",
         picks: [
-          { on: '#skillMenu [data-skill-key="민준"]', name: "혼자 있는 민준", app: "players", after: (game) => usermonTutorialSummon(game, "민준"), result: "민준이 내 근처로 왔습니다. 옆에 아무도 없어서 사라진 것을 본 사람도 없습니다." },
+          { on: '#skillMenu [data-skill-key="피코"]', name: "혼자 있는 피코", app: "players", after: (game) => usermonTutorialSummon(game, "피코"), result: "피코가 내 근처로 왔습니다. 옆에 아무도 없어서 사라진 것을 본 사람도 없습니다." },
         ],
       },
     ],
@@ -1221,10 +1221,10 @@ const TUTORIAL_JOBS = {
       },
       {
         app: "players", scene: (game) => { citizenTutorialAsked(game); game.coins = 1; },
-        say: "코인을 받은 사람은 시설 한 곳을 크게 키웁니다. 사건 때 이진우는 역삼동에 있었는데 대치동에 있었다고 말했습니다.",
+        say: "코인을 받은 사람은 시설 한 곳을 크게 키웁니다. 사건 때 메이벨은 역삼동에 있었는데 대치동에 있었다고 말했습니다.",
         ask: "누구에게 코인을 보낼까요?",
         picks: [
-          { on: '[data-job-target="하린"]', name: "하린", after: (game) => { game.coins = 0; tutorialUseJob(game, 120); }, result: "기록이 깨끗한 하린이 강해졌습니다. 믿을 수 있는 시민이 많아질수록 이기기 쉽습니다." },
+          { on: '[data-job-target="헤디"]', name: "헤디", after: (game) => { game.coins = 0; tutorialUseJob(game, 120); }, result: "기록이 깨끗한 헤디가 강해졌습니다. 믿을 수 있는 시민이 많아질수록 이기기 쉽습니다." },
         ],
       },
       {
@@ -1278,7 +1278,7 @@ const TUTORIAL_JOBS = {
         say: "마피아가 다가왔습니다. 지금입니다.",
         ask: "무엇을 누를까요?",
         picks: [
-          { on: "skill", name: "방송 시작", app: "chat", after: (game) => { game.broadcastClientUntil = Date.now() + 120_000; tutorialUseJob(game, 420, "스트리머가 방송을 시작했습니다."); tutorialSay(game, "하린", "방송에 빨간 핀이 보여요!"); tutorialSay(game, "재민", "그 옆 기록은 이진우님인데요?"); }, result: "모두가 함께 봅니다. 그때 위치 기록이 빨간 핀과 가까운 사람이 마피아입니다." },
+          { on: "skill", name: "방송 시작", app: "chat", after: (game) => { game.broadcastClientUntil = Date.now() + 120_000; tutorialUseJob(game, 420, "스트리머가 방송을 시작했습니다."); tutorialSay(game, "헤디", "방송에 빨간 핀이 보여요!"); tutorialSay(game, "팔레", "그 옆 기록은 메이벨님인데요?"); }, result: "모두가 함께 봅니다. 그때 위치 기록이 빨간 핀과 가까운 사람이 마피아입니다." },
         ],
       },
     ],
@@ -1397,7 +1397,7 @@ function currentTutorialStep() {
   return {
     app: "map", scene: tutorialPlacesScene, tour: true,
     say: seen === total ? "시설 다섯 곳을 모두 봤습니다." : seen ? `시설 ${total}곳 중 ${seen}곳을 봤습니다.` : "지도에는 시설이 다섯 곳 있습니다. 시설마다 할 수 있는 일이 다릅니다.",
-    ask: seen === total ? "다시 보고 싶은 곳이 있나요?" : seen ? "또 어디가 궁금한가요?" : "어디가 궁금한가요?",
+    ask: seen === total ? "다시 보고 싶은 곳이 있나요?" : seen ? "또 어디를 볼까요?" : "어디를 볼까요?",
     picks: Object.entries(course.places).filter(([id]) => seen === total || !tutorial.visited.has(id)).map(([id, place]) => ({ on: `.map-facility-marker[data-facility-id="${id}"]`, name: place.name, place: id })),
   };
 }
@@ -1531,7 +1531,10 @@ function renderTutorialGuide(course, step, pick, finished) {
 // 안내창이 차지한 높이만큼 게임 창을 비켜 준다(좁은 화면에서는 안내창이 아래에 붙는다).
 function layoutTutorial() {
   if (!state.tutorialMode || kids.lesson) return;
-  document.documentElement.style.setProperty("--tutorial-guide-height", `${Math.ceil($("tutorialGuide").getBoundingClientRect().height)}px`);
+  const guide = $("tutorialGuide").getBoundingClientRect(), screen = document.querySelector("#gameScreen .phone-screen")?.getBoundingClientRect();
+  document.documentElement.style.setProperty("--tutorial-guide-height", `${Math.ceil(guide.height)}px`);
+  // 좁은 화면의 창은 안내 띠 바로 위에서 끝난다. 어림잡으면 창 아래쪽의 단추가 띠 밑에 숨는다.
+  if (screen?.height && guide.height) document.documentElement.style.setProperty("--tutorial-below", `${Math.max(48, Math.ceil(screen.bottom - guide.top) + 4)}px`);
   document.querySelectorAll("#gameScreen .phone-app:not(.hidden)").forEach((app) => {
     // 안내 줄의 높이가 정해진 다음에 창을 그 아래로 다시 맞춘다.
     if (document.body.classList.contains("tutorial-slim") && window.innerWidth >= 900) { delete app.dataset.windowPlaced; placePhoneAppWindow(app, state.phoneView); }

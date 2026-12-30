@@ -152,7 +152,8 @@ html[data-ui-style="pirate"] .tutorial-guide.is-slim { --b-ink: #35200d; --b-mar
 html[data-ui-style="space"] .tutorial-guide.is-slim { --b-ink: #e2f4ff; --b-mark: #7fe0ff; --b-face: #0c1f3f; border: 1px solid #67c8ff; border-radius: 26px; background: linear-gradient(rgba(10, 30, 62, .95), rgba(4, 12, 30, .95)); } html[data-ui-style="space"] .lesson-line > img { box-shadow: 0 0 0 2px #67c8ff, 0 0 0 7px rgba(103, 200, 255, .25); }
 html[data-ui-style="dev"] .tutorial-guide.is-slim { --b-ink: #d2f8df; --b-mark: #5dff9b; --b-face: #0b1d13; border: 1px solid #2f8f55; background: rgba(3, 10, 6, .97); } html[data-ui-style="dev"] .lesson-line > img { border-radius: 0; } html[data-ui-style="dev"] .lesson-line > div > b::before { content: "> "; }
 @media (max-width: 899px) {
-  .tutorial-guide.is-slim { top: auto; right: 8px; bottom: 86px; left: 8px; grid-template-columns: minmax(0, 1fr) auto; padding: 8px 10px; } .tutorial-guide.is-slim > .tutorial-guide-body { grid-column: 1; } .tutorial-guide.is-slim > .window-titlebar { grid-column: 2; } .tutorial-guide.is-slim > .tutorial-guide-actions { grid-column: 1 / -1; grid-row: 2; max-width: none; } .tutorial-guide.is-slim > .tutorial-progress { grid-row: 3; }
+  /* 앱 단추가 화면 아래에 있는 스타일은 --guide-b 로 그 위에 띄운다. 눌러야 할 단추를 덮으면 배우기가 막힌다. */ html[data-ui-style="dungeon"] { --guide-b: 172px; } html[data-ui-style="space"] { --guide-b: 164px; }
+  .tutorial-guide.is-slim { top: auto; right: 8px; bottom: var(--guide-b, 86px); left: 8px; grid-template-columns: minmax(0, 1fr) auto; padding: 8px 10px; } .tutorial-guide.is-slim > .tutorial-guide-body { grid-column: 1; } .tutorial-guide.is-slim > .window-titlebar { grid-column: 2; } .tutorial-guide.is-slim > .tutorial-guide-actions { grid-column: 1 / -1; grid-row: 2; max-width: none; } .tutorial-guide.is-slim > .tutorial-progress { grid-row: 3; }
   .lesson-line { grid-template-columns: 48px minmax(0, 1fr); gap: 10px; } .lesson-line > img { width: 48px; height: 48px; } .tutorial-guide.is-slim .tutorial-say { font-size: 16px; } .tutorial-guide.is-slim .tutorial-ask { font-size: 18px !important; } .tutorial-guide.is-slim .tutorial-points { margin-left: 58px; } .tutorial-guide.is-slim .tutorial-guide-actions button { min-height: 46px; }
 }
 
@@ -166,7 +167,7 @@ html[data-ui-style="dev"] .tutorial-guide.is-slim { --b-ink: #d2f8df; --b-mark: 
 .way-lit { opacity: 0; } .on .way-lit { opacity: 1; } .on .way-dark { opacity: 0; } .way li:not(.on) svg { opacity: .82; } .way li.now svg { opacity: 1; animation: way-now 1.3s ease-in-out infinite alternate; }
 .way li.on svg { animation: way-pop .55s cubic-bezier(.3, 1.8, .5, 1) both; } @keyframes way-now { to { transform: scale(1.12); } } @keyframes way-pop { from { transform: scale(.4) rotate(-18deg); } }
 .way-flame { transform-box: fill-box; transform-origin: 50% 100%; animation: way-flame .9s ease-in-out infinite alternate; } @keyframes way-flame { 30% { transform: scale(.93, 1.05) skewX(3deg); } to { transform: scale(1.06, .94) skewX(-4deg); } }
-.tutorial-guide.is-slim > .tutorial-progress.way { grid-column: 1 / -1; grid-row: 2; display: flex; height: auto; padding: 5px 0 2px; }
+.tutorial-guide.is-slim > .tutorial-progress.way { grid-column: 1 / -1; grid-row: 2; display: flex; height: auto; padding: 5px 0 2px; } @media (max-width: 899px) { .tutorial-guide.is-slim > .tutorial-progress.way { grid-row: 3; } }
 
 /* 해적: 섬 사이를 배가 건너간다 */
 html[data-ui-style="pirate"] .way ol { gap: 0; margin-left: 44px; background: radial-gradient(circle, #ffe9b0 2px, transparent 2.500px) 0 66% / 14px 14px repeat-x; } html[data-ui-style="pirate"] .way li { flex: 1 1 0; } html[data-ui-style="pirate"] .way li svg { width: 38px; margin-left: auto; }

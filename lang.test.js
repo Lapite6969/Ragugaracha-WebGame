@@ -173,7 +173,7 @@ test("설정의 언어 이름은 그 언어로 적고, Google 번역은 꺼 둔�
 });
 
 test("여러 조각으로 만든 안내도 한 문장으로 옮겨진다", () => {
-  for (const text of ["게임 마스터가 틱택토를 신청했습니다. 35초 안에 두지 않으면 암살됩니다.", "게임 마스터가 틱택토를 신청했습니다. 지거나 35초 안에 두지 않으면 암살됩니다.", "식당으로 이동 중", "전력 관리소로 이동 중", "하린님을 방에서 강퇴할까요?", "하린 봇을 방에서 강퇴할까요?", "하린님이 과반 표를 받아 탈락했습니다.", "선동가 금지하기", "선동가 금지"])
+  for (const text of ["게임 마스터가 틱택토를 신청했습니다. 35초 안에 두지 않으면 암살됩니다.", "게임 마스터가 틱택토를 신청했습니다. 지거나 35초 안에 두지 않으면 암살됩니다.", "식당으로 이동 중", "전력 관리소로 이동 중", "헤디님을 방에서 강퇴할까요?", "헤디 봇을 방에서 강퇴할까요?", "헤디님이 과반 표를 받아 탈락했습니다.", "선동가 금지하기", "선동가 금지"])
     for (const translate of [en, ja]) assert.doesNotMatch(translate(text), KOREAN, text);
   assert.equal(en("선동가 금지하기"), "Ban Agitator");
 });
@@ -211,7 +211,7 @@ test("이야기의 글은 모두 세 언어로 있고, 시설과 진행 방식�
   }
   for (const key of ["name", "end"]) assert.equal(new Set(worlds.map((world) => STORY.WAYS[world][key])).size, worlds.length, key);
   for (const id of places) assert.equal(new Set(worlds.map((world) => STORY.PLACES[world][id])).size, worlds.length, id);
-  // 캐릭터의 이름은 안내자, 보스, 이야기 속 사람과 겹치지 않는다.
-  const others = JSON.stringify(worlds.map((world) => { const { guide, citizen, boss } = STORY.WORLDS[world]; return [guide, citizen, Object.values(boss).map(([name]) => name)]; }));
-  for (const { nickname } of BotEngine.catalog) for (const name of [nickname, en(nickname), ja(nickname)]) assert.doesNotMatch(others, new RegExp(`(?<!\\p{L})${name}(?!\\p{L})`, "u"), name);
+  // 캐릭터의 이름은 안내자, 보스와 겹치지 않는다. 연습 상대는 이웃 다섯 사람만 맡는다.
+  const NEIGHBORS = ["피코", "클라라", "팔레", "헤디", "메이벨"], people = (withCitizen) => JSON.stringify(worlds.map((world) => { const { guide, citizen, boss } = STORY.WORLDS[world]; return [guide, withCitizen ? citizen : "", Object.values(boss).map(([name]) => name)]; }));
+  for (const { nickname } of BotEngine.catalog) for (const name of [nickname, en(nickname), ja(nickname)]) assert.doesNotMatch(people(!NEIGHBORS.includes(nickname)), new RegExp(`(?<!\\p{L})${name}(?!\\p{L})`, "u"), name);
 });

@@ -6043,8 +6043,8 @@ g.tutorial-spot .map-destination-hit { fill: rgba(255, 214, 0, .4) !important; s
   .tutorial-choices { gap: 5px; }
   .tutorial-choice { min-height: 44px; padding: 6px 10px; }
   .tutorial-guide-actions { padding: 0 9px 9px; }
-  body.tutorial-active #gameScreen .phone-app { inset: 6px 6px calc(var(--tutorial-guide-height, 300px) + 54px) 6px !important; }
-  body.tutorial-active.tutorial-actions #gameActionPanel { top: 134px; right: 6px; bottom: calc(var(--tutorial-guide-height, 300px) + 54px); left: 194px; width: auto; max-height: none; }
+  body.tutorial-active #gameScreen .phone-app { inset: 6px 6px var(--tutorial-below, 354px) 6px !important; width: auto !important; height: auto !important; min-height: 0 !important; }
+  body.tutorial-active.tutorial-actions #gameActionPanel { top: 134px; right: 6px; bottom: var(--tutorial-below, 354px); left: 194px; width: auto; max-height: none; }
   .tutorial-guide .window-titlebar { min-height: 34px; padding: 1px 4px 1px 9px; }
   .tutorial-guide .window-titlebar button { width: 40px; min-height: 32px; height: 32px; }
   body.tutorial-active #gangnamMap g:is(.tutorial-target, .tutorial-spot) > text:not(.map-facility-symbol) { font-size: 20px !important; }

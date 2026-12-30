@@ -683,6 +683,7 @@ html[data-ui-style="dev"][data-ui-style] body.game-immersive #gameActionPanel#ga
 html[data-ui-style="dev"][data-ui-style] body.game-immersive #phoneHome #phoneParticipantCount > * { font: inherit !important; color: inherit !important; text-shadow: inherit !important; }
 html[data-ui-style="dev"][data-ui-style] body.game-immersive #phoneHome #phoneParticipantCount > b { font-weight: 700 !important; }
 html[data-ui-style="dev"][data-ui-style] body.game-immersive .vote-app-clock { margin-right: 40px !important; }
+html[data-ui-style="dev"][data-ui-style] #tutorialGuide.tutorial-guide.is-slim :is(.window-titlebar, .tutorial-guide-body) { border-color: transparent !important; background: none !important; box-shadow: none !important; }
 }
 @keyframes pro-cut { from { opacity: 0; letter-spacing: .2em; filter: blur(8px); } }
 @keyframes hero-say { from { opacity: 0; transform: translateY(10px) scale(.96); } }
