@@ -28,21 +28,21 @@
     },
     horror: {
       before: [
-        ["n", "산장에 모인 사람은 일곱. 종이 아홉 번 울리고, 촛불이 모두 꺼졌다.|Seven of us at the lodge. The bell rang nine times, and every candle went out.|山荘に集まったのは7人。鐘が9回鳴り、ろうそくが全部消えた。"],
-        ["n", "다시 불을 켰을 때 피코의 의자는 비어 있었고, 내 손에는 흙이 묻어 있었다.|When the light returned, Pico's chair was empty, and there was dirt on my hands.|明かりが戻ると、ピコの椅子は空で、私の手には土がついていた。"],
-        ["n", "“문을 잠가. 저 사람부터 가둬.” 누군가 속삭였다.|“Lock the door. Lock that one up first.” Someone whispered.|「扉を閉めろ。まずあいつを閉じ込めろ」誰かがささやいた。"],
-        ["h", "worry", "난 도곡동에 있었어. 발자국을 보면 알 거야.|I was in Dogok. The footprints will show you.|私はトゴク洞にいた。足あとを見れば分かる。"],
-        ["f", "normal", "손전등 받아. 바닥은 거짓말을 안 해.|Take the flashlight. The floor doesn't lie.|懐中電灯を持って。床は嘘をつかない。"],
+        ["n", "산장에 모인 손님은 일곱. 종이 아홉 번 울리고, 촛불이 모두 꺼졌다.|Seven guests at the lodge. The bell rang nine times, and every candle went out.|山荘に集まったお客は七人。鐘が九回鳴り、ろうそくが全部消えた。"],
+        ["n", "다시 불을 켰을 때, 아랫마을의 피코가 문 앞에 쓰러져 있었다. 그리고 내 손에는 흙이 묻어 있었다.|When the light returned, Pico from the village lay at the door. And there was dirt on my hands.|明かりが戻ると、ふもとの村のピコが扉の前に倒れていた。そして私の手には、土がついていた。"],
+        ["n", "손님들은 문을 잠갔다. 아무도 내 손을 보지 않았다. 내 얼굴도 보지 않았다.|The guests locked the door. No one looked at my hands. No one looked at my face, either.|お客たちは扉に鍵をかけた。誰も私の手を見なかった。顔も、見なかった。"],
+        ["h", "worry", "저는 도곡동에 있었어요. 발자국을 보면 알 거예요.|I was in Dogok. The footprints will show it.|私はトゴク洞にいました。足あとを見れば、わかるはずです。"],
+        ["a", "normal", "손전등 여기 있어. 바닥은 거짓말을 안 해.|Here's a flashlight. The floor doesn't lie.|懐中電灯だよ。床は、嘘をつかない。"],
       ],
       goal: "빛을 움직여 발자국을 찾으세요|Move the light to find the footprints|光を動かして足あとを探してください",
       after: [
-        ["f", "smile", "네 발자국은 도곡동에서 왔어. 넌 아니야.|Your footprints came from Dogok. It wasn't you.|あなたの足あとはトゴク洞から。あなたじゃない。"],
-        ["f", "worry", "저 붉은 흙은 역삼동 흙이야. 피코가 사라진 곳. 신발 주인은… 메이벨.|That red dirt is from Yeoksam, where Pico vanished. The shoes are... Mabel's.|あの赤い土はヨクサム洞の土。ピコが消えた場所。靴の主は…メイベル。"],
-        ["h", "firm", "촛불이 다 타기 전에 찾아내자.|Let's find him before the candles burn out.|ろうそくが燃え尽きる前に見つけよう。"],
+        ["a", "smile", "봐, 네 발자국은 도곡동에서 왔어. 네가 한 일이 아니야.|See? Your footprints came from Dogok. You didn't do it.|ほら、君の足あとはトゴク洞から来てる。君がやったんじゃない。"],
+        ["a", "worry", "저 붉은 흙은 역삼동 흙이야. 피코가 쓰러진 곳. 신발 주인은… 메이벨.|That red dirt is from Yeoksam, where Pico fell. The shoes are... Mabel's.|あの赤い土はヨクサム洞の土。ピコが倒れた所だ。靴の主は…メイベル。"],
+        ["h", "firm", "촛불이 다 타기 전에 찾아요.|Let's find Mabel before the candles burn out.|ろうそくが燃え尽きる前に、見つけましょう。"],
       ],
       end: [
-        ["n", "메이벨이 문밖으로 끌려 나가자, 안개가 한 걸음 물러섰다.|As Mabel was dragged outside, the fog took one step back.|メイベルが外へ引きずり出されると、霧が一歩下がった。"],
-        ["n", "그런데 식탁의 의자가, 아직도 하나 남는다.|And yet, at the table, there is still one chair too many.|なのに食卓の椅子が、まだ一つ余っている。"],
+        ["n", "메이벨은 붙잡혔다. 손님들은 말없이 방으로 올라갔다.|Mabel was caught. The guests went up to their rooms without a word.|メイベルは捕まった。お客たちは黙って部屋へ上がっていった。"],
+        ["n", "식탁에는 찻잔이 여덟 개 남았다. 손님은 일곱 명인데.|Eight teacups were left on the table. There were only seven guests.|テーブルにはカップが八つ残った。お客は七人なのに。"],
       ],
     },
     pink: {

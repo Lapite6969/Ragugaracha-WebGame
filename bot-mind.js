@@ -56,10 +56,10 @@ const PATTERNS = Object.freeze({
   abandoned: type("버려질까 하는 두려움", { base: 0.55, gain: 1.6, loss: 1.6, heal: 1.4, need: -0.06, heed: 1.2, goals: { watch: 2, place: 1, guard: 6, hide: 0 } }),
 });
 const OF = Object.freeze({
-  "classic-mio": "checking", "horror-eve": "numb", "space-stella": "attention", "cyber-arc": "wordless", "extra-lena": "steady", "dev-lint": "caring", "cyber-neon": "adhd", "dev-ruby": "perfection",
+  "classic-mio": "checking", "horror-shizu": "numb", "space-stella": "attention", "cyber-arc": "wordless", "extra-lena": "steady", "dev-lint": "caring", "cyber-neon": "adhd", "dev-ruby": "perfection",
   "dungeon-ria": "rescuer", "classic-yuzu": "rejection", "classic-shiro": "sleepless", "space-luna": "dreaming", "pink-mochi": "masked", "dungeon-serena": "vivid", "dungeon-miel": "scruples", "pink-latte": "rejection",
-  "pink-pudding": "separation", "horror-mori": "panic", "dev-pi": "hypomania", "extra-mina": "mute", "pirate-shiori": "regret", "pirate-nagi": "grandiose", "space-nova": "trauma", "pirate-hanabi": "abandoned",
-  "cyber-yuki": "shy", "extra-eri": "leaping", "extra-karin": "worry", "horror-lea": "trauma", "extra-coco": "depression",
+  "pink-pudding": "separation", "horror-sayo": "separation", "dev-pi": "hypomania", "extra-mina": "mute", "pirate-shiori": "regret", "pirate-nagi": "grandiose", "space-nova": "trauma", "pirate-hanabi": "abandoned",
+  "cyber-yuki": "shy", "extra-eri": "leaping", "extra-karin": "worry", "horror-towa": "abandoned", "extra-coco": "depression",
 });
 const patternOf = (bot) => PATTERNS[OF[bot?.castId]] || NORMAL;
 

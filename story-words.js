@@ -172,12 +172,12 @@
         end: "안개가 더 짙어졌다. 이제 이곳은 네 것이다.|The fog grows thicker. This place is yours now.|霧がさらに濃くなった。ここはもうお前のものだ。",
       },
       boss: {
-        4: ["헤드리스|Headless|ヘッドレス", "마지막 마차는 떠났다. 이제 걸어서 도망쳐 보아라.|The last coach has left. Now try to run on foot.|最後の馬車は出た。さあ、歩いて逃げてみよ。", "바퀴가… 부서졌다.|The wheel… is broken.|車輪が…壊れた。"],
-        8: ["글룸|Gloom|グルーム", "마지막 불빛이구나. 맛있게… 먹어 주마.|The last light. I will… savor it.|最後の灯りだな。おいしく…いただこう。", "뜨거워… 불이 뜨거워…|It burns… the fire burns…|熱い…火が熱い…。"],
-        12: ["워치맨|Watchman|ウォッチマン", "이 눈은 잠들지 않는다. 숨을 곳은 없다.|This eye never sleeps. There is nowhere to hide.|この目は眠らぬ。隠れる場所はない。", "눈이… 흐려진다.|My eye… grows dim.|目が…かすむ。"],
+        4: ["헤드리스|Headless|ヘッドレス", "자리가 하나 비어 있소. 타시오. 머리는 두고.|One seat is empty. Get in. Leave your head.|席が一つ空いている。乗られよ。頭は置いて。", "바퀴가… 부서졌다.|The wheel… is broken.|車輪が…壊れた。"],
+        8: ["글룸|Gloom|グルーム", "꺼지지 마라. 내 배 속에서, 언제까지나.|Do not go out. Burn in my belly, forever.|消えるな。私の腹の中で、いつまでも。", "뜨거워… 불이 뜨거워…|It burns… the fire burns…|熱い…火が熱い…。"],
+        12: ["워치맨|Watchman|ウォッチマン", "나가지 마라. 안에 있으면 안전하다.|Do not go out. Inside, you are safe.|出ていくな。中にいれば安全だ。", "눈이… 흐려진다.|My eye… grows dim.|目が…かすむ。"],
         14: ["포그|Fog|フォグ", "눈을 깜빡이지 마. 그때마다 한 걸음씩 가까워지니까.|Do not blink. I come one step closer each time.|まばたきしないで。そのたびに一歩ずつ近づくから。", "안개가… 걷힌다.|The mist… is clearing.|霧が…晴れていく。"],
-        18: ["피에로|Pierrot|ピエロ", "웃어 봐. 터질 때 우는 얼굴은 보기 싫거든.|Smile. I hate crying faces when it blows.|笑って。爆発する時の泣き顔は嫌いなの。", "심지가… 젖었어…|The fuse… is wet…|導火線が…濡れた…。"],
-        20: ["블랭크|Blank|ブランク", "네가 본 발자국은 모두 내 거짓말이다.|Every footprint you saw was my lie.|お前が見た足跡は、すべて私の嘘だ。", "가면이… 깨졌다.|The mask… broke.|仮面が…割れた。"],
+        18: ["피에로|Pierrot|ピエロ", "와 줬구나! 앉아, 앉아! 빈자리가 있으면 안 되거든!|You came! Sit, sit! There must be no empty seats!|来てくれたのね！座って、座って！空席があっちゃだめなの！", "…박수가, 그쳤어.|...The applause has stopped.|…拍手が、やんだ。"],
+        20: ["블랭크|Blank|ブランク", "아무도 보내지 않아. 내일 아침에도 인사해야 하니까.|I will let no one leave. I have to greet them tomorrow morning, too.|誰も行かせない。明日の朝も、挨拶しなきゃいけないから。", "…좋은, 아침…입니다.|...Good... morning.|…おはよう…ございます。"],
       },
     },
     pink: {

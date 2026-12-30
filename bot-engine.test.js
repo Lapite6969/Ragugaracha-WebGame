@@ -411,13 +411,13 @@ test("봇은 이름을 줄여 불러도, 이름 없이 이어 말해도 자기�
   const heroes = BotEngine.catalog.map(({ id, nickname }) => ({ id, nickname }));
   const heard = (text) => BotBrain.mentionedPlayers(text, heroes).map((player) => player.nickname);
   for (const { nickname } of heroes) for (const text of [`${nickname} 어디야`, `${nickname}님 도와줘`, `내 생각엔 ${nickname}가 마피아야`, `${nickname}?`]) assert.deepEqual(heard(text), [nickname], text);
-  assert.deepEqual(heard("유즈야 로완 봤어?"), ["유즈", "로완"]);
+  assert.deepEqual(heard("유즈야 토와 봤어?"), ["유즈", "토와"]);
   for (const text of ["모카포트 샀어", "라디오네 집", "제이담당 어디", "택시로 갔어"]) assert.deepEqual(heard(text), [], text);
   // 줄임 호칭과 다른 언어 이름
   for (const { nickname } of heroes) for (const word of BotBrain.CALL_NAMES[nickname]) assert.deepEqual(heard(`${word} ${/[가-힣]/.test(word) ? "어디야" : "?"}`), [nickname], word);
   assert.deepEqual(heard("미옹아 도와줘"), ["미오"]);
   assert.deepEqual(heard("델린은 마피아야"), ["에델린"]);
-  assert.deepEqual(heard("where is rowan?"), ["로완"]);
+  assert.deepEqual(heard("where is towa?"), ["토와"]);
   assert.deepEqual(heard("クララはどこ"), ["클라라"]);
   for (const text of ["please search every canada store", "カシアンはミルクを飲む"]) assert.deepEqual(heard(text), [], text);
   assert.equal(new Set(heroes.map((player) => player.nickname)).size, 29);

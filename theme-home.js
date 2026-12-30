@@ -168,6 +168,9 @@
     ria: ["왔구나! 횃불은 벌써 켜 뒀어.|There you are! The torches are already lit.|来たね！たいまつはもうつけておいたよ。", "사람을 해친 마피아는 1분 동안 다시 못 해쳐. 그때 찾자!|After a kill, the Mafia cannot strike again for one minute. Find them then!|人を手にかけたマフィアは1分間動けない。その間に探そう！", "검은 무겁지 않아. 지키고 싶은 게 있을 때는.|A sword is not heavy when you have something to protect.|剣は重くないよ。守りたいものがある時はね。"],
     serena: ["서두르지 마. 던전은 도망가지 않아.|No need to rush. The dungeon is not going anywhere.|急がないで。ダンジョンは逃げないよ。", "말과 기록이 다른 사람. 찾을 건 그거 하나야.|Someone whose words do not match the record. That is all you look for.|言葉と記録が違う人。探すのはそれだけ。", "이 책? 반은 주문, 반은 요리법이야.|This book? Half spells, half recipes.|この本？半分は呪文、半分は料理のレシピ。"],
     miel: ["무사히 오셨네요. 안심했어요.|You arrived safely. I am relieved.|ご無事でしたね。安心しました。", "교회에서 기도하면 위치가 자주 기록돼요. 알리바이가 된답니다.|Praying at the church records your location often. It makes a good alibi.|教会で祈ると位置がよく記録されます。アリバイになりますよ。", "다친 곳은 없죠? …마음도요.|You are not hurt, are you? ...Your heart too.|けがはないですね？…心も。"],
+    nagi: ["폭풍 선장 나기 님의 등장이다! …박수는, 천천히 쳐도 돼.|Captain Storm has arrived! ...You can take your time with the applause.|嵐の船長ナギ様の登場だ！…拍手は、ゆっくりでいい。", "상수도를 막으면 마피아는 피를 못 씻어.|Block the water supply and the Mafia cannot wash off the blood.|水道を止めれば、マフィアは血を洗えない。", "이번 이야기는 진짜야. …절반은.|This story is true. ...Half of it.|今度の話は本当だ。…半分は。"],
+    shiori: ["오셨네요. 배는 제가 준비해 뒀어요.|You are here. I have the ship ready.|いらっしゃい。船は用意してあります。", "항해 일지처럼, 시각과 장소를 나란히 적어 보세요.|Like a ship's log, write the time and the place side by side.|航海日誌のように、時刻と場所を並べて書いてみてください。", "…선장 말은 절반만 믿으세요. 제 말은요? 글쎄요.|...Believe half of what the captain says. And me? Well.|…船長の話は半分だけ信じてください。私の話は？さあ。"],
+    sayo: ["좋은 아침입니다. …대답은, 안 하셔도 돼요.|Good morning. ...You do not have to answer.|おはようございます。…お返事は、なくても大丈夫です。", "촛불이 꺼지기 전에 누가 어디 있었는지 봐 두세요.|Note where everyone was before the candles went out.|ろうそくが消える前に、誰がどこにいたか見ておいてください。", "차가 식어요. 여기, 당신 자리예요.|The tea is getting cold. Here, this seat is yours.|お茶が冷めますよ。ここ、あなたの席です。"],
     marie: ["선장 등장! 닻 올릴 준비 됐어?|Your captain is here! Ready to raise the anchor?|船長の登場！いかりを上げる準備はいい？", "상수도를 막으면 마피아가 피를 못 씻어. 꽤 통쾌해!|Block the water supply and the Mafia cannot wash off the blood. So satisfying!|水道を止めればマフィアは血を洗えない。すっきりするよ！", "보물 지도? 사실 반은 내가 그린 거야.|The treasure map? Truth is, I drew half of it.|宝の地図？実は半分は私が描いたんだ。"],
     coral: ["바람이 바뀌었어. 누가 탔네.|The wind changed. Someone came aboard.|風が変わった。誰か乗ったね。", "파도보다 사람을 봐. 방금 어디서 왔는지.|Watch people, not the waves. Where did they just come from?|波より人を見て。今どこから来たのか。", "진주는 조용한 곳에서 자라. 나도 그래.|Pearls grow in quiet places. So do I.|真珠は静かな所で育つ。私もそう。"],
     isla: ["어서 와요! 갑판은 제가 다 닦아 놨어요.|Welcome! I already scrubbed the whole deck.|いらっしゃい！甲板は全部みがいておきました。", "투표할 땐 시각과 장소를 적어요. 그래야 다들 믿어 줘요!|Write the time and place when you vote. That is how people believe you!|投票の時は時刻と場所を書いてね。みんな信じてくれます！", "매듭은 서른 가지 알아요. 하나씩 알려 드릴까요?|I know thirty knots. Shall I teach you one by one?|結び方は三十種類知ってます。一つずつ教えましょうか？"],
@@ -182,7 +185,7 @@
   // 고른 주인공의 그림이 아직 없으면 그림이 있는 사람이 대신 선다.
   const heroNow = () => {
     if (!WORLD.id) return null;
-    const drawn = (CAST.HEROES[WORLD.id] || []).filter((who) => CAST.ART[`${WORLD.id}-${who.id}`]);
+    const drawn = [...(CAST.CREW[WORLD.id] || []), ...(CAST.HEROES[WORLD.id] || [])].filter((who) => TALK[who.id] && CAST.ART[`${WORLD.id}-${who.id}`]);
     return drawn.find((who) => who.id === storyRoute(WORLD.id)) || drawn[0] || null;
   };
   function heroSay(quiet = false) {

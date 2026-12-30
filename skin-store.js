@@ -27,7 +27,7 @@ function skinAbout(id) {
 const STORY_TASTE = Object.freeze({
   "pirate-nagi": ["폭풍 선장의 항해 일지|The Log of Captain Storm|嵐の船長の航海日誌", "허풍쟁이 선장과 거짓말을 고쳐 주는 항해사. 지어낸 이름 하나가 온 바다를 속인다.|A bragging captain and the first mate who corrects every lie. One made-up name fools the whole sea.|ほら吹き船長と、うそを直す航海士。でっち上げた名前ひとつが、海じゅうをだます。"],
   "pirate-shiori": ["보내지 않은 보고서|The Report I Never Sent|送らなかった報告書", "시오리는 선장의 거짓말을 고쳐 주는 항해사다. 그리고 블랙코트의 첩자다.|Shiori is the first mate who corrects the captain's lies. She is also Blackcoat's spy.|シオリは、船長のうそを直す航海士。そして、ブラックコートのスパイだ。"],
-  horror: ["손에 흙이 묻어 있었다|There was dirt on my hands|手に土がついていた", "촛불이 꺼진 사이 한 사람이 사라졌다. 문은 잠겼고, 모두가 나를 본다.|Someone vanished while the candles were out. The door is locked, and all eyes are on me.|ろうそくが消えた間に、一人消えた。扉は閉ざされ、全員が私を見ている。"],
+  "horror-sayo": ["좋은 아침입니다|Good Morning|おはようございます", "손님은 일곱, 찻잔은 여덟. 안주인 사요의 아침 인사에는 아무도 대답하지 않는다.|Seven guests, eight cups. No one ever answers when Sayo says good morning.|お客は七人、カップは八つ。女主人サヨの朝の挨拶には、誰も返事をしない。"],
   pink: ["내 볼에 왜 크림이?|Why is there cream on my cheek?|ほっぺにクリーム？", "생일 케이크와 왕관이 사라졌다냥! 부스러기를 따라가면 진짜 도둑이 나온다냥!|The birthday cake and crown are gone, meow! Follow the crumbs to the real thief, meow!|誕生日ケーキと冠が消えたにゃ！かけらをたどれば本当の泥棒がいるにゃ！"],
   cyber: ["10분 뒤, 나는 지워진다|In ten minutes, I get erased|10分後、私は消される", "도시의 모든 화면이 나를 범인이라고 한다. 지워지기 전에 내 이름을 되찾아야 한다.|Every screen in the city calls me the culprit. I have to win my name back before I'm wiped.|街じゅうの画面が私を犯人だと言う。消される前に、名前を取り戻す。"],
   dungeon: ["내 얼굴을 한 괴물|A monster with my face|私の顔をした怪物", "동료가 쓰러진 자리에서 나를 봤다고 한다. 하지만 그건 내가 아니었다.|They say they saw me where our friend fell. But that wasn't me.|仲間が倒れた場所で私を見たという。でも、それは私じゃない。"],

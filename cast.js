@@ -218,6 +218,13 @@
     "pirate-shiori-worry": { size: [1248, 1824], face: [382, 405, 600], box: [525, 600, 308, 248], moods: [] },
     "pirate-hanabi": { size: [1248, 1824], face: [442, 300, 600], box: [548, 555, 285, 285], moods: [] },
     "pirate-hanabi-worry": { size: [1248, 1824], face: [352, 428, 525], box: [480, 660, 278, 188], moods: [] },
+    "classic-haru": { size: [1248, 1824], face: [435, 68, 630], box: [548, 300, 285, 300], moods: [] },
+    "classic-mio-worry": { size: [1248, 1824], face: [450, 398, 570], box: [578, 630, 255, 248], moods: [] },
+    "horror-sayo": { size: [1248, 1824], face: [420, 15, 705], box: [518, 322, 375, 345], moods: [] },
+    "horror-towa": { size: [1248, 1824], face: [352, 60, 600], box: [510, 240, 248, 225], moods: [] },
+    "pirate-hanabi-happy": { size: [1248, 1824], face: [405, 195, 660], box: [525, 465, 375, 345], moods: [] },
+    "horror-shizu": { size: [1248, 1824], face: [405, 68, 690], box: [578, 360, 315, 285], moods: [] },
+    "horror-ren": { size: [1248, 1824], face: [405, 68, 585], box: [555, 382, 248, 210], moods: [] },
   /*그림 끝*/};
   const ART_FOLDER = "./assets/cast/";
   // 휴대폰과 보통 모니터에는 작은 그림(assets/cast/m)이면 충분하다. 받는 양이 절반이다.
@@ -377,6 +384,7 @@
   // 주인공마다 이야기가 다르다. [주인공, 늘 곁에 있는 사람, 또 한 친구]. 새 이야기가 아직 없는 스타일은 처음의 세 사람 가운데 한 명이 주인공이고 이야기는 같다.
   const ROUTES = { ...Object.fromEntries(Object.entries(HEROES).map(([world, three]) => [world, Object.fromEntries(three.map((hero) => [hero.id, [hero, ...three.filter((one) => one !== hero).sort((one) => one.type === (hero.type === "kind" ? "bold" : "kind") ? -1 : 1)].map((one) => one.id)]))])),
     classic: { mio: ["mio", "yuzu", "shiro"] },
+    horror: { sayo: ["sayo", "shizu", "ren"] },
     pirate: { nagi: ["nagi", "shiori", "hanabi"], shiori: ["shiori", "nagi", "hanabi"] },
   };
   const crewOf = (world, role, hero) => {
@@ -393,7 +401,7 @@
   // 봇으로 만나는 인물의 소개. habit 은 게임하는 버릇(참가자 창), mind 는 속마음(게임이 끝난 뒤). bot-engine.js 의 PLAY, bot-mind.js 와 뜻이 같아야 한다.
   const NOTES = {
     "classic-mio": { habit: ["확실해질 때까지 같은 기록을 다시 보고, 문은 세 번 확인한다", "Rereads the same records until certain, and checks every lock three times", "確信できるまで同じ記録を見直し、鍵は三回たしかめる"], mind: ["한 번 확인하지 않은 밤에 사람을 잃었다", "Lost someone on the one night she did not check", "一度だけたしかめなかった夜に、人を失った"] },
-    "horror-eve": { habit: ["교회에 혼자 머물고, 무슨 일에도 잘 놀라지 않는다", "Stays alone in the church, hardly ever startled", "教会に一人でいて、何があってもあまり驚かない"], mind: ["자기를 멀리서 보는 느낌이 든다", "Feels like watching herself from far away", "自分を遠くから見ている感じがする"] },
+    "horror-shizu": { habit: ["시각과 사람 수를 세고, 사람이 많은 곳은 피한다", "Counts hours and people, and avoids crowds", "時刻と人数を数え、人の多い所を避ける"], mind: ["울면 진짜가 될까 봐 울지 않는다", "Won't cry, because crying would make it real", "泣いたら本当になりそうで、泣かない"] },
     "space-stella": { habit: ["사람 많은 곳으로 가고, 말을 걸어 주면 힘이 난다", "Goes where people are, and lights up when spoken to", "人の多い所へ行き、話しかけられると元気になる"], mind: ["보는 사람이 없으면 사라질 것 같다", "Feels she would vanish with no one watching", "見る人がいないと消えてしまいそう"] },
     "cyber-arc": { habit: ["사건 사이의 시간을 재고, 여럿의 의견에 흔들리지 않는다", "Times the gaps between cases, unmoved by the crowd", "事件の間隔を測り、多数の意見に流されない"], mind: ["자기 감정의 이름을 모른다", "Doesn't know the names of his own feelings", "自分の感情の名前を知らない"] },
     "extra-lena": { habit: ["정비소를 정해진 시간에 돌고, 앞뒤가 맞는 말만 믿는다", "Rounds the garage on schedule, trusts only what adds up", "整備所を決まった時間に回り、つじつまの合う話だけ信じる"], mind: ["정해진 대로가 아니면 숨이 막힌다", "Can't breathe when things go off plan", "決まりどおりでないと息が詰まる"] },
@@ -409,7 +417,7 @@
     "dungeon-miel": { habit: ["교회에서 기도하고, 누가 다치면 자기 탓을 한다", "Prays in the church, blames herself when someone is hurt", "教会で祈り、誰かが傷つくと自分を責める"], mind: ["좋은 일은 신의 덕, 나쁜 일은 내 탓이라 여긴다", "Good things are God's doing, bad things are her fault", "良いことは神のおかげ、悪いことは自分のせいだと思う"] },
     "pink-latte": { habit: ["가까이 가면 피하고, 의심받으면 크게 흔들린다", "Pulls away when you get close, badly shaken when accused", "近づくと離れ、疑われると大きく揺れる"], mind: ["가까워지면 먼저 밀어낸다", "Pushes people away before they get close", "近づくと先に突き放す"] },
     "pink-pudding": { habit: ["늘 누군가를 따라다니고, 혼자 남으면 무너진다", "Always follows someone, falls apart when left alone", "いつも誰かについて行き、一人になると崩れる"], mind: ["혼자 남으면 숨이 가빠진다", "Gets short of breath when left alone", "一人になると息が苦しくなる"] },
-    "horror-mori": { habit: ["전력 관리소의 불을 지키고, 마피아를 가장 먼저 알아챈다", "Guards the lights, first to sense the mafia", "発電所の明かりを守り、マフィアに一番早く気づく"], mind: ["갑자기 숨이 막히는 때가 있다", "Sometimes her breath suddenly stops", "急に息が詰まることがある"] },
+    "horror-sayo": { habit: ["대답이 없어도 모두에게 인사하고, 사람들 곁을 맴돈다", "Greets everyone even without a reply, and stays near people", "返事がなくても全員に挨拶し、人のそばを離れない"], mind: ["대답을 못 받는 일에 익숙한 척한다", "Pretends to be used to getting no answer", "返事をもらえないことに、慣れたふりをする"] },
     "dev-pi": { habit: ["맞힐수록 더 몰아붙이고, 한 번 막히면 크게 꺾인다", "Pushes harder with every hit, crashes hard when stopped", "当たるほど攻め、一度止まると大きく折れる"], mind: ["다 타 버렸는데 멈추지 못한다", "Burnt out, yet can't stop", "燃え尽きたのに止まれない"] },
     "extra-mina": { habit: ["본 것을 잘 기억하지만 거의 말하지 않는다", "Remembers what she sees but hardly speaks", "見たものはよく覚えるが、ほとんど話さない"], mind: ["말이 목에서 멈춘다", "Words stop in her throat", "言葉がのどで止まる"] },
     "pirate-shiori": { habit: ["기록을 하나도 빠뜨리지 않고, 틀린 투표를 오래 후회한다", "Misses no record, and regrets a wrong vote for long", "記録を一つも漏らさず、外した投票を長く悔やむ"], mind: ["지난 잘못을 매일 밤 다시 쓴다", "Rewrites old mistakes every night", "過去の過ちを毎晩書き直す"] },
@@ -419,7 +427,7 @@
     "cyber-yuki": { habit: ["정비소에 숨어 있고, 여럿이 가리키면 따라간다", "Hides in the garage, follows when the crowd points", "整備所に隠れていて、みんなが指すと従う"], mind: ["어제 한 말을 밤새 되짚는다", "Goes over yesterday's words all night", "昨日言ったことを一晩中思い返す"] },
     "extra-eri": { habit: ["단서 하나로 결론을 내리고, 남의 말은 잘 안 듣는다", "Decides on one clue and rarely listens", "手がかり一つで結論を出し、人の話はあまり聞かない"], mind: ["우연에서도 줄거리를 찾는다", "Finds a plot even in coincidence", "偶然にも筋書きを見つける"] },
     "extra-karin": { habit: ["말이 끊기면 불안해하고, 위험을 크게 본다", "Uneasy when talk stops, sees danger as bigger than it is", "話が途切れると不安になり、危険を大きく見る"], mind: ["조용해지면 나쁜 일이 떠오른다", "Bad things come to mind when it's quiet", "静かになると悪いことが浮かぶ"] },
-    "horror-lea": { habit: ["위험한 곳에 먼저 들어가고, 마피아가 와도 도망치지 않는다", "First into danger, won't run from the mafia", "危ない場所に先に入り、マフィアが来ても逃げない"], mind: ["혼자 살아남은 일을 갚으려 한다", "Trying to repay being the only survivor", "一人だけ生き残ったことを償おうとする"] },
+    "horror-towa": { habit: ["한곳에 오래 머물지 않고 버스로 계속 옮겨 다닌다", "Never stays long in one place, always taking the next bus", "一つの所に長くとどまらず、バスで動き続ける"], mind: ["버려지기 전에 먼저 떠난다", "Leaves first, before anyone can leave her", "捨てられる前に、先に去る"] },
     "extra-coco": { habit: ["잘 나서지 않고, 자기 의견을 농담처럼 말한다", "Rarely steps up, and says her opinion like a joke", "あまり前に出ず、自分の意見を冗談みたいに言う"], mind: ["거절당할까 봐 먼저 자기를 깎는다", "Puts herself down before others can", "断られる前に自分を下げる"] },
   };
   const WORLD_OF = {
