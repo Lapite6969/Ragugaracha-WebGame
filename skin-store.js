@@ -26,6 +26,7 @@ function skinAbout(id) {
 // 캐릭터를 사면 열리는 이야기. 사기 전에 무슨 이야기인지 알 수 있게 첫머리만 적는다. [제목, 소개]
 const STORY_TASTE = Object.freeze({
   "classic-haru": ["어서 오세요|Welcome In|いらっしゃいませ", "편의점 직원은 하루에 이백 명을 만난다. 칠 년 동안, 그의 이름을 물어본 사람은 단 한 명이다.|The clerk meets two hundred people a day. In seven years, only one has ever asked for his name.|コンビニの店員は一日に二百人と会う。七年で、名前を聞いてくれたのはたった一人だった。"],
+  "horror-ren": ["늦은 대답|A Late Answer|遅れた返事", "산장지기 렌은 사요가 무슨 말을 해도 대답해 준다. 아침 인사만 빼고.|Ren, the lodge keeper, answers everything Sayo says. Everything but good morning.|山荘番のレンは、サヨの言葉に何でも答える。朝の挨拶だけを除いて。"],
   "pirate-nagi": ["폭풍 선장의 항해 일지|The Log of Captain Storm|嵐の船長の航海日誌", "허풍쟁이 선장과 거짓말을 고쳐 주는 항해사. 지어낸 이름 하나가 온 바다를 속인다.|A bragging captain and the first mate who corrects every lie. One made-up name fools the whole sea.|ほら吹き船長と、うそを直す航海士。でっち上げた名前ひとつが、海じゅうをだます。"],
   "pirate-shiori": ["보내지 않은 보고서|The Report I Never Sent|送らなかった報告書", "시오리는 선장의 거짓말을 고쳐 주는 항해사다. 그리고 블랙코트의 첩자다.|Shiori is the first mate who corrects the captain's lies. She is also Blackcoat's spy.|シオリは、船長のうそを直す航海士。そして、ブラックコートのスパイだ。"],
   "horror-sayo": ["좋은 아침입니다|Good Morning|おはようございます", "손님은 일곱, 찻잔은 여덟. 안주인 사요의 아침 인사에는 아무도 대답하지 않는다.|Seven guests, eight cups. No one ever answers when Sayo says good morning.|お客は七人、カップは八つ。女主人サヨの朝の挨拶には、誰も返事をしない。"],

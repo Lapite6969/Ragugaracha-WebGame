@@ -179,6 +179,7 @@
         14: ["포그|Fog|フォグ", "눈을 깜빡이지 마. 그때마다 한 걸음씩 가까워지니까.|Do not blink. I come one step closer each time.|まばたきしないで。そのたびに一歩ずつ近づくから。", "안개가… 걷힌다.|The mist… is clearing.|霧が…晴れていく。"],
         18: ["피에로|Pierrot|ピエロ", "와 줬구나! 앉아, 앉아! 빈자리가 있으면 안 되거든!|You came! Sit, sit! There must be no empty seats!|来てくれたのね！座って、座って！空席があっちゃだめなの！", "…박수가, 그쳤어.|...The applause has stopped.|…拍手が、やんだ。"],
         20: ["블랭크|Blank|ブランク", "아무도 보내지 않아. 내일 아침에도 인사해야 하니까.|I will let no one leave. I have to greet them tomorrow morning, too.|誰も行かせない。明日の朝も、挨拶しなきゃいけないから。", "…좋은, 아침…입니다.|...Good... morning.|…おはよう…ございます。"],
+        24: ["빨간 리본|Red Ribbon|赤いリボン", "여기 있죠. 숨소리, 들려요.|You are in there. I can hear you breathing.|いるんでしょう。息、聞こえますよ。", "…역시. 늦게라도, 대답해 주네요.|...I knew it. You do answer, even if it is late.|…やっぱり。遅くても、返事、してくれるんですね。"],
       },
     },
     pink: {

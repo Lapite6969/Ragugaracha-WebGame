@@ -5,7 +5,7 @@
 (function (root) {
   const BOOKS = {
     classic: {
-      mio: { v: "9b2f51b6", rev: 2, title: "내일 돌려주세요|Give It Back Tomorrow|明日返してください", lead: "모든 것을 받아 적는 형사 미오. 수첩에 적히지 않은 사람은 단 한 명뿐이다.|Detective Mio writes everything down. Only one person is missing from the notebook.|何もかも書きとめる刑事ミオ。手帳に載っていない人は、ただ一人。", people: {"clerk": {"cast": "하루", "name": "편의점 직원|Store Clerk|コンビニの店員"}, "hound": {"name": "옛 사수|Former Partner|昔の相棒"}, "mourner": {"name": "문상객|Mourner|弔問客"}}, list: [
+      mio: { v: "250b292c", rev: 2, title: "내일 돌려주세요|Give It Back Tomorrow|明日返してください", lead: "모든 것을 받아 적는 형사 미오. 수첩에 적히지 않은 사람은 단 한 명뿐이다.|Detective Mio writes everything down. Only one person is missing from the notebook.|何もかも書きとめる刑事ミオ。手帳に載っていない人は、ただ一人。", people: {"clerk": {"cast": "하루", "name": "편의점 직원|Store Clerk|コンビニの店員"}, "hound": {"name": "옛 사수|Former Partner|昔の相棒"}, "mourner": {"name": "문상객|Mourner|弔問客"}}, list: [
         {"t": "비 오는 밤의 신고|A Call on a Rainy Night|雨の夜の通報", "s": [1], "m": [[1, 0]]},
         {"t": "문을 세 번 잠그는 사람|The One Who Locks the Door Three Times|鍵を三回たしかめる人", "s": [2], "f": [2]},
         {"t": "먼저 이름을 부르는 쪽|Whoever Says the Name First|先に名前を呼んだ方", "s": [3]},
@@ -23,7 +23,7 @@
         {"t": "음성 메시지 한 개|One Voice Message|メッセージ一件", "s": [19]},
         {"t": "우산을 돌려주러|To Return an Umbrella|傘を返しに", "s": [20], "f": [20], "m": [[20, 20], [21, 0]]},
       ] },
-      haru: { v: "647bd54d", rev: 2, title: "어서 오세요|Welcome In|いらっしゃいませ", lead: "편의점 직원은 하루에 이백 명을 만난다. 칠 년 동안, 그의 이름을 물어본 사람은 단 한 명이다.|The clerk meets two hundred people a day. In seven years, only one has ever asked for his name.|コンビニの店員は一日に二百人と会う。七年で、名前を聞いてくれたのはたった一人だった。", people: {"rookie": {"cast": "유즈"}, "hound": {"name": "옛 사수|Old Partner|昔の相棒"}, "mina": {"name": "꼬마 손님|Little Customer|小さなお客さん"}, "sister": {"name": "문상객|Mourner|弔問客"}, "guest": {"name": "손님|Customer|お客さん"}, "circle": {"name": "우산을 쓴 사람|Person With an Umbrella|傘をさした人"}}, list: [
+      haru: { v: "9e1f7560", rev: 2, title: "어서 오세요|Welcome In|いらっしゃいませ", lead: "편의점 직원은 하루에 이백 명을 만난다. 칠 년 동안, 그의 이름을 물어본 사람은 단 한 명이다.|The clerk meets two hundred people a day. In seven years, only one has ever asked for his name.|コンビニの店員は一日に二百人と会う。七年で、名前を聞いてくれたのはたった一人だった。", people: {"rookie": {"cast": "유즈"}, "hound": {"name": "옛 사수|Old Partner|昔の相棒"}, "mina": {"name": "꼬마 손님|Little Customer|小さなお客さん"}, "sister": {"name": "문상객|Mourner|弔問客"}, "guest": {"name": "손님|Customer|お客さん"}, "circle": {"name": "우산을 쓴 사람|Person With an Umbrella|傘をさした人"}}, list: [
         {"t": "어서 오세요|Welcome In|いらっしゃいませ", "s": [1]},
         {"t": "노란 우산|The Yellow Umbrella|黄色い傘", "s": [2], "f": [2]},
         {"t": "빌려 드립니다|Free to Borrow|お貸しします"},
@@ -60,6 +60,22 @@
         {"t": "박수 소리|The Sound of Applause|拍手の音", "s": [17, 18], "f": [18], "m": [[18, 18]]},
         {"t": "하얀 가면|The White Mask|白い仮面", "s": [20], "f": [20], "m": [[20, 20]]},
         {"t": "좋은 아침입니다|Good Morning|おはようございます", "m": [[21, 0]]},
+      ] },
+      ren: { v: "9bd19b35", rev: 2, title: "늦은 대답|A Late Answer|遅れた返事", lead: "산장지기 렌은 사요가 무슨 말을 해도 대답해 준다. 아침 인사만 빼고.|Ren, the lodge keeper, answers everything Sayo says. Everything but good morning.|山荘番のレンは、サヨの言葉に何でも答える。朝の挨拶だけを除いて。", people: {"towa": {"cast": "토와", "name": "토와|Towa|トワ"}, "coach": {"name": "늙은 마부|Old Coachman|老いた御者"}, "lamp": {"name": "등지기|Lamplighter|灯守"}, "tower": {"name": "탑지기|Tower Keeper|塔の番人"}, "station": {"name": "역무원|Station Attendant|駅員"}, "clown": {"name": "광대|Clown|道化師"}}, list: [
+        {"t": "여덟 번째 찻잔을 놓는 사람|The One Who Sets the Eighth Cup|八つ目のカップを置く人", "s": [1]},
+        {"t": "모르는 사이|Strangers|知らない同士", "s": [2], "f": [2]},
+        {"t": "일곱 사람의 밤|The Night Seven People Remember|七人の夜"},
+        {"t": "잠 오는 차|Tea for Sleep|眠くなるお茶", "s": [9, 22], "f": [22]},
+        {"t": "두드리지 마|Don't Knock|叩かないで", "s": [7]},
+        {"t": "마지막 소절|The Last Line of the Song|最後の一節", "s": [10, 11], "f": [10]},
+        {"t": "탑에서 본 것|What the Tower Saw|塔から見えたもの", "s": [12], "f": [12], "m": [[12, 12]]},
+        {"t": "창에 비친 한 사람|One Reflection|窓に映る一人", "m": [[11, 0]]},
+        {"t": "안개 속으로 돌아선 사람|The One Who Turned Back|霧の中で引き返した人", "s": [13, 14], "f": [14], "m": [[14, 14]]},
+        {"t": "액자를 세운 아침|The Morning the Picture Stood|額縁を立てた朝"},
+        {"t": "문 앞의 빗자루 자국|The Sweep Marks at the Door|扉の前のほうきの跡", "s": [17, 18], "f": [18], "m": [[18, 18]]},
+        {"t": "대답하지 않은 밤|The Night I Didn't Answer|返事をしなかった夜"},
+        {"t": "숨소리|Breathing|息の音", "s": [24], "f": [24]},
+        {"t": "똑, 똑, 똑|Knock, Knock, Knock|コン、コン、コン", "m": [[21, 0]]},
       ] },
     },
     pink: {

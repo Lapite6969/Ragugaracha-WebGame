@@ -243,8 +243,11 @@ function createProgress({ store, now = () => Date.now() }) {
 
   // looks: { orders: { 주문 번호: { item, price, gives, at, status, paidAt } }, use: { plate, who, fx } }
   // 가진 스킨은 따로 적지 않고 결제된 주문에서 셈한다. 환불되면 저절로 빠진다.
+  // 두 번째 주인공은 처음에 첫 주인공의 이야기를 함께 열어 주었다. 자기 이야기가 생긴 뒤에도 그때 산 사람이 보던 이야기가 사라지지 않게, 첫 주인공까지 함께 준다.
+  const EARLY = { until: Date.parse("2026-12-31T12:00:00+09:00"), gives: { "who-horror-ren": "who-horror-sayo", "who-pink-yume": "who-pink-momo" } };
+  const givesOf = (order) => order.paidAt < EARLY.until ? order.gives.flatMap((id) => EARLY.gives[id] ? [id, EARLY.gives[id]] : [id]) : order.gives;
   const looksIn = (data) => {
-    const orders = data.looks?.orders || {}, owned = [...new Set(Object.values(orders).filter((order) => order.status === "paid").flatMap((order) => order.gives))];
+    const orders = data.looks?.orders || {}, owned = [...new Set(Object.values(orders).filter((order) => order.status === "paid").flatMap(givesOf))];
     const use = Object.fromEntries(["plate", "who", "fx"].map((slot) => { const id = data.looks?.use?.[slot]; return [slot, owned.includes(id) && SKIN_SHOP.contains(id).length ? id : null]; }));
     return { orders, owned, use };
   };

@@ -64,6 +64,16 @@ test("산 캐릭터만 봇으로 오고, 나머지 자리는 이야기 없는 �
   assert.ok(!JSON.stringify(hooks.publicRooms?.() || []).includes("castId"));
 });
 
+test("이야기가 하나뿐이던 때 렌이나 유메를 산 사람은 보던 이야기를 잃지 않는다", async (t) => {
+  const { progress } = await setup(t), shop = require("./skins.js"), early = Date.parse("2026-12-31T04:00:00+09:00"), later = Date.parse("2027-01-02T00:00:00+09:00");
+  const buy = async (name, item, paidAt, status = "paid") => { await progress.keepLooks(`google_${name}`, (looks) => { looks.orders[item] = { item, price: 5_000, gives: [item], at: paidAt, status, paidAt }; }); return (await progress.looks(`google_${name}`)).owned; };
+  assert.deepEqual(await buy("가", "who-horror-ren", early), ["who-horror-ren", "who-horror-sayo"]);
+  assert.deepEqual(await buy("나", "who-pink-yume", early), ["who-pink-yume", "who-pink-momo"]);
+  assert.deepEqual(await buy("다", "who-horror-ren", later), ["who-horror-ren"]);
+  assert.deepEqual(await buy("라", "who-horror-ren", early, "cancelled"), []);
+  assert.ok(shop.hasStory("horror", "ren", ["who-horror-ren"]) && !shop.hasStory("horror", "sayo", ["who-horror-ren"]));
+});
+
 test("랭킹전은 30초가 지나면 봇으로 12명을 채우고 30분, 마피아 두 명으로 한다", async (t) => {
   const { hooks, join, open } = await setup(t);
   join("가"); join("나");

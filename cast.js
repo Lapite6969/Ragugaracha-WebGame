@@ -389,7 +389,7 @@
   // 주인공마다 이야기가 다르다. [주인공, 늘 곁에 있는 사람, 또 한 친구]. 새 이야기가 아직 없는 스타일은 처음의 세 사람 가운데 한 명이 주인공이고 이야기는 같다.
   const ROUTES = { ...Object.fromEntries(Object.entries(HEROES).map(([world, three]) => [world, Object.fromEntries(three.map((hero) => [hero.id, [hero, ...three.filter((one) => one !== hero).sort((one) => one.type === (hero.type === "kind" ? "bold" : "kind") ? -1 : 1)].map((one) => one.id)]))])),
     classic: { mio: ["mio", "yuzu", "shiro"], haru: ["haru", "shiro", "mio"] },
-    horror: { sayo: ["sayo", "shizu", "ren"] },
+    horror: { sayo: ["sayo", "shizu", "ren"], ren: ["ren", "sayo", "shizu"] },
     pink: { momo: ["momo", "sora", "kurumi"] },
     pirate: { nagi: ["nagi", "shiori", "hanabi"], shiori: ["shiori", "nagi", "hanabi"] },
   };
