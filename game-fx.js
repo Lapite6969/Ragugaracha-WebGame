@@ -35,7 +35,7 @@ function ownSpot() {
   const pin = appWindowIsOpen("map") && document.querySelector("#gangnamMap .map-own-pin .map-person-halo, #gangnamMap .fx-wave.is-own");
   return FX.centerOf(pin) || { x: window.innerWidth / 2, y: window.innerHeight * .46 };
 }
-const skillSpot = () => (kids.on && document.querySelector("#kidsDock .is-skill")) || $("skillButton");
+const skillSpot = () => $("skillButton");
 function setMood(mood) { for (const element of document.querySelectorAll("#fxMood, .fx-desk")) if ((element.dataset.mood || "") !== mood) element.dataset.mood = mood; }
 const later = (next, before) => Number(next || 0) > Number(before || 0) + 500;
 const newItems = (next, before, wanted = () => true) => { const known = new Set((before || []).map((item) => item.id)); return (next || []).filter((item) => item.id && !known.has(item.id) && wanted(item)); };

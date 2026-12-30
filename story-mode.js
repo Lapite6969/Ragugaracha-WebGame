@@ -102,7 +102,6 @@ const STORY_TIERS = { bronze: "브론즈", silver: "실버", gold: "골드", pla
 /* ---------- 이야기 지도와 주인공 고르기 ---------- */
 
 async function openStoryMode() {
-  if (kidsMode()) { openTutorialPicker(); return; }
   try { await loadStory(); } catch { openTutorialPicker(); return; }
   story.world = uiStyle();
   story.fighting = false;

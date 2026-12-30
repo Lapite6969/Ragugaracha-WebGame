@@ -3,33 +3,8 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const test = require("node:test");
-const { createTranslator } = require("./lang.js");
-const words = require("./lang-words.js");
 
 const read = (name) => fs.readFileSync(path.join(__dirname, name), "utf8");
-
-test("어린이 화면의 글은 모두 영어와 일본어로 옮겨진다", () => {
-  // 고르개(#, [data-...])와 사람 이름은 글이 아니다.
-  const code = read("kids.js").replace(/^\s*\/\/.*$|\/\*.*?\*\//gm, "");
-  const texts = [...code.matchAll(/"([^"\n]*[가-힣][^"\n]*)"/g)].map((found) => found[1]).filter((text) => !/[[#]data-|^\.|^#|[<>=`$]|^\)/.test(text));
-  assert.ok(texts.length > 150, String(texts.length));
-  for (const language of ["en", "ja"]) {
-    const translate = createTranslator(words, language);
-    assert.deepEqual(texts.filter((text) => /[가-힣]/.test(translate(text))), [], language);
-  }
-});
-
-test("어린이 화면은 자기를 쓰는 파일보다 먼저 불러온다", () => {
-  const order = [...read("index.html").matchAll(/<script src="\.\/([\w-]+\.js)/g)].map((found) => found[1]);
-  assert.ok(order.indexOf("tutorial.js") < order.indexOf("kids.js"));
-  assert.ok(order.indexOf("kids.js") < order.indexOf("progress-ui.js"));
-  assert.ok(order.indexOf("kids.js") < order.indexOf("game.js"));
-});
-
-test("설정에서 어린이 모드를 바꿀 수 있다", () => {
-  assert.match(read("progress-ui.js"), /kids: \["어린이 모드", kidsSettings\]/);
-  assert.match(read("kids.js"), /settingsChoices\("kids-mode"/);
-});
 
 test("배포하는 동안 다른 버전의 파일은 저장하지 않는다", () => {
   const { cacheRule } = require("./security-headers.js"), page = read("index.html");
@@ -59,12 +34,6 @@ test("내 직업 그림은 비지 않는다", () => {
   assert.match(read("game.js"), /JOB_ART\.paint\?\.\(\$\("phoneJobPicture"\), me\.jobId\)/);
 });
 
-test("랭킹전에서는 어린이 화면을 켜지 않는다", () => {
-  const source = /^function kidsPlaying\(\).*$/m.exec(read("kids.js"))[0];
-  const playing = (mode, state) => Function("kidsMode", "state", `${source} return kidsPlaying();`)(() => mode, state);
-  const game = { screen: "gameScreen", game: {} };
-  assert.equal(playing(true, { ...game, room: { ranked: false } }), true);
-  assert.equal(playing(true, { ...game, room: { ranked: true } }), false);
-  assert.equal(playing(false, { ...game, room: { ranked: false } }), false);
-  assert.equal(playing(true, { ...game, screen: "lobbyScreen", room: null }), false);
+test("어린이 모드는 남아 있지 않다", () => {
+  for (const file of ["index.html", "game.js", "progress-ui.js", "tutorial.js", "server.js", ".assetsignore"]) assert.doesNotMatch(read(file), /kids/i, file);
 });

@@ -80,7 +80,7 @@ const THEME_LIVE = (() => {
   function show() {
     cancelAnimationFrame(frame); frame = 0; undo?.(); undo = null; layer?.remove(); layer = null; paint = null;
     const make = STYLES[uiStyle()], desk = document.querySelector(".app-shell > .fx-desk");
-    if (!make || !desk || kidsMode()) return;
+    if (!make || !desk) return;
     layer = document.createElement("div"); layer.id = "themeLive"; layer.setAttribute("aria-hidden", "true"); desk.append(layer);
     paint = make();
     paint?.(7.5);
@@ -111,7 +111,7 @@ const OPEN_MARK = (() => {
   }
   function show(element) {
     const style = uiStyle(), parts = PARTS[style], frame = element.querySelector(INSIDE) || element;
-    if (!parts || FX.level !== "full" || kidsMode() || document.hidden || document.body.matches(".game-starting, .movie-on, .story-talking") || performance.now() - last < 220) return;
+    if (!parts || FX.level !== "full" || document.hidden || document.body.matches(".game-starting, .movie-on, .story-talking") || performance.now() - last < 220) return;
     const place = placeOf(frame);
     if (place.width < 120 || place.height < 80) return;
     last = performance.now();

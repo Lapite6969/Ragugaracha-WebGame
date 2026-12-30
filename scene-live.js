@@ -142,7 +142,7 @@ c*=1.-.42*smoothstep(.45,1.05,length((v-.5)*vec2(1.15,1.)));c=mix(c,vec3(0.),dim
     try { await image.decode(); } catch { root.classList.remove("scene-live"); return; } // 그림은 themes.css 의 바탕이 그대로 보여 준다
     if (wanted !== style) return;
     root.classList.add("scene-on");
-    if (calm() || kidsMode() || (!canvas && !begin())) { root.classList.remove("scene-live"); return; }
+    if (calm() || (!canvas && !begin())) { root.classList.remove("scene-live"); return; }
     picture = null;
     if (!use(style)) { root.classList.remove("scene-live"); return; }
     if (WORLDS[style]?.art) await document.fonts?.load('40px "RaguDoHyeon"', "가").catch(() => {});

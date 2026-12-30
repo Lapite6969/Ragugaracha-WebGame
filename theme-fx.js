@@ -204,7 +204,7 @@ const THEME_FX = (() => {
   let worn = "";
   function wear(style) { worn = style; }
   function current(skin = "") {
-    if (typeof uiStyle !== "function" || (typeof kids === "object" && kids.on)) return null;
+    if (typeof uiStyle !== "function") return null;
     const style = worn || skin || myLook()?.fx || uiStyle();
     return LOOKS[style] ? style : null;
   }

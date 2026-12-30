@@ -1292,7 +1292,7 @@ for (const [job, course] of Object.entries(TUTORIAL_JOBS)) {
 /* ---------- 진행 ---------- */
 
 // 배우는 화면은 어디서 열든 인물이 말로 설명한다. 글과 꾸밈은 처음 열 때 받고(story-mode.js 의 loadStory), 못 받으면 글만 보인다.
-const storyWorld = () => kidsMode() ? null : globalThis.STORY?.WORLDS[uiStyle()] || null;
+const storyWorld = () => globalThis.STORY?.WORLDS[uiStyle()] || null;
 const lessonSteps = (course = TUTORIAL_COURSES[tutorial.course]) => tutorial.story?.steps ? tutorial.story.steps.map((index) => course.steps[index]) : course.steps;
 // 이야기 글은 말투까지 맞춰 써 두었으므로 이름만 그 세계의 것으로 바꾼다.
 function storyText(text) {
@@ -1332,7 +1332,7 @@ function renderTutorialPicker() {
 // story 는 스토리 모드에서 열었을 때 넘어온다: { steps: 배울 문제의 번호, done: 다 배운 뒤 할 일 }
 function startTutorial(course, story = null) {
   if (!TUTORIAL_COURSES[course]) return;
-  if (!kidsMode() && !globalThis.STORY) loadStory().then(() => { if (state.tutorialMode && !kids.lesson) renderTutorial(); }).catch(() => {});
+  if (!globalThis.STORY) loadStory().then(() => { if (state.tutorialMode) renderTutorial(); }).catch(() => {});
   if (!state.tutorialMode) tutorial.previous = { room: state.room, game: state.game, selectedPlayerId: state.selectedPlayerId, jobPick: state.jobPick, skillPick: state.skillPick, skillMenuOpen: false, mapCamera: state.mapCamera, socialMapPins: state.socialMapPins, hiddenPlayerLocationIds: state.hiddenPlayerLocationIds, quickActionsOpen: state.quickActionsOpen };
   Object.assign(tutorial, { course, story, intro: story?.intro || "", index: 0, pick: -1, pickedAt: 0, place: "", visited: new Set(), incidentAt: story?.says ? new Date().setHours(21, 0, 0, 0) : Math.floor(Date.now() / 60_000) * 60_000 - 60_000 });
   state.tutorialMode = true;
@@ -1344,7 +1344,6 @@ function startTutorial(course, story = null) {
   state.mapCamera = { scale: 1, x: 0, y: 0 };
   state.socialMapPins = new Set();
   state.hiddenPlayerLocationIds = new Set();
-  if (kidsMode()) { startKidsLesson(course); return; }
   document.body.classList.add("tutorial-active");
   $("tutorialGuide").classList.remove("hidden");
   renderTutorial();
@@ -1362,7 +1361,6 @@ function tickTutorial() {
 }
 function stopTutorialRun() {
   state.tutorialMode = false;
-  kids.lesson = null;
   clearInterval(tutorial.clock);
   document.body.classList.remove("tutorial-active", "tutorial-actions", "tutorial-slim");
   for (const part of TUTORIAL_FLOOR) document.querySelector(part)?.style.removeProperty("display");
@@ -1531,7 +1529,7 @@ function renderTutorialGuide(course, step, pick, finished) {
 
 // 안내창이 차지한 높이만큼 게임 창을 비켜 준다(좁은 화면에서는 안내창이 아래에 붙는다).
 function layoutTutorial() {
-  if (!state.tutorialMode || kids.lesson) return;
+  if (!state.tutorialMode) return;
   const screen = document.querySelector("#gameScreen .phone-screen")?.getBoundingClientRect();
   // 가로로 눕힌 휴대폰은 창을 보는 동안 아래 단추를 치워 자리를 만든다.
   const flat = window.innerHeight <= 520 && window.innerWidth < 900 && document.querySelector("#gameScreen .phone-app:not(.hidden)");
@@ -1592,7 +1590,7 @@ const TUTORIAL_FLOOR = ["#gameScreen .phone-bottom", "#phoneHome .phone-app-grid
 // 눌러야 할 곳이 다른 것에 덮이거나 화면 밖에 있으면 배우기가 멈춘다. 먼저 자리를 다시 잡고, 그래도 가려져 있으면 안내창에서 대신 누르게 한다.
 let tutorialHidden = 0, tutorialLooked = 0;
 function rescueTutorial() {
-  if (!state.tutorialMode || kids.lesson || document.hidden) { tutorialHidden = 0; return; }
+  if (!state.tutorialMode || document.hidden) { tutorialHidden = 0; return; }
   const target = document.querySelector(".tutorial-target"), spot = target?.querySelector(".map-destination-hit") || target, box = spot?.getBoundingClientRect();
   const waiting = tutorial.pick < 0 && !tutorial.intro && currentTutorialStep()?.picks?.some((pick) => pick.on);
   if (!waiting || !$("storyTalk").classList.contains("hidden")) { tutorialHidden = 0; return; }
@@ -1633,7 +1631,7 @@ function tutorialPickAt(event) {
   return best;
 }
 function captureTutorialPointer(event) {
-  if (!state.tutorialMode || kids.lesson || event.target?.closest?.("#tutorialGuide, #storyTalk")) return;
+  if (!state.tutorialMode || event.target?.closest?.("#tutorialGuide, #storyTalk")) return;
   // 연습 중에는 실제 게임 동작이 일어나지 않게 막고, 고른 것만 처리한다. 스크롤은 그대로 된다.
   event.stopImmediatePropagation();
   if (event.type === "mousedown" && event.target.closest("input, textarea, select")) event.preventDefault();

@@ -378,7 +378,7 @@
   /* ---------- 화면에 적용하기 ---------- */
   const html = document.documentElement;
   const code = () => root.LANG?.code || "ko";
-  const active = () => { const id = html.dataset.uiStyle; return WORLDS[id] && !html.classList.contains("kids-on") && !(typeof kids === "object" && kids.on) ? id : ""; };
+  const active = () => { const id = html.dataset.uiStyle; return WORLDS[id] ? id : ""; };
   // 결제, 개인정보, 출처 안내는 뜻이 달라지면 안 되므로 이름도 말투도 그대로 둔다.
   const built = new Map(), caches = new Map(), shownText = new WeakMap(), shownAttribute = new WeakMap();
   const tool = (kind, id, language) => {
@@ -413,7 +413,7 @@
     cache.set(text, result);
     return result;
   }
-  const SKIP = "script, style, textarea, template, #kidsGame, .home-legal, .business-info-dialog, [data-plain]";
+  const SKIP = "script, style, textarea, template, .home-legal, .business-info-dialog, [data-plain]";
   function applyText(node) {
     const parent = node.parentElement, value = node.nodeValue;
     if (!parent || !value || !/\S/.test(value)) return;

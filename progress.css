@@ -112,8 +112,6 @@ progress::-moz-progress-bar { background: repeating-linear-gradient(90deg, var(-
 .settings-menu .is-bag i::before { content: ""; position: absolute; top: 14px; left: 16px; width: 8px; height: 10px; background: #ffd84a; }
 .settings-menu .is-auto i { background: #ffd84a; color: #111; }
 .settings-menu .is-auto i::before { content: "▶"; }
-.settings-menu .is-kids i { border-radius: 10px; background: #1b8a4b; }
-.settings-menu .is-kids i::before { content: ""; position: absolute; inset: 9px 7px; border-radius: 5px; background: #ffd75a; }
 .settings-menu button:last-child:nth-child(odd) { grid-column: 1 / -1; min-height: 96px; }
 .settings-head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
 .settings-head h2 { margin: 0; font: 700 20px var(--font-display); }

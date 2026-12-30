@@ -402,7 +402,7 @@ function bossPicture(name, small = true) {
 // look: 산 스킨으로 바꾼 모습 { plate: 스타일, who: "스타일-캐릭터", fx: 스타일 }. 서버가 이름 옆에 함께 보낸다.
 const skinFace = (look) => /^[a-z]+-[a-z0-9-]+$/.test(look?.who || "") ? `./assets/cast/face/${look.who}.webp` : "";
 function myLook() {
-  const use = typeof progressUi === "object" && !kidsMode() ? progressUi.data?.looks?.use : null;
+  const use = typeof progressUi === "object" ? progressUi.data?.looks?.use : null;
   return use ? { plate: use.plate?.slice(6) || null, who: use.who?.split("-").slice(1).join("-") || null, fx: use.fx?.slice(3) || null } : null;
 }
 // 이름표를 산 사람의 이름은 그 바탕 위에 쓴다.
@@ -411,7 +411,7 @@ function avatarMarkup(name, picture = null, className = "post-avatar", frame = n
   const skin = skinFace(look);
   const safePicture = typeof picture === "string" && /^https:\/\/[a-z0-9.-]+\.googleusercontent\.com\//i.test(picture) ? picture : "";
   const border = profileFrameMarkup(frame);
-  return '<span class="' + className + (border ? ' has-frame"' + (color ? ' data-ui-color="--player-color:' + color + '"' : "") : '"') + '>' + (skin ? '<img class="cast-face-icon" src="' + skin + '" alt="" />' : safePicture ? '<img src="' + esc(safePicture) + '" alt="" referrerpolicy="no-referrer" />' : '<img class="cast-face-icon" src="' + (bossPicture(name) || CAST.portrait(String(name || "게스트"), kidsMode() ? "classic" : uiStyle())) + '" alt="" />') + border + '</span>';
+  return '<span class="' + className + (border ? ' has-frame"' + (color ? ' data-ui-color="--player-color:' + color + '"' : "") : '"') + '>' + (skin ? '<img class="cast-face-icon" src="' + skin + '" alt="" />' : safePicture ? '<img src="' + esc(safePicture) + '" alt="" referrerpolicy="no-referrer" />' : '<img class="cast-face-icon" src="' + (bossPicture(name) || CAST.portrait(String(name || "게스트"), uiStyle())) + '" alt="" />') + border + '</span>';
 }
 function durationLabel(minutes) { return minutes === 60 ? "1시간" : `${minutes}분`; }
 function userNickname() { return state.nickname || "게스트"; }
@@ -481,7 +481,7 @@ function soundSettings() {
 }
 function openSoundSettings() {
   toggleVolumePanel(false);
-  if (state.screen === "gameScreen" || state.room || kidsMode()) openModal({ title: "소리와 효과", body: soundSettings(), hideCancel: true });
+  if (state.screen === "gameScreen" || state.room) openModal({ title: "소리와 효과", body: soundSettings(), hideCancel: true });
   else { openSettingsScreen(); openSettingsPage("sound"); }
   renderVolumePanel();
   renderFxLevels();
@@ -491,7 +491,7 @@ function playSfx(name) {
   if (SOUND.has(name)) { SOUND.play(name, gameSoundVolume(SFX[name] ? name : "made")); return; }
   const url = SFX[name];
   // 다른 스타일의 소리를 아직 못 받았으면 기본 화면의 소리로 대신하지 않고 조용히 넘어간다.
-  if (!url || (uiStyle() !== "classic" && !kids.on)) return;
+  if (!url || uiStyle() !== "classic") return;
   let audio = sfxPlayers.get(name);
   if (!audio) {
     audio = new Audio(url);
@@ -530,7 +530,7 @@ function playAudioToEnd(url, name, voice = false) {
 
 function playSfxToEnd(name) {
   if (SOUND.has(name)) { playSfx(name); return new Promise((resolve) => setTimeout(resolve, 2_000)); }
-  return uiStyle() !== "classic" && !kids.on ? Promise.resolve() : playAudioToEnd(SFX[name], name);
+  return uiStyle() !== "classic" ? Promise.resolve() : playAudioToEnd(SFX[name], name);
 }
 
 // 제때 나오지 못한 안내는 버린다. 화면이 꺼졌거나 다른 탭에 있는 동안 밀린 안내가 나중에 몰아서 나오지 않게 한다.
@@ -552,7 +552,7 @@ function stopAnnouncements() {
 }
 
 function playVoice(name) {
-  if (uiStyle() !== "classic" && !kids.on) return playStyleVoice(name);
+  if (uiStyle() !== "classic") return playStyleVoice(name);
   const url = VOICE[name];
   if (!url) return Promise.resolve();
   // 녹음된 음성은 한국어뿐이라, 다른 언어로 볼 때는 브라우저 음성으로 읽는다.
@@ -643,7 +643,7 @@ function speechToast(message, voiceName, useBrowserSpeech = false) {
   if (notice) notice.textContent = message;
   clearTimeout(state.toastTimer);
   state.toastTimer = setTimeout(() => element.classList.remove("visible"), 4000);
-  if (uiStyle() !== "classic" && !kids.on) { if (voiceName || useBrowserSpeech) void playStyleVoice(voiceName || message); }
+  if (uiStyle() !== "classic") { if (voiceName || useBrowserSpeech) void playStyleVoice(voiceName || message); }
   else if (LANG.code !== "ko" && (voiceName || useBrowserSpeech)) void speakSystemText(message);
   else if (voiceName && VOICE[voiceName]) void playVoice(voiceName);
   else if (useBrowserSpeech) void speakSystemText(message);
@@ -666,7 +666,6 @@ function showScreen(id) {
   });
   state.screen = id;
   document.dispatchEvent(new CustomEvent("screenchange", { detail: id }));
-  syncKidsScreen();
   renderMatchStatus();
   if (id === "lobbyScreen") {
     const lobby = $("lobbyScreen");
@@ -724,9 +723,9 @@ function openModal({ title, body, kicker = "라꾸까라차 / 안내", confirmTe
   $("modalConfirm").focus({ preventScroll: true });
 }
 
-// 처음 온 사람이 어디까지 놀다 가는지 센다. 이름과 계정은 보내지 않고, 어린이 모드에서는 세지 않는다.
+// 처음 온 사람이 어디까지 놀다 가는지 센다. 이름과 계정은 보내지 않는다.
 function countStep(name, details = {}) {
-  if (typeof gtag !== "function" || kidsMode()) return;
+  if (typeof gtag !== "function") return;
   gtag("event", name, { style: uiStyle(), ...details });
 }
 function audit(event, roomId = state.room?.id || null, nickname = userNickname()) {
@@ -1296,8 +1295,6 @@ const GAME_APP_WINDOWS = Object.freeze({
   garage: { id: "garageApp", label: "정비소" }, restaurant: { id: "restaurantApp", label: "식당" }, church: { id: "churchApp", label: "교회" },
 });
 function appWindowIsOpen(view) {
-  // 어린이 화면에서는 지도가 늘 보이고, 나머지는 하나만 열린다.
-  if (kids.on) return view === "map" || (view === "chat" && kids.view === "talk") || (view === "vote" && kids.view === "vote") || (view === "social" && kids.view === "clue");
   const spec = GAME_APP_WINDOWS[view];
   return Boolean(spec && !$(spec.id)?.classList.contains("hidden"));
 }
@@ -1410,7 +1407,7 @@ function renderRestaurantSoupStage(level) {
   if (!image) return;
   const stage = Math.max(0, Math.min(15, Math.floor(Number(level) || 0)));
   // 세계마다 다른 음식(#s0 ~ #s15)
-  const soup = kids.on || uiStyle() === "classic" ? "./assets/soup-stages/soup-" + String(stage).padStart(2, "0") + ".svg?v=soup-empty-click-clock-20261223q" : `./assets/themes/${uiStyle()}-soup.svg#s${stage}`;
+  const soup = uiStyle() === "classic" ? "./assets/soup-stages/soup-" + String(stage).padStart(2, "0") + ".svg?v=soup-empty-click-clock-20261223q" : `./assets/themes/${uiStyle()}-soup.svg#s${stage}`;
   if (image.getAttribute("src") !== soup) image.src = soup;
   image.alt = stage === 0 ? "\uAD6D\uBB3C\uC774 \uBE44\uC6CC\uC9C4 \uADF8\uB987" : "\uAD6D\uBB3C\uC774 " + stage + "\uB2E8\uACC4 \uB0A8\uC740 \uC21C\uB450\uBD80\uCC0C\uAC1C";
 }
@@ -1862,7 +1859,6 @@ function raisePhoneAppWindow(view) {
   renderAppWindowTaskbar();
 }
 function focusPhoneAppWindow(view) {
-  if (kids.on) { showKidsApp(view); return; }
   const spec = GAME_APP_WINDOWS[view];
   if (!spec) return;
   if (view === "chat" || view === "social" || view === "vote" || view === "subscriptions") {
@@ -2248,15 +2244,6 @@ function reflectAssistantGameAction(assistantAction) {
   const actionKey = `${state.game?.startedAt || 0}:${assistantAction?.id || 0}`;
   if (!assistantAction?.id || actionKey === state.assistantUiRunningKey || actionKey === state.lastAssistantUiActionKey) return;
   if (userControlsFacility()) { takeFacilityControl(); return; }
-  if (kids.on) {
-    state.lastAssistantUiActionKey = actionKey;
-    // 기본 화면에서 버튼을 찾아 누르는 만큼 기다린다. 바로 보내면 대기 시간이 덜 끝났을 때가 있다.
-    setTimeout(() => {
-      if (!kids.on || !state.game || state.game.ended || userControlsFacility()) return;
-      if (!runKidsAssistant(assistantAction)) onlineSend("game.assistant.action.failed", { id: assistantAction.id });
-    }, 1_200);
-    return;
-  }
   state.assistantUiRunningKey = actionKey;
   void runAssistantUiAction(assistantAction).then((succeeded) => {
     state.assistantUiRunningKey = "";
@@ -3700,7 +3687,6 @@ function renderGame() {
   renderGameActionPanel();
   refreshActionNavigation();
   restoreTextInputState($("gameScreen"), textInputs);
-  renderKids();
 }
 
 function stopChurchPrayerHold(sendRelease = true, resetPosition = true) {
@@ -4093,7 +4079,7 @@ function applyMapCamera() {
   const { x, y, scale } = state.mapCamera;
   const visibleSize = 600 / scale;
   svg.setAttribute("viewBox", `${x} ${y} ${visibleSize} ${visibleSize}`);
-  if (width && height && !kids.on) {
+  if (width && height) {
     svg.style.setProperty("--map-text", `${mapTextSize(scale, visibleSize / Math.min(width, height)).toFixed(1)}px`);
     svg.classList.toggle("is-far", scale < MAP_CLOSE);
     tidyMap(svg);
@@ -4155,7 +4141,7 @@ function tidyMap(svg) {
     if (mark.order <= 4) taken.push([x - mark.gap * .8, y - mark.gap * .8, x + mark.gap * .8, y + mark.gap * .8]);
   }
   // 시설은 그림만으로 알 수 있으므로 이름은 지금 갈 곳이거나, 고르는 중이거나, 지도를 키웠을 때만 쓴다.
-  const close = kids.on || state.mapCamera.scale >= 1.6 || Boolean(svg.closest(".is-facility-picking"));
+  const close = state.mapCamera.scale >= 1.6 || Boolean(svg.closest(".is-facility-picking"));
   for (const { group, x, y, gap, order, key, old, picked, quiet } of marks) {
     const name = group.querySelector(":scope > text");
     if (!name) continue;
@@ -4246,7 +4232,7 @@ function mapDongLabels(world) {
 // 동네와 길만 있는 바탕 지도. 랭킹전에서 시작 위치를 고를 때도 쓴다.
 function mapBaseMarkup(world, inside = "") {
   // 화면 스타일마다 다른 세계의 지도(바다와 섬, 던전의 방, 별자리 …). 칸과 동네의 자리는 같다.
-  const style = kids.on ? "classic" : uiStyle(), dongLabels = mapDongLabels(world);
+  const style = uiStyle(), dongLabels = mapDongLabels(world);
   if (style !== "classic") {
     const kind = ["horror", "pirate", "dungeon"].includes(style) ? "webp" : "svg", art = `./assets/themes/${style}-`, things = WORLD_THINGS.map((id, index) => `<svg id="world-${id}" viewBox="${index * 48} 0 48 48" width="34" height="34"><image href="${art}things.svg" width="336" height="48"/></svg>`).join("");
     return `<defs>${things}</defs><rect width="600" height="600" class="map-land"/><image class="map-style-art" href="${art}map.${kind}" width="600" height="600" preserveAspectRatio="none"/><g class="map-safe-margin" transform="translate(0 12) scale(1 .96)"><image class="map-style-art" href="${art}map.${kind}" width="600" height="600" preserveAspectRatio="none"/>${dongLabels}${inside}</g>`;
@@ -4277,7 +4263,7 @@ function renderMapApp() {
   // 지도 오른쪽 끝에서는 이름이 잘리므로 핀 왼쪽에 쓴다.
   // 한글과 일본어 글자는 영어 글자보다 두 배쯤 넓다.
   const nameWidth = (name) => Array.from(WORLD.t(LANG.t(name))).reduce((sum, letter) => sum + (letter > "\u2e80" ? 1 : .6), 0);
-  const labelSize = !kids.on ? parseFloat($("gangnamMap").querySelector(".gangnam-map-svg")?.style.getPropertyValue("--map-text")) || 18 : smallScreen() ? 21 : 14;
+  const labelSize = parseFloat($("gangnamMap").querySelector(".gangnam-map-svg")?.style.getPropertyValue("--map-text")) || 18;
   const labelX = (x, gap, name) => Number(x) + gap + nameWidth(name) * labelSize > 600 ? `text-anchor="end" x="${Number(x) - gap}"` : `x="${Number(x) + gap}"`;
   const selectedSubscriptionCells = Array.isArray(state.selectedSubscriptionCells) ? state.selectedSubscriptionCells : [];
   const mapCellHoverTargets = Array.from({ length: 144 }, (_, index) => {
@@ -4295,7 +4281,7 @@ function renderMapApp() {
   const mapRoot = $("gangnamMap");
   let mapSvg = mapRoot.querySelector(".gangnam-map-svg");
   // 바탕 그림은 한 번만 그린다. 화면 스타일이 바뀌었을 때만 새로 그린다.
-  const land = kids.on || !WORLD.ready ? "classic" : uiStyle();
+  const land = !WORLD.ready ? "classic" : uiStyle();
   if (mapSvg?.dataset.land !== land) {
     mapRoot.innerHTML = `<svg class="gangnam-map-svg" data-land="${land}" viewBox="0 0 600 600" preserveAspectRatio="xMidYMid meet" role="presentation">${mapBaseMarkup(world, '<g id="mapDynamicLayer"></g>')}</svg>`;
     mapSvg = mapRoot.querySelector(".gangnam-map-svg");
@@ -5630,7 +5616,6 @@ function startOnlineTicker() {
     $("gameFooterMessage").textContent = "남은 시간 " + formatTimer(remaining);
     renderGameTaskbarNotice(state.game, currentPlayer());
     $("voteAppClock").textContent = vote.status === "active" ? formatTimer(vote.seconds) : "";
-    renderKids();
   }, 1000);
 }
 
@@ -6184,7 +6169,6 @@ function setupEvents() {
   setupFacilityPuzzleInteractions();
   setupTutorial();
   setupStory();
-  setupKids();
   setupGameFx();
   document.addEventListener("pointerdown", unlockGameAudio, true);
   document.addEventListener("keydown", unlockGameAudio, true);

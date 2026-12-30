@@ -6541,7 +6541,7 @@ body.game-immersive .phone-home-heading .phone-role-badge { padding: 5px 10px; f
 .map-incident-pin.is-blood path { fill: #fff; stroke: none; }
 .map-incident-pin text { fill: #8c0f18; font: 400 15px var(--sans); text-anchor: middle; paint-order: stroke; stroke: #fff; stroke-width: 5px; stroke-linejoin: round; }
 .map-incident-pin.is-blood text { fill: #93400c; }
-/* 지도 글자: 크기는 applyMapCamera()가 창 크기에 맞춘다. 어린이 화면은 kids.css 를 따른다. */
+/* 지도 글자: 크기는 applyMapCamera()가 창 크기에 맞춘다. */
 body.game-immersive #mapApp :is(.map-player-pin, .map-vehicle-marker, .map-facility-marker, .map-route-pin, .map-social-pin, .map-watch-pin, .map-nearby-pin, .map-incident-pin, .map-herb-pin, .map-illusion-pin, .map-job-cell, .map-recorded-player-pin) text:not(.map-facility-symbol, .map-social-mark),
 body.game-immersive #mapApp .map-bus-paused { font: 400 calc(var(--map-text, 18px) * var(--name-scale, 1)) var(--sans) !important; stroke-width: calc(var(--map-text, 18px) * .3) !important; }
 /* 멀리서 볼 때는 동네 이름을 감추고, 바탕 그림은 옅게 깔아 핀이 먼저 보이게 한다. */

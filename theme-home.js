@@ -194,7 +194,7 @@
   let hero = null, heroSaid = "";
   // 고른 주인공의 그림이 아직 없으면 그림이 있는 사람이 대신 선다.
   const heroNow = () => {
-    if (!WORLD.id || typeof kidsMode === "function" && kidsMode()) return null;
+    if (!WORLD.id) return null;
     const drawn = (CAST.HEROES[WORLD.id] || []).filter((who) => CAST.ART[`${WORLD.id}-${who.id}`]);
     return drawn.find((who) => who.id === storyOwn(WORLD.id).hero) || drawn[0] || null;
   };
