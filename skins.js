@@ -6,7 +6,7 @@
   const WORLDS = Object.freeze({ classic: "클래식", horror: "호러", pink: "핑크핑크", cyber: "사이버펑크", dungeon: "던전", pirate: "해적", space: "우주", dev: "개발자" });
   // 스타일마다 고를 수 있는 캐릭터(assets/cast 의 그림 이름)
   const PEOPLE = Object.freeze({
-    classic: ["classic-mio", "classic-yuzu", "classic-shiro", "classic-hanbyeol", "classic-seoyun", "classic-yuna"], horror: ["horror-sayo", "horror-towa", "horror-shizu", "horror-ren", "horror-lea", "horror-eve", "horror-mori"], pink: ["pink-momo", "pink-sora", "pink-kurumi", "pink-yume", "pink-mochi", "pink-latte", "pink-pudding"],
+    classic: ["classic-mio", "classic-yuzu", "classic-shiro", "classic-haru", "classic-hanbyeol", "classic-seoyun", "classic-yuna"], horror: ["horror-sayo", "horror-towa", "horror-shizu", "horror-ren", "horror-lea", "horror-eve", "horror-mori"], pink: ["pink-momo", "pink-sora", "pink-kurumi", "pink-yume", "pink-mochi", "pink-latte", "pink-pudding"],
     cyber: ["cyber-neon", "cyber-arc", "cyber-yuki"], dungeon: ["dungeon-ria", "dungeon-serena", "dungeon-miel"], pirate: ["pirate-nagi", "pirate-shiori", "pirate-marie", "pirate-coral", "pirate-isla"],
     space: ["space-nova", "space-luna", "space-stella"], dev: ["dev-pi", "dev-ruby", "dev-lint"],
   });
@@ -27,8 +27,9 @@
   const bossesOf = (world) => (BOSSES[world] || []).map((stage) => `boss-${world}-${stage}`);
   const bossSale = () => BOSS_OPEN;
   // 자기 이야기가 따로 있는 주인공. 첫 번째 사람의 이야기가 그 테마의 기본 이야기다. 여기 없는 테마는 이야기 하나를 모두가 함께 쓴다.
-  const STORIES = Object.freeze({ classic: ["mio"], horror: ["sayo"], pink: ["momo"], pirate: ["nagi", "shiori"] });
+  const STORIES = Object.freeze({ classic: ["mio", "haru"], horror: ["sayo"], pink: ["momo"], pirate: ["nagi", "shiori"] });
   const FREE = "classic"; // 처음부터 누구나 쓰는 테마. 첫 이야기에서 게임을 배우므로 이야기도 무료다.
+  const FREE_STORY = `${FREE}-${STORIES[FREE][0]}`; // 누구나 보는 이야기. 같은 테마라도 다른 주인공의 이야기는 그 캐릭터를 사야 열린다.
   // 캐릭터를 사면 그 테마의 화면, 이야기, 음악이 함께 열린다. 의상과 보스를 산 사람도 같다.
   const peopleOf = (world, owned) => owned.filter((id) => ["who", "dress", "boss"].includes(kindOf(id)) && worldOf(id) === world).map((id) => pictureOf(id).split("-")[1]);
   const hasTheme = (world, owned = []) => world === FREE || peopleOf(world, owned).length > 0;
@@ -73,7 +74,7 @@
   // 그림이 있는 자리. 보스와 캐릭터는 폴더가 다르다. size: ""(보통) · "m"(작은 전신) · "face"(얼굴)
   const fileOf = (picture, size = "") => /^[a-z]+-\d+$/.test(picture) ? `./assets/boss/${size === "face" ? "face/" : ""}${picture}.webp` : `./assets/cast/${size ? `${size}/` : ""}${picture}.webp`;
 
-  const api = { WORLDS, PEOPLE, DRESSES, BOSSES, PRICE, KINDS, SLOTS, items, contains, partsOf, bossesOf, bossSale, STORIES, FREE, hasTheme, hasStory, hasSong, hasBot, fileOf, quote, kindOf, worldOf, pictureOf, worthOf };
+  const api = { WORLDS, PEOPLE, DRESSES, BOSSES, PRICE, KINDS, SLOTS, items, contains, partsOf, bossesOf, bossSale, STORIES, FREE, FREE_STORY, hasTheme, hasStory, hasSong, hasBot, fileOf, quote, kindOf, worldOf, pictureOf, worthOf };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.SKINS = api;
 }(typeof globalThis === "undefined" ? this : globalThis));

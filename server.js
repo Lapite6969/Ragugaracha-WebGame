@@ -451,7 +451,7 @@ async function pruneAudit() {
   await fs.rename(temporary, AUDIT_FILE);
 }
 
-// 산 이야기의 대본. 그 캐릭터를 산 계정에만 준다. 무료 이야기는 assets/story 에서 바로 나간다.
+// 산 이야기의 대본. 그 캐릭터를 산 계정에만 준다. 누구나 보는 첫 이야기 하나만 assets/story 에서 바로 나간다.
 async function serveStory(req, res, name) {
   const [, world, hero, lang] = /^([a-z]+)-([a-z]+)-(ko|en|ja)$/.exec(name) || [], subject = currentGoogleSession(req)?.subject;
   if (!world || !Object.hasOwn(SKINS.WORLDS, world)) { sendJson(res, 404, { error: "이야기를 찾을 수 없습니다." }); return; }
@@ -470,7 +470,7 @@ async function serveStatic(pathname, res, visitor = {}) {
   try { decoded = decodeURIComponent(requested); } catch { res.writeHead(400); res.end("Bad request"); return; }
   if (/^\/(?:data(?:\/|$)|\.env(?:[./]|$))/i.test(decoded)) { res.writeHead(404); res.end("Not found"); return; }
   const isPublicAsset = /^\/assets\/(?:[a-z0-9_-]+\/){0,3}[a-z0-9_-]+\.(?:json|svg|webp|png|jpe?g|wav|ogg|mp3|woff2)$/i.test(decoded);
-  const isSold = decoded.startsWith("/assets/story/") && !decoded.startsWith(`/assets/story/${SKINS.FREE}-`);
+  const isSold = decoded.startsWith("/assets/story/") && !decoded.startsWith(`/assets/story/${SKINS.FREE_STORY}-`);
   if (isSold || (!PUBLIC_FILES.has(decoded) && !isPublicAsset)) { res.writeHead(404); res.end("Not found"); return; }
   res.setHeader("Content-Security-Policy", securityHeaders(SECURITY_HASHES, decoded)["Content-Security-Policy"]);
   const fullPath = path.resolve(ROOT, `.${decoded}`);

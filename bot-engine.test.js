@@ -423,6 +423,8 @@ test("봇은 이름을 줄여 불러도, 이름 없이 이어 말해도 자기�
   assert.equal(new Set(heroes.map((player) => player.nickname)).size, heroes.length);
   assert.deepEqual(BotBrain.mentionedPlayers("렌아 어디야", heroes).map((player) => player.nickname), ["렌"]);
   assert.deepEqual(BotBrain.mentionedPlayers("렌즈 닦고 트렌드 봤어", heroes), []);
+  for (const text of ["하루 종일 어디 있었어", "하루만 더 버티자", "하루가 다 갔네", "하루에 세 번"]) assert.deepEqual(BotBrain.mentionedPlayers(text, heroes), [], text);
+  for (const text of ["하루야 하루 종일 어디 있었어", "하루에게 물어보자", "하루의 위치가 이상해"]) assert.deepEqual(BotBrain.mentionedPlayers(text, heroes).map((player) => player.nickname), ["하루"], text);
   assert.equal(BotBrain.understand("주소 불러라"), "private");
   assert.equal(BotBrain.understand("확성기야 너가 마피아인거 아니까 조용히 있고"), "accuse");
   const { room, host, internals } = makeHarness();

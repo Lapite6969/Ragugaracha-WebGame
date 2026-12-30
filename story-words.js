@@ -142,6 +142,7 @@
         14: ["네로|Nero|ネロ", "뒤를 봐. 아니, 이미 늦었어.|Look behind you. No, too late.|後ろを見て。いいえ、もう遅い。", "발소리를… 들켰네.|You heard… my steps.|足音を…聞かれたのね。"],
         18: ["해피|Happy|ハッピー", "와 줬구나! 선물은 두 개야. 셋을 세면 열려!|You came! There are two presents. They open on three!|来てくれたんだ！プレゼントは二つ。三つ数えたら開くよ！", "심지가… 꺼졌어. 재미없어.|The fuse… went out. How boring.|導火線が…消えちゃった。つまんない。"],
         20: ["검은 우산|Black Umbrella|黒い傘", "기록은 전부 형사님이 쓰신 거예요. 저는 커피만 드렸고요.|You wrote every record, Detective. I only served the coffee.|記録は全部、刑事さんが書いたものです。僕はコーヒーを出しただけ。", "…비가, 그쳤네요.|...The rain has stopped.|…雨が、やみましたね。"],
+        24: ["수첩 든 형사|The Detective With the Notebook|手帳の刑事", "멈춰요. 이번에는, 그냥 지나치지 않아요.|Stop right there. This time, I won't walk past you.|止まって。今度は、通りすぎません。", "…커피 향. 늘, 여기 있었구나.|...The smell of coffee. You were here all along.|…コーヒーの香り。ずっと、ここにいたんだ。"],
       },
     },
     horror: {

@@ -86,9 +86,11 @@ async function playPart(number, from = 0, skip = false) {
     run.skip = false;
     if (kind === "m") {
       closeScene();
+      // 무비를 건너뛰거나 못 보여 주어도, 뒤에 이어지는 보스의 말에 이름과 그림이 붙게 한다.
+      if (two) story.stage = two;
       const shown = await playMovie(one, two);
       if (!alive()) return;
-      if (shown === null) { await movieTalk(one, two, run); if (!alive()) return; }
+      if (shown === null) { await movieTalk(one, run); if (!alive()) return; }
     }
     else if (kind === "a") { if (!knownElsewhere(one)) { await sceneOf(storyAsks(one, storyFriends()[1])); if (!alive()) return; } }
     else if (kind === "l") {
@@ -130,10 +132,9 @@ async function playPart(number, from = 0, skip = false) {
   showStoryEnd();
 }
 // 그림이 아직 없는 무비는 같은 장면을 대화로 이어 준다. 무비의 말은 첫 번째 주인공의 눈으로 쓰여 있어서 그 사람의 이야기에서만 쓴다.
-async function movieTalk(number, stage, run) {
+async function movieTalk(number, run) {
   const world = story.world, lines = MOVIE_WORDS[world]?.[number];
   if (!lines || storyRoute(world) !== Object.keys(CAST.ROUTES[world])[0]) return;
-  if (stage) story.stage = stage;
   const moodOf = (text) => /\?!|!\?/.test(text) ? "surprise" : /!/.test(text) ? "firm" : /^…/.test(text) ? "worry" : "normal";
   await sceneOf(lines.map(([who, text]) => lineOf(["s", who, moodOf(text.split("|")[0]), STORY.at(text, LANG.code)], run)));
 }

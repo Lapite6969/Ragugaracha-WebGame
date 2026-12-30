@@ -388,7 +388,7 @@
   };
   // 주인공마다 이야기가 다르다. [주인공, 늘 곁에 있는 사람, 또 한 친구]. 새 이야기가 아직 없는 스타일은 처음의 세 사람 가운데 한 명이 주인공이고 이야기는 같다.
   const ROUTES = { ...Object.fromEntries(Object.entries(HEROES).map(([world, three]) => [world, Object.fromEntries(three.map((hero) => [hero.id, [hero, ...three.filter((one) => one !== hero).sort((one) => one.type === (hero.type === "kind" ? "bold" : "kind") ? -1 : 1)].map((one) => one.id)]))])),
-    classic: { mio: ["mio", "yuzu", "shiro"] },
+    classic: { mio: ["mio", "yuzu", "shiro"], haru: ["haru", "shiro", "mio"] },
     horror: { sayo: ["sayo", "shizu", "ren"] },
     pink: { momo: ["momo", "sora", "kurumi"] },
     pirate: { nagi: ["nagi", "shiori", "hanabi"], shiori: ["shiori", "nagi", "hanabi"] },
@@ -416,6 +416,7 @@
     "dev-ruby": { habit: ["투표를 가장 늦게 정하고, 틀리면 더 신중해진다", "Last to decide a vote, and warier after a mistake", "投票を決めるのが一番遅く、外すとさらに慎重になる"], mind: ["하나라도 틀리면 전부 틀린 것 같다", "One mistake feels like everything is wrong", "一つ間違えると全部間違いに思える"] },
     "dungeon-ria": { habit: ["사건이 난 곳으로 달려가고, 마피아가 와도 버틴다", "Runs to the scene, and stands her ground against the mafia", "事件の場所へ走り、マフィアが来ても踏みとどまる"], mind: ["모두를 구하지 못하면 자기를 용서하지 못한다", "Can't forgive herself unless everyone is saved", "全員を救えないと自分を許せない"] },
     "classic-shiro": { habit: ["멈추지 않고 돌아다니며, 여럿이 모인 곳은 피한다", "Never stops moving, and stays away from crowds", "止まらずに走り回り、人の集まる所は避ける"], mind: ["멈추면 생각이 따라와서 집에 가지 못한다", "Can't go home, because thoughts catch up when she stops", "止まると考えが追いついてくるので、家に帰れない"] },
+    "classic-haru": { habit: ["모두에게 먼저 인사하고, 누가 언제 다녀갔는지 다 기억한다", "Greets everyone first, and remembers who came by and when", "誰にでも先に挨拶し、誰がいつ来たか全部覚えている"], mind: ["웃는 연습을 하지만, 아무도 자기를 보지 않는다고 믿는다", "Practices smiling, but believes no one ever sees him", "笑う練習をしているが、誰も自分を見ていないと思っている"] },
     "classic-yuzu": { habit: ["인사보다 “죄송합니다”가 먼저 나오고, 칭찬받으려고 핏자국부터 쫓는다", "Says sorry before hello, and chases bloodstains to be praised", "挨拶より先に「すみません」が出て、ほめられたくて血の跡を追う"], mind: ["칭찬받지 못하면 쓸모없는 사람 같다", "Feels useless without praise", "ほめられないと、自分には価値がない気がする"] },
     "space-luna": { habit: ["오래 멈춰 있다가 느릿하게 움직인다", "Stays still for long, then drifts along slowly", "長く止まっていて、ゆっくり動く"], mind: ["꿈과 지금이 자주 섞인다", "Dreams and the present often blur", "夢と今がよく混ざる"] },
     "pink-momo": { habit: ["사람이 모인 곳으로 달려가고, 답이 늦으면 안절부절못한다", "Runs to wherever people gather, restless when replies are slow", "人の集まる所へ走り、返事が遅いとそわそわする"], mind: ["모두가 좋아해 주지 않으면 안 된다고 믿는다", "Believes everyone has to like her", "みんなに好かれなきゃいけないと思っている"] },

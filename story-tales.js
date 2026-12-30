@@ -23,6 +23,23 @@
         {"t": "음성 메시지 한 개|One Voice Message|メッセージ一件", "s": [19]},
         {"t": "우산을 돌려주러|To Return an Umbrella|傘を返しに", "s": [20], "f": [20], "m": [[20, 20], [21, 0]]},
       ] },
+      haru: { v: "647bd54d", rev: 2, title: "어서 오세요|Welcome In|いらっしゃいませ", lead: "편의점 직원은 하루에 이백 명을 만난다. 칠 년 동안, 그의 이름을 물어본 사람은 단 한 명이다.|The clerk meets two hundred people a day. In seven years, only one has ever asked for his name.|コンビニの店員は一日に二百人と会う。七年で、名前を聞いてくれたのはたった一人だった。", people: {"rookie": {"cast": "유즈"}, "hound": {"name": "옛 사수|Old Partner|昔の相棒"}, "mina": {"name": "꼬마 손님|Little Customer|小さなお客さん"}, "sister": {"name": "문상객|Mourner|弔問客"}, "guest": {"name": "손님|Customer|お客さん"}, "circle": {"name": "우산을 쓴 사람|Person With an Umbrella|傘をさした人"}}, list: [
+        {"t": "어서 오세요|Welcome In|いらっしゃいませ", "s": [1]},
+        {"t": "노란 우산|The Yellow Umbrella|黄色い傘", "s": [2], "f": [2]},
+        {"t": "빌려 드립니다|Free to Borrow|お貸しします"},
+        {"t": "네 사람의 탁자|A Table for Four|四人のテーブル", "s": [7]},
+        {"t": "내 모임에 초대받다|Invited to My Own Gathering|自分の集まりに招かれる", "s": [9, 22], "f": [22]},
+        {"t": "누구세요|Who Are You?|どちらさまですか", "s": [10, 11], "f": [10]},
+        {"t": "냄새를 기억하는 사람|The One Who Remembers|においを覚えている人", "s": [12], "f": [12], "m": [[12, 12]]},
+        {"t": "내 앞치마를 입은 사람|The One in My Apron|僕のエプロンを着た人", "s": [13, 14], "f": [14], "m": [[14, 14]]},
+        {"t": "17분|Seventeen Minutes|17分"},
+        {"t": "네 잔|Four Cups|四つのカップ"},
+        {"t": "모두 내 우산|All of Them Mine|みんな僕の傘"},
+        {"t": "삼 년 전의 우산|The Umbrella From Three Years Ago|三年前の傘"},
+        {"t": "가게를 비울 수가 없어서|I Couldn't Leave the Store|店を空けられなくて", "s": [17, 18], "f": [18], "m": [[18, 18]]},
+        {"t": "마지막 비|The Last Rain|最後の雨", "s": [24], "f": [24]},
+        {"t": "내일|Tomorrow|明日", "m": [[21, 0]]},
+      ] },
     },
     horror: {
       sayo: { v: "a4b1cdc8", rev: 2, title: "좋은 아침입니다|Good Morning|おはようございます", lead: "눈에 갇힌 산장의 안주인 사요는 아침마다 손님들에게 인사한다. 아직 아무도 대답하지 않았다.|Sayo keeps a lodge buried in snow and greets her guests every morning. No one has answered yet.|雪に閉ざされた山荘の女主人サヨは、毎朝お客に挨拶する。まだ誰も返事をしない。", people: {"towa": {"cast": "토와", "name": "토와|Towa|トワ"}, "coach": {"name": "늙은 마부|Old Coachman|老いた御者"}, "lamp": {"name": "등지기|Lamplighter|灯守"}, "tower": {"name": "탑지기|Tower Keeper|塔の番人"}, "station": {"name": "역무원|Station Attendant|駅員"}, "clown": {"name": "광대|Clown|道化師"}}, list: [

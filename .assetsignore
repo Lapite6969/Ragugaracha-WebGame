@@ -63,6 +63,6 @@
 !/assets/
 !/assets/**
 /assets/**/*.json
-!/assets/story/classic-*.json
+!/assets/story/classic-mio-*.json
 /assets/**/*.txt
 /assets/**/*.md

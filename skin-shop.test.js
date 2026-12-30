@@ -190,8 +190,9 @@ test("캐릭터를 사면 그 테마의 화면과 이야기, 음악이 열리고
   // 이야기가 따로 있는 주인공은 자기 이야기만 연다.
   for (const [world, heroes] of Object.entries(SKINS.STORIES)) for (const hero of heroes) {
     assert.ok(SKINS.PEOPLE[world].includes(`${world}-${hero}`) && Object.hasOwn(CAST.ROUTES[world], hero), hero);
-    assert.deepEqual(heroes.filter((one) => SKINS.hasStory(world, one, [`who-${world}-${hero}`])), [hero]);
+    assert.deepEqual(heroes.filter((one) => SKINS.hasStory(world, one, [`who-${world}-${hero}`]) && `${world}-${one}` !== SKINS.FREE_STORY), `${world}-${hero}` === SKINS.FREE_STORY ? [] : [hero]);
   }
   // 파는 이야기가 화면 파일로 새어 나가지 않는다.
-  assert.deepEqual(fs.readFileSync(path.join(__dirname, ".assetsignore"), "utf8").split(/\r?\n/).filter((line) => line.includes("assets/story")), ["!/assets/story/classic-*.json"]);
+  assert.deepEqual(fs.readFileSync(path.join(__dirname, ".assetsignore"), "utf8").split(/\r?\n/).filter((line) => line.includes("assets/story")), [`!/assets/story/${SKINS.FREE_STORY}-*.json`]);
+  assert.match(fs.readFileSync(path.join(__dirname, "server.js"), "utf8"), /isSold = decoded\.startsWith\("\/assets\/story\/"\) && !decoded\.startsWith\(`\/assets\/story\/\$\{SKINS\.FREE_STORY\}-`\)/);
 });

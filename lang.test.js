@@ -36,6 +36,8 @@ test("이어 붙인 글도 나누어 옮기고, 한국어에서는 그대로 둔
   assert.equal(ja("대치동 08-07"), "テチ洞 08-07");
   assert.equal(en("라꾸까라차"), "라꾸까라차");
   for (const item of BotEngine.catalog) for (const translate of [en, ja]) assert.doesNotMatch(translate(item.nickname), KOREAN, item.nickname);
+  // 참가자 목록에 나오는 봇의 소개
+  for (const { label } of Object.values(BotEngine.CHARACTERS)) for (const translate of [en, ja]) assert.doesNotMatch(translate(label), KOREAN, label);
   assert.equal(createTranslator(WORDS, "ko")("지도 앱 열기"), "지도 앱 열기");
 });
 
