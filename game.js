@@ -410,6 +410,8 @@ function myLook() {
 // 이름표를 산 사람의 이름은 그 바탕 위에 쓴다.
 function nameMark(name, look) { return /^[a-z]+$/.test(look?.plate || "") ? `<mark class="name-plate" data-plate="${look.plate}">${esc(name)}</mark>` : esc(name); }
 function avatarMarkup(name, picture = null, className = "post-avatar", frame = null, color = "", look = null, side = null) {
+  // 쓰러진 사람의 이름에는 관전 표시가 붙는다. 얼굴은 원래 이름으로 찾는다.
+  if (typeof name === "string") name = name.replace(/ - 관전$/, "");
   const skin = skinFace(look);
   const safePicture = typeof picture === "string" && /^https:\/\/[a-z0-9.-]+\.googleusercontent\.com\//i.test(picture) ? picture : "";
   // 캐릭터와 보스만 그림 얼굴로 보인다. 다른 사람과 이웃 봇은 이름 첫 글자라서 산 캐릭터와 헷갈리지 않는다.

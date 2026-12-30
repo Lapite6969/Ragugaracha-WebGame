@@ -812,6 +812,11 @@ html[data-ui-style][data-ui-style] .promo[data-kind="boss"] .promo-art::after { 
 html[data-ui-style][data-ui-style] .promo-boss { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important; object-fit: cover !important; object-position: 50% 20% !important; }
 html[data-ui-style][data-ui-style] .promo[data-kind="boss"] .promo-copy { padding: 32px 14px 12px !important; }
 html[data-ui-style][data-ui-style] .promo[data-kind="boss"] .promo-dots { top: 4px !important; right: 6px !important; }
+@media (max-width: 760px) {
+html[data-ui-style="horror"][data-ui-style] .home-hero-art { -webkit-mask-image: linear-gradient(#000 39%, transparent 56%) !important; mask-image: linear-gradient(#000 39%, transparent 56%) !important; }
+html[data-ui-style="horror"][data-ui-style] #homeScreen #startMenuWindow .start-menu-button b { color: #d9d2c4 !important; text-shadow: 0 0 6px #000, 0 2px 3px #000 !important; }
+html[data-ui-style="horror"][data-ui-style] #homeScreen #startMenuWindow .start-menu-primary b { color: #fffaf0 !important; }
+}
 }
 @keyframes st-hang { from { rotate: -1.6deg; } to { rotate: 1.6deg; } }
 @keyframes pro-cut { from { opacity: 0; letter-spacing: .2em; filter: blur(8px); } }
