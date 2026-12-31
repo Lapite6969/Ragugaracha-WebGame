@@ -327,6 +327,7 @@ function playScene(lines, done) {
   layer.classList.remove("hidden", "has-card", "is-asking", "is-logging");
   layer.classList.toggle("is-auto", story.auto);
   if (!going) {
+    layer.classList.remove("is-solo");
     showTalker($("talkLeft"), hero, "normal");
     $("talkLeft").className = "talk-person is-left is-away";
     $("talkRight").innerHTML = "";
@@ -390,13 +391,21 @@ function sceneNext() {
   left.classList.remove("is-away");
   left.classList.toggle("is-on", mine);
   right.classList.toggle("is-on", !mine && !tale);
+  // 화면에 한 사람뿐이거나 혼자 생각할 때는 그 사람만 가운데에 세운다. 이어지는 해설 동안에는 자리를 옮기지 않는다.
+  const beside = !right.classList.contains("is-away") && !right.classList.contains("is-unseen");
+  if (!tale || !beside) {
+    const solo = Boolean(line.think) || !beside;
+    $("storyTalk").classList.toggle("is-solo", solo);
+    left.classList.toggle("is-mid", solo && (mine || !beside));
+    right.classList.toggle("is-mid", solo && !mine && beside);
+  }
   $("storyTalk").classList.toggle("is-tale", tale);
   $("storyTalk").classList.toggle("is-thinking", Boolean(line.think));
   setTalking(left, false);
   setTalking(right, false);
   $("talkNote").textContent = $("talkNote").dataset.note = line.note || "";
-  $("talkNote").className = line.note ? `talk-note is-${mine ? "left" : "right"}` : "talk-note hidden";
-  $("talkName").innerHTML = line.aside ? "" : `${talkName(line.who)}${line.think ? ` <small class="talk-inner">${["속마음", "thinking", "心の声"][storyLang()]}</small>` : ""}`;
+  $("talkNote").className = line.note ? `talk-note is-${mine ? "left" : "right"}${(mine ? left : right).classList.contains("is-mid") ? " is-mid" : ""}` : "talk-note hidden";
+  $("talkName").innerHTML = line.aside ? "" : talkName(line.who);
   $("talkName").classList.toggle("hidden", Boolean(line.aside) || tale);
   $("talkCard").innerHTML = line.card || "";
   $("storyTalk").classList.toggle("has-card", Boolean(line.card));

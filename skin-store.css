@@ -21,7 +21,7 @@ nav button:hover { color: #fff; } nav button[aria-pressed="true"] { border-botto
 .people.is-crowd img { width: 34%; margin: 0 -11%; object-fit: contain; object-position: 50% 100%; } .people.is-crowd img:nth-child(even) { height: 86%; }
 @keyframes come { from { opacity: 0; translate: 0 26px; } }
 .stage > .name-plate { position: relative; z-index: 2; margin-bottom: 20px; padding: 8px 22px; font-size: 20px; }
-.taste { position: relative; z-index: 2; align-self: end; width: min(520px, 100% - 32px); padding: 0 4px 8px; color: #fff; text-align: center; text-shadow: 0 1px 6px #000, 0 0 2px #000; } .taste b { font-size: 23px; line-height: 1.3; } .taste p { margin: 4px 0 0; font-size: 15px; line-height: 1.5; word-break: keep-all; }
+.taste { position: relative; z-index: 2; align-self: end; width: min(520px, 100% - 32px); padding: 0 4px 8px; color: #fff; text-align: center; text-shadow: 0 1px 6px #000, 0 0 2px #000; } .taste b { font-size: 23px; line-height: 1.3; }
 .stage:has(.taste) { grid-template-rows: minmax(0, 1fr) auto; } .stage:has(.taste)::after { inset: 38% 0 0; background: linear-gradient(transparent, rgba(8, 9, 13, .94) 62%); }
 .hear { position: relative; z-index: 2; display: grid; grid-template-columns: 46px minmax(0, 1fr); align-items: center; gap: 12px; width: min(330px, 100% - 32px); margin-bottom: 12px; padding: 7px 16px 7px 7px; overflow: hidden; border: 2px solid var(--hot); background: rgba(12, 14, 19, .9); color: #fff; text-align: left; }
 .hear:hover { background: #242a35; } .hear[aria-pressed="true"] { background: #242a35; }
@@ -52,6 +52,6 @@ nav button:hover { color: #fff; } nav button[aria-pressed="true"] { border-botto
 @media (max-width: 760px) {
   .shade { padding: 0; } .store { grid-template: auto minmax(180px, 43%) minmax(0, 1fr) / minmax(0, 1fr); width: 100%; height: 100%; border: 0; }
   header { flex-wrap: wrap; gap: 0 8px; padding: 0 6px 0 14px; } h2 { flex: 1 1 auto; } nav { order: 3; flex: 1 0 100%; } nav button { min-height: 44px; }
-  .side { border-top: 1px solid var(--line); border-left: 0; } .stage > .name-plate { margin-bottom: 10px; font-size: 17px; } .stage:has(.taste) > .name-plate { display: none; } .hear { margin-bottom: 8px; padding-block: 4px; } .shot { width: 116px; } .shot span { display: none; } .taste b { font-size: 18px; } .taste p { font-size: 14px; } /* 낮은 화면에서도 얼굴이 먼저 보이게 위에서부터 맞춘다. */ .people.is-one { inset: 8px 0 0; align-items: flex-start; } .people.is-one img { height: 165%; margin: 0; }
+  .side { border-top: 1px solid var(--line); border-left: 0; } .stage > .name-plate { margin-bottom: 10px; font-size: 17px; } .stage:has(.taste) > .name-plate { display: none; } .hear { margin-bottom: 8px; padding-block: 4px; } .shot { width: 116px; } .shot span { display: none; } .taste b { font-size: 18px; } /* 낮은 화면에서도 얼굴이 먼저 보이게 위에서부터 맞춘다. */ .people.is-one { inset: 8px 0 0; align-items: flex-start; } .people.is-one img { height: 165%; margin: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .people img { animation: none; } }
