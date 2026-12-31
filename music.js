@@ -36,8 +36,11 @@ const MUSIC = (() => {
   let context = null, out = null, playing = null, scene = "", wanted = "", asked = 0, hearing = null;
   const files = new Map();
   // 테마의 곡은 그 테마의 캐릭터나 보스를, 보스의 곡은 그 보스를 산 사람만 배경음악으로 고를 수 있다. 보스전에서는 누구에게나 나온다.
+  // 24번 보스는 다른 이야기에서 쫓아오는 주인공이다. 그 사람의 어두운 곡이 곧 보스의 곡이다.
+  const RIVAL_SONGS = Object.freeze(Object.fromEntries(Object.keys(DARK_SONGS).filter((id) => id.split("-").length === 3).map((id) => [`${id.split("-")[0]}-24`, id])));
+  const bossTitle = (id) => BOSS_SONGS[id] || DARK_SONGS[RIVAL_SONGS[id]];
   const isTheme = (id) => id.endsWith("-boss") || id.endsWith("-dark");
-  const openDark = (id, owned) => { const [world, hero] = id.slice(0, -5).split("-"); return hero ? owned.includes(`who-${world}-${hero}`) : SKINS.hasSong(world, owned); };
+  const openDark = (id, owned) => { const [world, hero] = id.slice(0, -5).split("-"); return hero ? owned.includes(`who-${world}-${hero}`) || owned.includes(`boss-${world}-24`) : SKINS.hasSong(world, owned); };
   const isLocked = (id) => { const owned = typeof progressUi === "object" ? progressUi.data?.looks?.owned || [] : []; return DARK_SONGS[id] ? !openDark(id, owned) : BOSS_SONGS[id] ? !(isTheme(id) ? SKINS.hasSong(id.slice(0, -5), owned) : owned.includes(`boss-${id}`)) : Boolean(SONGS[id]) && !SKINS.hasTheme(id, owned); };
   // 하나로 고르던 때의 곡은 게임에도 그대로 이어 준다.
   try { const old = localStorage.getItem(KEYS.home); if (old && localStorage.getItem(KEYS.game) === null) localStorage.setItem(KEYS.game, old); } catch { /* 저장소를 못 쓰면 테마에 맞춘다. */ }
@@ -65,9 +68,7 @@ const MUSIC = (() => {
   // 이야기를 읽거나 이야기의 실전을 하는 동안에는 화면의 테마가 달라도 그 이야기의 곡이 나온다.
   const worldNow = () => state.room?.story?.world || (document.body.classList.contains("story-talking") && typeof story === "object" && story.world) || uiStyle();
   // 지금 싸우는 보스의 곡. 보스가 없는 실전에서는 테마의 싸움 곡이 나온다.
-  // 24번은 다른 이야기의 주인공이 쫓아오는 싸움이라 그 사람의 어두운 곡이 나온다.
-  const rivalSong = (world) => Object.keys(DARK_SONGS).find((id) => id.startsWith(`${world}-`) && id.split("-").length === 3);
-  const bossSong = () => { const world = worldNow(), stage = state.room?.boss?.stage || state.room?.story?.stage, id = `${world}-${stage}`; return BOSS_SONGS[id] ? id : stage === 24 && rivalSong(world) || `${world}-boss`; };
+  const bossSong = () => { const world = worldNow(), stage = state.room?.boss?.stage || state.room?.story?.stage, id = `${world}-${stage}`; return BOSS_SONGS[id] ? id : RIVAL_SONGS[id] || `${world}-boss`; };
   const bossFight = () => state.screen === "gameScreen" && Boolean(state.game && !state.game.ended && !state.tutorialMode && (state.room?.boss || state.room?.story?.phase));
   // 보스전이 시작되거나 끝나면 곡을 바꾼다. 그대로면 아무것도 하지 않는다.
   function follow() { if (hearing && (scene || bossFight())) hush(); else if (nameNow() !== wanted) void update(); }
@@ -130,7 +131,7 @@ const MUSIC = (() => {
   async function hear(id, tell) {
     const again = hearing?.id === id;
     hush();
-    if (again || !BOSS_SONGS[id]) return;
+    if (again || !bossTitle(id)) return;
     wake();
     if (!context) { tell(true); return; }
     const mine = hearing = { id, tell, since: 0 };
@@ -196,5 +197,5 @@ const MUSIC = (() => {
   document.addEventListener("visibilitychange", () => { if (document.hidden) hush(); if (context) void (document.hidden ? context.suspend() : context.resume()); });
   document.addEventListener("uistylechange", () => void update());
   document.addEventListener("screenchange", follow);
-  return Object.freeze({ choose, open, close, titleOf, setScene, follow, duck, rest, render, update, hear, hush, SONGS, BOSS_SONGS, DARK_SONGS, get hearing() { return hearing && { id: hearing.id, since: hearing.since }; }, get name() { return playing?.name || ""; }, get context() { return context; } });
+  return Object.freeze({ choose, open, close, titleOf, setScene, follow, duck, rest, render, update, hear, hush, bossTitle, SONGS, BOSS_SONGS, DARK_SONGS, RIVAL_SONGS, get hearing() { return hearing && { id: hearing.id, since: hearing.since }; }, get name() { return playing?.name || ""; }, get context() { return context; } });
 })();

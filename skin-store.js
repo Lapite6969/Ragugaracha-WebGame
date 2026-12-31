@@ -17,7 +17,7 @@ function skinTitle(id) {
 function skinAbout(id) {
   const kind = SKINS.kindOf(id), parts = SKINS.contains(id);
   if (kind === "all") return `${LANG.t(`여덟 스타일의 스킨 ${parts.length}개 전부`)}${SKINS.bossSale() ? ` · ${LANG.t("보스는 따로")}` : ""}`;
-  if (kind === "boss") return `${LANG.t("보스 스킨")} + ${LANG.t("배경음악")} "${LANG.t(MUSIC.BOSS_SONGS[songOf(id)])}"`;
+  if (kind === "boss") return `${LANG.t("보스 스킨")} + ${LANG.t("배경음악")} "${LANG.t(MUSIC.bossTitle(songOf(id)))}"`;
   if (kind === "set") return LANG.t(`캐릭터 ${parts.filter((part) => SKINS.kindOf(part) === "who").length}명, 이름표, 연출`);
   if (kind === "who" && storyOfItem(id)) return LANG.t("이야기 + 테마 + 음악 + 내 모습");
   return LANG.t({ who: "캐릭터 + 기본 테마", dress: "여기서만 얻는 옷", plate: "모두에게 보이는 내 이름의 바탕", fx: "능력과 암살, 시작과 끝의 화면 효과" }[kind]);
@@ -53,7 +53,7 @@ const storeSay = (text) => text.split("|")[Math.max(0, ["ko", "en", "ja"].indexO
 const firstWorld = () => { const list = [uiStyle() === SKINS.FREE ? "" : uiStyle(), ...["pirate", ...Object.keys(SKINS.WORLDS)].filter((world) => !SKINS.hasTheme(world, myThings())), ...Object.keys(SKINS.WORLDS)].filter((world) => SKINS.WORLDS[world]); return list.find((world) => bossRows(world).length) || list[0]; };
 // 보스는 지금 살 수 있는 것만 보인다. 이미 산 보스는 언제나 보인다.
 const bossRows = (world) => SKINS.bossesOf(world).filter((id) => skinOwned(id) || bossForSale(id));
-const songOf = (id) => MUSIC.BOSS_SONGS[SKINS.pictureOf(id)] ? SKINS.pictureOf(id) : `${SKINS.worldOf(id)}-boss`;
+const songOf = (id) => MUSIC.bossTitle(SKINS.pictureOf(id)) ? SKINS.pictureOf(id) : `${SKINS.worldOf(id)}-boss`;
 // pick 이 "boss" 나 "who" 이면 그 테마의 첫 보스나 첫 캐릭터를 고른 채로 연다.
 async function openSkinStore(world = "", pick = "") {
   countStep("shop_open");

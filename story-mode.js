@@ -124,9 +124,9 @@ const storyMate = (world) => storyFriends(world)[0];
 const storyStage = (number) => STORY.STAGES.find(({ n }) => n === number);
 const storyTale = () => STORY.WORLDS[story.world];
 const storyBoss = (number) => storyTale().boss[number];
-// 24편의 추적자는 다른 이야기의 주인공이라 그 사람의 그림을 쓴다.
+// 24편의 추적자는 다른 이야기의 주인공이다. 쫓아오는 모습의 그림이 아직 없으면 그 사람의 그림을 쓴다.
 const storyPicture = (name, small = false) => {
-  if (name !== 24) return CAST.boss(story.world, name, small);
+  if (name !== 24 || CAST.BOSSES.has(`${story.world}-24`)) return CAST.boss(story.world, name, small);
   const rival = CAST.crewOf(story.world, "h");
   return small ? CAST.portrait(rival.name[0], story.world) : CAST.live(story.world, rival)?.url || CAST.portrait(rival.name[0], story.world);
 };
