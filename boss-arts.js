@@ -318,9 +318,9 @@ module.exports = function makeBossArts(engine) {
       const line = shuffle(bots(others, hero)).map((first) => ({ first, second: after(first) })).filter(({ second }) => second).map((item) => ({ ...item, gap: far(item.first.position, item.second.position) }));
       let pass = line.find(({ first, gap }) => far(boss.position, first.position) < gap - 60);
       if (!pass) {
-        pass = line.filter(({ gap }) => gap > 500).sort((a, b) => b.gap - a.gap)[0];
+        pass = line.filter(({ gap }) => gap > 100).sort((a, b) => b.gap - a.gap)[0];
         if (!pass) return null;
-        relocate(boss, around(pass.first.position, 120, Math.min(pass.gap - 150, 900)), now);
+        relocate(boss, around(pass.first.position, Math.min(120, pass.gap * 0.3), Math.min(pass.gap > 500 ? pass.gap - 150 : pass.gap * 0.6, 900)), now);
       }
       const { first, second } = pass;
       record(game, now);
@@ -458,10 +458,11 @@ module.exports = function makeBossArts(engine) {
     roster({ game, boss, hero, others, now }) {
       const listed = shuffle(bots(others, hero)).slice(0, 3);
       if (listed.length < 2) return null;
-      const ship = around(boss.position, 1_200, 2_600);
       record(game, now);
       return { names: called(shuffle([boss, ...listed])), later: [[30_000, (at, show) => {
-        const [stay, ...walkers] = listed.filter((player) => player.alive);
+        // 배는 이때의 보스에게서 떨어진 곳에 나타나고, 배에서 가장 먼 사람이 남는다. 남은 사람이 우연히 배 곁에 있으면 단서가 어긋난다.
+        const ship = around(boss.position, 1_200, 2_600), away = (player) => far(player.position, ship);
+        const [stay, ...walkers] = listed.filter((player) => player.alive).sort((one, two) => away(two) - away(one));
         for (const player of walkers) send(player, around(ship, 0, 180), at);
         record(game, at);
         show({ spots: [ship], names: called(shuffle([boss, stay])) });
@@ -474,7 +475,7 @@ module.exports = function makeBossArts(engine) {
       const swept = pick(bots(others, hero)), stops = [];
       for (let tries = 0; tries < 600 && stops.length < 3; tries += 1) {
         const spot = { x: randomInt(300, WORLD_SIZE - 300), y: randomInt(300, WORLD_SIZE - 300) };
-        if (stops.every((other) => far(other, spot) >= 1_200) && (tries > 300 || others.every((player) => far(player.position, spot) >= 500))) stops.push(spot);
+        if (stops.every((other) => far(other, spot) >= 1_200) && (tries > 300 || others.every((player) => far(player.position, spot) >= 750))) stops.push(spot);
       }
       if (stops.length < 3) return null;
       const flash = (index) => (at) => {
