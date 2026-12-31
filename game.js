@@ -639,10 +639,10 @@ function toast(message, duration = 2400) {
   state.toastTimer = setTimeout(() => element.classList.remove("visible"), duration);
 }
 
-function speechToast(message, voiceName, useBrowserSpeech = false) {
+function speechToast(message, voiceName, useBrowserSpeech = false, shown = true) {
   const element = $("toast");
   element.textContent = message;
-  element.classList.add("visible");
+  element.classList.toggle("visible", shown);
   const notice = $("taskbarNotice");
   if (notice) notice.textContent = message;
   clearTimeout(state.toastTimer);
@@ -3732,9 +3732,11 @@ const QUICK_ACTION_ICONS = {
 };
 // 지금 할 일을 단추 하나로 바로 한다. 지도에서 핀을 찾아 고르거나 어느 앱을 열지 생각하지 않아도 된다.
 function taskShortcut(game, me) {
-  if (state.tutorialMode || !me.alive || game.phase !== "live" || me.controlMode !== "manual") return null;
-  const world = game.world || {}, task = state.gameTaskbarRecommendation || "";
+  if (state.tutorialMode || game.phase !== "live") return null;
   const open = (view, title, icon) => appWindowIsSeen(view) ? null : { key: "task-open", title, detail: "", icon, target: view };
+  const world = game.world || {}, task = state.gameTaskbarRecommendation || "";
+  if (!me.alive) return task === "관전 채팅을 확인하세요." ? open("chat", "채팅 보기", "chat") : null;
+  if (me.controlMode !== "manual") return null;
   if (task === "투표하세요.") return open("vote", "투표하기", "vote");
   if (task.includes("투표 제안")) return open("vote", "제안 보기", "vote");
   if (task.includes("투표를 제안")) return open("vote", "투표 창 열기", "vote");
@@ -3915,7 +3917,8 @@ function renderGameActionPanel() {
   const prayerGame = $("churchPrayerGame");
   if (prayerGame) prayerGame.classList.toggle("hidden", !churchEligible);
   if (!churchEligible && state.prayerLocalHolding) stopChurchPrayerHold();
-  if (!me.alive) clocks.length = quickButtons.length = 0;
+  // 쓰러진 사람에게는 관전 채팅을 여는 단추만 남긴다.
+  if (!me.alive) { clocks.length = 0; quickButtons.splice(shortcut ? 1 : 0); }
   setMarkup($("gameActionClocks"), clocks.map(([label, value, key]) => `<div class="game-action-clock"${key ? ` data-action-clock="${esc(key)}"` : ""}><span>${label}</span><b>${value}</b></div>`).join(""));
   // 단추가 막 나타난 순간에 누르려던 다른 단추 대신 눌리지 않게, 나타난 때를 적어 둔다.
   if (state.killShown?.key !== killKey) state.killShown = { key: killKey, at: Date.now() };
@@ -5908,7 +5911,11 @@ function applyOnlineSnapshot(snapshot) {
     } else {
       const priorSystemMessages = new Set((previousGame?.messages || []).filter((message) => message.system).map((message) => message.id));
       const newAssassinationNotice = (nextGame.messages || []).find((message) => message.system && !priorSystemMessages.has(message.id) && String(message.text || "").endsWith("님이 암살당했습니다."));
-      if (newAssassinationNotice && previousGame && gameIsOnScreen()) speechToast(newAssassinationNotice.text, newAssassinationNotice.quiet ? null : "assassinated");
+      if (newAssassinationNotice && previousGame && gameIsOnScreen()) {
+        // 폰에서 채팅을 보고 있으면 같은 글이 채팅에 바로 나오므로, 입력칸을 가리는 알림은 띄우지 않는다.
+        const inChat = innerWidth <= 760 && appWindowIsSeen("chat");
+        speechToast(newAssassinationNotice.text, newAssassinationNotice.quiet ? null : "assassinated", false, !inChat);
+      }
       // 내 화면에만 뜨는 안내(마피아 접근, 나에게 쓴 능력)는 90초 동안 채팅에 남긴다.
       // 음성은 바로 움직이지 않으면 죽는 일(마피아 접근, 내 칸의 폭탄, 틱택토 신청)에만 쓰고, 나머지는 글자로만 알린다.
       const localNotices = (previousGame?.messages || []).filter((message) => message.localUntil > Date.now());

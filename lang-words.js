@@ -507,6 +507,7 @@ const LANG_WORDS = [
   ["화장실","Restroom","トイレ"],
   ["버스","Bus","バス"],
   ["대중교통","Bus","公共交通"],
+  ["채팅 보기","Open the chat","チャットを見る"],
   ["관전 채팅을 확인하세요.","Check the spectator chat.","観戦チャットを確認しましょう。"],
   ["투표하세요.","Cast your vote.","投票しましょう。"],
   ["투표 결과를 확인하세요.","Check the vote result.","投票結果を確認しましょう。"],
