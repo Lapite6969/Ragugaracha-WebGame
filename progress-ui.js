@@ -74,8 +74,10 @@ async function loadWallpaper(file) {
 
 // 설정은 목록만 먼저 보이고, 고른 것 하나만 연다.
 const SETTINGS_PAGES = Object.freeze({
-  sound: ["소리와 효과", () => soundSettings()], language: ["언어 설정", languageSettings], style: ["테마", styleSettings], wallpaper: ["배경화면 설정", wallpaperSettings], bag: ["보관함", skinBag], auto: ["AUTO 모드 설정", autoSettings],
+  sound: ["소리와 효과", () => soundSettings(musicPlaces())], language: ["언어 설정", languageSettings], style: ["테마", styleSettings], wallpaper: ["배경화면 설정", wallpaperSettings], bag: ["보관함", skinBag], auto: ["AUTO 모드 설정", autoSettings],
 });
+// 메인 화면과 게임의 음악. 누르면 곡을 고르는 창이 그쪽으로 열린다.
+const musicPlaces = () => `<div class="settings-choices music-places">${[["home", "메인 화면 음악"], ["game", "게임 음악 (온라인 대전·랭킹전)"]].map(([place, name]) => `<button type="button" data-music-open="${place}"><b>${name}</b><small>${MUSIC.titleOf(place)}</small></button>`).join("")}</div>`;
 // 언어 이름은 어느 화면에서나 그 언어로 적는다.
 const LANGUAGE_NAMES = Object.freeze({ ko: "한국어", en: "English", ja: "日本語" });
 function openSettingsScreen() {

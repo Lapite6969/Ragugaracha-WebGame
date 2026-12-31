@@ -473,15 +473,15 @@ function renderVolumePanel() {
   }
   document.querySelectorAll("[data-volume-toggle]").forEach((button) => button.classList.toggle("is-muted", !volume.game && !volume.music && !volume.voice));
 }
-function toggleVolumePanel(show = $("volumePanel").classList.contains("hidden")) {
+function toggleVolumePanel(show = $("volumePanel").classList.contains("hidden"), place = "") {
   $("volumePanel").classList.toggle("hidden", !show);
   document.querySelectorAll("[data-volume-toggle]").forEach((button) => button.setAttribute("aria-expanded", String(show)));
-  if (show) MUSIC.render();
+  if (show) MUSIC.open(place); else MUSIC.close();
 }
 // 소리 크기와 화면 효과. 설정에 있고, 게임 중에는 설정 화면으로 갈 수 없어 작은 창으로 연다.
-function soundSettings() {
+function soundSettings(places = "") {
   const bar = (kind, name) => `<label for="${kind}VolumeSlider"><span>${name}</span><output id="${kind}VolumeValue" for="${kind}VolumeSlider"></output></label><input type="range" id="${kind}VolumeSlider" data-volume-slider="${kind}" min="0" max="100" step="5" />`;
-  return `<div class="sound-settings">${bar("game", "게임 소리")}${bar("music", "브금")}${bar("voice", "마이크(다른 사람 목소리)")}<p>마이크로 대화하는 동안에는 게임 소리와 브금이 저절로 작아집니다.</p>
+  return `<div class="sound-settings">${places}${bar("game", "게임 소리")}${bar("music", "브금")}${bar("voice", "마이크(다른 사람 목소리)")}<p>마이크로 대화하는 동안에는 게임 소리와 브금이 저절로 작아집니다.</p>
     <fieldset class="fx-levels"><legend>화면 효과</legend><button type="button" data-fx-level="full">화려하게</button><button type="button" data-fx-level="calm">은은하게</button><button type="button" data-fx-level="off">끄기</button></fieldset></div>`;
 }
 function openSoundSettings() {
@@ -6830,13 +6830,15 @@ function setupEvents() {
     if (jobPicker.mode !== "ranked") closeJobPicker();
   });
   document.addEventListener("click", (event) => {
-    if (event.target.closest("[data-volume-toggle]")) toggleVolumePanel();
-    else if (event.target.closest("#volumePanelClose") || !event.target.closest("#volumePanel")) toggleVolumePanel(false);
+    const place = event.target.closest("[data-music-open]")?.dataset.musicOpen;
+    if (place) toggleVolumePanel(true, place);
+    else if (event.target.closest("[data-volume-toggle]")) toggleVolumePanel();
+    else if (event.target.closest("#volumePanelClose") || !event.composedPath().includes($("volumePanel"))) toggleVolumePanel(false); // 곡을 고르면 목록을 다시 그리므로, 눌렀던 때의 자리로 본다.
   });
   document.addEventListener("input", (event) => { const { volumeSlider: kind } = event.target.dataset; if (kind) setVolume(kind, event.target.value); });
   document.addEventListener("change", (event) => { if (event.target.dataset.volumeSlider === "game") playSfx("coin"); });
   $("soundSettingsButton").addEventListener("click", openSoundSettings);
-  $("musicList").addEventListener("click", (event) => { const { music } = event.target.closest("[data-music]")?.dataset || {}; if (music) MUSIC.choose(music); });
+  $("volumePanel").addEventListener("click", (event) => { const { music, musicPlace } = event.target.closest("[data-music], [data-music-place]")?.dataset || {}; if (music) MUSIC.choose(music); else if (musicPlace) MUSIC.open(musicPlace); });
 }
 
 function updateClock() {

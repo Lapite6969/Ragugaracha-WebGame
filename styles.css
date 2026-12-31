@@ -6210,6 +6210,10 @@ body.game-immersive .map-bus-paused { fill: #b00000 !important; text-anchor: mid
 .music-list button { min-height: 38px; padding: 4px 12px; border: 2px outset #f4f4f4; background: #fff; color: #111; font: 16px var(--sans); text-align: left; cursor: pointer; }
 .music-list button[aria-pressed="true"] { border-style: inset; background: #cfe6ff; }
 .music-list button[aria-pressed="true"]::before { content: "♪ "; }
+.music-place { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin: 10px 10px 0; }
+.music-place button { min-height: 52px; padding: 4px 6px; border: 2px outset #f4f4f4; background: #fff; color: #111; font: 16px var(--sans); cursor: pointer; } .music-place button[aria-pressed="true"] { border-style: inset; background: #cfe6ff; }
+.music-place small { display: block; font-size: 13px; line-height: 1.25; }
+.music-places { margin-bottom: 4px; } .music-places button::before { content: "♪" !important; width: auto !important; height: auto !important; border: 0 !important; background: none !important; box-shadow: none !important; }
 .music-bosses { display: grid; gap: 5px; grid-column: 1 / -1; }
 .music-bosses > summary { min-height: 34px; padding: 6px 12px; font: 16px var(--sans); cursor: pointer; }
 .music-bosses > div { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; } .music-bosses > p { margin: 2px 2px 8px; font-size: 14px; line-height: 1.4; } .music-list .is-locked { opacity: .55; }

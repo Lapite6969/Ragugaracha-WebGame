@@ -4,7 +4,8 @@
 // 고른 곡의 파일만 받는다. 곡은 끝이 처음과 이어지게 만들어 두어 되풀이해도 끊기지 않는다.
 // 무비에서는 잠깐 그 장면의 곡으로, 보스전에서는 그 스타일의 보스 테마로 바뀌었다가 돌아온다.
 const MUSIC = (() => {
-  const KEY = "blockout_music";
+  // 메인 화면의 곡과 게임(온라인 대전·랭킹전)의 곡을 따로 고른다.
+  const KEYS = Object.freeze({ home: "blockout_music", game: "blockout_music_game" });
   // 이름, 한 바퀴의 길이(초). 파일은 앞뒤로 조금 더 길어서 이 길이만큼만 되풀이한다.
   const SONGS = Object.freeze({
     classic: "비 내리는 골목", horror: "안개 숲의 오르골", pink: "과자 마을 산책", cyber: "네온 거리",
@@ -31,13 +32,21 @@ const MUSIC = (() => {
   // 테마의 곡은 그 테마의 캐릭터나 보스를, 보스의 곡은 그 보스를 산 사람만 배경음악으로 고를 수 있다. 보스전에서는 누구에게나 나온다.
   const isTheme = (id) => id.endsWith("-boss");
   const isLocked = (id) => { const owned = typeof progressUi === "object" ? progressUi.data?.looks?.owned || [] : []; return BOSS_SONGS[id] ? !(isTheme(id) ? SKINS.hasSong(id.slice(0, -5), owned) : owned.includes(`boss-${id}`)) : Boolean(SONGS[id]) && !SKINS.hasTheme(id, owned); };
-  const choice = () => { try { const picked = localStorage.getItem(KEY) || "auto"; return isLocked(picked) ? "auto" : picked; } catch { return "auto"; } };
+  // 하나로 고르던 때의 곡은 게임에도 그대로 이어 준다.
+  try { const old = localStorage.getItem(KEYS.home); if (old && localStorage.getItem(KEYS.game) === null) localStorage.setItem(KEYS.game, old); } catch { /* 저장소를 못 쓰면 테마에 맞춘다. */ }
+  const choice = (place) => { try { const picked = localStorage.getItem(KEYS[place]) || "auto"; return isLocked(picked) ? "auto" : picked; } catch { return "auto"; } };
+  const inMatch = () => state.screen === "gameScreen" && Boolean(state.game && !state.tutorialMode && !state.room?.story);
+  // 곡을 고르는 창에서 보고 있는 쪽. 창이 열려 있는 동안에는 그쪽 곡을 들려준다.
+  let tab = "";
+  const placeNow = () => tab || (inMatch() ? "game" : "home");
   const level = () => Math.max(0, Math.min(1, volume.music / 100)) ** 1.6 * (window.VoiceChat?.live ? 0.35 : 1);
   function nameNow() {
     if (hearing) return "";
     if (scene) return volume.music ? scene : "";
-    const picked = choice();
+    const picked = choice(placeNow());
     if (!volume.music || picked === "off") return "";
+    // 이야기의 보스전에서는 고른 곡과 상관없이 그 보스의 곡이 나온다.
+    if (!tab && state.room?.story && bossFight()) return bossSong();
     return SONGS[picked] || BOSS_SONGS[picked] ? picked : bossFight() ? bossSong() : uiStyle();
   }
   // 지금 싸우는 보스의 곡. 보스가 없는 실전에서는 테마의 싸움 곡이 나온다.
@@ -138,7 +147,7 @@ const MUSIC = (() => {
   function choose(id) {
     // 게임 중에는 상점이 화면을 가리므로 안내만 한다.
     if (isLocked(id)) { if (state.game && !state.game.ended) toast("상점에서 사면 쓸 수 있습니다. 상점은 게임이 끝난 뒤에 열어 주세요."); else void showSkinStore(id.split("-")[0], BOSS_SONGS[id] && !isTheme(id) ? "boss" : "who"); return; }
-    try { localStorage.setItem(KEY, id); } catch { /* 저장하지 못해도 이번에는 바뀐다. */ }
+    try { localStorage.setItem(KEYS[placeNow()], id); } catch { /* 저장하지 못해도 이번에는 바뀐다. */ }
     wake();
     void update(0.7);
     render();
@@ -147,12 +156,19 @@ const MUSIC = (() => {
   function setScene(name, seconds) { if (scene === name) return; scene = name; void update(seconds); }
   // 음성 안내가 나오는 동안에는 잠깐 작게 한다.
   function duck(on) { if (playing) fade(playing, level() * (on ? 0.45 : 1), on ? 0.15 : 0.8); }
+  // 곡 고르는 창을 열거나(place 를 비우면 지금 있는 곳) 닫는다. 닫으면 지금 있는 곳의 곡으로 돌아간다.
+  function open(place = "") { tab = KEYS[place] ? place : inMatch() ? "game" : "home"; render(); void update(0.7); }
+  function close() { if (!tab) return; tab = ""; void update(0.7); if (state.screen === "settingsScreen") paintPlaces(); }
+  // 설정 화면에 적는 지금 곡의 이름
+  const titleOf = (place) => { const id = choice(place); return id === "auto" ? "테마에 맞춤" : id === "off" ? "끄기" : SONGS[id] || BOSS_SONGS[id]; };
+  function paintPlaces() { for (const place of Object.keys(KEYS)) { const name = document.querySelector(`[data-music-open="${place}"] small`); if (name) name.textContent = LANG.t(titleOf(place)); } }
   function render() {
     const list = document.getElementById("musicList");
     if (!list) return;
-    const now = choice(), tile = (id, name) => `<button type="button" data-music="${id}" aria-pressed="${now === id}"><b${isLocked(id) ? ' class="is-locked"' : ""}>${name}</b></button>`;
+    const now = choice(placeNow()), side = (place, name, about) => `<button type="button" data-music-place="${place}" aria-pressed="${placeNow() === place}"><b>${name}</b><small>${about}</small></button>`, tile = (id, name) => `<button type="button" data-music="${id}" aria-pressed="${now === id}"><b${isLocked(id) ? ' class="is-locked"' : ""}>${name}</b></button>`;
     // 고를 수 있는 곡과 지금 테마의 곡만 보인다.
     const bosses = Object.entries(BOSS_SONGS).filter(([id]) => id.startsWith(`${uiStyle()}-`) || !isLocked(id));
+    setMarkup(document.getElementById("musicPlace"), side("home", "메인 화면", "대기실 포함") + side("game", "게임", "온라인 대전·랭킹전"));
     setMarkup(list, `${tile("auto", "테마에 맞춤")}${Object.entries(SONGS).map(([id, name]) => tile(id, name)).join("")}${tile("off", "끄기")}${Object.keys(SONGS).some(isLocked) ? "<p>테마의 캐릭터를 사면 그 테마의 음악을 고를 수 있습니다.</p>" : ""}
       <details class="music-bosses"${BOSS_SONGS[now] ? " open" : ""}><summary>보스 테마곡 고르기</summary><div>${bosses.map(([id, name]) => tile(id, name)).join("")}</div>${bosses.some(([id]) => isLocked(id) && !isTheme(id)) ? "<p>보스를 사면 그 보스의 곡을 고를 수 있습니다.</p>" : ""}</details>`);
   }
@@ -160,5 +176,5 @@ const MUSIC = (() => {
   document.addEventListener("visibilitychange", () => { if (document.hidden) hush(); if (context) void (document.hidden ? context.suspend() : context.resume()); });
   document.addEventListener("uistylechange", () => void update());
   document.addEventListener("screenchange", follow);
-  return Object.freeze({ choose, setScene, follow, duck, render, update, hear, hush, SONGS, BOSS_SONGS, get hearing() { return hearing && { id: hearing.id, since: hearing.since }; }, get name() { return playing?.name || ""; }, get context() { return context; } });
+  return Object.freeze({ choose, open, close, titleOf, setScene, follow, duck, render, update, hear, hush, SONGS, BOSS_SONGS, get hearing() { return hearing && { id: hearing.id, since: hearing.since }; }, get name() { return playing?.name || ""; }, get context() { return context; } });
 })();
