@@ -23,6 +23,14 @@ nav button:hover { color: #fff; } nav button[aria-pressed="true"] { border-botto
 .stage > .name-plate { position: relative; z-index: 2; margin-bottom: 20px; padding: 8px 22px; font-size: 20px; }
 .taste { position: relative; z-index: 2; align-self: end; width: min(520px, 100% - 32px); padding: 0 4px 8px; color: #fff; text-align: center; text-shadow: 0 1px 6px #000, 0 0 2px #000; } .taste b { font-size: 23px; line-height: 1.3; } .taste p { margin: 4px 0 0; font-size: 15px; line-height: 1.5; word-break: keep-all; }
 .stage:has(.taste) { grid-template-rows: minmax(0, 1fr) auto; } .stage:has(.taste)::after { inset: 38% 0 0; background: linear-gradient(transparent, rgba(8, 9, 13, .94) 62%); }
+.hear { position: relative; z-index: 2; display: grid; grid-template-columns: 46px minmax(0, 1fr); align-items: center; gap: 12px; width: min(330px, 100% - 32px); margin-bottom: 12px; padding: 7px 16px 7px 7px; overflow: hidden; border: 2px solid var(--hot); background: rgba(12, 14, 19, .9); color: #fff; text-align: left; }
+.hear:hover { background: #242a35; } .hear[aria-pressed="true"] { background: #242a35; }
+.hear b { display: block; font-size: 17px; line-height: 1.3; } .hear small { display: block; color: #cfd4df; font-size: 14px; line-height: 1.35; }
+.hear i { position: relative; width: 46px; height: 46px; background: var(--hot); } .hear i::before { content: ""; position: absolute; inset: 12px 11px 12px 16px; background: #15181f; clip-path: polygon(0 0, 100% 50%, 0 100%); }
+.hear i.is-on::before { inset: 14px; clip-path: none; } .hear i.is-wait::before { inset: 20px 9px; clip-path: none; background: radial-gradient(circle, #15181f 3px, transparent 3.5px) 0 0 / 9.33px 100%; }
+.hear:has(.is-on)::after { content: ""; position: absolute; right: 0; bottom: 0; left: 0; height: 4px; background: var(--hot); transform-origin: 0 50%; animation: hear 30s linear var(--at, 0s) both; }
+@keyframes hear { from { transform: scaleX(0); } }
+.stage:has(.hear) { grid-template-rows: minmax(0, 1fr) auto; } .stage:has(.hear) > .hear { align-self: end; }
 .shot { position: absolute; z-index: 3; top: 14px; left: 14px; width: 196px; padding: 0; border: 2px solid rgba(255, 255, 255, .7); background: #0c0e13; line-height: 0; } .shot img { width: 100%; height: auto; } .shot span { display: block; padding: 5px 8px; font-size: 13px; line-height: 1.3; text-align: left; }
 .stage:has(.shot) .people.is-one { left: 17%; }
 .shot.is-big { right: 14px; width: auto; }
@@ -44,6 +52,6 @@ nav button:hover { color: #fff; } nav button[aria-pressed="true"] { border-botto
 @media (max-width: 760px) {
   .shade { padding: 0; } .store { grid-template: auto minmax(180px, 43%) minmax(0, 1fr) / minmax(0, 1fr); width: 100%; height: 100%; border: 0; }
   header { flex-wrap: wrap; gap: 0 8px; padding: 0 6px 0 14px; } h2 { flex: 1 1 auto; } nav { order: 3; flex: 1 0 100%; } nav button { min-height: 44px; }
-  .side { border-top: 1px solid var(--line); border-left: 0; } .stage > .name-plate { margin-bottom: 10px; font-size: 17px; } .stage:has(.taste) > .name-plate { display: none; } .shot { width: 116px; } .shot span { display: none; } .taste b { font-size: 18px; } .taste p { font-size: 14px; } /* 낮은 화면에서도 얼굴이 먼저 보이게 위에서부터 맞춘다. */ .people.is-one { inset: 8px 0 0; align-items: flex-start; } .people.is-one img { height: 165%; margin: 0; }
+  .side { border-top: 1px solid var(--line); border-left: 0; } .stage > .name-plate { margin-bottom: 10px; font-size: 17px; } .stage:has(.taste) > .name-plate { display: none; } .hear { margin-bottom: 8px; padding-block: 4px; } .shot { width: 116px; } .shot span { display: none; } .taste b { font-size: 18px; } .taste p { font-size: 14px; } /* 낮은 화면에서도 얼굴이 먼저 보이게 위에서부터 맞춘다. */ .people.is-one { inset: 8px 0 0; align-items: flex-start; } .people.is-one img { height: 165%; margin: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .people img { animation: none; } }

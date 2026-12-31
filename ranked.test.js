@@ -334,7 +334,7 @@ test("다이아 봇은 배우지 않고 마스터 판의 기록만 보고 정한
   const { game } = room, bots = game.players.filter((player) => player.isBot);
   assert.equal(game.commander, undefined);
   assert.equal(bots.filter((bot) => bot.jobId === "racer").length, 1, "기록에서 성적이 가장 좋은 직업을 한 명이 고른다");
-  assert.ok(bots.every((bot) => bot.jobId !== "ninja"), "성적이 나빴던 직업은 피한다");
+  assert.ok(bots.every((bot) => bot.jobId !== "ninja" || room.members.get(bot.id).randomJob), "성적이 나빴던 직업은 고르지 않는다(무작위를 골라 우연히 나온 것은 괜찮다)");
   const zones = bots.map((bot) => `${Math.floor(bot.position.x / 1_000)},${Math.floor(bot.position.y / 1_000)}`);
   assert.ok(zones.every((zone) => zone === "5,5"), zones.join(" "));
   for (const bot of bots.filter((player) => player.role === "mafia")) {

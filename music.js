@@ -26,7 +26,7 @@ const MUSIC = (() => {
   });
   const LONG = Object.freeze({ "classic-boss": 100.4651, "horror-boss": 109.7143, "pink-boss": 102.4, "cyber-boss": 104.7273, "dungeon-boss": 102.8571, "pirate-boss": 101.0526, "space-boss": 102.8571, "dev-boss": 103.2258, "classic": 49.2308, "classic-love": 58.1818, "classic-act": 29.0909, "horror": 49.6552, "horror-love": 64.0, "horror-act": 30.9677, "pink": 33.1034, "pink-love": 45.7143, "pink-act": 25.2632, "cyber": 36.9231, "cyber-love": 48.0, "cyber-act": 27.4286, "dungeon": 32.7273, "dungeon-love": 50.5263, "dungeon-act": 28.2353, "pirate": 20.8696, "pirate-love": 53.3333, "pirate-act": 27.4286, "space": 43.6364, "space-love": 61.9355, "space-act": 30.0, "dev": 43.6364, "dev-love": 51.8919, "dev-act": 26.6667, "classic-4": 96.4065, "classic-8": 114.7959, "classic-12": 95.1089, "classic-14": 128.542, "classic-18": 94.0408, "classic-20": 128.542, "horror-4": 94.0408, "horror-8": 143.4949, "horror-12": 122.449, "horror-14": 154.9745, "horror-18": 106.2925, "horror-20": 114.7959, "pink-4": 127.551, "pink-8": 139.3197, "pink-12": 114.7959, "pink-14": 120.3722, "pink-18": 95.1089, "pink-20": 123.9796, "cyber-4": 122.449, "cyber-8": 150.4653, "cyber-12": 136.0544, "cyber-14": 122.449, "cyber-18": 105.7959, "cyber-20": 96.4065, "dungeon-4": 153.0612, "dungeon-8": 132.2449, "dungeon-12": 92.8798, "dungeon-14": 145.1247, "dungeon-18": 85.034, "dungeon-20": 132.8656, "pirate-4": 145.1247, "pirate-8": 113.3787, "pirate-12": 132.2449, "pirate-14": 114.7959, "pirate-18": 95.2163, "pirate-20": 150.4653, "space-4": 118.8862, "space-8": 165.3061, "space-12": 104.4898, "space-14": 156.7347, "space-18": 132.2449, "space-20": 160.4963, "dev-4": 123.9796, "dev-8": 160.4963, "dev-12": 118.8862, "dev-14": 132.2449, "dev-18": 113.3787, "dev-20": 90.7029 });
   const SKIP = 0.12;
-  let context = null, out = null, playing = null, scene = "", wanted = "", asked = 0;
+  let context = null, out = null, playing = null, scene = "", wanted = "", asked = 0, hearing = null;
   const files = new Map();
   // 테마의 곡은 그 테마의 캐릭터나 보스를, 보스의 곡은 그 보스를 산 사람만 배경음악으로 고를 수 있다. 보스전에서는 누구에게나 나온다.
   const isTheme = (id) => id.endsWith("-boss");
@@ -34,6 +34,7 @@ const MUSIC = (() => {
   const choice = () => { try { const picked = localStorage.getItem(KEY) || "auto"; return isLocked(picked) ? "auto" : picked; } catch { return "auto"; } };
   const level = () => Math.max(0, Math.min(1, volume.music / 100)) ** 1.6 * (window.VoiceChat?.live ? 0.35 : 1);
   function nameNow() {
+    if (hearing) return "";
     if (scene) return volume.music ? scene : "";
     const picked = choice();
     if (!volume.music || picked === "off") return "";
@@ -43,7 +44,7 @@ const MUSIC = (() => {
   const bossSong = () => { const id = `${uiStyle()}-${state.room?.boss?.stage || state.room?.story?.stage}`; return BOSS_SONGS[id] ? id : `${uiStyle()}-boss`; };
   const bossFight = () => state.screen === "gameScreen" && Boolean(state.game && !state.game.ended && !state.tutorialMode && (state.room?.boss || state.room?.story?.phase));
   // 보스전이 시작되거나 끝나면 곡을 바꾼다. 그대로면 아무것도 하지 않는다.
-  function follow() { if (nameNow() !== wanted) void update(); }
+  function follow() { if (hearing && (scene || bossFight())) hush(); else if (nameNow() !== wanted) void update(); }
   function load(name) {
     if (!files.has(name)) {
       const job = fetch(`./assets/music/${name}.mp3?v=5`).then((response) => { if (!response.ok) throw new Error(String(response.status)); return response.arrayBuffer(); }).then((data) => context.decodeAudioData(data));
@@ -89,6 +90,40 @@ const MUSIC = (() => {
     playing = { name, source, volume: gain };
     fade(playing, level(), seconds);
   }
+  // 상점의 미리듣기. 곡마다 가장 강한 30초만 잘라 둔 작은 파일을 튼다. 듣는 동안 배경음악은 쉬고, 멈추면 돌아온다.
+  // 같은 곡을 다시 누르면 멈춘다. tell 은 상태가 바뀔 때마다 부른다(받지 못했으면 true).
+  const clips = new Map();
+  function hush() {
+    if (!hearing) return;
+    const { source, volume: gain, tell } = hearing;
+    hearing = null;
+    if (source) { source.onended = null; fade({ volume: gain }, 0, 0.25); source.stop(context.currentTime + 0.3); }
+    tell();
+    void update(1.2);
+  }
+  async function hear(id, tell) {
+    const again = hearing?.id === id;
+    hush();
+    if (again || !BOSS_SONGS[id]) return;
+    wake();
+    if (!context) { tell(true); return; }
+    const mine = hearing = { id, tell, since: 0 };
+    tell();
+    void update();
+    if (!clips.has(id)) clips.set(id, fetch(`./assets/music/hear/${id}.mp3?v=5`).then((response) => { if (!response.ok) throw new Error(String(response.status)); return response.arrayBuffer(); }).then((data) => context.decodeAudioData(data)));
+    let sound;
+    try { sound = await clips.get(id); } catch { clips.delete(id); if (hearing === mine) { hush(); tell(true); } return; }
+    if (hearing !== mine) return;
+    for (const old of [...clips.keys()].slice(0, -3)) if (old !== id) clips.delete(old);
+    const source = mine.source = context.createBufferSource(), gain = mine.volume = context.createGain();
+    source.buffer = sound;
+    gain.gain.value = level() || 0.3; // 배경음악을 꺼 둔 사람도 직접 누른 곡은 들리게 한다.
+    source.connect(gain).connect(out);
+    source.onended = () => { if (hearing === mine) hush(); };
+    source.start();
+    mine.since = performance.now();
+    tell();
+  }
   // 브라우저는 한 번 누르기 전에는 소리를 막는다. 처음 누를 때 켠다.
   function wake() {
     if (!context) {
@@ -122,8 +157,8 @@ const MUSIC = (() => {
       <details class="music-bosses"${BOSS_SONGS[now] ? " open" : ""}><summary>보스 테마곡 고르기</summary><div>${bosses.map(([id, name]) => tile(id, name)).join("")}</div>${bosses.some(([id]) => isLocked(id) && !isTheme(id)) ? "<p>보스를 사면 그 보스의 곡을 고를 수 있습니다.</p>" : ""}</details>`);
   }
   for (const type of ["pointerup", "touchend", "keydown"]) document.addEventListener(type, wake, { passive: true, capture: true });
-  document.addEventListener("visibilitychange", () => { if (context) void (document.hidden ? context.suspend() : context.resume()); });
+  document.addEventListener("visibilitychange", () => { if (document.hidden) hush(); if (context) void (document.hidden ? context.suspend() : context.resume()); });
   document.addEventListener("uistylechange", () => void update());
   document.addEventListener("screenchange", follow);
-  return Object.freeze({ choose, setScene, follow, duck, render, update, SONGS, BOSS_SONGS, get name() { return playing?.name || ""; }, get context() { return context; } });
+  return Object.freeze({ choose, setScene, follow, duck, render, update, hear, hush, SONGS, BOSS_SONGS, get hearing() { return hearing && { id: hearing.id, since: hearing.since }; }, get name() { return playing?.name || ""; }, get context() { return context; } });
 })();

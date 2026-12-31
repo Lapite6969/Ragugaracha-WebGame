@@ -91,9 +91,24 @@ async function loadSkinData() {
   if (SKINS.bossSale() && !globalThis.STORY_BOOKS) loadStory().then(renderSkinStore).catch(() => {});
 }
 function closeSkinStore() {
+  MUSIC.hush();
   if (skinStore.host) skinStore.host.hidden = true;
   THEME_FX.wear("");
 }
+// 보스의 곡 미리듣기. 누르면 30초가 나오고, 한 번 더 누르거나 다른 것을 고르거나 상점을 닫으면 멈춘다.
+function hearButton(song, failed = false) {
+  const now = MUSIC.hearing?.id === song ? MUSIC.hearing : null, playing = Boolean(now?.since);
+  return `<button type="button" class="hear" data-hear="${song}" aria-pressed="${Boolean(now)}"><i class="${playing ? "is-on" : now ? "is-wait" : ""}" aria-hidden="true"></i><span><b>${esc(LANG.t(MUSIC.BOSS_SONGS[song]))}</b><small>${LANG.t(failed ? "음악을 받지 못했습니다. 다시 눌러 주세요." : playing ? "멈추기" : now ? "불러오는 중입니다." : "30초 미리듣기")}</small></span></button>`;
+}
+function paintHear(failed) {
+  const old = skinStore.host.shadowRoot.querySelector(".hear"), focused = old && skinStore.host.shadowRoot.activeElement === old;
+  if (!old) return;
+  old.outerHTML = hearButton(old.dataset.hear, failed === true);
+  runHear();
+  if (focused) skinStore.host.shadowRoot.querySelector(".hear").focus();
+}
+// 화면을 다시 그려도 진행 막대는 듣던 곳에서 이어진다.
+function runHear() { if (MUSIC.hearing?.since) skinStore.host.shadowRoot.querySelector(".hear")?.style.setProperty("--at", `${Math.round(MUSIC.hearing.since - performance.now())}ms`); }
 const skinOwned = (id) => (skinStore.data?.account?.owned || []).includes(id);
 const skinInUse = (id) => Object.values(skinStore.data?.account?.use || {}).includes(id);
 function skinPriceOf(id) { return skinStore.data?.items.find((item) => item.id === id) || { price: SKINS.quote(id).price, full: SKINS.quote(id).full }; }
@@ -130,11 +145,12 @@ function renderSkinStore() {
   const top = shade.querySelector(".list")?.scrollTop || 0, tale = storyOfItem(pick);
   shade.innerHTML = `<section class="store" role="dialog" aria-modal="true" aria-label="${LANG.t("스킨 상점")}" data-world="${world}">
     <header><h2>${LANG.t("스킨 상점")}</h2><nav>${[...(mine.length ? [["mine", "내 스킨"]] : []), ...Object.entries(SKINS.WORLDS)].map(([id, name]) => `<button type="button" data-world-pick="${id}" aria-pressed="${id === skinStore.world}">${LANG.t(name)}</button>`).join("")}</nav><button type="button" class="close" data-close aria-label="${LANG.t("닫기")}">×</button></header>
-    <div class="stage" data-world="${world}"><div class="people is-${shown.length > 3 ? "crowd" : shown.length > 1 ? "trio" : "one"}">${shown.map((id) => `<img src="${SKINS.fileOf(id, "m")}" alt="" />`).join("")}</div>${tale ? `<button type="button" class="shot" data-shot aria-label="${LANG.t("테마 화면 크게 보기")}"><img src="./assets/themes/shot-${world}.webp" alt="" /><span>${LANG.t("이 테마의 화면")}</span></button><div class="taste"><b>${esc(storeSay(tale.taste[0]))}</b><p>${esc(storeSay(tale.taste[1]))}</p></div>` : ""}<mark class="name-plate" data-plate="${plate}">${esc(userNickname() === "게스트" ? LANG.t("게스트") : userNickname())}</mark></div>
+    <div class="stage" data-world="${world}"><div class="people is-${shown.length > 3 ? "crowd" : shown.length > 1 ? "trio" : "one"}">${shown.map((id) => `<img src="${SKINS.fileOf(id, "m")}" alt="" />`).join("")}</div>${tale ? `<button type="button" class="shot" data-shot aria-label="${LANG.t("테마 화면 크게 보기")}"><img src="./assets/themes/shot-${world}.webp" alt="" /><span>${LANG.t("이 테마의 화면")}</span></button><div class="taste"><b>${esc(storeSay(tale.taste[0]))}</b><p>${esc(storeSay(tale.taste[1]))}</p></div>` : ""}${kind === "boss" ? hearButton(SKINS.pictureOf(pick)) : ""}<mark class="name-plate" data-plate="${plate}">${esc(userNickname() === "게스트" ? LANG.t("게스트") : userNickname())}</mark></div>
     <div class="side"><ul class="list">${(isMine ? parts : [...SKINS.bossesOf(skinStore.world), set, ...parts, "all-all"]).map(row).join("")}<li><button type="button" class="row is-frame" data-frames><i class="mark is-frame" aria-hidden="true"></i><span><b>${LANG.t("프로필 테두리")}</b><small>${LANG.t("뽑기 5,000원 · 나올 확률은 모두 같습니다")}</small></span></button></li></ul>
       <div class="acts">${tale && kind !== "set" && has ? `<button type="button" class="act" data-act="story">${LANG.t("이야기 보기")}</button>` : ""}<button type="button" class="act${tale && kind !== "set" && has ? " is-second" : ""}" data-act="${act[0]}" ${act[2] ? "disabled" : ""}>${act[1]}</button></div>
       <p>${["who", "set", "all"].includes(kind) ? `${LANG.t("산 캐릭터는 온라인 대전과 랭킹전에 봇으로도 찾아옵니다.")} ` : ""}${LANG.t("모습만 바뀌고 능력은 그대로입니다.")} <button type="button" class="link" data-refund>${LANG.t("환불 규정")}</button></p></div></section>`;
   shade.querySelector(".list").scrollTop = top;
+  runHear();
 }
 async function skinStoreClick(event) {
   if (event.target.classList.contains("shade")) { closeSkinStore(); return; }
@@ -143,8 +159,10 @@ async function skinStoreClick(event) {
   const { pick, worldPick, act } = button.dataset;
   if (button.hasAttribute("data-close")) { closeSkinStore(); return; }
   if (button.hasAttribute("data-refund")) { closeSkinStore(); showRefundRules(); return; }
+  if (button.dataset.hear) { void MUSIC.hear(button.dataset.hear, paintHear); return; }
   if (button.hasAttribute("data-shot")) { button.classList.toggle("is-big"); return; }
   if (button.hasAttribute("data-frames")) { closeSkinStore(); void showFrameShop(); return; }
+  if (worldPick || pick) MUSIC.hush();
   if (worldPick) { Object.assign(skinStore, { world: worldPick, pick: "" }); THEME_FX.wear(""); renderSkinStore(); return; }
   if (pick) {
     skinStore.pick = pick;
