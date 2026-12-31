@@ -837,6 +837,20 @@ html[data-ui-style="horror"][data-ui-style] body.game-immersive.task-panel-open:
 @media (max-height: 480px) and (min-width: 600px) and (max-width: 760px) {
 html[data-ui-style="horror"][data-ui-style] body.game-immersive.task-panel-open.has-skill:not(.tutorial-active) :is(#gameActionPanel.game-action-panel.game-action-panel, .phone-app.phone-app.phone-app:not(.hidden)) { bottom: 108px !important; }
 }
+@media (max-height: 480px) and (min-width: 600px) {
+html[data-ui-style="horror"][data-ui-style] body.tutorial-active #tutorialGuide.tutorial-guide:not(.finished) { inset: 6px 6px auto auto !important; width: 40% !important; min-width: 0 !important; max-width: none !important; max-height: calc(100% - 12px) !important; overflow-y: auto !important; }
+html[data-ui-style="horror"][data-ui-style] body.tutorial-active #gameScreen .phone-app.phone-app { inset: 6px calc(40% + 14px) 6px 6px !important; width: auto !important; height: auto !important; min-width: 0 !important; max-width: none !important; max-height: none !important; translate: none !important; transform: none !important; }
+html[data-ui-style="horror"][data-ui-style] body.tutorial-active.tutorial-actions #gameActionPanel#gameActionPanel { inset: 6px calc(40% + 14px) 56px 6px !important; width: auto !important; height: auto !important; max-height: none !important; }
+html[data-ui-style="horror"][data-ui-style] body.tutorial-active #phoneHome .phone-home-heading.phone-home-heading { left: 8px !important; right: calc(40% + 14px) !important; width: auto !important; }
+html[data-ui-style="horror"][data-ui-style] body.tutorial-active #phoneHome .phone-app-grid.phone-app-grid { right: calc(40% + 14px) !important; width: auto !important; }
+}
+@media (max-height: 480px) and (min-width: 600px) {
+html[data-ui-style="horror"][data-ui-style] #homeScreen.home-screen .home-hero.home-hero { display: none !important; }
+html[data-ui-style="horror"][data-ui-style] #homeScreen.home-screen .home-title-row.home-title-row { margin: -58px 0 0 !important; pointer-events: none !important; }
+html[data-ui-style="horror"][data-ui-style] #homeScreen.home-screen .home-title-row.home-title-row h1 { font-size: 40px !important; line-height: 50px !important; }
+html[data-ui-style="horror"][data-ui-style] #homeScreen.home-screen .home-row.home-row.home-row { padding-top: 14px !important; row-gap: 10px !important; }
+html[data-ui-style="horror"][data-ui-style] #homeScreen.home-screen .home-row.home-row > .home-tagline { display: none !important; }
+}
 }
 @keyframes st-hang { from { rotate: -1.6deg; } to { rotate: 1.6deg; } }
 @keyframes pro-cut { from { opacity: 0; letter-spacing: .2em; filter: blur(8px); } }

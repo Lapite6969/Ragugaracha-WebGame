@@ -6692,3 +6692,11 @@ body.game-immersive #phoneParticipantCount#phoneParticipantCount > * { display: 
 /* 아직 사지 않은 테마와 음악, 주인공 */
 .style-price { display: block; padding: 1px 9px; background: #1c2431; color: #fff; font-size: 14px; line-height: 1.5; } .settings-note { margin: 14px 2px 0; font-size: 15px; line-height: 1.5; }
 .music-list > p { grid-column: 1 / -1; margin: 2px 2px 6px; font-size: 14px; line-height: 1.4; }
+/* 가로로 눕힌 휴대폰의 배우기: 왼쪽에 게임 창, 오른쪽에 안내. 위아래로 나누면 지도가 너무 작아진다. */
+@media (max-height: 480px) and (min-width: 600px) {
+  body.tutorial-active #tutorialGuide.tutorial-guide:not(.finished) { inset: 6px 6px auto auto !important; width: 40% !important; min-width: 0 !important; max-width: none !important; max-height: calc(100% - 12px) !important; overflow-y: auto; }
+  body.tutorial-active #gameScreen .phone-app.phone-app { inset: 6px calc(40% + 14px) 6px 6px !important; width: auto !important; height: auto !important; min-width: 0 !important; max-width: none !important; max-height: none !important; translate: none !important; transform: none !important; }
+  body.tutorial-active.tutorial-actions #gameActionPanel#gameActionPanel { inset: 6px calc(40% + 14px) 56px 6px !important; width: auto !important; height: auto !important; max-height: none !important; }
+  body.tutorial-active #phoneHome .phone-home-heading.phone-home-heading { left: 8px !important; right: calc(40% + 14px) !important; width: auto !important; }
+  body.tutorial-active #phoneHome .phone-app-grid.phone-app-grid { right: calc(40% + 14px) !important; width: auto !important; }
+}

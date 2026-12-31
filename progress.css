@@ -529,3 +529,8 @@ body.is-matching:not(.tutorial-active) .modal-card { max-height: calc(calc(100 *
   body.game-immersive #playersApp #openAlertsFromPlayers { grid-area: 4 / 1; } body.game-immersive #playersApp #openBlockedFromPlayers { grid-area: 4 / 2; }
   body.game-immersive #playersApp .desktop-app-content > .wide-button { width: 100%; height: 100%; margin: 0; }
 }
+/* 가로로 눕힌 휴대폰: 메뉴를 두 줄로 나눠 내리지 않아도 모두 보이게 한다. */
+@media (max-height: 480px) and (min-width: 600px) {
+  #homeScreen #startMenuWindow.start-menu-frame { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-content: start; gap: 4px; }
+  #homeScreen #startMenuWindow .start-menu-button { width: auto !important; min-width: 0; margin: 0 !important; }
+}
