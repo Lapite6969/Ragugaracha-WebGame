@@ -3342,10 +3342,12 @@ function updateGameRecommendationProgress(game, me) {
     if (appWindowIsSeen(step.opens)) advanceGameRecommendationStep(navigation);
     return;
   }
-  // 읽기만 하면 되는 일은 창이 4초 동안 보이면 마친 것으로 본다. 글을 누를 때까지 기다리지 않는다.
+  // 읽기만 하면 되는 일은 창이 4초 동안 보이거나, 잠깐 보고 닫으면 마친 것으로 본다. 글을 누를 때까지 기다리지 않는다.
   if (step.read) {
-    if (!appWindowIsSeen(step.app)) step.seenAt = 0;
-    else if (!step.seenAt) step.seenAt = Date.now();
+    if (!appWindowIsSeen(step.app)) {
+      if (step.seenAt && Date.now() - step.seenAt >= 1_500) advanceGameRecommendationStep(navigation);
+      else step.seenAt = 0;
+    } else if (!step.seenAt) step.seenAt = Date.now();
     else if (Date.now() - step.seenAt >= 4_000) advanceGameRecommendationStep(navigation);
     return;
   }
