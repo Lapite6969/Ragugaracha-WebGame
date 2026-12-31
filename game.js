@@ -1841,7 +1841,7 @@ function placePhoneAppWindow(app, view) {
   // 휴대폰에서는 창이 같은 자리에 포개진다. 조금씩 밀어 열면 테두리만 겹겹이 보이고 앱 단추까지 가린다.
   const cascade = phoneScreen ? 0 : Number(app.dataset.windowOrder) * (smallScreen ? 17 : 38);
   // 스타일마다 메뉴와 행동 창의 자리가 다르다. themes.css 가 --work-* 로 알려 준 빈 자리 안에서만 창을 연다.
-  const work = phoneScreen ? null : styleWorkArea(width, workspaceHeight);
+  const work = phoneScreen ? null : tabletWorkArea(parentBounds, width, workspaceHeight) || styleWorkArea(width, workspaceHeight);
   if (work) {
     windowWidth = Math.max(320, Math.min(work.width, own.width || Math.min(view === "voteResult" ? 560 : 860, work.width)));
     windowHeight = Math.max(220, Math.min(work.height, own.height || Math.min(600, tallest, work.height)));
@@ -1890,6 +1890,16 @@ function placePhoneAppWindow(app, view) {
   app.dataset.windowPlaced = screenSize;
   app.dataset.appView = view;
   updatePhoneAppWindowScale(app);
+}
+// 세로로 든 태블릿: 앱 단추가 한 줄을 다 차지하므로, 단추와 할 일 창을 뺀 가운데 빈 자리에 창을 연다.
+function tabletWorkArea(area, width, height) {
+  if (!area || width >= 900 || state.tutorialMode || uiStyle() === "classic") return null;
+  const free = phoneFreeArea(area, width, height), panel = $("gameActionPanel")?.getBoundingClientRect();
+  if (panel?.width) {
+    const above = panel.top - area.top - 8 - free.top, below = free.bottom - (panel.bottom - area.top + 8);
+    if (Math.max(above, below) >= 300) { if (above >= below) free.bottom = free.top + above; else free.top = free.bottom - below; }
+  }
+  return { left: free.left, top: free.top, width: free.right - free.left, height: free.bottom - free.top };
 }
 // 휴대폰에서 이름표와 앱 단추를 뺀 빈 자리. 단추는 스타일에 따라 위나 아래 한 줄, 또는 옆 한 칸에 놓인다.
 function phoneFreeArea(area, width, height) {

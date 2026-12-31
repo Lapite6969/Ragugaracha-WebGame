@@ -6674,6 +6674,7 @@ body.game-immersive #phoneParticipantCount#phoneParticipantCount > * { display: 
 @media (max-width: 760px) { #playersApp .desktop-app-content > .wide-button:is(:lang(en), :lang(ja)) { font-size: 13px !important; line-height: 1.1 !important; letter-spacing: -.04em; } }
 @media (max-width: 384px) { html:not([data-ui-style]) #phoneHome .phone-home-heading, html[data-ui-style="classic"] #phoneHome .phone-home-heading { grid-template-columns: max-content 56px; width: max-content; } html:not([data-ui-style]) #phoneHome .phone-home-heading :is(img, canvas), html[data-ui-style="classic"] #phoneHome .phone-home-heading :is(img, canvas) { width: 56px; height: 56px; } }
 @media (max-width: 400px) { .action-panel-titlebar .window-app-glyph { display: none; } }
+@media (max-width: 400px) { html:is(:not([data-ui-style]), [data-ui-style="classic"]) body.game-immersive .action-panel-titlebar { gap: 3px; padding: 3px 4px 3px 6px; } html:is(:not([data-ui-style]), [data-ui-style="classic"]) body .action-panel-titlebar > span { font-size: 15px !important; letter-spacing: -.04em; } html:is(:not([data-ui-style]), [data-ui-style="classic"]) .action-panel-titlebar > button { width: 30px !important; min-width: 0 !important; height: 32px !important; min-height: 0 !important; } html:is(:not([data-ui-style]), [data-ui-style="classic"]):lang(en) body .action-panel-titlebar > span { font-size: 12px !important; } }
 
 /* 긴 안내를 내려도 제목줄의 닫기와 아래 버튼은 제자리에 남는다. 가운데 글만 움직인다. */
 #modalBackdrop > .modal-card { display: flex !important; flex-direction: column; overflow: hidden !important; }
@@ -6699,4 +6700,9 @@ body.game-immersive #phoneParticipantCount#phoneParticipantCount > * { display: 
   body.tutorial-active.tutorial-actions #gameActionPanel#gameActionPanel { inset: 6px calc(40% + 14px) 56px 6px !important; width: auto !important; height: auto !important; max-height: none !important; }
   body.tutorial-active #phoneHome .phone-home-heading.phone-home-heading { left: 8px !important; right: calc(40% + 14px) !important; width: auto !important; }
   body.tutorial-active #phoneHome .phone-app-grid.phone-app-grid { right: calc(40% + 14px) !important; width: auto !important; }
+}
+/* 세로가 짧은 휴대폰: 할 일 창이 화면의 43%뿐이면 초록 단추가 아래로 잘린다. 단추까지 보일 만큼 늘린다. */
+@media (max-width: 760px) and (min-height: 481px) {
+  body.game-immersive.task-panel-open:not(.tutorial-active) #gameActionPanel.game-action-panel { max-height: max(calc(43 * var(--vh, 1vh)), min(350px, calc(calc(100 * var(--vh, 1vh)) - 175px))); }
+  body.game-immersive.task-panel-open.has-skill:not(.tutorial-active) #gameActionPanel.game-action-panel { max-height: max(calc(43 * var(--vh, 1vh)), min(350px, calc(calc(100 * var(--vh, 1vh)) - 220px))); }
 }
