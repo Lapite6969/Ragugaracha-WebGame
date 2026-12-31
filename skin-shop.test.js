@@ -175,6 +175,10 @@ test("보스는 한 명에 59,000원이고 묶음에 들지 않으며, 사면 �
   assert.deepEqual(Object.keys(SKINS.WORLDS).filter((world) => SKINS.hasSong(world, owned)), [SKINS.worldOf(id)]);
 });
 
+test("이야기의 인물이 보스로 나오는 편은 첫 화면의 상점 배너에 미리 나오지 않는다", () => {
+  assert.ok(SKINS.isPerson("boss-classic-26") && !SKINS.isPerson("boss-classic-20"));
+  assert.ok(require("./skin-shop.js").bossCards().every((card) => !SKINS.isPerson(card.id)));
+});
 test("캐릭터를 사면 그 테마의 화면과 이야기, 음악이 열리고, 기본 테마의 첫 이야기는 무료다", () => {
   assert.equal(SKINS.PRICE.who, 5_000);
   const worlds = Object.keys(SKINS.WORLDS), open = (rule, owned) => worlds.filter((world) => rule(world, owned));

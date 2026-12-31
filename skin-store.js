@@ -17,7 +17,7 @@ function skinTitle(id) {
 function skinAbout(id) {
   const kind = SKINS.kindOf(id), parts = SKINS.contains(id);
   if (kind === "all") return `${LANG.t(`여덟 스타일의 스킨 ${parts.length}개 전부`)}${bossWorld() ? ` · ${LANG.t("보스는 따로")}` : ""}`;
-  if (kind === "boss") return `${LANG.t("보스 스킨")} + ${LANG.t("배경음악")} "${LANG.t(MUSIC.BOSS_SONGS[SKINS.pictureOf(id)])}"`;
+  if (kind === "boss") return `${LANG.t("보스 스킨")} + ${LANG.t("배경음악")} "${LANG.t(MUSIC.BOSS_SONGS[songOf(id)])}"`;
   if (kind === "set") return LANG.t(`캐릭터 ${parts.filter((part) => SKINS.kindOf(part) === "who").length}명, 이름표, 연출`);
   if (kind === "who" && storyOfItem(id)) return LANG.t("이야기 + 테마 + 음악 + 내 모습");
   return LANG.t({ who: "내 얼굴과 승리 장면 + 보스 테마곡", dress: "여기서만 얻는 옷", plate: "모두에게 보이는 내 이름의 바탕", fx: "능력과 암살, 시작과 끝의 화면 효과" }[kind]);
@@ -53,11 +53,13 @@ const storeSay = (text) => text.split("|")[Math.max(0, ["ko", "en", "ja"].indexO
 const bossWorld = () => [uiStyle() === SKINS.FREE ? "" : uiStyle(), ...["pirate", ...Object.keys(SKINS.WORLDS)].filter((world) => !SKINS.hasTheme(world, myThings())), ...Object.keys(SKINS.WORLDS)].find((world) => SKINS.WORLDS[world] && SKINS.bossesOf(world).length) || "";
 // 보스는 이야기에서 그 보스전을 이긴 사람만 살 수 있다.
 const bossBeaten = (id) => { const [world, stage] = SKINS.pictureOf(id).split("-"); return Object.entries(globalThis.STORY_BOOKS?.[world] || {}).some(([way, book]) => storyOwn(world, way).done.some((number) => book.list[number - 1]?.f?.includes(Number(stage)))); };
+const bossRows = (world) => SKINS.bossesOf(world).filter((id) => !SKINS.isPerson(id) || bossBeaten(id));
+const songOf = (id) => MUSIC.BOSS_SONGS[SKINS.pictureOf(id)] ? SKINS.pictureOf(id) : `${SKINS.worldOf(id)}-boss`;
 // pick 이 "boss" 나 "who" 이면 그 테마의 첫 보스나 첫 캐릭터를 고른 채로 연다.
 async function openSkinStore(world = "", pick = "") {
   countStep("shop_open");
   skinStore.world = world || bossWorld() || (uiStyle() === "pink" ? "pirate" : "pink");
-  skinStore.pick = pick === "boss" ? SKINS.bossesOf(skinStore.world)[0] || "" : pick === "who" ? SKINS.partsOf(skinStore.world).find((id) => SKINS.kindOf(id) === "who") : pick;
+  skinStore.pick = pick === "boss" ? bossRows(skinStore.world)[0] || "" : pick === "who" ? SKINS.partsOf(skinStore.world).find((id) => SKINS.kindOf(id) === "who") : pick;
   if (!skinStore.host) {
     const host = skinStore.host = document.createElement("div");
     host.id = "skinStore";
@@ -118,7 +120,7 @@ function renderSkinStore() {
   if (skinStore.world === "mine" && data && !mine.length) skinStore.world = bossWorld() || "pink";
   // "내 스킨"에는 가진 것만 모으고, 배경은 고른 스킨의 스타일로 보여 준다.
   const isMine = skinStore.world === "mine", parts = isMine ? mine : SKINS.partsOf(skinStore.world);
-  const pick = isMine && !data ? "who-pink-mochi" : skinStore.pick ||= (isMine ? own?.use.who : SKINS.bossesOf(skinStore.world)[0]) || parts.find((id) => SKINS.kindOf(id) === "dress") || parts.find((id) => SKINS.kindOf(id) === "who") || parts[0] || "who-pink-mochi";
+  const pick = isMine && !data ? "who-pink-mochi" : skinStore.pick ||= (isMine ? own?.use.who : bossRows(skinStore.world)[0]) || parts.find((id) => SKINS.kindOf(id) === "dress") || parts.find((id) => SKINS.kindOf(id) === "who") || parts[0] || "who-pink-mochi";
   const world = SKINS.WORLDS[SKINS.worldOf(pick)] ? SKINS.worldOf(pick) : isMine ? "pink" : skinStore.world, set = `set-${world}`;
   const kind = SKINS.kindOf(pick), people = SKINS.PEOPLE[world], single = !["set", "all"].includes(kind);
   // 이름표나 연출을 고르면 지금 쓰는 캐릭터나 그 스타일의 첫 캐릭터 위에 보여 준다.
@@ -145,8 +147,8 @@ function renderSkinStore() {
   const top = shade.querySelector(".list")?.scrollTop || 0, tale = storyOfItem(pick);
   shade.innerHTML = `<section class="store" role="dialog" aria-modal="true" aria-label="${LANG.t("스킨 상점")}" data-world="${world}">
     <header><h2>${LANG.t("스킨 상점")}</h2><nav>${[...(mine.length ? [["mine", "내 스킨"]] : []), ...Object.entries(SKINS.WORLDS)].map(([id, name]) => `<button type="button" data-world-pick="${id}" aria-pressed="${id === skinStore.world}">${LANG.t(name)}</button>`).join("")}</nav><button type="button" class="close" data-close aria-label="${LANG.t("닫기")}">×</button></header>
-    <div class="stage" data-world="${world}"><div class="people is-${shown.length > 3 ? "crowd" : shown.length > 1 ? "trio" : "one"}">${shown.map((id) => `<img src="${SKINS.fileOf(id, "m")}" alt="" />`).join("")}</div>${tale ? `<button type="button" class="shot" data-shot aria-label="${LANG.t("테마 화면 크게 보기")}"><img src="./assets/themes/shot-${world}.webp" alt="" /><span>${LANG.t("이 테마의 화면")}</span></button><div class="taste"><b>${esc(storeSay(tale.title))}</b></div>` : ""}${kind === "boss" ? hearButton(SKINS.pictureOf(pick)) : ""}<mark class="name-plate" data-plate="${plate}">${esc(userNickname() === "게스트" ? LANG.t("게스트") : userNickname())}</mark></div>
-    <div class="side"><ul class="list">${(isMine ? parts : [...SKINS.bossesOf(skinStore.world), set, ...parts, "all-all"]).map(row).join("")}<li><button type="button" class="row is-frame" data-frames><i class="mark is-frame" aria-hidden="true"></i><span><b>${LANG.t("프로필 테두리")}</b><small>${LANG.t("뽑기 5,000원 · 나올 확률은 모두 같습니다")}</small></span></button></li></ul>
+    <div class="stage" data-world="${world}"><div class="people is-${shown.length > 3 ? "crowd" : shown.length > 1 ? "trio" : "one"}">${shown.map((id) => `<img src="${SKINS.fileOf(id, "m")}" alt="" />`).join("")}</div>${tale ? `<button type="button" class="shot" data-shot aria-label="${LANG.t("테마 화면 크게 보기")}"><img src="./assets/themes/shot-${world}.webp" alt="" /><span>${LANG.t("이 테마의 화면")}</span></button><div class="taste"><b>${esc(storeSay(tale.title))}</b></div>` : ""}${kind === "boss" ? hearButton(songOf(pick)) : ""}<mark class="name-plate" data-plate="${plate}">${esc(userNickname() === "게스트" ? LANG.t("게스트") : userNickname())}</mark></div>
+    <div class="side"><ul class="list">${(isMine ? parts : [...bossRows(skinStore.world), set, ...parts, "all-all"]).map(row).join("")}<li><button type="button" class="row is-frame" data-frames><i class="mark is-frame" aria-hidden="true"></i><span><b>${LANG.t("프로필 테두리")}</b><small>${LANG.t("뽑기 5,000원 · 나올 확률은 모두 같습니다")}</small></span></button></li></ul>
       <div class="acts">${tale && kind !== "set" && has ? `<button type="button" class="act" data-act="story">${LANG.t("이야기 보기")}</button>` : ""}<button type="button" class="act${tale && kind !== "set" && has ? " is-second" : ""}" data-act="${act[0]}" ${act[2] ? "disabled" : ""}>${act[1]}</button></div>
       <p>${["who", "set", "all"].includes(kind) ? `${LANG.t("산 캐릭터는 온라인 대전과 랭킹전에 봇으로도 찾아옵니다.")} ` : ""}${LANG.t("모습만 바뀌고 능력은 그대로입니다.")} <button type="button" class="link" data-refund>${LANG.t("환불 규정")}</button></p></div></section>`;
   shade.querySelector(".list").scrollTop = top;

@@ -25,6 +25,8 @@
   const pictureOf = (id) => String(id).split("-").slice(1).join("-");
   const partsOf = (world) => [`plate-${world}`, ...PEOPLE[world].map((person) => `who-${person}`), `fx-${world}`, ...(DRESSES[world] || []).map((dress) => `dress-${dress}`)];
   const bossesOf = (world) => (BOSSES[world] || []).map((stage) => `boss-${world}-${stage}`);
+  // 이야기의 인물이 보스로 나오는 편(24~). 누구인지 미리 알게 되므로 그 보스전을 이긴 사람에게만 보인다.
+  const isPerson = (id) => Number(id.split("-")[2]) > 20;
   const bossSale = () => BOSS_OPEN;
   // 자기 이야기가 따로 있는 주인공. 첫 번째 사람의 이야기가 그 테마의 기본 이야기다. 여기 없는 테마는 이야기 하나를 모두가 함께 쓴다.
   const STORIES = Object.freeze({ classic: ["mio", "haru", "aoi"], horror: ["sayo", "ren", "kaya"], pink: ["momo", "yume"], cyber: ["rei", "jin"], dungeon: ["kai", "saya"], pirate: ["nagi", "shiori"] });
@@ -74,7 +76,7 @@
   // 그림이 있는 자리. 보스와 캐릭터는 폴더가 다르다. size: ""(보통) · "m"(작은 전신) · "face"(얼굴)
   const fileOf = (picture, size = "") => /^[a-z]+-\d+$/.test(picture) ? `./assets/boss/${size === "face" ? "face/" : ""}${picture}.webp` : `./assets/cast/${size ? `${size}/` : ""}${picture}.webp`;
 
-  const api = { WORLDS, PEOPLE, DRESSES, BOSSES, PRICE, KINDS, SLOTS, items, contains, partsOf, bossesOf, bossSale, STORIES, FREE, FREE_STORY, hasTheme, hasStory, hasSong, hasBot, fileOf, quote, kindOf, worldOf, pictureOf, worthOf };
+  const api = { WORLDS, PEOPLE, DRESSES, BOSSES, PRICE, KINDS, SLOTS, items, contains, partsOf, bossesOf, isPerson, bossSale, STORIES, FREE, FREE_STORY, hasTheme, hasStory, hasSong, hasBot, fileOf, quote, kindOf, worldOf, pictureOf, worthOf };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.SKINS = api;
 }(typeof globalThis === "undefined" ? this : globalThis));

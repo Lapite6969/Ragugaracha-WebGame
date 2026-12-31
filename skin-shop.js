@@ -17,7 +17,7 @@ const problem = (status, message, diagnostic) => Object.assign(new Error(message
 const personName = (picture) => { const [world, id] = picture.split("-"); return CAST.heroOf(world, id)?.name[0] || picture; };
 const bossName = (picture, lang = "ko") => { const [world, stage] = picture.split("-"); return STORY.at(STORY.WORLDS[world].boss[stage][0], lang); };
 // 메인 화면의 상점 배너에 쓰는 보스들. 그림이 있는 것만 나온다.
-const bossCards = () => Object.keys(SKINS.WORLDS).flatMap(SKINS.bossesOf).map((id) => ({ id, names: ["ko", "en", "ja"].map((lang) => bossName(SKINS.pictureOf(id), lang)) }));
+const bossCards = () => Object.keys(SKINS.WORLDS).flatMap(SKINS.bossesOf).filter((id) => !SKINS.isPerson(id)).map((id) => ({ id, names: ["ko", "en", "ja"].map((lang) => bossName(SKINS.pictureOf(id), lang)) }));
 // 이야기가 사람마다 따로 있는 테마에서, 이 캐릭터를 사면 누구의 이야기가 열리는지. 결제 전에 정확히 적는다.
 const storyOf = (id) => { const world = SKINS.worldOf(id), hero = SKINS.kindOf(id) === "who" && (SKINS.STORIES[world] || []).find((one) => SKINS.hasStory(world, one, [id])); return hero ? personName(`${world}-${hero}`) : ""; };
 function titleOf(id) {
