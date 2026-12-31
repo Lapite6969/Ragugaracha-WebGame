@@ -252,7 +252,7 @@
         12: ["K-9|K-9|K-9", "침입자를 감시합니다. 명령은 하나. ‘지켜’.|Watching for intruders. There is only one order. “Guard.”|侵入者を監視します。命令は一つ。「守れ」。", "…명령을, 기다립니다.|...Awaiting orders.|…命令を、待っています。"],
         14: ["고스트|Ghost|ゴースト", "30초 뒤에 만나. 너는 거기 없겠지만.|See you in thirty seconds. Though you won't be there.|三十秒後に会おう。あんたは、いないだろうけど。", "…손, 잡았다. 30초만, 이대로.|...I've got your hand. Just thirty seconds, like this.|…手、つかまえた。三十秒だけ、このまま。"],
         18: ["버스트|Burst|バースト", "0이 될 때까지, 같이 있어 줘.|Stay with me until it hits zero.|0になるまで、一緒にいて。", "…안 터졌네. 그런데 왜, 아직 뛰어?|...It didn't go off. Then why is my heart still beating?|…爆発しなかった。なのに、なんでまだ動いてるの？"],
-        20: ["널|Null|ヌル", "이름도, 얼굴도, 목소리도. 전부 원래 내 거야.|The name, the face, the voice. They were all mine first.|名前も、顔も、声も。全部、もともと私のもの。", "…다섯 시네. 또, 자야 하는구나.|...It's five o'clock. Time for me to sleep again.|…五時だね。また、寝なきゃいけないんだ。"],
+        20: ["널|Null|ヌル", "이름도, 얼굴도, 목소리도. 지우면, 깨끗해집니다.|The name, the face, the voice. Once erased, all is clean.|名前も、顔も、声も。消せば、きれいになります。", "…정리할 이름이, 없습니다.|...There are no names left to clean up.|…整理する名前が、ありません。"],
         24: ["팔에 적는 요원|The Agent With the Written Arm|腕に書く捜査員", "거기 서, 널. 이번엔 내가 깨어 있어.|Stop right there, Null. This time I'm the one who's awake.|止まれ、ヌル。今度は、私が起きてる。", "…식은 커피 냄새. 널한테서, 왜 그 냄새가 나.|...Cold coffee. Null, why do you smell like that?|…冷めたコーヒーの匂い。どうしてヌルから、その匂いがするの。"],
       },
     },
@@ -497,7 +497,7 @@
       12: "“잘했어.” 그 한마디.|“Good job.” Just those words.|「よくやった」のひと言。",
       14: "지워지기 30초 전. 그 손을 잡으러 간다.|Thirty seconds before the erasure. I am going back to hold that hand.|消される30秒前。あの手を取りに行く。",
       18: "살아 있다는 느낌. 마지막 1초에만 온다.|The feeling of being alive. It only comes in the last second.|生きている感じ。最後の1秒にだけ来る。",
-      20: "하루에 세 시간이 아니라, 하루 전부.|Not three hours a day. The whole day.|一日に三時間じゃなくて、一日ぜんぶ。",
+      20: "이름이 하나도 없는, 깨끗한 명단.|A clean list, without a single name on it.|名前がひとつもない、きれいな名簿。",
     },
     dungeon: {
       4: "이번에는 끝까지 닫혀 있는 문.|A gate that stays shut this time.|今度こそ、最後まで閉じている門。",

@@ -115,7 +115,7 @@
       ] },
     },
     cyber: {
-      rei: { v: "92f2ae44", rev: 2, title: "빌린 이름|Borrowed Names|借りた名前", lead: "레이는 남의 이름을 빌려 어디든 들어간다. 그런데 밤마다 세 시간, 자기가 무엇을 했는지 모른다.|Rei borrows other people's names and walks in anywhere. But for three hours every night, Rei has no idea what those hands have done.|レイは他人の名前を借りて、どこへでも入る。けれど毎晩三時間だけ、自分が何をしたのか知らない。", people: {"mei": {"cast": "메이", "name": "메이|Mei|メイ"}, "door": {"name": "병원 문|Hospital Door|病院の扉"}}, list: [
+      rei: { v: "acf3924c", rev: 2, title: "빌린 이름|Borrowed Names|借りた名前", lead: "레이는 남의 이름을 빌려 어디든 들어간다. 그런데 밤마다 세 시간, 자기가 무엇을 했는지 모른다.|Rei borrows other people's names and walks in anywhere. But for three hours every night, Rei has no idea what those hands have done.|レイは他人の名前を借りて、どこへでも入る。けれど毎晩三時間だけ、自分が何をしたのか知らない。", people: {"mei": {"cast": "메이", "name": "메이|Mei|メイ"}, "door": {"name": "병원 문|Hospital Door|病院の扉"}, "found": {"name": "담요를 두른 사람|Someone in a Blanket|毛布の人"}}, list: [
         {"t": "지워지기 10분 전|Ten Minutes to Erasure|消去まで10分", "s": [1], "m": [[1, 0]]},
         {"t": "신분 대여업|Identities for Hire|身分、貸します", "s": [2], "f": [2]},
         {"t": "표적 명단|The Target List|標的の名簿", "s": [3]},
@@ -131,7 +131,7 @@
         {"t": "명단의 1번|No. 1 on the List|名簿の一番", "s": [20], "f": [20], "m": [[20, 20]]},
         {"t": "오늘, 이 몸을 쓰는 사람|Whoever Wears This Body Today|今日、この体を使う人", "m": [[21, 0]]},
       ] },
-      jin: { v: "e6b14d87", rev: 2, title: "식은 커피|Cold Coffee|冷めたコーヒー", lead: "진은 남의 신분을 지어낸다. 버릇도, 좋아하는 것도 한 줄이면 된다. 그가 끝내 말하지 못한 것도, 단 한 줄이다.|Jin makes up other people's identities. A habit, a favorite thing: one line each is enough. What he can never bring himself to say is only one line, too.|ジンは他人の身分を作り上げる。癖も、好きなものも、一行あれば足りる。彼がどうしても言えなかったことも、たった一行だ。", people: {"mei": {"cast": "메이", "name": "메이|Mei|メイ"}, "door": {"name": "병원 문|Hospital Door|病院の扉"}, "clerk": {"name": "관리국 직원|Bureau Clerk|管理局の職員"}}, list: [
+      jin: { v: "4a3a2807", rev: 2, title: "식은 커피|Cold Coffee|冷めたコーヒー", lead: "진은 남의 신분을 지어낸다. 버릇도, 좋아하는 것도 한 줄이면 된다. 그가 끝내 말하지 못한 것도, 단 한 줄이다.|Jin makes up other people's identities. A habit, a favorite thing: one line each is enough. What he can never bring himself to say is only one line, too.|ジンは他人の身分を作り上げる。癖も、好きなものも、一行あれば足りる。彼がどうしても言えなかったことも、たった一行だ。", people: {"mei": {"cast": "메이", "name": "메이|Mei|メイ"}, "door": {"name": "병원 문|Hospital Door|病院の扉"}, "clerk": {"name": "관리국 직원|Bureau Clerk|管理局の職員"}, "night": {"cast": "레이", "name": "밤의 레이|Night Rei|夜のレイ"}}, list: [
         {"t": "새벽 다섯 시|Five in the Morning|午前五時", "s": [1]},
         {"t": "시장의 조카|The Mayor's Niece|市長の姪", "s": [2], "f": [2]},
         {"t": "맨 아래 서랍|The Bottom Drawer|いちばん下の引き出し"},
