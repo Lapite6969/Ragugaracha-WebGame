@@ -56,10 +56,17 @@ const PATTERNS = Object.freeze({
   vivid: type("잊지 못하는 기억", { loss: 1.2, heal: 0.4, gather: 0.16, heed: 0.7, goals: { watch: 4, place: 2, guard: 0, hide: 2 } }),
   // 지난 잘못을 되풀이해 떠올린다. 나쁜 기분이 천천히 풀린다.
   regret: type("되풀이되는 후회", { loss: 1.4, heal: 0.5, need: 0.1, learn: 1.6, gather: 0.1, goals: { watch: 3, place: 2, guard: 1, hide: 2 } }),
+  // 마음이 건강한 이웃들. 흔들리면 흔들린다고 말하고, 남에게 기대고, 쉬면 제자리로 돌아온다.
+  sunny: type("금세 밝아지는 마음", { base: 0.53, gain: 1.15, loss: 0.85, heal: 1.6, goals: { watch: 1, place: 3, guard: 3, hide: 0 } }),
+  brave: type("앞장서는 마음", { base: 0.54, gain: 1.1, loss: 0.85, heal: 1.4, effort: 0.35, goals: { watch: 2, place: 3, guard: 3, hide: 0 } }),
+  patient: type("차분히 보는 마음", { gain: 0.9, loss: 0.8, heal: 1.3, focus: 1.2, need: 0.03, gather: 0.05, goals: { watch: 4, place: 2, guard: 1, hide: 1 } }),
+  dry: type("농담으로 넘기는 마음", { gain: 0.9, loss: 0.8, heal: 1.4, heed: 0.9, goals: { watch: 3, place: 3, guard: 2, hide: 0 } }),
   // 버려질까 두려워 감정이 크게 오르내린다. 누가 답해 주면 금방 풀린다.
   abandoned: type("버려질까 하는 두려움", { base: 0.55, gain: 1.6, loss: 1.6, heal: 1.4, need: -0.06, heed: 1.2, goals: { watch: 2, place: 1, guard: 6, hide: 0 } }),
 });
 const OF = Object.freeze({
+  "horror-kaya": "brave", "horror-tsumugi": "sunny", "horror-chiyo": "dry",
+  "classic-aoi": "sunny", "classic-chika": "brave", "classic-kotone": "patient",
   "classic-mio": "checking", "horror-shizu": "numb", "space-stella": "attention", "cyber-arc": "wordless", "cyber-rei": "gaps", "extra-lena": "steady", "dev-lint": "caring", "cyber-neon": "adhd", "cyber-rin": "masked", "dev-ruby": "perfection",
   "dungeon-ria": "rescuer", "dungeon-suzu": "checking", "classic-yuzu": "rejection", "classic-shiro": "sleepless", "space-luna": "dreaming", "pink-mochi": "masked", "pink-momo": "attention", "dungeon-serena": "vivid", "dungeon-nemu": "vivid", "dungeon-miel": "scruples", "dungeon-kai": "overtry", "pink-latte": "rejection", "pink-kurumi": "vivid",
   "pink-pudding": "separation", "pink-sora": "adhd", "horror-sayo": "separation", "dev-pi": "hypomania", "extra-mina": "mute", "pirate-shiori": "regret", "pirate-nagi": "grandiose", "space-nova": "trauma", "pirate-hanabi": "abandoned",

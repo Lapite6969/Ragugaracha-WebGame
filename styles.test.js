@@ -75,9 +75,9 @@ test("완성된 캐릭터 그림은 전신과 얼굴 파일이 모두 있고, �
 
 test("스타일마다 주인공이 셋이고 이름이 겹치지 않는다", () => {
   const names = STYLES.flatMap((style) => { assert.equal(CAST.HEROES[style].length, 3); return CAST.HEROES[style].map((hero) => hero.name[0]); });
-  // 이야기의 인물은 다섯 명까지이고, 남자는 한 명이다. 주인공마다 이야기가 따로 있다.
+  // 이야기의 인물은 새 이웃까지 여덟 명을 넘지 않고, 남자는 한 명이다. 주인공마다 이야기가 따로 있다.
   for (const style of STYLES) {
-    assert.ok(CAST.CREW[style].length >= 3 && CAST.CREW[style].length <= 6, style);
+    assert.ok(CAST.CREW[style].length >= 3 && CAST.CREW[style].length <= 8, style);
     names.push(...CAST.CREW[style].map((person) => person.name[0]));
     for (const [hero, people] of Object.entries(CAST.ROUTES[style])) { assert.equal(people[0], hero); assert.equal(new Set(people).size, 3); assert.ok(people.every((id) => CAST.heroOf(style, id)), `${style} ${hero}`); }
     if (!BOOKS[style].all) assert.deepEqual(Object.keys(CAST.ROUTES[style]).sort(), Object.keys(BOOKS[style]).sort(), style);

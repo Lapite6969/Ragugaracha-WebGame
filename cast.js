@@ -237,6 +237,12 @@
     "dungeon-suzu": { size: [1248, 1824], face: [450, 0, 660], box: [615, 255, 315, 278], moods: [] },
     "dungeon-nemu": { size: [1248, 1824], face: [412, 30, 690], box: [578, 390, 300, 278], moods: [] },
     "dungeon-saya": { size: [1248, 1824], face: [375, 158, 652], box: [585, 345, 330, 360], moods: [] },
+    "classic-aoi": { size: [1248, 1824], face: [382, 45, 660], box: [562, 322, 300, 255], moods: [] },
+    "classic-chika": { size: [1248, 1824], face: [236, 159, 813], box: [478, 555, 426, 368], moods: [] },
+    "classic-kotone": { size: [1248, 1824], face: [420, 68, 600], box: [592, 248, 270, 225], moods: [] },
+    "horror-kaya": { size: [1248, 1824], face: [178, 369, 678], box: [384, 636, 294, 258], moods: [] },
+    "horror-tsumugi": { size: [1248, 1824], face: [525, 537, 651], box: [696, 636, 290, 254], moods: [] },
+    "horror-chiyo": { size: [1248, 1824], face: [532, 612, 597], box: [728, 860, 273, 238], moods: [] },
   /*그림 끝*/};
   const ART_FOLDER = "./assets/cast/";
   // 휴대폰과 보통 모니터에는 작은 그림(assets/cast/m)이면 충분하다. 받는 양이 절반이다.
@@ -351,12 +357,18 @@
       { id: "yuzu", type: "bold", name: ["유즈", "Yuzu", "ユズ"] },
       { id: "shiro", type: "calm", name: ["시로", "Shiro", "シロ"] },
       { id: "haru", type: "kind", name: ["하루", "Haru", "ハル"] },
+      { id: "aoi", type: "bold", name: ["아오이", "Aoi", "アオイ"] },
+      { id: "chika", type: "bold", name: ["치카", "Chika", "チカ"] },
+      { id: "kotone", type: "calm", name: ["코토네", "Kotone", "コトネ"] },
     ],
     horror: [
       { id: "sayo", type: "calm", name: ["사요", "Sayo", "サヨ"] },
       { id: "towa", type: "bold", name: ["토와", "Towa", "トワ"] },
       { id: "shizu", type: "calm", name: ["시즈", "Shizu", "シズ"] },
       { id: "ren", type: "kind", name: ["렌", "Ren", "レン"] },
+      { id: "kaya", type: "bold", name: ["카야", "Kaya", "カヤ"] },
+      { id: "tsumugi", type: "kind", name: ["츠무기", "Tsumugi", "ツムギ"] },
+      { id: "chiyo", type: "calm", name: ["치요", "Chiyo", "チヨ"] },
     ],
     pink: [
       { id: "momo", type: "bold", name: ["모모", "Momo", "モモ"] },
@@ -396,8 +408,8 @@
   };
   // 주인공마다 이야기가 다르다. [주인공, 늘 곁에 있는 사람, 또 한 친구]. 새 이야기가 아직 없는 스타일은 처음의 세 사람 가운데 한 명이 주인공이고 이야기는 같다.
   const ROUTES = { ...Object.fromEntries(Object.entries(HEROES).map(([world, three]) => [world, Object.fromEntries(three.map((hero) => [hero.id, [hero, ...three.filter((one) => one !== hero).sort((one) => one.type === (hero.type === "kind" ? "bold" : "kind") ? -1 : 1)].map((one) => one.id)]))])),
-    classic: { mio: ["mio", "yuzu", "shiro"], haru: ["haru", "shiro", "mio"] },
-    horror: { sayo: ["sayo", "shizu", "ren"], ren: ["ren", "sayo", "shizu"] },
+    classic: { mio: ["mio", "yuzu", "shiro"], haru: ["haru", "shiro", "mio"], aoi: ["aoi", "chika", "kotone"] },
+    horror: { sayo: ["sayo", "shizu", "ren"], ren: ["ren", "sayo", "shizu"], kaya: ["kaya", "tsumugi", "chiyo"] },
     pink: { momo: ["momo", "sora", "kurumi"], yume: ["yume", "momo", "kurumi"] },
     cyber: { rei: ["rei", "rin", "jin"], jin: ["jin", "rei", "rin"] },
     dungeon: { kai: ["kai", "suzu", "nemu"], saya: ["saya", "kai", "suzu"] },
@@ -416,6 +428,12 @@
   const IDS = new Map([...Object.entries(CREW).flatMap(([world, people]) => people.map((one) => [one.name[0], `${world}-${one.id}`])), ...Object.entries(HEROES).flatMap(([world, heroes]) => heroes.map((hero) => [hero.name[0], `${world}-${hero.id}`])), ...Object.entries(NEIGHBORS)]);
   // 봇으로 만나는 인물의 소개. habit 은 게임하는 버릇(참가자 창), mind 는 속마음(게임이 끝난 뒤). bot-engine.js 의 PLAY, bot-mind.js 와 뜻이 같아야 한다.
   const NOTES = {
+    "horror-kaya": { habit: ["사건이 나면 맨 먼저 달려가고, 돌아올 때는 사람 수를 센다", "First to run when something happens, and counts heads on the way back", "何か起きると一番に走り、帰りには人数を数える"], mind: ["자기 몸부터 챙겨야 남도 구할 수 있다는 것을 안다", "Knows you have to look after yourself before you can save anyone", "まず自分の体を守らないと、人も助けられないと知っている"] },
+    "horror-tsumugi": { habit: ["누구 옷인지, 언제 해졌는지 옷만 보고도 안다", "Knows whose clothes they are, and when they wore thin, at a glance", "誰の服で、いつほつれたか、見ただけでわかる"], mind: ["느려도 끝까지 뜨면 언젠가 목도리가 된다고 믿는다", "Believes that slow stitches still become a scarf in the end", "遅くても編み続ければ、いつかマフラーになると信じている"] },
+    "horror-chiyo": { habit: ["누가 다치면 농담부터 하고, 손은 이미 움직이고 있다", "Jokes first when someone is hurt, with both hands already at work", "誰かがけがをするとまず冗談を言い、手はもう動いている"], mind: ["못 구한 사람의 이름을 숨기지 않고, 해마다 꽃을 놓는다", "Never hides the names of those she couldn't save, and lays flowers every year", "救えなかった人の名前を隠さず、毎年花を供える"] },
+    "classic-aoi": { habit: ["만나는 사람마다 이름을 부르고, 온 동네를 한 바퀴씩 돈다", "Greets everyone by name, and makes a full round of the town", "会う人みんなの名前を呼び、町をぐるりと一周する"], mind: ["힘들면 힘들다고 말하고, 하룻밤 자면 다시 웃는다", "Says so when it's hard, and smiles again after a night's sleep", "つらいときはつらいと言い、一晩寝ればまた笑う"] },
+    "classic-chika": { habit: ["사람이 모이면 먹을 것부터 챙기고, 혼자 가겠다는 사람을 꼭 따라간다", "Feeds any crowd first, and always follows whoever says they'll go alone", "人が集まるとまず食べ物を配り、一人で行くと言う人には必ずついていく"], mind: ["새벽 네 시에 일어나서 모두의 아침을 굽는 것이 제일 좋다", "Loves nothing more than baking everyone's breakfast at four in the morning", "朝四時に起きて、みんなの朝ごはんを焼くのが一番好き"] },
+    "classic-kotone": { habit: ["말하기 전에 오래 보고, 본 것만 짧게 말한다", "Looks for a long time before speaking, and says only what was seen", "話す前に長く見て、見たことだけを短く言う"], mind: ["혼자 있는 시간도, 셋이서 먹는 빵도 똑같이 좋아한다", "Likes time alone just as much as bread shared by three", "一人の時間も、三人で食べるパンも、同じくらい好き"] },
     "classic-mio": { habit: ["확실해질 때까지 같은 기록을 다시 보고, 문은 세 번 확인한다", "Rereads the same records until certain, and checks every lock three times", "確信できるまで同じ記録を見直し、鍵は三回たしかめる"], mind: ["한 번 확인하지 않은 밤에 사람을 잃었다", "Lost someone on the one night she did not check", "一度だけたしかめなかった夜に、人を失った"] },
     "horror-shizu": { habit: ["시각과 사람 수를 세고, 사람이 많은 곳은 피한다", "Counts hours and people, and avoids crowds", "時刻と人数を数え、人の多い所を避ける"], mind: ["울면 진짜가 될까 봐 울지 않는다", "Won't cry, because crying would make it real", "泣いたら本当になりそうで、泣かない"] },
     "space-stella": { habit: ["사람 많은 곳으로 가고, 말을 걸어 주면 힘이 난다", "Goes where people are, and lights up when spoken to", "人の多い所へ行き、話しかけられると元気になる"], mind: ["보는 사람이 없으면 사라질 것 같다", "Feels she would vanish with no one watching", "見る人がいないと消えてしまいそう"] },
@@ -490,7 +508,7 @@
     return made.get(key);
   }
   // 그림이 있는 보스. 없는 보스는 예전 그림을 그대로 쓴다. (studio/draw/bossart.py 가 고친다)
-  const BOSSES = new Set([/*보스 시작*/"classic-4", "horror-4", "pink-4", "pirate-20", "pirate-4",/*보스 끝*/]);
+  const BOSSES = new Set([/*보스 시작*/"classic-4", "horror-4", "pink-4", "pirate-12", "pirate-14", "pirate-20", "pirate-4", "pirate-8",/*보스 끝*/]);
   const boss = (world, stage, small = false) => BOSSES.has(`${world}-${stage}`) ? `./assets/boss/${small ? "face/" : ""}${world}-${stage}.webp` : `./assets/themes/${world}-${stage}.svg`;
   const api = { HEROES, CREW, ROUTES, crewOf, ART, IDS, BOSSES, boss, draw, face, extra, heroOf, byName, painting, portrait, note, NOTES, live, moods: Object.keys(BROWS) };
   if (typeof module !== "undefined" && module.exports) module.exports = api;

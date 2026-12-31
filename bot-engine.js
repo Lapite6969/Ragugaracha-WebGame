@@ -16,6 +16,12 @@ const personalities = Object.freeze({
 //  polite 존댓말 · talk 말수 · msPerChar 타자 속도 · laugh 웃음 · typo 급하게 치는 버릇 · eye/nerves 눈썰미와 배짱의 작은 차이
 //  open/close 입버릇(한국어|영어|일본어)과 그 버릇이 나오는 정도(habit) · favorite 자주 들르는 시설
 const CHARACTERS = Object.freeze({
+  "horror-kaya": { label: "아무도 두고 오지 않는 구조대원", polite: false, talk: 0.7, msPerChar: 95, laugh: 0.1, typo: 0.01, eye: 0.01, nerves: -0.02, open: ["자, 움직이자.|All right, let's move.|よし、動こう。", "인원 확인.|Head count.|人数確認。"], close: ["!|!|！"], habit: 0.4, favorite: "garage" },
+  "horror-tsumugi": { label: "목도리를 뜨는 재봉사", polite: true, talk: 0.6, msPerChar: 120, laugh: 0.12, typo: 0.01, eye: 0.02, nerves: 0.02, open: ["어머나,|Oh my,|あらまあ、", "한 코만 더 뜨고요.|Let me finish one more stitch.|あと一目だけ。"], close: ["~|~|〜"], habit: 0.45, favorite: "restaurant" },
+  "horror-chiyo": { label: "농담하는 마을 의사", polite: false, talk: 0.55, msPerChar: 120, laugh: 0.12, typo: 0, eye: 0.02, nerves: 0, open: ["진찰 결과,|My diagnosis:|診断の結果、", "안 죽어.|You'll live.|死にはしない。"], close: [".|.|。"], habit: 0.45, favorite: "church" },
+  "classic-aoi": { label: "이름을 외우는 배달부", polite: true, talk: 0.85, msPerChar: 95, laugh: 0.25, typo: 0.03, eye: 0.01, nerves: 0, open: ["배달 왔습니다!|Mail's here!|郵便でーす！", "지나가다 봤는데요,|I passed by earlier,|さっき通ったんですけど、"], close: ["!|!|！"], habit: 0.4, favorite: "garage" },
+  "classic-chika": { label: "밀대 든 빵집 주인", polite: false, talk: 0.9, msPerChar: 85, laugh: 0.4, typo: 0.05, eye: 0, nerves: -0.02, open: ["자, 일단 먹어!|Here, eat first!|ほら、まず食べて！", "잠깐, 나도 갈래!|Wait, I'm coming, too!|待って、私も行く！"], close: ["!|!|！"], habit: 0.45, favorite: "restaurant" },
+  "classic-kotone": { label: "우체통을 찍는 사진사", polite: false, talk: 0.4, msPerChar: 130, laugh: 0.03, typo: 0, eye: 0.03, nerves: 0, open: ["사진으로 보면,|In the photo,|写真で見ると、", "…확대해 봤어.|...I zoomed in.|…拡大してみた。"], close: [".|.|。"], habit: 0.45, favorite: "church" },
   "classic-yuzu": { label: "사과가 먼저인 신입", polite: true, talk: 0.85, msPerChar: 95, laugh: 0.2, typo: 0.05, eye: 0, nerves: 0.02, open: ["죄송합니다,|Sorry,|すみません、", "저기, 선배님들,|Um, everyone,|あの、先輩方、"], close: ["!|!|！"], habit: 0.45, favorite: "garage" },
   "classic-mio": { label: "받아 적는 형사", polite: true, talk: 0.5, msPerChar: 135, laugh: 0.02, typo: 0, eye: 0.03, nerves: 0, open: ["잠깐만요,|One moment,|少し待って、", "적어 둔 걸 보면,|According to my notes,|メモを見ると、"], close: [".|.|。"], habit: 0.45, favorite: "church" },
   "classic-shiro": { label: "멈추지 않는 배달원", polite: false, talk: 0.45, msPerChar: 110, laugh: 0.05, typo: 0.02, eye: 0, nerves: -0.02, open: ["지나가다 봤는데,|I was passing by,|通りすがりだけど、"], close: [".|.|。"], habit: 0.45, favorite: "garage" },
@@ -74,6 +80,12 @@ const CHARACTERS = Object.freeze({
 //  obsess 집착하는 게임 시스템 · view 마피아를 보는 눈 · snap 무너졌을 때의 모양(freeze 얼어붙음, rush 뛰쳐나감, cling 매달림, isolate 숨음, repeat 되풀이, silent 말을 잃음)
 //  pace 쉬는 시간의 배수(작을수록 가만있지 못함) · near 사람 곁에 있으려는 마음(음수면 피함) · crowd 다수를 따르는 마음(음수면 거스름) · hold 능력을 쓰기 전에 망설이는 초
 const PLAY = Object.freeze({
+  "horror-kaya": { obsess: "scene", view: "hunter", snap: "rush", pace: 0.6, near: 0.5, crowd: 0, hold: 0 },
+  "horror-tsumugi": { obsess: "person", view: "pity", snap: "cling", pace: 1.1, near: 0.6, crowd: 0.15, hold: 4 },
+  "horror-chiyo": { obsess: "blood", view: "pattern", snap: "silent", pace: 1.1, near: 0.2, crowd: -0.1, hold: 6 },
+  "classic-aoi": { obsess: "bus", view: "personal", snap: "cling", pace: 0.6, near: 0.4, crowd: 0.1, hold: 0 },
+  "classic-chika": { obsess: "restaurant", view: "hunter", snap: "rush", pace: 0.6, near: 0.7, crowd: 0.1, hold: 0 },
+  "classic-kotone": { obsess: "scene", view: "pattern", snap: "silent", pace: 1.2, near: 0, crowd: -0.1, hold: 6 },
   "classic-mio": { obsess: "record", view: "pattern", snap: "repeat", pace: 1.2, near: 0, crowd: -0.1, hold: 12 },
   "horror-shizu": { obsess: "clock", view: "mirror", snap: "freeze", pace: 1.6, near: -0.4, crowd: 0, hold: 15 },
   "space-stella": { obsess: "chat", view: "rival", snap: "cling", pace: 0.8, near: 0.7, crowd: 0.25, hold: 0 },
@@ -185,6 +197,12 @@ const catalog = Object.freeze([
   ["에델린", "bold", "politician", "dungeon-ria"],
   ["윌로", "quiet", "watcher", "dungeon-serena"],
   ["사야", "social", "civilian", "dungeon-saya"],
+  ["아오이", "helper", "civilian", "classic-aoi"],
+  ["치카", "bold", "civilian", "classic-chika"],
+  ["코토네", "observer", "civilian", "classic-kotone"],
+  ["카야", "bold", "civilian", "horror-kaya"],
+  ["츠무기", "helper", "civilian", "horror-tsumugi"],
+  ["치요", "skeptic", "doctor", "horror-chiyo"],
 ].map(([nickname, personality, jobId, castId], index) => Object.freeze({
   id: `bot_${String(index + 1).padStart(2, "0")}`,
   nickname,
