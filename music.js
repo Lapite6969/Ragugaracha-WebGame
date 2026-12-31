@@ -59,12 +59,20 @@ const MUSIC = (() => {
     // 이야기의 보스전에서는 고른 곡과 상관없이 그 보스의 곡이 나온다.
     if (state.room?.story && bossFight()) return bossSong();
     if (picked === "auto" && reading()) return darkNow() || worldNow();
-    return titleBy(picked) ? picked : bossFight() ? bossSong() : worldNow();
+    return titleBy(picked) ? picked : bossFight() ? bossSong() : darkMatch() || worldNow();
   }
   const titleBy = (id) => SONGS[id] || BOSS_SONGS[id] || DARK_SONGS[id];
   const reading = () => document.body.classList.contains("story-talking") && typeof story === "object" && Boolean(story.world);
   // 이야기의 뒤쪽 절반은 어두운 곡으로, 마지막 편은 다시 테마의 곡으로 끝난다.
   const darkNow = () => { const parts = partCount(); if (!(story.part > parts / 2 && story.part < parts)) return ""; const own = `${story.world}-${storyRoute(story.world)}-dark`; return DARK_SONGS[own] ? own : `${story.world}-dark`; };
+  // 온라인에서는 살아 있는 캐릭터 봇의 절반이 다크사이드가 되면 그 판이 끝날 때까지 테마의 어두운 곡이 나온다. 한 판에 한 번만 바뀐다.
+  let darkGame = "";
+  const darkMatch = () => {
+    if (!inMatch() || state.game.ended) return "";
+    const live = (state.game.players || []).filter((player) => player.alive && player.side), game = String(state.game.id || state.game.startedAt || "");
+    if (live.length > 1 && live.filter((player) => player.side === "dark").length * 2 >= live.length) darkGame = game;
+    return game && darkGame === game && DARK_SONGS[`${uiStyle()}-dark`] ? `${uiStyle()}-dark` : "";
+  };
   // 이야기를 읽거나 이야기의 실전을 하는 동안에는 화면의 테마가 달라도 그 이야기의 곡이 나온다.
   const worldNow = () => state.room?.story?.world || (document.body.classList.contains("story-talking") && typeof story === "object" && story.world) || uiStyle();
   // 지금 싸우는 보스의 곡. 보스가 없는 실전에서는 테마의 싸움 곡이 나온다.
