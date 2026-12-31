@@ -178,7 +178,7 @@ function rowOf([code, mood, text]) {
   const tag = ROW_KINDS[code];
   if (tag) return `<li class="row is-${tag}"><p>${taleText(text)}</p></li>`;
   const who = personOf(code), person = CAST.heroOf(story.world, who), other = who.startsWith("x:") ? bookOf().people[who.slice(2)] : null, name = talkName(who);
-  const face = person ? CAST.portrait(person.name[0], story.world, mood) : other?.cast ? CAST.portrait(other.cast, story.world) : other ? "" : storyPicture(who === "boss" ? story.stage : "guide", true);
+  const face = person ? CAST.portrait(person.name[0], story.world, mood) : other?.cast ? CAST.portrait(other.cast, story.world) : other ? CAST.sideFace(story.world, who.slice(2)) : who !== "boss" && CAST.sideFace(story.world, "guide") || storyPicture(who === "boss" ? story.stage : "guide", true);
   return `<li class="row is-says is-${code.startsWith("x:") ? "other" : code}"><span class="row-face">${face ? `<img src="${face}" alt="" />` : `<i>${name.slice(0, 1)}</i>`}</span><b>${name}</b><p>${petTalk(who, taleText(text))}</p></li>`;
 }
 // 줄이 하나씩 저절로 나타난다. 누르면 바로 다음 줄이 나오고, 다 나온 뒤에 누르면 넘어간다.

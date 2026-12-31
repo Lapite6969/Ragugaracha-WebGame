@@ -1504,7 +1504,7 @@ function lessonLine(course, step, pick, finished) {
   else if (pick) { person = friend; say = friendSays(pick.result, friend); }
   else if (own) { person = friend; say = friendSays(own[0], friend); ask = friendSays(own[1], friend); }
   else { const told = tutorialTold(course, step); say = told ? storyText(told) : guide(step.say); ask = guide(step.ask); }
-  const face = person ? CAST.portrait(person.name[0], style, pick || finished ? "smile" : "normal") : `./assets/themes/${style}-guide.svg`, who = person?.id || "guide";
+  const face = person ? CAST.portrait(person.name[0], style, pick || finished ? "smile" : "normal") : CAST.sideFace(style, "guide") || `./assets/themes/${style}-guide.svg`, who = person?.id || "guide";
   return `<div class="lesson-line is-${person ? "friend" : "guide"}"><img src="${face}" alt="" width="64" height="64" /><div data-raw><b>${person ? esc(person.name[storyLang()]) : storyText(world.guide)}</b><p class="tutorial-say">${petTalk(who, say, style)}</p>${ask ? `<p class="tutorial-ask">${petTalk(who, ask, style)}</p>` : ""}</div></div>`;
 }
 function renderTutorialGuide(course, step, pick, finished) {

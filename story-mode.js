@@ -407,13 +407,13 @@ function sceneNext() {
   scene.index += 1;
   const line = scene.lines[scene.index];
   if (!line) { const done = scene.done; scene.done = null; done?.(scene.answer); return; }
-  const mine = line.who === storyHero().id, tale = line.who === "story", other = line.who.startsWith("x:") ? bookOf().people[line.who.slice(2)] : null, person = other ? CAST.painting(other.cast) : CAST.heroOf(story.world, line.who), left = $("talkLeft"), right = $("talkRight");
+  const mine = line.who === storyHero().id, tale = line.who === "story", other = line.who.startsWith("x:") ? bookOf().people[line.who.slice(2)] : null, person = other ? CAST.painting(other.cast) || CAST.side(story.world, line.who.slice(2)) : line.who === "guide" ? CAST.side(story.world, "guide") : CAST.heroOf(story.world, line.who), stage = line.who === "boss" ? story.stage : other ? CAST.sideBoss(story.world, line.who.slice(2)) : 0, left = $("talkLeft"), right = $("talkRight");
   if (!mine && !tale && scene.right !== line.who) {
     scene.right = line.who;
     if (person) showTalker(right, person, talkMood(person, line));
-    else if (other) { talkers.get(right.id)?.stop(); talkers.delete(right.id); right.innerHTML = ""; }
-    else { talkers.get(right.id)?.stop(); talkers.delete(right.id); right.innerHTML = `<img src="${storyPicture(line.who === "boss" ? story.stage : "guide")}" alt="" />`; if (line.who === "boss") right.firstChild.style.objectPosition = `50% ${CAST.BOSS_LOW[`${story.world}-${story.stage}`] || 14}%`; }
-    right.className = `talk-person is-right is-${person ? "person" : other ? "unseen" : line.who}`;
+    else if (other && !stage) { talkers.get(right.id)?.stop(); talkers.delete(right.id); right.innerHTML = ""; }
+    else { talkers.get(right.id)?.stop(); talkers.delete(right.id); right.innerHTML = `<img src="${storyPicture(stage || "guide")}" alt="" />`; if (stage) right.firstChild.style.objectPosition = `50% ${CAST.BOSS_LOW[`${story.world}-${stage}`] || 14}%`; }
+    right.className = `talk-person is-right is-${person ? "person" : stage ? "boss" : other ? "unseen" : line.who}`;
     void right.offsetWidth;
   }
   if (person) setTalkFace(mine ? left : right, person, talkMood(person, line));

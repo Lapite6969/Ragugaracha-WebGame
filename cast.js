@@ -502,6 +502,13 @@
   }
   // 새 그림이 있는 사람이면 그 그림을 가리킨다. live 에 그대로 넘길 수 있다.
   const painting = (name) => { const id = IDS.get(name); return ART[id] ? { world: id.split("-")[0], id: id.split("-")[1] } : null; };
+  // 이야기의 조연과 안내역. 여러 이야기에 함께 나오는 사람은 그림 하나를 같이 쓴다. 이야기 속 이름표가 달라도 얼굴은 같다.
+  const SAME_FACE = { "classic-mourner": "sister", "classic-clerk": "haru" };
+  const side = (world, key) => { const id = SAME_FACE[`${world}-${key}`] || key; return ART[`${world}-${id}`] ? { world, id } : null; };
+  const sideFace = (world, key) => { const found = side(world, key); return found ? `${ART_FOLDER}face/${world}-${found.id}.webp` : ""; };
+  // 보스가 사람들 사이에 섞여 말을 걸 때
+  const SIDE_BOSS = { "classic-hp": 18 };
+  const sideBoss = (world, key) => { const stage = SIDE_BOSS[`${world}-${key}`]; return stage && BOSSES.has(`${world}-${stage}`) ? stage : 0; };
   function portrait(name, world = "classic", mood = "normal") {
     const id = IDS.get(name), art = ART[id], pose = (POSES[mood] || []).map((one) => `${id}-${one}`).find((one) => ART[one]);
     if (pose) return `${ART_FOLDER}face/${pose}.webp`;
@@ -515,7 +522,7 @@
   // 얼굴이 그림 가운데에 있는 보스는 대화할 때 조금 올려서, 얼굴이 글상자에 가리지 않게 한다. [그림에서 보여 줄 높이 %]
   const BOSS_LOW = { "classic-4": 34, "classic-8": 26, "pirate-4": 24, "pirate-12": 20 };
   const boss = (world, stage, small = false) => BOSSES.has(`${world}-${stage}`) ? `./assets/boss/${small ? "face/" : ""}${world}-${stage}.webp` : `./assets/themes/${world}-${stage}.svg`;
-  const api = { HEROES, CREW, ROUTES, BOSS_LOW, crewOf, ART, IDS, BOSSES, boss, draw, face, extra, heroOf, byName, painting, portrait, note, NOTES, live, moods: Object.keys(BROWS) };
+  const api = { HEROES, CREW, ROUTES, BOSS_LOW, crewOf, ART, IDS, BOSSES, boss, draw, face, extra, heroOf, byName, painting, side, sideFace, sideBoss, portrait, note, NOTES, live, moods: Object.keys(BROWS) };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.CAST = api;
 }(typeof globalThis === "undefined" ? this : globalThis));
