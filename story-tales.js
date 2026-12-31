@@ -42,7 +42,7 @@
       ] },
     },
     horror: {
-      sayo: { v: "a4b1cdc8", rev: 2, title: "좋은 아침입니다|Good Morning|おはようございます", lead: "눈에 갇힌 산장의 안주인 사요는 아침마다 손님들에게 인사한다. 아직 아무도 대답하지 않았다.|Sayo keeps a lodge buried in snow and greets her guests every morning. No one has answered yet.|雪に閉ざされた山荘の女主人サヨは、毎朝お客に挨拶する。まだ誰も返事をしない。", people: {"towa": {"cast": "토와", "name": "토와|Towa|トワ"}, "coach": {"name": "늙은 마부|Old Coachman|老いた御者"}, "lamp": {"name": "등지기|Lamplighter|灯守"}, "tower": {"name": "탑지기|Tower Keeper|塔の番人"}, "station": {"name": "역무원|Station Attendant|駅員"}, "clown": {"name": "광대|Clown|道化師"}}, list: [
+      sayo: { v: "27598588", rev: 2, title: "좋은 아침입니다|Good Morning|おはようございます", lead: "눈에 갇힌 산장의 안주인 사요는 아침마다 손님들에게 인사한다. 아직 아무도 대답하지 않았다.|Sayo keeps a lodge buried in snow and greets her guests every morning. No one has answered yet.|雪に閉ざされた山荘の女主人サヨは、毎朝お客に挨拶する。まだ誰も返事をしない。", people: {"towa": {"cast": "토와", "name": "토와|Towa|トワ"}, "coach": {"name": "늙은 마부|Old Coachman|老いた御者"}, "lamp": {"name": "등지기|Lamplighter|灯守"}, "tower": {"name": "탑지기|Tower Keeper|塔の番人"}, "station": {"name": "역무원|Station Attendant|駅員"}, "clown": {"name": "광대|Clown|道化師"}}, list: [
         {"t": "종이 아홉 번 울리면|When the Bell Rings Nine Times|鐘が九回鳴ったら", "s": [1], "m": [[1, 0]]},
         {"t": "찻잔 여덟 개|Eight Teacups|八つのティーカップ", "s": [2], "f": [2]},
         {"t": "엎어 놓은 액자|The Frame Lying Face Down|伏せられた写真立て", "s": [3]},
@@ -61,7 +61,7 @@
         {"t": "하얀 가면|The White Mask|白い仮面", "s": [20], "f": [20], "m": [[20, 20]]},
         {"t": "좋은 아침입니다|Good Morning|おはようございます", "m": [[21, 0]]},
       ] },
-      ren: { v: "9bd19b35", rev: 2, title: "늦은 대답|A Late Answer|遅れた返事", lead: "산장지기 렌은 사요가 무슨 말을 해도 대답해 준다. 아침 인사만 빼고.|Ren, the lodge keeper, answers everything Sayo says. Everything but good morning.|山荘番のレンは、サヨの言葉に何でも答える。朝の挨拶だけを除いて。", people: {"towa": {"cast": "토와", "name": "토와|Towa|トワ"}, "coach": {"name": "늙은 마부|Old Coachman|老いた御者"}, "lamp": {"name": "등지기|Lamplighter|灯守"}, "tower": {"name": "탑지기|Tower Keeper|塔の番人"}, "station": {"name": "역무원|Station Attendant|駅員"}, "clown": {"name": "광대|Clown|道化師"}}, list: [
+      ren: { v: "4dc9fd49", rev: 2, title: "늦은 대답|A Late Answer|遅れた返事", lead: "산장지기 렌은 사요가 무슨 말을 해도 대답해 준다. 아침 인사만 빼고.|Ren, the lodge keeper, answers everything Sayo says. Everything but good morning.|山荘番のレンは、サヨの言葉に何でも答える。朝の挨拶だけを除いて。", people: {"towa": {"cast": "토와", "name": "토와|Towa|トワ"}, "coach": {"name": "늙은 마부|Old Coachman|老いた御者"}, "lamp": {"name": "등지기|Lamplighter|灯守"}, "tower": {"name": "탑지기|Tower Keeper|塔の番人"}, "station": {"name": "역무원|Station Attendant|駅員"}, "clown": {"name": "광대|Clown|道化師"}}, list: [
         {"t": "여덟 번째 찻잔을 놓는 사람|The One Who Sets the Eighth Cup|八つ目のカップを置く人", "s": [1]},
         {"t": "모르는 사이|Strangers|知らない同士", "s": [2], "f": [2]},
         {"t": "일곱 사람의 밤|The Night Seven People Remember|七人の夜"},
@@ -74,7 +74,7 @@
         {"t": "액자를 세운 아침|The Morning the Picture Stood|額縁を立てた朝"},
         {"t": "문 앞의 빗자루 자국|The Sweep Marks at the Door|扉の前のほうきの跡", "s": [17, 18], "f": [18], "m": [[18, 18]]},
         {"t": "대답하지 않은 밤|The Night I Didn't Answer|返事をしなかった夜"},
-        {"t": "숨소리|Breathing|息の音", "s": [24], "f": [24]},
+        {"t": "숨소리|Breathing|息の音", "s": [20], "f": [20]},
         {"t": "똑, 똑, 똑|Knock, Knock, Knock|コン、コン、コン", "m": [[21, 0]]},
       ] },
     },

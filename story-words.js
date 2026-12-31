@@ -178,7 +178,7 @@
         12: ["워치맨|Watchman|ウォッチマン", "나가지 마라. 안에 있으면 안전하다.|Do not go out. Inside, you are safe.|出ていくな。中にいれば安全だ。", "눈이… 흐려진다.|My eye… grows dim.|目が…かすむ。"],
         14: ["포그|Fog|フォグ", "눈을 깜빡이지 마. 그때마다 한 걸음씩 가까워지니까.|Do not blink. I come one step closer each time.|まばたきしないで。そのたびに一歩ずつ近づくから。", "안개가… 걷힌다.|The mist… is clearing.|霧が…晴れていく。"],
         18: ["피에로|Pierrot|ピエロ", "와 줬구나! 앉아, 앉아! 빈자리가 있으면 안 되거든!|You came! Sit, sit! There must be no empty seats!|来てくれたのね！座って、座って！空席があっちゃだめなの！", "…박수가, 그쳤어.|...The applause has stopped.|…拍手が、やんだ。"],
-        20: ["블랭크|Blank|ブランク", "아무도 보내지 않아. 내일 아침에도 인사해야 하니까.|I will let no one leave. I have to greet them tomorrow morning, too.|誰も行かせない。明日の朝も、挨拶しなきゃいけないから。", "…좋은, 아침…입니다.|...Good... morning.|…おはよう…ございます。"],
+        20: ["블랭크|Blank|ブランク", "아무도 부르지 않는 사람은, 내 것이야.|Those no one calls for are mine.|誰にも呼ばれない人は、私のもの。", "…부르는 소리가, 들려.|...I can hear someone calling.|…呼ぶ声が、聞こえる。"],
         24: ["빨간 리본|Red Ribbon|赤いリボン", "여기 있죠. 숨소리, 들려요.|You are in there. I can hear you breathing.|いるんでしょう。息、聞こえますよ。", "…역시. 늦게라도, 대답해 주네요.|...I knew it. You do answer, even if it is late.|…やっぱり。遅くても、返事、してくれるんですね。"],
       },
     },
@@ -481,7 +481,7 @@
       12: "아무도 나가지 않는 집. 안에 있으면 안전하니까.|A house no one leaves. Inside, everyone is safe.|誰も出ていかない家。中にいれば安全だから。",
       14: "눈을 감아도 사라지지 않는 사람.|Someone who stays even when I close my eyes.|目を閉じても、消えない人。",
       18: "빈자리 하나 없는 객석.|A full house, without one empty seat.|空席ひとつない客席。",
-      20: "누가 한 번만 대답해 주는 것.|For someone to answer me, just once.|誰かが一度だけ、返事をしてくれること。",
+      20: "아무도 부르지 않는 사람을 모두 제 곁에 두는 것.|To keep everyone no one calls for close beside it.|誰にも呼ばれない人を、みんなそばに置くこと。",
     },
     pink: {
       4: "다시는 놓지 않는 포옹.|A hug that never lets go.|もう二度と離さない抱っこ。",
