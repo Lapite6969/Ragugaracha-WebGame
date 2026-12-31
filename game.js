@@ -453,6 +453,7 @@ const volume = (() => {
 })();
 // 음성 채팅을 하는 동안에는 게임 소리를 절반으로 낮춰 말소리가 묻히지 않게 한다.
 function gameSoundVolume(name) {
+  if (MUSIC.hearing) return 0; // 상점에서 보스 곡을 듣는 동안에는 그 곡만 들리게 한다.
   const [, style, clip] = String(name).split("/");
   return Math.max(0, Math.min(1, (VOICE_LEVEL[style]?.[clip] ?? SOUND_LEVEL[name] ?? .3) * volume.game / 100 * (window.VoiceChat?.live ? .5 : 1)));
 }
@@ -513,6 +514,7 @@ function playSfx(name) {
 
 function playAudioToEnd(url, name, voice = false) {
   if (!url) return Promise.resolve();
+  if (voice) MUSIC.hush(); // 게임 안내가 먼저다. 듣던 곡을 멈춘다.
   return new Promise((resolve) => {
     const audio = new Audio(url);
     audio.preload = "auto";
@@ -586,6 +588,7 @@ function unlockGameAudio() {
 
 function speakSystemText(text) {
   if (!window.speechSynthesis || typeof window.SpeechSynthesisUtterance !== "function") return Promise.resolve();
+  MUSIC.hush();
   const job = newAnnouncement();
   const playback = voiceQueueTail.then(() => announcementIsCurrent(job) ? new Promise((done) => {
     let spoken = false;

@@ -47,7 +47,7 @@ const MUSIC = (() => {
   function follow() { if (hearing && (scene || bossFight())) hush(); else if (nameNow() !== wanted) void update(); }
   function load(name) {
     if (!files.has(name)) {
-      const job = fetch(`./assets/music/${name}.mp3?v=5`).then((response) => { if (!response.ok) throw new Error(String(response.status)); return response.arrayBuffer(); }).then((data) => context.decodeAudioData(data));
+      const job = fetch(`./assets/music/${name}.mp3?v=6`).then((response) => { if (!response.ok) throw new Error(String(response.status)); return response.arrayBuffer(); }).then((data) => context.decodeAudioData(data));
       job.catch(() => files.delete(name));
       files.set(name, job);
       // 풀어 놓은 소리는 자리를 많이 차지하므로 최근 두 곡만 둔다.
@@ -90,7 +90,7 @@ const MUSIC = (() => {
     playing = { name, source, volume: gain };
     fade(playing, level(), seconds);
   }
-  // 상점의 미리듣기. 곡마다 가장 강한 30초만 잘라 둔 작은 파일을 튼다. 듣는 동안 배경음악은 쉬고, 멈추면 돌아온다.
+  // 상점의 미리듣기. 곡마다 가장 강한 30초만 잘라 둔 작은 파일을 튼다. 듣는 동안 배경음악과 게임 소리는 쉬고, 멈추면 돌아온다.
   // 같은 곡을 다시 누르면 멈춘다. tell 은 상태가 바뀔 때마다 부른다(받지 못했으면 true).
   const clips = new Map();
   function hush() {
@@ -110,14 +110,14 @@ const MUSIC = (() => {
     const mine = hearing = { id, tell, since: 0 };
     tell();
     void update();
-    if (!clips.has(id)) clips.set(id, fetch(`./assets/music/hear/${id}.mp3?v=5`).then((response) => { if (!response.ok) throw new Error(String(response.status)); return response.arrayBuffer(); }).then((data) => context.decodeAudioData(data)));
+    if (!clips.has(id)) clips.set(id, fetch(`./assets/music/hear/${id}.mp3?v=6`).then((response) => { if (!response.ok) throw new Error(String(response.status)); return response.arrayBuffer(); }).then((data) => context.decodeAudioData(data)));
     let sound;
     try { sound = await clips.get(id); } catch { clips.delete(id); if (hearing === mine) { hush(); tell(true); } return; }
     if (hearing !== mine) return;
     for (const old of [...clips.keys()].slice(0, -3)) if (old !== id) clips.delete(old);
     const source = mine.source = context.createBufferSource(), gain = mine.volume = context.createGain();
     source.buffer = sound;
-    gain.gain.value = level() || 0.3; // 배경음악을 꺼 둔 사람도 직접 누른 곡은 들리게 한다.
+    gain.gain.value = Math.max(0.9, level()); // 직접 눌러 듣는 곡이라 배경음악 크기와 상관없이 크게 튼다.
     source.connect(gain).connect(out);
     source.onended = () => { if (hearing === mine) hush(); };
     source.start();
