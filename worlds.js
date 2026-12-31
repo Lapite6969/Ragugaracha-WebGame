@@ -347,7 +347,7 @@
   }
   // 영어와 일본어는 말끝이 단순해서 어울리는 세계에서만 가볍게 바꾼다.
   const JA_ENDS = { pirate: ["だぜ", "ますぜ"], dungeon: ["でござる", "まする"], pink: ["ですにゃ", "ますにゃ"], space: ["であります", "ます"], dev: ["です", "ます"] };
-  const toneJa = (world, text) => world === "pink" ? text.replace(/(です|ます|でした|ました|ません|ください)(か)?(?=[。！？]|$)/g, "$1$2にゃ") : JA_ENDS[world] ? text.replace(/です(?=[。！]|$)/g, JA_ENDS[world][0]).replace(/ます(?=[。！]|$)/g, JA_ENDS[world][1]) : text;
+  const toneJa = (world, text) => world === "pink" ? text.replace(/(です|ます|でした|ました|ません|ください)(か)?(?=[。！？]|$)/g, "$1$2にゃ") : JA_ENDS[world] ? (world === "dungeon" ? text.replace(/(?<=[てでがにもは])います(?=[。！]|$)/g, "おります") : world === "pirate" ? text.replace(/(?<=[^ぱ違願狙]い)です(?=[。！]|$)/g, "ぜ") : text).replace(/です(?=[。！]|$)/g, JA_ENDS[world][0]).replace(/ます(?=[。！]|$)/g, JA_ENDS[world][1]) : text;
   const toneEn = (world, text) => world === "pink" ? text.replace(/([a-z]{2,}(?: [\w'-]+)+)([.!?])$/i, "$1, meow$2") : world !== "pirate" ? text : text.replace(/\b([Yy])ou\b(?!')/g, (_, y) => `${y}e`).replace(/\b([Yy])our\b/g, (_, y) => `${y}er`);
   // noun: 바로 앞 칸에 있는 낱말. "<b>마피아</b>입니다"처럼 나뉜 글에서 받침을 본다.
   const createTone = (world, code) => (text, noun = "") => code === "ko" ? toneKo(world, text, noun) : code === "ja" ? toneJa(world, text) : toneEn(world, text);
