@@ -248,6 +248,9 @@
     "horror-guide": { size: [1248, 1824], face: [188, 165, 660], box: [322, 428, 330, 345], moods: [] },
     "pink-guide": { size: [1248, 1824], face: [322, 22, 750], box: [518, 375, 338, 300], moods: [] },
     "cyber-guide": { size: [1248, 1824], face: [165, 98, 765], box: [375, 488, 338, 308], moods: [] },
+    "dungeon-guide": { size: [1248, 1824], face: [195, 30, 720], box: [428, 300, 315, 375], moods: [] },
+    "pirate-guide": { size: [1248, 1824], face: [428, 82, 780], box: [525, 300, 345, 315], moods: [] },
+    "space-guide": { size: [1248, 1824], face: [248, 68, 750], box: [450, 465, 352, 248], moods: [] },
   /*그림 끝*/};
   const ART_FOLDER = "./assets/cast/";
   // 휴대폰과 보통 모니터에는 작은 그림(assets/cast/m)이면 충분하다. 받는 양이 절반이다.
