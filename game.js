@@ -1171,7 +1171,7 @@ function queueGameCutin(kind, detail, after, resultSound = "win") {
     if (job.epoch !== announcementEpoch) return undefined;
     // 투표가 이미 끝났거나 너무 늦었으면 연출은 건너뛰고 뒤에 할 일(결과 창)만 한다.
     const late = kind !== "end" && !announcementIsCurrent(job, 12_000);
-    if (late || (kind === "vote" && state.game?.voteState?.status !== "active")) return after?.();
+    if (late || (kind === "vote" && state.game?.voteState?.status !== "active") || (kind === "voteEnd" && state.game?.voteState?.status !== "idle")) return after?.();
     return showGameCutin(kind, detail, after, resultSound, job);
   });
   gameCutinQueue = queued.catch(() => {});
@@ -1180,9 +1180,9 @@ function queueGameCutin(kind, detail, after, resultSound = "win") {
 
 // 컷인 바탕: 어두운 픽셀이 가운데에서 바깥으로 한 번 퍼져 화면을 덮고, 끝나면 거꾸로 걷힌다.
 // 눈이 부시지 않게 밝은 색, 번쩍임, 되풀이되는 움직임은 쓰지 않는다.
-const CUTIN_TITLES = { start: "게임 시작!", boss: "보스 난입!", vote: "투표 시작!", end: "게임 종료" };
+const CUTIN_TITLES = { start: "게임 시작!", boss: "보스 난입!", vote: "투표 시작!", voteEnd: "투표 종료!", end: "게임 종료" };
 const CUTIN_BASE = [8, 12, 28];
-const CUTIN_EDGES = { start: [24, 50, 102], boss: [92, 24, 42], vote: [62, 38, 96], win: [16, 72, 60], lose: [92, 24, 42] };
+const CUTIN_EDGES = { start: [24, 50, 102], boss: [92, 24, 42], vote: [62, 38, 96], voteEnd: [40, 50, 84], win: [16, 72, 60], lose: [92, 24, 42] };
 // 색이 바뀌는 곳을 바둑판처럼 섞어 주는 옛 게임의 점 무늬
 const CUTIN_DITHER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 const CUTIN_CURTAIN_MS = 560, CUTIN_FADE_MS = 200;
@@ -1234,7 +1234,7 @@ async function showGameCutin(kind, detail, after, resultSound = "win", job = new
   const winners = ending ? winnersWithSkins(state.game) : [];
   const look = ending ? resultSound : kind;
   let scene = null, spare = null;
-  try { scene = THEME_FX.curtain($("cutinCurtain"), look, winners.find((player) => player.look.fx)?.look.fx); } catch { /* 장면을 못 만들면 기본 커튼을 쓴다 */ }
+  try { scene = THEME_FX.curtain($("cutinCurtain"), kind === "voteEnd" ? "vote" : look, winners.find((player) => player.look.fx)?.look.fx); } catch { /* 장면을 못 만들면 기본 커튼을 쓴다 */ }
   // 장면을 그리다 실패해도(그림을 못 받았을 때 등) 컷인은 반드시 나오고, 다음 컷인의 줄도 막히지 않는다.
   const paint = (...frame) => {
     if (!spare && scene) try { scene.paint(...frame); return; } catch { scene.stop(); }
@@ -1265,11 +1265,11 @@ async function showGameCutin(kind, detail, after, resultSound = "win", job = new
     if (scene && !spare && FX.level === "full") scene.idle();
     const voiceName = ending
       ? detail.includes("마피아") ? "mafiaVictory" : detail.includes("시민") ? "citizenVictory" : null
-      : kind === "vote" ? "voteStarted" : "gameStarted";
+      : kind === "vote" ? "voteStarted" : kind === "voteEnd" ? "voteEnded" : "gameStarted";
     const shownAt = performance.now();
     const audioPlayback = Promise.all([
       Promise.resolve().then(() => playVoice(voiceName)).catch(() => {}),
-      playSfxToEnd(ending ? resultSound : kind === "vote" ? "gavel" : kind === "boss" ? "matched" : "start").catch(() => {}),
+      playSfxToEnd(ending ? resultSound : kind.startsWith("vote") ? "gavel" : kind === "boss" ? "matched" : "start").catch(() => {}),
     ]);
     let audioTimeout;
     try {
@@ -5795,7 +5795,7 @@ function applyOnlineSnapshot(snapshot) {
       const voteEndKey = `${nextGame.startedAt}:${nextGame.voteState.lastStartedAt || previousGame.voteState.startedAt}:${nextGame.voteState.lastResult}`;
       if (state.onlineShownVoteEndKey !== voteEndKey) {
         state.onlineShownVoteEndKey = voteEndKey;
-        // 전체 화면으로 가리지 않고 결과 창 하나로만 알린다. 게임이 끝나는 투표면 끝나는 장면이 바로 나온다.
+        // 투표 종료 컷인이 누구였는지 알리고, 걷히면 결과 창이 열린다. 게임이 끝나는 투표면 끝나는 장면이 바로 나온다.
         if (gameIsOnScreen() && !nextGame.ended) {
           if (appWindowIsOpen("vote")) closePhoneAppWindow($("voteApp"));
           state.showVoteResult = true;
@@ -5984,7 +5984,15 @@ function applyOnlineSnapshot(snapshot) {
       // 투표가 시작되면 투표 창을 바로 띄운다.
       if (voteJustStarted && gameIsOnScreen() && currentPlayer()?.alive) focusPhoneAppWindow("vote");
       renderGame();
-      if (state.showVoteResult) { state.showVoteResult = false; renderVoteResultApp(); focusPhoneAppWindow("voteResult"); void playVoice("voteEnded"); }
+      if (state.showVoteResult) {
+        state.showVoteResult = false;
+        const outcome = nextGame.voteState.lastOutcome, target = findPlayer(outcome?.targetId);
+        queueGameCutin("voteEnd", target ? `${target.nickname}님은 ${outcome.kind === "mafia" ? "마피아" : "시민"}였습니다.`.replace("시민였", "시민이었") : "아무도 탈락하지 않았습니다.", () => {
+          if (!gameIsOnScreen() || state.game?.ended || state.game?.voteState?.status !== "idle") return;
+          renderVoteResultApp();
+          focusPhoneAppWindow("voteResult");
+        }, "start");
+      }
       gameEffects(previousGame, nextGame);
       if (!nextGame.ended) startOnlineTicker();
       if (nextGame.ended && state.screen === "lobbyScreen") renderLobby();
