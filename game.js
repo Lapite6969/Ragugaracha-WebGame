@@ -5928,11 +5928,12 @@ function applyOnlineSnapshot(snapshot) {
       state.quickActionsOpen = true;
       renderGame();
       startOnlineTicker();
-      // 시작을 알리는 전체 화면은 어느 판에서나 하나씩 나온다.
+      // 시작을 알리는 전체 화면은 어느 판에서나 하나씩 나온다. 하던 게임에 다시 들어온 것이면 나오지 않는다.
+      const justStarted = Date.now() + (Number(nextGame.clockGap) || 0) - nextGame.startedAt < 20_000;
       const boss = nextGame.players.find((player) => player.id === state.room?.boss?.id);
-      countStep("game_start", { kind: state.room?.story ? "story" : state.room?.ranked ? "ranked" : "room", people: nextGame.players.filter((player) => !player.isBot).length });
-      if (!boss || state.room?.story) queueGameCutin("start", "게임이 시작되었습니다.", null, "start");
-      if (boss && !state.room?.story) queueGameCutin("boss", `${boss.nickname} 등장. 어느 편인지는 아직 모릅니다.`, null, "start");
+      if (justStarted) countStep("game_start", { kind: state.room?.story ? "story" : state.room?.ranked ? "ranked" : "room", people: nextGame.players.filter((player) => !player.isBot).length });
+      if (justStarted && (!boss || state.room?.story)) queueGameCutin("start", "게임이 시작되었습니다.", null, "start");
+      if (justStarted && boss && !state.room?.story) queueGameCutin("boss", `${boss.nickname} 등장. 어느 편인지는 아직 모릅니다.`, null, "start");
     } else {
       const priorSystemMessages = new Set((previousGame?.messages || []).filter((message) => message.system).map((message) => message.id));
       const newAssassinationNotice = (nextGame.messages || []).find((message) => message.system && !priorSystemMessages.has(message.id) && String(message.text || "").endsWith("님이 암살당했습니다."));
