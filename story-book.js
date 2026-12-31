@@ -31,6 +31,8 @@ function knownElsewhere(stage) {
 
 // 한 자리를 다 읽으면 쉬지 않고 다음 자리로 이어진다. 자리는 이어 보기를 위한 책갈피일 뿐이다.
 async function playPart(number, from = 0, skip = false) {
+  // 이 장면에 나올 무비의 영상은 읽는 동안 미리 받아 둔다.
+  if (partOf(number)?.m) void loadMovie().then(() => { for (const [name] of partOf(number).m) FILM.ready(story.world, name); }).catch(() => {});
   const run = { skip, places: new Set() }, world = story.world, alive = () => story.run === run && story.world === world;
   story.run = run;
   story.part = story.picked = number;

@@ -60,6 +60,8 @@ float v=dot(p*vec2(.62,.7),p*vec2(.62,.7));c3*=mix(1.,.72,smoothstep(.35,1.,v));
     gl.enableVertexAttribArray(0); gl.bindAttribLocation(program, 0, "a"); gl.vertexAttribPointer(gl.getAttribLocation(program, "a"), 2, gl.FLOAT, false, 0, 0);
     const at = (name) => gl.getUniformLocation(program, name), spots = Object.fromEntries(["half_", "mid", "sweep", "turn", "burst", "ink", "dim", "clock", "bend", "way", "tone"].map((name) => [name, at(name)])), cards = new Map();
     const card = (image) => {
+      // 영상은 그릴 때마다 지금 장면을 새로 올린다.
+      if (cards.has(image) && image.videoWidth) { gl.bindTexture(gl.TEXTURE_2D, cards.get(image)); if (image.readyState > 1) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, image); }
       if (!cards.has(image)) {
         const one = gl.createTexture();
         gl.bindTexture(gl.TEXTURE_2D, one);
@@ -122,13 +124,30 @@ float v=dot(p*vec2(.62,.7),p*vec2(.62,.7));c3*=mix(1.,.72,smoothstep(.35,1.,v));
   const FILMS = root.FILM_CUTS || {};
   const wayOf = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] };
   const picture = (url) => new Promise((done, fail) => { const image = new Image(); image.onload = () => (image.decode ? image.decode() : Promise.resolve()).then(() => done(image), () => done(image)); image.onerror = fail; image.src = url; });
+  // 손으로 한 장씩 그려 움직인 영상(소리 포함). 통째로 받아 두고 끊김 없이 튼다. 못 받으면 null 이고, 그 자리에는 원화를 보여 준다.
+  const motions = new Map();
+  function motion(url) {
+    if (!motions.has(url)) motions.set(url, (async () => {
+      const reply = await fetch(url);
+      if (!reply.ok) throw new Error("영상 없음");
+      const video = document.createElement("video");
+      Object.assign(video, { playsInline: true, preload: "auto", src: URL.createObjectURL(await reply.blob()) });
+      await new Promise((done, fail) => { video.onloadeddata = done; video.onerror = fail; video.load(); });
+      return video;
+    })().catch(() => { motions.delete(url); return null; }));
+    return motions.get(url);
+  }
+  const clipsOf = (world, number) => (cutsOf(world, number) || []).filter((cut) => cut.v).map((cut) => cut.v.p);
+  const clipUrl = (world, number, name) => `./assets/film/${world}-${number}-${name}.mp4`;
+  // 그 무비가 나오는 장면에 들어서면 미리 받아 둔다.
+  const ready = (world, number) => { for (const name of clipsOf(world, number)) void motion(clipUrl(world, number, name)); };
   const cutsOf = (world, number) => FILMS[world]?.[number] || null;
   const urlOf = (world, number, name) => `./assets/film/${name.includes("/") ? name.replace("/", "-") : `${world}-${number}-${name}`}.webp`;
 
-  // spec: { world, number, lines, still, label, skip, title, end, names, text, long, sound }
+  // spec: { world, number, lines, still, label, skip, title, end, names, text, long, sound, volume, hush(on) }
   async function play(spec) {
     running?.();
-    const cuts = cutsOf(spec.world, spec.number);
+    let cuts = cutsOf(spec.world, spec.number);
     if (!cuts) return false;
     const names = [...new Set(cuts.flatMap((cut) => [cut.p].flat()))], box = document.createElement("section");
     Object.assign(box, { className: "movie is-film", id: "movie", tabIndex: -1 });
@@ -139,7 +158,10 @@ float v=dot(p*vec2(.62,.7),p*vec2(.62,.7));c3*=mix(1.,.72,smoothstep(.35,1.,v));
     const find = (name) => box.querySelector(`.movie-${name}`), back = find("back"), fore = find("fore"), line = find("line"), plate = find("plate"), title = find("title"), stage = find("stage"), view = lens(back);
     let left = false; running = () => { left = true; };
     const images = view && await Promise.race([Promise.all(names.map(async (name) => [name, await picture(urlOf(spec.world, spec.number, name))])).then(Object.fromEntries, () => null), new Promise((done) => setTimeout(done, 15_000))]);
+    // 움직임을 줄인 화면에서는 영상 대신 원화를 쓴다.
+    const clips = images && !left && !spec.still ? await Promise.race([Promise.all(clipsOf(spec.world, spec.number).map(async (name) => [name, await motion(clipUrl(spec.world, spec.number, name))])).then(Object.fromEntries), new Promise((done) => setTimeout(done, 6_000, {}))]) : {};
     if (!images || left) { box.remove(); view?.free(); return false; }
+    cuts = cuts.map((cut) => clips[cut.v?.p] ? { ...cut.v, p: cut.p, clip: clips[cut.v.p], line: cut.line, from: cut.from, cam: [[.5, .41, 1], [.5, .41, 1]] } : cut);
     view.warm(Object.values(images));
     // 대사를 다 읽을 시간이 되게, 그 대사가 걸린 마지막 컷을 늘린다.
     const longs = cuts.map((cut) => cut.t);
@@ -151,31 +173,48 @@ float v=dot(p*vec2(.62,.7),p*vec2(.62,.7));c3*=mix(1.,.72,smoothstep(.35,1.,v));
     const starts = longs.map((_, index) => longs.slice(0, index).reduce((sum, one) => sum + one, 0)), total = starts.at(-1) + longs.at(-1);
 
     return new Promise((done) => {
-      const pen = fore.getContext("2d"); let frame = 0, clock = 0, before = 0, index = -1, closed = false, heard = 0;
-      const finish = (seen) => { if (closed) return; closed = true; running = null; cancelAnimationFrame(frame); removeEventListener("keydown", keys, true); box.classList.add("is-leaving"); setTimeout(() => { box.remove(); view.free(); }, spec.still ? 0 : 420); done(seen); };
+      const pen = fore.getContext("2d"); let frame = 0, clock = 0, before = 0, index = -1, closed = false, heard = 0, clip = null, said = false;
+      const finish = (seen) => { if (closed) return; closed = true; running = null; roll(null); cancelAnimationFrame(frame); removeEventListener("keydown", keys, true); box.classList.add("is-leaving"); setTimeout(() => { box.remove(); view.free(); }, spec.still ? 0 : 420); done(seen); };
+      function roll(next) {
+        if (clip === next) return;
+        if (clip) clip.pause();
+        clip = next;
+        spec.hush?.(Boolean(clip));
+        if (!clip) return;
+        clip.currentTime = 0; clip.volume = spec.volume ?? 1; clip.muted = !clip.volume;
+        clip.play().catch(() => { if (!clip) return; clip.muted = true; clip.play().catch(() => {}); });
+      }
       function open(next) {
-        index = next; heard = 0;
+        index = next; heard = 0; said = false;
         const cut = cuts[index];
+        roll(cut.clip || null);
+        if (cut.say) line.classList.remove("is-on"); else tell(cut);
+        plate.classList.toggle("is-on", Boolean(cut.name)); if (cut.name) plate.firstElementChild.textContent = spec.names.b;
+        const shown = cut.title === "end" ? spec.end : cut.title ? spec.title : "";
+        title.firstElementChild.textContent = shown; title.classList.toggle("is-on", Boolean(shown));
+      }
+      function tell(cut) {
+        said = true;
         if (cut.line !== undefined) {
           const row = spec.lines[cut.line];
           line.classList.toggle("is-on", Boolean(row));
           if (row) { line.firstElementChild.textContent = spec.names[row[0]] || ""; line.lastElementChild.innerHTML = spec.text(row); line.classList.toggle("is-told", row[0] === "n"); }
         } else if (cut.quiet) line.classList.remove("is-on");
-        plate.classList.toggle("is-on", Boolean(cut.name)); if (cut.name) plate.firstElementChild.textContent = spec.names.b;
-        const shown = cut.title === "end" ? spec.end : cut.title ? spec.title : "";
-        title.firstElementChild.textContent = shown; title.classList.toggle("is-on", Boolean(shown));
       }
       const skipTo = () => { if (index + 1 >= cuts.length) finish(true); else clock = starts[index + 1]; };
       function draw(now) {
         if (closed) return;
         frame = requestAnimationFrame(draw);
         clock += Math.min(.05, (now - (before || now)) / 1_000); before = now;
+        // 영상이 나오는 동안에는 영상의 때를 따른다.
+        if (clip && !clip.paused && index >= 0) clock = Math.max(starts[index], Math.min(starts[index] + longs[index] - .001, starts[index] + clip.currentTime));
         if (clock >= total) { finish(true); return; }
         const bounds = stage.getBoundingClientRect(), scale = Math.min(1.5, devicePixelRatio || 1, 1_440 / Math.max(bounds.width, bounds.height, 1)), wide = Math.round(bounds.width * scale), tall = Math.round(bounds.height * scale);
         if (!wide || !tall) return;
         for (const canvas of [back, fore]) if (canvas.width !== wide || canvas.height !== tall) { canvas.width = wide; canvas.height = tall; }
         let at = starts.findLastIndex((start) => clock >= start); if (at !== index) open(at);
         const cut = cuts[at], t = clock - starts[at], long = longs[at], rate = clamp(t / long), eased = EASE[cut.ease || "io"](rate), held = Math.floor(clock * 12) / 12;
+        if (cut.say && !said && t >= cut.say) tell(cut);
         for (const [when, name] of cut.sound || []) if (t >= when && heard <= (cut.sound || []).findIndex((one) => one[0] === when)) { heard += 1; spec.sound(name); }
         const list = [cut.p].flat(), step = cut.step || long / list.length, key = cut.loop ? Math.floor(t / step) % list.length : Math.min(list.length - 1, Math.floor(t / step));
         const [from, to = from] = cut.cam || [[.5, .5, 1.04], [.5, .5, 1.1]];
@@ -194,7 +233,7 @@ float v=dot(p*vec2(.62,.7),p*vec2(.62,.7));c3*=mix(1.,.72,smoothstep(.35,1.,v));
           if (cut.from === "deep" && head) { zoom *= 1 + head ** 2 * .35; burst = head ** 2 * .22; }
         }
         const dark = cut.from === "dark" ? clamp(t / .7) : 1, close = cuts[at + 1]?.from === "dark" || at === cuts.length - 1 ? clamp((long - t) / .6) : 1;
-        view.show({ image: images[list[key]], x, y, zoom, turn, sweep, burst, clock: spec.still ? 0 : held, bends: cut.bend || [], dim: dark * close, ink: cut.ink && !spec.still && t < .16 ? (t < .08 ? 1 : 2) : 0, tone: cut.tone });
+        view.show({ image: cut.clip || images[list[key]], x, y, zoom, turn, sweep, burst, clock: spec.still ? 0 : held, bends: cut.bend || [], dim: dark * close, ink: cut.ink && !spec.still && t < .16 ? (t < .08 ? 1 : 2) : 0, tone: cut.tone });
         pen.clearRect(0, 0, wide, tall);
         if (!spec.still) for (const name of cut.air || []) { pen.save(); AIR[name](pen, wide, tall, held); pen.restore(); }
       }
@@ -216,7 +255,7 @@ float v=dot(p*vec2(.62,.7),p*vec2(.62,.7));c3*=mix(1.,.72,smoothstep(.35,1.,v));
       frame = requestAnimationFrame(draw);
     });
   }
-  const FILM = { play, has: (world, number) => Boolean(cutsOf(world, number)), stop: () => running?.(), FILMS, AIR, EASE, urlOf };
+  const FILM = { play, ready, has: (world, number) => Boolean(cutsOf(world, number)), stop: () => running?.(), FILMS, AIR, EASE, urlOf };
   root.FILM = FILM;
   if (typeof module !== "undefined" && module.exports) module.exports = FILM;
 }(typeof globalThis === "undefined" ? this : globalThis));

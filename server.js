@@ -58,6 +58,7 @@ const MIME = {
   ".wav": "audio/wav",
   ".ogg": "audio/ogg",
   ".mp3": "audio/mpeg",
+  ".mp4": "video/mp4",
   ".webp": "image/webp",
   ".png": "image/png",
   ".jpg": "image/jpeg",
@@ -469,7 +470,7 @@ async function serveStatic(pathname, res, visitor = {}) {
   let decoded;
   try { decoded = decodeURIComponent(requested); } catch { res.writeHead(400); res.end("Bad request"); return; }
   if (/^\/(?:data(?:\/|$)|\.env(?:[./]|$))/i.test(decoded)) { res.writeHead(404); res.end("Not found"); return; }
-  const isPublicAsset = /^\/assets\/(?:[a-z0-9_-]+\/){0,3}[a-z0-9_-]+\.(?:json|svg|webp|png|jpe?g|wav|ogg|mp3|woff2)$/i.test(decoded);
+  const isPublicAsset = /^\/assets\/(?:[a-z0-9_-]+\/){0,3}[a-z0-9_-]+\.(?:json|svg|webp|png|jpe?g|wav|ogg|mp3|mp4|woff2)$/i.test(decoded);
   const isSold = decoded.startsWith("/assets/story/") && !decoded.startsWith(`/assets/story/${SKINS.FREE_STORY}-`);
   if (isSold || (!PUBLIC_FILES.has(decoded) && !isPublicAsset)) { res.writeHead(404); res.end("Not found"); return; }
   res.setHeader("Content-Security-Policy", securityHeaders(SECURITY_HASHES, decoded)["Content-Security-Policy"]);

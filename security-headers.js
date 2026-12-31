@@ -4,7 +4,7 @@
 const CONTENT_SECURITY_POLICY = {
   "default-src": "'self'",
   "img-src": "'self' blob: data: https://*.googleusercontent.com https://*.google-analytics.com https://*.googletagmanager.com https://*.g.doubleclick.net https://www.google.com https://www.google.co.kr",
-  "media-src": "'self'",
+  "media-src": "'self' blob:",
   "font-src": "'self'",
   "style-src": "'self' https://accounts.google.com/gsi/style",
   "script-src": "'self' https://accounts.google.com/gsi/client https://www.googletagmanager.com https://cdn.portone.io",

@@ -156,6 +156,8 @@ const MUSIC = (() => {
   function setScene(name, seconds) { if (scene === name) return; scene = name; void update(seconds); }
   // 음성 안내가 나오는 동안에는 잠깐 작게 한다.
   function duck(on) { if (playing) fade(playing, level() * (on ? 0.45 : 1), on ? 0.15 : 0.8); }
+  // 무비의 영상에는 소리가 들어 있다. 그동안 곡은 멎었다가 돌아온다.
+  function rest(on) { if (playing) fade(playing, on ? 0 : level(), on ? 0.08 : 0.5); }
   // 곡 고르는 창을 열거나(place 를 비우면 지금 있는 곳) 닫는다. 닫으면 지금 있는 곳의 곡으로 돌아간다.
   function open(place = "") { tab = KEYS[place] ? place : inMatch() ? "game" : "home"; render(); void update(0.7); }
   function close() { if (!tab) return; tab = ""; void update(0.7); if (state.screen === "settingsScreen") paintPlaces(); }
@@ -176,5 +178,5 @@ const MUSIC = (() => {
   document.addEventListener("visibilitychange", () => { if (document.hidden) hush(); if (context) void (document.hidden ? context.suspend() : context.resume()); });
   document.addEventListener("uistylechange", () => void update());
   document.addEventListener("screenchange", follow);
-  return Object.freeze({ choose, open, close, titleOf, setScene, follow, duck, render, update, hear, hush, SONGS, BOSS_SONGS, get hearing() { return hearing && { id: hearing.id, since: hearing.since }; }, get name() { return playing?.name || ""; }, get context() { return context; } });
+  return Object.freeze({ choose, open, close, titleOf, setScene, follow, duck, rest, render, update, hear, hush, SONGS, BOSS_SONGS, get hearing() { return hearing && { id: hearing.id, since: hearing.since }; }, get name() { return playing?.name || ""; }, get context() { return context; } });
 })();

@@ -54,7 +54,7 @@ async function playMovie(number, stage = 0, judge = null) {
       names: { h: name(hero), f: name(friend), a: name(other), b: say(boss), g: say(guide) },
       text: ([who, text]) => petTalk(ids[who], storyText(text)), say, lang: storyLang(),
       long: ([, text]) => Math.max(2, 1 + say(text).length * LETTER_SECONDS[LANG.code]),
-      sound: (kind) => playSfx(kind),
+      sound: (kind) => playSfx(kind), volume: gameSoundVolume("made"), hush: (on) => MUSIC.rest(on),
     });
   } catch { return false; } finally {
     story.movie = false;
