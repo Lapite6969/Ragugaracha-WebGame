@@ -47,10 +47,12 @@ const MUSIC = (() => {
     if (!volume.music || picked === "off") return "";
     // 이야기의 보스전에서는 고른 곡과 상관없이 그 보스의 곡이 나온다.
     if (!tab && state.room?.story && bossFight()) return bossSong();
-    return SONGS[picked] || BOSS_SONGS[picked] ? picked : bossFight() ? bossSong() : uiStyle();
+    return SONGS[picked] || BOSS_SONGS[picked] ? picked : bossFight() ? bossSong() : worldNow();
   }
+  // 이야기를 읽거나 이야기의 실전을 하는 동안에는 화면의 테마가 달라도 그 이야기의 곡이 나온다.
+  const worldNow = () => state.room?.story?.world || (document.body.classList.contains("story-talking") && typeof story === "object" && story.world) || uiStyle();
   // 지금 싸우는 보스의 곡. 보스가 없는 실전에서는 테마의 싸움 곡이 나온다.
-  const bossSong = () => { const id = `${uiStyle()}-${state.room?.boss?.stage || state.room?.story?.stage}`; return BOSS_SONGS[id] ? id : `${uiStyle()}-boss`; };
+  const bossSong = () => { const id = `${worldNow()}-${state.room?.boss?.stage || state.room?.story?.stage}`; return BOSS_SONGS[id] ? id : `${worldNow()}-boss`; };
   const bossFight = () => state.screen === "gameScreen" && Boolean(state.game && !state.game.ended && !state.tutorialMode && (state.room?.boss || state.room?.story?.phase));
   // 보스전이 시작되거나 끝나면 곡을 바꾼다. 그대로면 아무것도 하지 않는다.
   function follow() { if (hearing && (scene || bossFight())) hush(); else if (nameNow() !== wanted) void update(); }

@@ -124,7 +124,7 @@
   --st-logo: #7ff5a6; --st-logo-shadow: 0 0 10px #1c8a48;
   --st-font: "RaguCoding", "D2Coding", Consolas, "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", "Yu Gothic UI", "Hiragino Sans", monospace;
 }
-@layer ui-pro, ui-style;
+@layer tale, ui-pro, ui-style;
 @layer ui-style {
 html[data-ui-style] {
   --font: var(--st-font, "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", "Yu Gothic UI", "Hiragino Sans", system-ui, sans-serif);

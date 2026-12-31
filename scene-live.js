@@ -136,7 +136,9 @@ c*=1.-.42*smoothstep(.45,1.05,length((v-.5)*vec2(1.15,1.)));c=mix(c,vec3(0.),dim
   const hidden = () => wanted === "classic" && !document.body.classList.contains("story-talking") || document.documentElement.hasAttribute("data-wallpaper") && !document.body.classList.contains("story-talking");
   const run = () => { if (!frame && gl && picture && !document.hidden && !calm()) frame = requestAnimationFrame(draw); };
   document.addEventListener("visibilitychange", run);
-  async function show(style = uiStyle()) {
+  // 이야기를 읽는 동안에는 화면의 테마와 상관없이 그 이야기의 배경을 그린다.
+  const worldNow = () => document.body?.classList.contains("story-talking") && document.getElementById("storyTalk").dataset.world || uiStyle();
+  async function show(style = worldNow()) {
     wanted = style;
     const root = document.documentElement;
     root.style.setProperty("--scene", `url("${address(style, KINDS[style]?.night || KINDS[style]?.storm ? "still" : "bg")}")`);
@@ -161,6 +163,7 @@ c*=1.-.42*smoothstep(.45,1.05,length((v-.5)*vec2(1.15,1.)));c=mix(c,vec3(0.),dim
   }
   return Object.freeze({
     show, address, look,
+    follow() { if (worldNow() !== wanted) void show(); else run(); },
     // 화면이 바뀔 때 배경 속으로 한 걸음 들어간다.
     step(size = 1) { push = size; run(); },
     // 화면 효과 단계를 바꿨을 때

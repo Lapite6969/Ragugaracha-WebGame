@@ -133,7 +133,7 @@
       const press = (id) => () => $(id)?.click();
       const RUN = [
         [["online", "play", "온라인"], press("onlineMatchButton")], [["rank", "ranked", "랭킹", "벤치마크"], press("rankButton")], [["codex", "jobs", "도감", "권한"], press("codexButton")],
-        [["rules", "readme", "규칙"], press("rulesButton")], [["tutorial", "튜토리얼", "샌드박스"], press("tutorialButton")], [["settings", "config", "설정"], press("settingsButton")], [["mission", "미션"], press("promoCard")],
+        [["rules", "readme", "규칙"], press("rulesButton")], [["tutorial", "튜토리얼", "샌드박스"], press("tutorialButton")], [["settings", "config", "설정"], press("settingsButton")], [["mission", "미션"], () => openMissionScreen("basic")],
         [["tip", "hint", "단서"], () => talk(nextTip())], [["clear", "cls", "지우기"], () => talk("")],
         [["help", "?", "도움말"], () => talk("online · rank · codex · rules · tutorial · settings · mission · tip · clear")],
         [["whoami"], () => talk(state.nickname || "게스트")], [["date", "time"], () => talk(new Date().toLocaleString(LANG.locale))],

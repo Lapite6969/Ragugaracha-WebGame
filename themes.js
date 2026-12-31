@@ -60,20 +60,20 @@ const styleLinks = () => [...document.querySelectorAll("link[data-style-sheet]")
 let wantedStyle = "";
 // 세계마다 다른 이름과 말투(worlds.js), 메뉴와 놀이(theme-home.js). 기본 화면에서는 받지 않는다.
 globalThis.WORLD = { id: "", ready: false, t: (text) => text, talk: (text) => text, names: (text) => text, say: (text) => text, plain: (text) => text, ride: () => "", person: () => "", refresh() {} };
-let worldLoading = false;
-function loadWorld() {
-  if (worldLoading) return;
-  worldLoading = true;
+const worldFiles = new Map();
+function loadWorld(files = ["worlds.js", "world-sounds.js", "theme-home.js"]) {
   const root = document.documentElement;
   // 원래 이름이 잠깐 보였다가 바뀌지 않도록, 아주 잠깐만 글을 가린다.
-  if (!document.body) { root.classList.add("world-wait"); setTimeout(() => root.classList.remove("world-wait"), 1_500); }
-  for (const file of ["worlds.js", "world-sounds.js", "theme-home.js"]) {
+  if (!document.body && !worldFiles.size) { root.classList.add("world-wait"); setTimeout(() => root.classList.remove("world-wait"), 1_500); }
+  for (const file of files) {
+    if (worldFiles.has(file)) continue;
     const script = document.createElement("script");
     script.src = fileUrl(file);
     script.async = false;
-    if (file === "worlds.js") script.onerror = () => { worldLoading = false; root.classList.remove("world-wait"); };
+    worldFiles.set(file, new Promise((done) => { script.onload = done; script.onerror = () => { worldFiles.delete(file); root.classList.remove("world-wait"); done(); }; }));
     document.head.append(script);
   }
+  return worldFiles.get("worlds.js");
 }
 // 화면이 그려지기 전에는 꾸밈 파일을 기다리고, 그 뒤에는 새 파일이 온 다음에 옷을 갈아입는다.
 function showUiStyle(id) {

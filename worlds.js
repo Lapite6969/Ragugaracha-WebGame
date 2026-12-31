@@ -398,9 +398,8 @@
     }
     return nameKeep;
   }
-  function change(text, kind, noun = "") {
-    const id = active();
-    if (!id || !text) return text;
+  function change(text, kind, noun = "", id = active()) {
+    if (!WORLDS[id] || !text) return text;
     const keep = keepNames(), key = `${kind}/${id}/${noun && /^입니/.test(text) ? jong(noun.at(-1)) > 0 : ""}`;
     if (!caches.has(key)) caches.set(key, new Map());
     const cache = caches.get(key), known = cache.get(text);
@@ -479,7 +478,8 @@
     // 다른 사람이 쓴 글을 보여 줄 때처럼, 장소와 물건의 이름만 바꾸고 말투는 그대로 둔다.
     talk: (text) => change(String(text ?? ""), "talk"),
     // 말투를 이미 맞춰 쓴 글(튜토리얼 이야기)에서 이름만 모두 바꾼다.
-    names: (text) => change(String(text ?? ""), "name"),
+    // world 를 적으면 화면의 테마와 상관없이 그 세계의 이름으로 바꾼다(다른 테마로 읽는 이야기).
+    names: (text, world) => change(String(text ?? ""), "name", "", world),
     // 안내 글을 이야기의 친구가 말하는 것처럼 바꾼다. manner: casual(반말), kind(해요체)
     say: (text, manner) => createTone(manner === "kind" ? "kind" : "cyber", code())(change(String(text ?? ""), "name")),
     ride: () => RIDES[active()] || "",

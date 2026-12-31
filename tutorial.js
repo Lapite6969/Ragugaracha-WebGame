@@ -1292,13 +1292,15 @@ for (const [job, course] of Object.entries(TUTORIAL_JOBS)) {
 /* ---------- 진행 ---------- */
 
 // 배우는 화면은 어디서 열든 인물이 말로 설명한다. 글과 꾸밈은 처음 열 때 받고(story-mode.js 의 loadStory), 못 받으면 글만 보인다.
-const storyWorld = () => globalThis.STORY?.WORLDS[uiStyle()] || null;
+// 이야기 속의 배움은 그 이야기의 안내역이, 시설 구경은 화면에 보이는 테마의 안내역이 맡는다.
+const lessonWorld = () => tutorial.story && !TUTORIAL_COURSES[tutorial.course].places ? story.world : uiStyle();
+const storyWorld = () => globalThis.STORY?.WORLDS[lessonWorld()] || null;
 const lessonSteps = (course = TUTORIAL_COURSES[tutorial.course]) => tutorial.story?.steps ? tutorial.story.steps.map((index) => course.steps[index]) : course.steps;
-// 이야기 글은 말투까지 맞춰 써 두었으므로 이름만 그 세계의 것으로 바꾼다.
-function storyText(text) {
+// 이야기 글은 말투까지 맞춰 써 두었으므로 이름만 바꾼다. 게임 화면에서 할 일은 지금 테마의 이름으로, 이야기의 대사는 그 세계(world)의 이름으로 읽는다.
+function storyText(text, world) {
   const values = String(text || "").split("|"), value = values[Math.max(0, ["ko", "en", "ja"].indexOf(LANG.code))] || values[0];
   // 통째로 바꿔야 "[화장실]을"처럼 굵은 이름 뒤의 조사도 맞는다.
-  return WORLD.names(value).split(/(\[[^\]]+\])/).map((part, index) => index % 2 ? `<b>${esc(part.slice(1, -1))}</b>` : esc(part)).join("");
+  return WORLD.names(value, world).split(/(\[[^\]]+\])/).map((part, index) => index % 2 ? `<b>${esc(part.slice(1, -1))}</b>` : esc(part)).join("");
 }
 
 function openTutorialPicker() {
@@ -1492,7 +1494,7 @@ const TUTORIAL_NO_SKILL_BUTTON = ["", "civilian", "racer", "politician", "social
 // 그 세계의 안내역이 하는 말. 시설은 세계마다 다른 곳이라 소개도 다르다.
 const tutorialTold = (course, step) => tutorial.place ? STORY.PLACES[uiStyle()][tutorial.place] : storyWorld()[tutorial.course]?.clue?.[course.steps?.indexOf(step)];
 function lessonLine(course, step, pick, finished) {
-  const world = storyWorld(), style = uiStyle();
+  const world = storyWorld(), style = lessonWorld();
   if (!world) return `<p class="tutorial-say">${finished ? esc(course.done.title) : tutorialText(pick ? pick.result : step.say)}</p>${pick || finished ? "" : `<p class="tutorial-ask">${tutorialText(step.ask)}</p>`}`;
   const friend = storyMate(style), own = tutorial.story?.says?.[course.steps?.indexOf(step)], guide = (text) => tellHtml(WORLD.t(LANG.t(text)));
   let person = null, say = "", ask = "";
@@ -1503,7 +1505,7 @@ function lessonLine(course, step, pick, finished) {
   else if (own) { person = friend; say = friendSays(own[0], friend); ask = friendSays(own[1], friend); }
   else { const told = tutorialTold(course, step); say = told ? storyText(told) : guide(step.say); ask = guide(step.ask); }
   const face = person ? CAST.portrait(person.name[0], style, pick || finished ? "smile" : "normal") : `./assets/themes/${style}-guide.svg`, who = person?.id || "guide";
-  return `<div class="lesson-line is-${person ? "friend" : "guide"}"><img src="${face}" alt="" width="64" height="64" /><div data-raw><b>${person ? esc(person.name[storyLang()]) : storyText(world.guide)}</b><p class="tutorial-say">${petTalk(who, say)}</p>${ask ? `<p class="tutorial-ask">${petTalk(who, ask)}</p>` : ""}</div></div>`;
+  return `<div class="lesson-line is-${person ? "friend" : "guide"}"><img src="${face}" alt="" width="64" height="64" /><div data-raw><b>${person ? esc(person.name[storyLang()]) : storyText(world.guide)}</b><p class="tutorial-say">${petTalk(who, say, style)}</p>${ask ? `<p class="tutorial-ask">${petTalk(who, ask, style)}</p>` : ""}</div></div>`;
 }
 function renderTutorialGuide(course, step, pick, finished) {
   const steps = lessonSteps(course), total = course.places ? Object.keys(course.places).length : steps.length;

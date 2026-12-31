@@ -389,6 +389,8 @@ function saveCurrentRoomPreset() {
 // 내가 아는 마피아: 정체가 드러난 사람과, 내가 마피아일 때의 동료
 function knownMafiaIds(game) { return new Set([...(game.unmaskedMafiaIds || []), ...(game.mafiaIds || [])].filter((id) => id !== state.userId)); }
 function avatarLetter(name) { return Array.from(LANG.t(name || "게스트"))[0] || "?"; }
+// 이야기의 실전에는 화면의 테마와 상관없이 그 이야기의 인물이 나온다.
+const castWorld = () => state.room?.story?.world || uiStyle();
 // 랭킹전에 난입한 보스는 어디서나 보스의 얼굴로 보인다.
 function bossPicture(name, small = true) {
   const boss = state.room?.boss;
@@ -411,7 +413,7 @@ function avatarMarkup(name, picture = null, className = "post-avatar", frame = n
   const skin = skinFace(look);
   const safePicture = typeof picture === "string" && /^https:\/\/[a-z0-9.-]+\.googleusercontent\.com\//i.test(picture) ? picture : "";
   // 캐릭터와 보스만 그림 얼굴로 보인다. 다른 사람과 이웃 봇은 이름 첫 글자라서 산 캐릭터와 헷갈리지 않는다.
-  const drawn = bossPicture(name) || (CAST.IDS.has(name) || CAST.byName(String(name || ""), uiStyle()) ? CAST.portrait(String(name), uiStyle(), side === "light" ? "light" : "normal") : "");
+  const drawn = bossPicture(name) || (CAST.IDS.has(name) || CAST.byName(String(name || ""), castWorld()) ? CAST.portrait(String(name), castWorld(), side === "light" ? "light" : "normal") : "");
   const border = profileFrameMarkup(frame);
   return '<span class="' + className + (side && drawn ? ` side-${side}` : "") + (border ? ' has-frame"' + (color ? ' data-ui-color="--player-color:' + color + '"' : "") : '"') + '>' + (skin ? '<img class="cast-face-icon" src="' + skin + '" alt="" />' : safePicture ? '<img src="' + esc(safePicture) + '" alt="" referrerpolicy="no-referrer" />' : drawn ? '<img class="cast-face-icon" src="' + drawn + '" alt="" />' : esc(avatarLetter(name))) + border + '</span>';
 }
@@ -5697,7 +5699,7 @@ function showOnlineGameEnd(game) {
   if (!tale) state.lastResult = !won ? "방금 한 판 졌어요. 이번엔 같이 이겨요!" : player.role === "mafia" ? "방금 마피아로 끝까지 안 들키고 이겼어요. 나를 잡아 볼래요?" : "방금 숨은 마피아를 찾아냈어요. 다음 판은 같이 해요!";
   // 끝을 알리는 장면이 어떤 까닭으로든 멈추어도 이야기는 반드시 이어진다.
   let told = false;
-  const tellEnd = () => { if (told) return; told = true; void storyFightEnd(game, tale.stage, tale.boss); };
+  const tellEnd = () => { if (told) return; told = true; void storyFightEnd(game, tale.stage, tale.boss, tale.world); };
   if (tale) setTimeout(() => { if (state.screen === "gameScreen" && state.game?.startedAt === game.startedAt) tellEnd(); }, 14_000);
   queueGameCutin("end", title, tale ? tellEnd : showResult, won ? "win" : "lose");
 }

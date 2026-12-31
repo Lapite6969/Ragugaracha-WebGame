@@ -124,7 +124,7 @@
   --st-logo: #7ff5a6; --st-logo-shadow: 0 0 10px #1c8a48;
   --st-font: "RaguCoding", "D2Coding", Consolas, "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", "Yu Gothic UI", "Hiragino Sans", monospace;
 }
-@layer ui-pro, ui-style;
+@layer tale, ui-pro, ui-style;
 @layer ui-style {
 html[data-ui-style] {
   --font: var(--st-font, "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", "Yu Gothic UI", "Hiragino Sans", system-ui, sans-serif);
@@ -260,7 +260,7 @@ html[data-ui-style="dev"] #homeScreen #startMenuWindow .start-menu-button::befor
 html[data-ui-style="dev"] #homeScreen #startMenuWindow .start-menu-button:is(:hover, :focus-visible) { background: #1d5a35 !important; color: #fff !important; }
 html[data-ui-style="dev"] #homeScreen #startMenuWindow #onlineMatchButton { background: linear-gradient(90deg, #1f7a43, transparent) !important; color: #fff !important; }
 html[data-ui-style="dev"] .promo { padding-top: 32px !important; border: 1px solid #2f7a4a !important; border-radius: 9px !important; background: linear-gradient(#16251b 0 31px, #2f7a4a 31px 32px, #0a120d 32px) !important; overflow: hidden !important; }
-html[data-ui-style="dev"] .promo::before { content: "mission.log" !important; position: absolute !important; top: 0 !important; left: 0 !important; padding: 7px 16px !important; background: #0a120d !important; color: #a9ffc6 !important; font: 400 14px/18px var(--mono) !important; }
+html[data-ui-style="dev"] .promo::before { content: "shop.log" !important; position: absolute !important; top: 0 !important; left: 0 !important; padding: 7px 16px !important; background: #0a120d !important; color: #a9ffc6 !important; font: 400 14px/18px var(--mono) !important; }
 html[data-ui-style="dev"] .promo-card { border: 0 solid transparent !important; border-image: none !important; box-shadow: none !important; background: #0a120d !important; }
 html[data-ui-style="dev"] .promo-dots { top: 6px !important; }
 html[data-ui-style="dev"] .promo-art { filter: saturate(.65) !important; }

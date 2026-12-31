@@ -159,12 +159,12 @@ function openPage(kind, title) {
   const layer = $("storyTalk"), page = $("talkPage");
   hideStoryCard();
   clearSceneTimers();
-  layer.dataset.world = story.world;
+  dressTalk();
   layer.classList.remove("hidden", "has-card", "is-asking", "is-logging", "is-tale", "is-thinking", "is-shown");
   layer.classList.add("is-page");
-  document.body.classList.add("story-talking");
+  followStory(true);
   page.className = `talk-page is-${kind}`;
-  page.innerHTML = `<article class="book-page" data-raw>${title ? `<h3>${storyText(title)}</h3>` : ""}<ol></ol></article>`;
+  page.innerHTML = `<article class="book-page" data-raw>${title ? `<h3>${taleText(title)}</h3>` : ""}<ol></ol></article>`;
   story.page = { kind, rows: [], timer: 0, done: null };
 }
 function closePage() {
@@ -176,10 +176,10 @@ function closePage() {
 }
 function rowOf([code, mood, text]) {
   const tag = ROW_KINDS[code];
-  if (tag) return `<li class="row is-${tag}"><p>${storyText(text)}</p></li>`;
+  if (tag) return `<li class="row is-${tag}"><p>${taleText(text)}</p></li>`;
   const who = personOf(code), person = CAST.heroOf(story.world, who), other = who.startsWith("x:") ? bookOf().people[who.slice(2)] : null, name = talkName(who);
   const face = person ? CAST.portrait(person.name[0], story.world, mood) : other?.cast ? CAST.portrait(other.cast, story.world) : other ? "" : storyPicture(who === "boss" ? story.stage : "guide", true);
-  return `<li class="row is-says is-${code.startsWith("x:") ? "other" : code}"><span class="row-face">${face ? `<img src="${face}" alt="" />` : `<i>${name.slice(0, 1)}</i>`}</span><b>${name}</b><p>${petTalk(who, storyText(text))}</p></li>`;
+  return `<li class="row is-says is-${code.startsWith("x:") ? "other" : code}"><span class="row-face">${face ? `<img src="${face}" alt="" />` : `<i>${name.slice(0, 1)}</i>`}</span><b>${name}</b><p>${petTalk(who, taleText(text))}</p></li>`;
 }
 // 줄이 하나씩 저절로 나타난다. 누르면 바로 다음 줄이 나오고, 다 나온 뒤에 누르면 넘어간다.
 function fillPage(rows, all = false) {
@@ -193,7 +193,7 @@ function fillPage(rows, all = false) {
       const row = page.rows.shift();
       if (row) {
         list.insertAdjacentHTML("beforeend", rowOf(row));
-        (story.scene ||= { lines: [], index: -1, said: [], gained: 0 }).said.push([ROW_KINDS[row[0]] ? "" : talkName(personOf(row[0])), storyText(row[2])]);
+        (story.scene ||= { lines: [], index: -1, said: [], gained: 0 }).said.push([ROW_KINDS[row[0]] ? "" : talkName(personOf(row[0])), taleText(row[2])]);
         // 대화방은 길어지면 위의 말이 밀려 올라간다. 읽는 사람이 스크롤하지 않아도 된다.
         trimPage();
         if (row[0] === "r" || ROW_KINDS[row[0]] === undefined) playSfx("click");
@@ -223,7 +223,7 @@ function pageNext() {
 // 막이 바뀔 때의 제목. 잠깐 보였다가 저절로 넘어간다.
 async function turnTitle(title) {
   openPage("title", "");
-  $("talkPage").querySelector("article").innerHTML = `<h3>${storyText(title)}</h3>`;
+  $("talkPage").querySelector("article").innerHTML = `<h3>${taleText(title)}</h3>`;
   await new Promise((done) => { story.page.done = done; story.page.timer = setTimeout(() => { if (story.page) { story.page.done = null; done(); } }, FX.still ? 900 : 2_100); });
   closePage();
 }
@@ -243,7 +243,7 @@ function pickOne([, , , ask, secs, options, late, heart]) {
       if (index < 0) { done(late); return; }
       const [text, to, love] = options[index], says = /^[“"「]/.test(text);
       playSfx("turn");
-      (story.scene ||= { lines: [], index: -1, said: [], gained: 0 }).said.push([talkName(storyHero().id), storyText(text)]);
+      (story.scene ||= { lines: [], index: -1, said: [], gained: 0 }).said.push([talkName(storyHero().id), taleText(text)]);
       if (love) { const { hearts } = storyOwn(story.world), friend = personOf(heart); storyKeep({ hearts: { ...hearts, [friend]: (hearts[friend] || 0) + 1 } }, story.world); story.scene.gained += 1; }
       // 따옴표로 시작하는 답은 주인공이 소리 내어 말한다. 대화방에서는 내 말풍선으로 올라간다.
       if (!says) { done(to); return; }
@@ -253,7 +253,7 @@ function pickOne([, , , ask, secs, options, late, heart]) {
     };
     story.pick = { finish, timer: 0 };
     layer.classList.add("is-asking");
-    box.innerHTML = `${ask && story.page ? `<p class="talk-ask" data-raw>${storyText(ask)}</p>` : ""}${secs ? `<i class="talk-clock" aria-hidden="true"></i>` : ""}${options.map(([text], index) => `<button type="button" data-talk-pick="${index}" data-raw><span>${petTalk(storyHero().id, storyText(text))}</span></button>`).join("")}`;
+    box.innerHTML = `${ask && story.page ? `<p class="talk-ask" data-raw>${taleText(ask)}</p>` : ""}${secs ? `<i class="talk-clock" aria-hidden="true"></i>` : ""}${options.map(([text], index) => `<button type="button" data-talk-pick="${index}" data-raw><span>${petTalk(storyHero().id, taleText(text))}</span></button>`).join("")}`;
     if (secs) box.querySelector(".talk-clock").style.animationDuration = `${secs}s`; // 태그 안에 적으면 보안 규칙이 막는다.
     if (story.page) trimPage();
     box.querySelector("button").focus({ preventScroll: true });

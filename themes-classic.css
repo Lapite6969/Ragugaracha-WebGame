@@ -124,7 +124,7 @@
   --st-logo: #7ff5a6; --st-logo-shadow: 0 0 10px #1c8a48;
   --st-font: "RaguCoding", "D2Coding", Consolas, "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", "Yu Gothic UI", "Hiragino Sans", monospace;
 }
-@layer ui-pro, ui-style;
+@layer tale, ui-pro, ui-style;
 @layer ui-style {
 :where(html[data-ui-style] body) :where(:is(p, span, b, strong, small, em, i, u, h1, h2, h3, h4, label, legend, summary, li, dt, dd, time, output, a, td, th, div, section, article, header, footer, form, details, ul, ol, dl, fieldset, nav, aside):not(svg *, #bossArt, #bossArt *, .gangnam-map, .gangnam-map *, .game-cutin, .game-cutin *, .garage-scene, .garage-scene *, .restaurant-soup-canvas, .restaurant-soup-canvas *, .church-prayer-game *, .has-frame, .has-frame *, .frame-sample, .frame-sample *, .promo-card, .promo-card *, .style-sample, .style-sample *, .skin-sample, .player-app-avatar, .player-app-avatar *, .avatar-block, .avatar-block *, .live-chat-avatar, .live-chat-avatar *, .social-avatar, .social-avatar *, .vote-chat-avatar, .vote-chat-avatar *, .rank-avatar, .rank-avatar *, .profile-avatar, .profile-avatar *, .brand-glyph, .brand-glyph *, .settings-entry > i, .quick-action-icon, .quick-action-icon *, .app-notification-dot, .count-badge, .fx-desk, .fx-desk *, .modal-backdrop, .job-picker[data-mode="ranked"], .job-picker[data-mode="ranked"] *, .google-logo, #storyTalk, #storyTalk *, .tutorial-guide.is-slim, .lesson-line, .lesson-line *, .first-case, #movie, #movie *, .way, .way *, .way-beat, .way-beat *)) {
   color: inherit !important; background-color: transparent !important; background-image: none !important; border-color: var(--st-line) !important; text-shadow: none !important;

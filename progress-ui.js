@@ -74,7 +74,7 @@ async function loadWallpaper(file) {
 
 // 설정은 목록만 먼저 보이고, 고른 것 하나만 연다.
 const SETTINGS_PAGES = Object.freeze({
-  sound: ["소리와 효과", () => soundSettings(musicPlaces())], language: ["언어 설정", languageSettings], style: ["테마", styleSettings], wallpaper: ["배경화면 설정", wallpaperSettings], bag: ["보관함", skinBag], auto: ["AUTO 모드 설정", autoSettings],
+  sound: ["소리와 효과", () => soundSettings(musicPlaces())], language: ["언어 설정", languageSettings], style: ["테마", styleSettings], wallpaper: ["배경화면 설정", wallpaperSettings], bag: ["보관함", skinBag], auto: ["AUTO 모드 설정", autoSettings], mission: ["미션과 패스"],
 });
 // 메인 화면과 게임의 음악. 누르면 곡을 고르는 창이 그쪽으로 열린다.
 const musicPlaces = () => `<div class="settings-choices music-places">${[["home", "메인 화면 음악"], ["game", "게임 음악 (온라인 대전·랭킹전)"]].map(([place, name]) => `<button type="button" data-music-open="${place}"><b>${name}</b><small>${MUSIC.titleOf(place)}</small></button>`).join("")}</div>`;
@@ -85,7 +85,10 @@ function openSettingsScreen() {
   if (window.OnlineGame?.connected) window.OnlineGame.send("progress.get");
   openSettingsPage("");
 }
+// 미션과 패스는 창이 따로 있다. 여기서는 그 창으로 보내기만 한다.
+const starsReady = (data = progressUi.data) => data ? [...data.day, ...data.week].filter((item) => !item.got && item.count >= item.need).length + data.levels.filter((level) => level.open && !level.got).length : 0;
 function openSettingsPage(page) {
+  if (page === "mission") { openMissionScreen(!progressUi.data || progressUi.data.levels.every((level) => !level.open || level.got) ? "basic" : "pass"); return; }
   progressUi.settingsPage = page;
   renderSettingsScreen();
   if (page === "sound") { renderVolumePanel(); renderFxLevels(); }
@@ -95,7 +98,7 @@ function renderSettingsScreen() {
   const [title, markup] = SETTINGS_PAGES[progressUi.settingsPage] || [];
   setMarkup($("settingsBody"), title
     ? `<div class="settings-head"><button type="button" class="secondary-button" data-settings-page="">← 설정</button><h2>${title}</h2></div>${markup()}`
-    : `<div class="settings-menu">${Object.entries(SETTINGS_PAGES).map(([id, [name]]) => `<button type="button" class="settings-entry is-${id}" data-settings-page="${id}"><i aria-hidden="true"></i><b>${name}</b>${id === "language" && LANG.code !== "en" ? "<span data-raw>Language</span>" : ""}</button>`).join("")}</div>`);
+    : `<div class="settings-menu">${Object.entries(SETTINGS_PAGES).map(([id, [name]]) => `<button type="button" class="settings-entry is-${id}" data-settings-page="${id}"><i aria-hidden="true"></i><b>${name}</b>${id === "language" && LANG.code !== "en" ? "<span data-raw>Language</span>" : id === "mission" && starsReady() ? `<span>받을 별이 있습니다</span>` : ""}</button>`).join("")}</div>`);
 }
 function settingsChoices(name, choices) {
   return `<div class="settings-choices">${choices.map(([value, label, chosen, detail = ""]) => `<button type="button" data-${name}="${value}" aria-pressed="${chosen}">${label}${detail && `<small>${detail}</small>`}</button>`).join("")}</div>`;
@@ -125,6 +128,8 @@ function useSkin(id) { setUiStyle("classic"); if (id === progressUi.data?.skin |
 /* ---------- 산 테마 ---------- */
 
 const myThings = () => progressUi.data?.looks?.owned || [];
+// 보스는 판매가 열려 있고 그 보스전을 이긴 사람만 살 수 있다. 살 수 없는 보스는 상점에도 첫 화면에도 보이지 않는다.
+const bossForSale = (id) => { const [world, stage] = SKINS.pictureOf(id).split("-"); return SKINS.bossSale() && storyBeaten(world, Number(stage)); };
 const hasTheme = (world) => SKINS.hasTheme(world, myThings());
 // 산 테마면 바로 바꾸고, 아니면 상점에서 그 테마의 캐릭터를 보여 준다. 게임 중에는 상점이 화면을 가리므로 안내만 한다.
 function pickTheme(world) {
@@ -316,9 +321,9 @@ function applyProgress(data) {
   const before = progressUi.data?.owner === data.owner ? progressUi.data : null;
   progressUi.data = data;
   checkTheme();
-  // 소개 페이지에서 세계를 누르고 온 사람에게는 그 세계를 바로 보여 준다. 산 세계면 그 테마로 바꾼다.
+  // 소개 페이지에서 세계를 누르고 온 사람에게는 그 세계의 캐릭터를 보여 준다. 산 세계면 그 이야기를 연다.
   const world = /^#world-([a-z]+)$/.exec(location.hash)?.[1];
-  if (Object.hasOwn(SKINS.WORLDS, world || "") && state.screen === "homeScreen") { history.replaceState(null, "", location.pathname); pickTheme(world); }
+  if (Object.hasOwn(SKINS.WORLDS, world || "") && state.screen === "homeScreen") { history.replaceState(null, "", location.pathname); if (hasTheme(world)) void openStoryMode(world); else pickTheme(world); }
   if (location.hash === "#skins" && state.screen === "homeScreen") { history.replaceState(null, "", location.pathname); void showSkinStore("mine"); }
   if (data.skin !== document.documentElement.dataset.skin) applySkin(data.skin);
   if (JSON.stringify(before?.looks) !== JSON.stringify(data.looks)) { updateProfileUI(); MUSIC.follow(); }
@@ -354,48 +359,43 @@ function celebrateNewJobs() {
 
 /* ---------- 메인화면 홍보 ---------- */
 
-// 미션과 패스로 얻는 것을 메인화면에서 번갈아 보여 준다. 누르면 그 자리로 간다.
-const promo = { slides: [], index: 0, timer: 0, stage: null, shown: "" };
+// 상점의 캐릭터와 살 수 있는 보스 가운데 아직 사지 않은 것을 무작위로 보여 준다. 첫 화면에 돌아올 때마다 새로 뽑는다. 누르면 상점이 그 물건을 고른 채로 열린다.
+const PROMO_GOODS = 6;
+const promo = { slides: [], index: 0, timer: 0, shown: "" };
+const mixed = (list) => { const left = [...list]; return Array.from({ length: left.length }, () => left.splice(Math.floor(Math.random() * left.length), 1)[0]); };
 function promoSlides() {
-  const data = progressUi.data;
-  if (!data) return [];
-  const slides = [];
-  const tasks = [...data.day.map((item) => ({ ...item, tag: "오늘의 미션" })), ...data.week.map((item) => ({ ...item, tag: "이번 주 미션" }))];
-  const isReady = (item) => !item.got && item.count >= item.need;
-  const task = tasks.find(isReady) || tasks.find((item) => !item.got) || tasks[0];
-  const next = data.levels.find((level) => level.open && !level.got) || data.levels.find((level) => !level.got && level.reward !== "ticket") || data.levels.find((level) => !level.got);
-  const locked = Object.entries(data.jobs).filter(([, job]) => !job.open).sort(([, a], [, b]) => b.count / b.need - a.count / a.need);
-  const dayTurn = Math.floor(Date.now() / 86_400_000);
-  for (const [id, job] of [locked[0], locked[1 + dayTurn % Math.max(1, locked.length - 1)]].filter(Boolean)) slides.push({ key: `job-${id}`, job: id, tag: "새 직업", title: jobLabel(id), text: job.text, value: job.count, need: job.need, go: () => openCodex(id) });
-  if (next) slides.splice(1, 0, { key: `pass-${next.level}`, skin: next.reward, tag: `패스 ${next.level}단계`, title: next.name, text: next.open ? "지금 받을 수 있습니다" : `별 ${next.level * data.levelStars - data.stars}개를 더 모으면 받습니다`, value: Math.min(data.stars, next.level * data.levelStars), need: next.level * data.levelStars, go: () => openMissionScreen("pass") });
-  // 받을 별이 있으면 맨 앞에 나온다. 미션 창은 이 배너로만 들어가므로 다 받은 뒤에도 남겨 둔다.
-  if (task) slides.splice(isReady(task) ? 0 : 1, 0, { key: `task-${task.id}`, star: task.stars, tag: task.tag, title: task.text, text: task.got ? "모두 받았습니다" : isReady(task) ? "다 했습니다. 별을 받으세요" : `하면 별 ${task.stars}개를 받습니다`, value: task.count, need: task.need, go: () => openMissionScreen("basic") });
-  // 배너의 마지막은 스킨 상점이다. 지금 테마의 보스가 먼저이고, 기본 테마면 아직 사지 않은 테마의 보스가 날마다 바뀌어 나온다.
-  const bosses = data.looks?.bosses || [], worldOf = (item) => item.id.split("-")[1], asked = new URLSearchParams(location.search).get("style"), near = bosses.some((item) => worldOf(item) === asked) && !hasTheme(asked) ? bosses.filter((item) => worldOf(item) === asked) : uiStyle() === SKINS.FREE ? bosses.filter((item) => !hasTheme(worldOf(item))) : bosses.filter((item) => worldOf(item) === uiStyle()), list = near.length ? near : bosses, boss = list[dayTurn % list.length];
-  // 어떤 세계의 그림이 붙은 주소로 왔으면 그 세계를 맨 앞에 보여 준다.
-  if (boss) { slides.splice(worldOf(boss) === asked ? 0 : slides.length, 0, { key: `shop-${boss.id}`, boss: boss.id.slice(5), tag: "스킨 상점", title: data.looks.bossSale ? boss.names[Math.max(0, ["ko", "en", "ja"].indexOf(LANG.code))] : `${SKINS.WORLDS[worldOf(boss)]} 이야기`, text: data.looks.bossSale ? "보스 스킨과 보스 테마곡" : "캐릭터를 사면 이야기와 테마, 음악이 열립니다", go: () => showSkinStore(worldOf(boss), data.looks.bossSale ? boss.id : "") }); return slides; }
-  const faces = ["pink-mochi", "pirate-marie", "cyber-neon", "horror-eve", "space-luna", "dungeon-serena", "dev-ruby"], face = faces[dayTurn % faces.length];
-  slides.push({ key: `shop-${face}`, face, tag: "스킨 상점", title: "다른 테마의 캐릭터", text: "내 얼굴과 이름표, 승리 장면을 바꿉니다", go: () => showSkinStore(face.split("-")[0]) });
-  return slides;
+  if (!progressUi.data) return [];
+  const speech = Math.max(0, ["ko", "en", "ja"].indexOf(LANG.code)), asked = new URLSearchParams(location.search).get("style");
+  // 보스전을 이겼는지는 이야기의 목차로 안다. 이야기를 읽은 사람만 받아 온다.
+  if (SKINS.bossSale() && !globalThis.STORY_BOOKS && Object.keys(storySaves()).length) loadStory().then(() => { promo.shown = ""; renderPromo(); }).catch(() => {});
+  const goods = SKINS.items().filter((id) => SKINS.kindOf(id) === "who" || SKINS.kindOf(id) === "boss" && bossForSale(id)), fresh = goods.filter((id) => !myThings().includes(id));
+  const [people, bosses] = ["who", "boss"].map((kind) => mixed((fresh.length ? fresh : goods).filter((id) => SKINS.kindOf(id) === kind))), half = Math.max(PROMO_GOODS / 2, PROMO_GOODS - people.length);
+  const picked = mixed([...bosses.slice(0, half), ...people.slice(0, PROMO_GOODS - Math.min(half, bosses.length))]);
+  // 어떤 세계의 그림이 붙은 주소로 왔으면 그 세계의 물건을 맨 앞에 보여 준다.
+  const first = [...people, ...bosses].find((id) => SKINS.worldOf(id) === asked);
+  return (first ? [first, ...picked.filter((id) => id !== first)].slice(0, PROMO_GOODS) : picked).map((id) => {
+    const isBoss = SKINS.kindOf(id) === "boss", picture = SKINS.pictureOf(id), [world, person] = picture.split("-");
+    const names = isBoss ? progressUi.data.looks?.bosses?.find((item) => item.id === id)?.names : CAST.heroOf(world, person)?.name;
+    const about = isBoss ? "보스 스킨 + 보스 테마곡" : world === SKINS.FREE ? "캐릭터 + 기본 테마" : "이야기 + 테마 + 음악 + 내 모습";
+    const price = LANG.code === "ko" ? `${SKINS.PRICE[SKINS.kindOf(id)].toLocaleString()}원` : `₩${SKINS.PRICE[SKINS.kindOf(id)].toLocaleString()}`;
+    return { key: `shop-${id}`, src: isBoss ? `boss/${picture}` : `cast/${picture}`, tag: SKINS.WORLDS[world] || "스킨 상점", title: names?.[speech] || "보스", text: about, price, go: () => showSkinStore(world, id) };
+  });
 }
 function renderPromo(step = 0) {
-  promo.slides = promoSlides();
-  $("promo").classList.toggle("hidden", !promo.slides.length);
-  const visible = promo.slides.length && state.screen === "homeScreen" && !jobPicker.mode;
+  const home = state.screen === "homeScreen" && !jobPicker.mode;
   clearTimeout(promo.timer);
-  if (!visible) { promo.stage?.stop(); promo.shown = ""; return; }
+  if (!promo.shown || !promo.slides.length) Object.assign(promo, { slides: promoSlides(), index: 0 });
+  $("promo").classList.toggle("hidden", !promo.slides.length);
+  if (!home || !promo.slides.length) { if (!home) promo.shown = ""; return; }
   promo.index = (promo.index + step + promo.slides.length) % promo.slides.length;
   promo.timer = setTimeout(() => renderPromo(document.hidden ? 0 : 1), 6_500);
   const slide = promo.slides[promo.index];
-  $("promo").dataset.kind = slide.job ? "job" : slide.boss ? "boss" : slide.skin || slide.face ? "skin" : "star";
-  $("promo").style.setProperty("--promo-color", slide.job ? JOB_ART.color(slide.job) : slide.skin === "ticket" ? "#ffd23f" : slide.skin ? "#5ad1ff" : "#ffd23f");
+  $("promo").dataset.kind = "boss";
   setMarkup($("promoDots"), promo.slides.map((item, index) => `<button type="button" data-promo="${index}" aria-label="${index + 1}번째 보기" aria-pressed="${index === promo.index}"></button>`).join(""));
-  setMarkup($("promoCopy"), `<i>${slide.tag}</i><b>${slide.title}</b><span>${slide.text}</span>${slide.face || slide.boss ? "" : progressBar(slide.value, slide.need)}`);
+  setMarkup($("promoCopy"), `<i>${slide.tag}</i><b data-raw>${slide.title}</b><span>${slide.text}</span><strong>${slide.price}</strong>`);
   if (promo.shown === slide.key) return;
   promo.shown = slide.key;
-  $("promoStage").classList.toggle("hidden", !slide.job);
-  setMarkup($("promoPicture"), slide.job ? "" : slide.boss ? `<img class="promo-boss" src="./assets/boss/face/${slide.boss}.webp" alt="" />` : slide.face ? `<img class="promo-face" src="./assets/cast/face/${slide.face}.webp" alt="" />` : slide.skin === "ticket" ? '<span class="job-ticket">♟</span>' : slide.skin ? skinSample(slide.skin) : `<span class="promo-star">★<small>${slide.star}</small></span>`);
-  if (slide.job) { promo.stage ||= JOB_ART.createStage($("promoStage")); promo.stage.play(slide.job); } else promo.stage?.stop();
+  setMarkup($("promoPicture"), `<img class="promo-boss" src="./assets/${slide.src}.webp" alt="" />`);
   // 새 내용이 빛과 함께 미끄러져 들어온다.
   $("promoCard").classList.remove("is-in");
   void $("promoCard").offsetWidth;

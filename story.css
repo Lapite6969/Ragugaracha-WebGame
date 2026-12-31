@@ -17,6 +17,16 @@
 .story-cover-copy { position: relative; grid-column: 2; display: grid; gap: 16px; min-width: 0; padding: 34px 34px 28px 12px; }
 .story-cover .story-cover-copy h2 { margin: 0; color: var(--s-text) !important; text-shadow: 0 2px 16px rgba(var(--veil), .9); font: 700 clamp(28px, calc(3.4 * var(--vw, 1vw)), 48px)/1.18 var(--s-face); word-break: keep-all; text-wrap: balance; }
 .story-lead { margin: 0; color: var(--s-soft) !important; text-shadow: 0 1px 10px rgba(var(--veil), .9); font-size: 18px; line-height: 1.65; word-break: keep-all; text-wrap: pretty; }
+.story-worlds { display: flex; flex-wrap: wrap; gap: 2px 4px; margin-left: -10px; }
+/* 표지는 고른 이야기의 세계를 입으므로, 지금 테마의 글자색과 단추 꾸밈보다 앞선다. tale 층의 차례는 themes.css 의 머리에 적혀 있다. */
+@layer tale {
+  .story-cover :is(h2, h3) { color: var(--s-text) !important; } .story-cover :is(.story-lead, .story-pick small) { color: var(--s-soft) !important; }
+  .story-worlds button { width: auto !important; min-width: 0 !important; min-height: 38px !important; margin: 0 !important; padding: 4px 10px !important; border: 0 solid transparent !important; border-image: none !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; clip-path: none !important; color: var(--s-soft) !important; text-shadow: 0 1px 8px rgba(var(--veil), .95) !important; font: 700 16px/1.3 var(--font) !important; letter-spacing: 0 !important; white-space: nowrap !important; transform: none !important; }
+  .story-worlds button:hover { color: var(--s-text) !important; } .story-worlds [aria-pressed="true"] { color: var(--s-text) !important; box-shadow: inset 0 -3px 0 currentColor !important; }
+  .story-routes button { border: 2px solid var(--s-line) !important; border-image: none !important; border-radius: 30px !important; background: transparent !important; box-shadow: none !important; clip-path: none !important; color: var(--s-text) !important; }
+  .story-routes [aria-pressed="true"] { border-color: var(--s-text) !important; background: var(--s-card) !important; }
+}
+.story-worlds button { cursor: pointer; }
 .story-routes { display: flex; flex-wrap: wrap; gap: 10px; }
 .story-routes button { display: grid; grid-template-columns: 52px auto; align-items: center; gap: 10px; min-height: 60px; padding: 4px 18px 4px 4px; border: 2px solid var(--s-line) !important; border-radius: 30px !important; background: transparent !important; color: inherit !important; font-size: 18px; cursor: pointer; }
 .story-routes .is-locked b::after { content: ""; display: inline-block; width: 11px; height: 9px; margin-left: 8px; border-radius: 1px; background: currentColor; box-shadow: 0 -4px 0 -1px currentColor; opacity: .8; }
