@@ -16,7 +16,7 @@ const MUSIC = (() => {
   const BOSS_SONGS = Object.freeze({
     "classic-boss": "마지막 목격자", "horror-boss": "부서진 태엽", "pink-boss": "심술 가득 장난감 상자", "cyber-boss": "마지막 한 장",
     "dungeon-boss": "무너진 대성당", "pirate-boss": "검은 돛과의 한판", "space-boss": "별을 삼키는 자", "dev-boss": "멈추지 않는 오류",
-    "classic-4": "적색 신호", "classic-8": "불 꺼진 무대", "classic-12": "끝나지 않는 사건", "classic-14": "아홉 번째 이름", "classic-18": "생일 폭죽", "classic-20": "빗속의 이름",
+    "classic-4": "적색 신호", "classic-8": "불 꺼진 무대", "classic-12": "끝나지 않는 사건", "classic-14": "아홉 번째 이름", "classic-18": "생일 폭죽", "classic-20": "빗속의 이름", "classic-26": "제일 큰 거짓말",
     "horror-4": "빈자리 하나", "horror-8": "꺼지지 않는 불", "horror-12": "나가지 마라", "horror-14": "한 걸음 모자란 밤", "horror-18": "빈자리 없는 천막", "horror-20": "좋은 아침",
     "pink-4": "놓지 않는 포옹", "pink-8": "아침이 오지 않는 꿈", "pink-12": "세 번 들은 거짓말", "pink-14": "꼭꼭 숨어라", "pink-18": "셋을 세면", "pink-20": "답장해 줘",
     "cyber-4": "붉은 정체 구간", "cyber-8": "꺼지는 도시", "cyber-12": "지켜", "cyber-14": "30초 뒤의 나", "cyber-18": "마지막 1초", "cyber-20": "덮어쓰기",
@@ -25,7 +25,7 @@ const MUSIC = (() => {
     "space-4": "멈추면 따라잡힌다", "space-8": "별 없는 하늘", "space-12": "별의 올가미", "space-14": "한 사람분의 산소", "space-18": "마지막 별빛", "space-20": "열일곱 번째 똑딱",
     "dev-4": "네가 먼저 놓아줘", "dev-8": "저장하지 않은 어제", "dev-12": "오류 312건", "dev-14": "네가 진짜야", "dev-18": "아직 커지는 중", "dev-20": "관리자 권한",
   });
-  const LONG = Object.freeze({ "classic-boss": 100.4651, "horror-boss": 109.7143, "pink-boss": 102.4, "cyber-boss": 104.7273, "dungeon-boss": 102.8571, "pirate-boss": 101.0526, "space-boss": 102.8571, "dev-boss": 103.2258, "classic": 49.2308, "classic-love": 58.1818, "classic-act": 29.0909, "horror": 49.6552, "horror-love": 64.0, "horror-act": 30.9677, "pink": 33.1034, "pink-love": 45.7143, "pink-act": 25.2632, "cyber": 36.9231, "cyber-love": 48.0, "cyber-act": 27.4286, "dungeon": 32.7273, "dungeon-love": 50.5263, "dungeon-act": 28.2353, "pirate": 20.8696, "pirate-love": 53.3333, "pirate-act": 27.4286, "space": 43.6364, "space-love": 61.9355, "space-act": 30.0, "dev": 43.6364, "dev-love": 51.8919, "dev-act": 26.6667, "classic-4": 96.4065, "classic-8": 114.7959, "classic-12": 95.1089, "classic-14": 128.542, "classic-18": 94.0408, "classic-20": 128.542, "horror-4": 94.0408, "horror-8": 143.4949, "horror-12": 122.449, "horror-14": 154.9745, "horror-18": 106.2925, "horror-20": 114.7959, "pink-4": 127.551, "pink-8": 139.3197, "pink-12": 114.7959, "pink-14": 120.3722, "pink-18": 95.1089, "pink-20": 123.9796, "cyber-4": 122.449, "cyber-8": 150.4653, "cyber-12": 136.0544, "cyber-14": 122.449, "cyber-18": 105.7959, "cyber-20": 96.4065, "dungeon-4": 153.0612, "dungeon-8": 132.2449, "dungeon-12": 92.8798, "dungeon-14": 145.1247, "dungeon-18": 85.034, "dungeon-20": 132.8656, "pirate-4": 145.1247, "pirate-8": 113.3787, "pirate-12": 132.2449, "pirate-14": 114.7959, "pirate-18": 95.2163, "pirate-20": 150.4653, "space-4": 118.8862, "space-8": 165.3061, "space-12": 104.4898, "space-14": 156.7347, "space-18": 132.2449, "space-20": 160.4963, "dev-4": 123.9796, "dev-8": 160.4963, "dev-12": 118.8862, "dev-14": 132.2449, "dev-18": 113.3787, "dev-20": 90.7029 });
+  const LONG = Object.freeze({ "classic-boss": 100.4651, "horror-boss": 109.7143, "pink-boss": 102.4, "cyber-boss": 104.7273, "dungeon-boss": 102.8571, "pirate-boss": 101.0526, "space-boss": 102.8571, "dev-boss": 103.2258, "classic": 49.2308, "classic-love": 58.1818, "classic-act": 29.0909, "horror": 49.6552, "horror-love": 64.0, "horror-act": 30.9677, "pink": 33.1034, "pink-love": 45.7143, "pink-act": 25.2632, "cyber": 36.9231, "cyber-love": 48.0, "cyber-act": 27.4286, "dungeon": 32.7273, "dungeon-love": 50.5263, "dungeon-act": 28.2353, "pirate": 20.8696, "pirate-love": 53.3333, "pirate-act": 27.4286, "space": 43.6364, "space-love": 61.9355, "space-act": 30.0, "dev": 43.6364, "dev-love": 51.8919, "dev-act": 26.6667, "classic-4": 95.228, "classic-8": 119.008, "classic-12": 83.08, "classic-14": 89.321, "classic-18": 88.083, "classic-20": 105.979, "horror-4": 102.904, "horror-8": 114.696, "horror-12": 103.161, "horror-14": 89.745, "horror-18": 87.773, "horror-20": 106.497, "pink-4": 127.551, "pink-8": 139.3197, "pink-12": 114.7959, "pink-14": 120.3722, "pink-18": 95.1089, "pink-20": 123.9796, "cyber-4": 122.449, "cyber-8": 150.4653, "cyber-12": 136.0544, "cyber-14": 122.449, "cyber-18": 105.7959, "cyber-20": 96.4065, "dungeon-4": 153.0612, "dungeon-8": 132.2449, "dungeon-12": 92.8798, "dungeon-14": 145.1247, "dungeon-18": 85.034, "dungeon-20": 132.8656, "pirate-4": 145.1247, "pirate-8": 113.3787, "pirate-12": 132.2449, "pirate-14": 114.7959, "pirate-18": 95.2163, "pirate-20": 150.4653, "space-4": 118.8862, "space-8": 165.3061, "space-12": 104.4898, "space-14": 156.7347, "space-18": 132.2449, "space-20": 160.4963, "dev-4": 123.9796, "dev-8": 160.4963, "dev-12": 118.8862, "dev-14": 132.2449, "dev-18": 113.3787, "dev-20": 90.7029, "classic-26": 103.122 });
   const SKIP = 0.12;
   let context = null, out = null, playing = null, scene = "", wanted = "", asked = 0, hearing = null;
   const files = new Map();
@@ -59,7 +59,7 @@ const MUSIC = (() => {
   function follow() { if (hearing && (scene || bossFight())) hush(); else if (nameNow() !== wanted) void update(); }
   function load(name) {
     if (!files.has(name)) {
-      const job = fetch(`./assets/music/${name}.mp3?v=7`).then((response) => { if (!response.ok) throw new Error(String(response.status)); return response.arrayBuffer(); }).then((data) => context.decodeAudioData(data));
+      const job = fetch(`./assets/music/${name}.mp3?v=8`).then((response) => { if (!response.ok) throw new Error(String(response.status)); return response.arrayBuffer(); }).then((data) => context.decodeAudioData(data));
       job.catch(() => files.delete(name));
       files.set(name, job);
       // 풀어 놓은 소리는 자리를 많이 차지하므로 최근 두 곡만 둔다.
@@ -122,7 +122,7 @@ const MUSIC = (() => {
     const mine = hearing = { id, tell, since: 0 };
     tell();
     void update();
-    if (!clips.has(id)) clips.set(id, fetch(`./assets/music/hear/${id}.mp3?v=7`).then((response) => { if (!response.ok) throw new Error(String(response.status)); return response.arrayBuffer(); }).then((data) => context.decodeAudioData(data)));
+    if (!clips.has(id)) clips.set(id, fetch(`./assets/music/hear/${id}.mp3?v=8`).then((response) => { if (!response.ok) throw new Error(String(response.status)); return response.arrayBuffer(); }).then((data) => context.decodeAudioData(data)));
     let sound;
     try { sound = await clips.get(id); } catch { clips.delete(id); if (hearing === mine) { hush(); tell(true); } return; }
     if (hearing !== mine) return;

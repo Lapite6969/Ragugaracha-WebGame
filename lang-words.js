@@ -2648,6 +2648,7 @@ const LANG_WORDS = [
   ["끝나지 않는 사건","The Case That Never Ends","終わらない事件"],
   ["아홉 번째 이름","The Ninth Name","九つ目の名前"],
   ["생일 폭죽","Birthday Firecrackers","誕生日のクラッカー"],
+  ["제일 큰 거짓말","The Biggest Lie","いちばん大きな嘘"],
   ["빗속의 이름","A Name in the Rain","雨の中の名前"],
   ["빈자리 하나","One Empty Seat","空席ひとつ"],
   ["꺼지지 않는 불","The Fire That Stays","消えない火"],

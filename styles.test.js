@@ -89,7 +89,7 @@ test("스타일마다 주인공이 셋이고 이름이 겹치지 않는다", () 
 
 test("배경 음악은 스타일마다 네 곡에 보스의 곡 여섯이고 파일이 모두 있다", () => {
   const long = JSON.parse(`{${/LONG = Object\.freeze\(\{(.*?)\}\)/.exec(read("music.js"))[1]}}`);
-  assert.deepEqual(Object.keys(long).sort(), STYLES.flatMap((style) => [style, `${style}-love`, `${style}-act`, `${style}-boss`, ...[4, 8, 12, 14, 18, 20].map((stage) => `${style}-${stage}`)]).sort());
+  assert.deepEqual(Object.keys(long).sort(), STYLES.flatMap((style) => [style, `${style}-love`, `${style}-act`, `${style}-boss`, ...[4, 8, 12, 14, 18, 20].map((stage) => `${style}-${stage}`)]).concat("classic-26").sort());
   for (const name of Object.keys(long)) assert.ok(has(`assets/music/${name}.mp3`), name);
   // 상점의 30초 미리듣기 파일. 곡을 바꾸면 이 파일도 다시 만든다.
   for (const name of Object.keys(long).filter((id) => /-\d+$/.test(id))) assert.ok(has(`assets/music/hear/${name}.mp3`), `hear/${name}`);
