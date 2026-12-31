@@ -2035,6 +2035,11 @@ html[data-ui-style="pirate"][data-ui-style] .prep-job b:lang(en) { font-family: 
 /* 역할과 직업은 늘 한 줄. 길면 game.js 의 fitRoleBadge 가 글자를 줄인다 */
 html[data-ui-style][data-ui-style] body.game-immersive .phone-home-heading .phone-role-badge { white-space: nowrap !important; }
 @media (min-width: 761px) { html[data-ui-style="dungeon"][data-ui-style] body.game-immersive #phoneHome .phone-home-heading { padding-top: 24px !important; padding-bottom: 20px !important; } }
+/* 폰에서 앱 아이콘이 아래에 있는 두 테마: 직업 단추가 나오면 그 높이만큼 아이콘을 올린다 */
+@media (max-width: 760px) { html[data-ui-style="space"][data-ui-style] body.game-immersive.has-skill:not(.tutorial-active) #phoneHome { bottom: 92px !important; } html[data-ui-style="dungeon"][data-ui-style] body.game-immersive.has-skill:not(.tutorial-active) #phoneHome { bottom: 92px !important; } }
+/* 폰 아래 막대: 직업 단추나 알림 줄이 있으면 그만큼 높여 게임 나가기와 AUTO 가 밖으로 밀리지 않게 한다 */
+@media (max-width: 760px) { html[data-ui-style="horror"][data-ui-style] body.game-immersive:not(.task-panel-open, .tutorial-active) .phone-bottom { height: 78px !important; } html[data-ui-style="horror"][data-ui-style] body.game-immersive.has-skill:not(.task-panel-open, .tutorial-active) .phone-bottom { height: 128px !important; } html[data-ui-style="pirate"][data-ui-style] body.game-immersive.has-skill:not(.task-panel-open, .tutorial-active) .phone-bottom { height: 134px !important; } html[data-ui-style="pirate"][data-ui-style] body.game-immersive.task-panel-open.has-skill:not(.tutorial-active) .phone-bottom { height: 100px !important; } }
+@media (max-width: 760px) { html[data-ui-style="pirate"][data-ui-style] body.game-immersive.task-panel-open.has-skill:not(.tutorial-active) #gameActionPanel.game-action-panel { bottom: 104px !important; } html[data-ui-style="dungeon"][data-ui-style] body.game-immersive:not(.task-panel-open, .tutorial-active) #phoneHome .phone-app-grid.phone-app-grid { translate: 0 -4px !important; } }
 
 @keyframes st-none { to { opacity: 1; } }
 
