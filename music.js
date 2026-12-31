@@ -56,7 +56,7 @@ const MUSIC = (() => {
   function follow() { if (hearing && (scene || bossFight())) hush(); else if (nameNow() !== wanted) void update(); }
   function load(name) {
     if (!files.has(name)) {
-      const job = fetch(`./assets/music/${name}.mp3?v=6`).then((response) => { if (!response.ok) throw new Error(String(response.status)); return response.arrayBuffer(); }).then((data) => context.decodeAudioData(data));
+      const job = fetch(`./assets/music/${name}.mp3?v=7`).then((response) => { if (!response.ok) throw new Error(String(response.status)); return response.arrayBuffer(); }).then((data) => context.decodeAudioData(data));
       job.catch(() => files.delete(name));
       files.set(name, job);
       // 풀어 놓은 소리는 자리를 많이 차지하므로 최근 두 곡만 둔다.
@@ -119,7 +119,7 @@ const MUSIC = (() => {
     const mine = hearing = { id, tell, since: 0 };
     tell();
     void update();
-    if (!clips.has(id)) clips.set(id, fetch(`./assets/music/hear/${id}.mp3?v=6`).then((response) => { if (!response.ok) throw new Error(String(response.status)); return response.arrayBuffer(); }).then((data) => context.decodeAudioData(data)));
+    if (!clips.has(id)) clips.set(id, fetch(`./assets/music/hear/${id}.mp3?v=7`).then((response) => { if (!response.ok) throw new Error(String(response.status)); return response.arrayBuffer(); }).then((data) => context.decodeAudioData(data)));
     let sound;
     try { sound = await clips.get(id); } catch { clips.delete(id); if (hearing === mine) { hush(); tell(true); } return; }
     if (hearing !== mine) return;
