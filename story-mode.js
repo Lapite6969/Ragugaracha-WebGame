@@ -383,7 +383,7 @@ function sceneNext() {
     scene.right = line.who;
     if (person) showTalker(right, person, talkMood(person, line));
     else if (other) { talkers.get(right.id)?.stop(); talkers.delete(right.id); right.innerHTML = ""; }
-    else { talkers.get(right.id)?.stop(); talkers.delete(right.id); right.innerHTML = `<img src="${storyPicture(line.who === "boss" ? story.stage : "guide")}" alt="" />`; }
+    else { talkers.get(right.id)?.stop(); talkers.delete(right.id); right.innerHTML = `<img src="${storyPicture(line.who === "boss" ? story.stage : "guide")}" alt="" />`; if (line.who === "boss") right.firstChild.style.objectPosition = `50% ${CAST.BOSS_LOW[`${story.world}-${story.stage}`] || 14}%`; }
     right.className = `talk-person is-right is-${person ? "person" : other ? "unseen" : line.who}`;
     void right.offsetWidth;
   }
