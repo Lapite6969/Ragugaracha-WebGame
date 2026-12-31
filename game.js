@@ -3584,8 +3584,11 @@ function renderGameTaskbarNotice(game, me) {
   if (!state.gameActionNavigation && state.gameTaskbarRecommendation) {
     startGameRecommendation(state.gameTaskbarRecommendation);
   }
+  // AUTO 가 대신 하는 동안에는 할 일을 시키지 않고, 지금 무엇을 하고 있는지 보여 준다.
+  const autoDoing = assisted && me.alive && game.phase === "live" ? me.assistantStatus || "상황을 살피는 중" : "";
   let taskbarMessage = "";
   if (!state.onlineConnected && isOnlineRoom()) taskbarMessage = "연결이 끊겼습니다 · 다시 연결하는 중";
+  else if (autoDoing) taskbarMessage = autoDoing.includes("AUTO") ? autoDoing : `AUTO · ${autoDoing}`;
   else if (state.gameActionNavigation) {
     const step = state.gameActionNavigation.steps[state.gameActionNavigation.index];
     // 다음에 누를 버튼은 화면에서 빛나므로, 여기에는 무엇을 하려는지만 적는다.
@@ -3598,7 +3601,7 @@ function renderGameTaskbarNotice(game, me) {
   if (taskLine && taskLine.dataset.line !== taskText) { taskLine.dataset.line = taskText; taskLine.textContent = taskText; }
   taskLine?.classList.toggle("hidden", !taskText);
   renderStoryGoal(game, me);
-  const why = $("gameTaskWhy"), reason = taskText === state.gameTaskbarRecommendation ? taskReason(taskText, game, me) : "";
+  const why = $("gameTaskWhy"), reason = taskText === state.gameTaskbarRecommendation ? taskReason(taskText, game, me) : autoDoing && taskText === taskbarMessage && !autoDoing.includes("AUTO") ? "채팅은 직접 하세요. 조작도 직접 하려면 AUTO 모드를 끄세요." : "";
   if (why && why.textContent !== reason) why.textContent = reason;
   why?.classList.toggle("hidden", !reason);
   notice.title = assisted
