@@ -840,6 +840,17 @@ html[data-ui-style="dungeon"][data-ui-style] body.game-immersive.has-skill:not(.
 @media (max-width: 760px) {
 html[data-ui-style="dungeon"][data-ui-style] body.game-immersive:not(.task-panel-open, .tutorial-active) #phoneHome .phone-app-grid.phone-app-grid { translate: 0 -4px !important; }
 }
+@media (max-height: 480px) and (min-width: 600px) {
+html[data-ui-style="dungeon"][data-ui-style] body.game-immersive.task-panel-open:not(.tutorial-active) #gameActionPanel.game-action-panel.game-action-panel { inset: 8px 8px 58px auto !important; width: calc(48 * var(--vw, 1vw)) !important; min-width: 0 !important; height: auto !important; max-height: none !important; }
+html[data-ui-style="dungeon"][data-ui-style] body.game-immersive.task-panel-open:not(.tutorial-active) #phoneHome .phone-app-grid.phone-app-grid { left: 10px !important; right: auto !important; width: calc(calc(52 * var(--vw, 1vw)) - 28px) !important; }
+}
+@media (max-height: 480px) and (min-width: 600px) {
+html[data-ui-style="dungeon"][data-ui-style] body.game-immersive.task-panel-open:not(.tutorial-active) .phone-app.phone-app.phone-app:not(.hidden) { inset: 8px auto 58px 10px !important; width: calc(calc(52 * var(--vw, 1vw)) - 28px) !important; min-width: 0 !important; max-width: none !important; height: auto !important; min-height: 0 !important; max-height: none !important; translate: none !important; transform: none !important; }
+}
+@media (max-height: 480px) and (min-width: 600px) and (max-width: 760px) {
+html[data-ui-style="dungeon"][data-ui-style] body.game-immersive.task-panel-open.has-skill:not(.tutorial-active) :is(#gameActionPanel.game-action-panel.game-action-panel, .phone-app.phone-app.phone-app:not(.hidden)) { bottom: 108px !important; }
+html[data-ui-style="dungeon"][data-ui-style] body.game-immersive.task-panel-open:not(.tutorial-active) #phoneHome .phone-home-heading.phone-home-heading { left: 10px !important; right: auto !important; width: calc(calc(52 * var(--vw, 1vw)) - 28px) !important; }
+}
 }
 @keyframes pro-cut { from { opacity: 0; letter-spacing: .2em; filter: blur(8px); } }
 @keyframes ember { 0%, 100% { filter: brightness(.86) drop-shadow(0 12px 14px rgba(0, 0, 0, .8)); } 38% { filter: brightness(1.22) drop-shadow(0 0 26px rgba(255, 88, 16, .6)); } 52% { filter: brightness(1.04) drop-shadow(0 0 16px rgba(255, 88, 16, .4)); } 66% { filter: brightness(1.28) drop-shadow(0 0 30px rgba(255, 88, 16, .65)); } }
