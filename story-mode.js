@@ -109,7 +109,7 @@ function storyFinish(number) {
 // 장면은 그 이야기를 읽은 만큼만 열린다. 다른 테마나 다른 주인공의 진행도는 섞지 않는다.
 function storyOpen(number) {
   const { done } = storyOwn();
-  return number === 1 || done.includes(number) || done.includes(number - 1);
+  return number === 1 || done.includes(number) || done.includes(number - 1) || Boolean(progressUi.data?.master);
 }
 
 /* ---------- 등장인물 ---------- */
@@ -562,16 +562,17 @@ function bossArtRow(number, stage) {
   return `<dt>${title}</dt><dd><b data-raw>${storyText(art[1])}</b> · ${storyText(art[2])}</dd><dt>${stage.mafia ? "피하는 법" : "빈틈"}</dt><dd>${storyText(STORY.HOLES[art[0]])}</dd>`;
 }
 const BOSS_ART_MS = 9_000, BOSS_HOLE_MS = 80_000;
-let bossArtSeen = "", bossArtAt = 0, bossArtTimer = 0;
+let bossArtSeen = "", bossArtTurn = 0, bossArtAt = 0, bossArtTimer = 0;
 // 기술을 쓴 순간에는 보스의 그림과 기술 이름이 위쪽에 잠깐 나온다. 돌려주는 글은 목표 줄에 남는 빈틈이다.
 // 칸 이름은 지도와 기록에 나오는 그 세계의 이름이어야 찾을 수 있으므로, 이름만 빼고 세계의 말로 바꾸게 둔다.
 function showBossArt(tale) {
-  const art = STORY.ARTS[tale.world]?.[tale.stage], { id, at, spots } = tale.art;
+  const art = STORY.ARTS[tale.world]?.[tale.stage], { id, at, spots, names = [], link = "·", turn = 0 } = tale.art;
   if (!art) return null;
-  const mafia = Boolean(storyStage(tale.stage).mafia), hole = storyText(STORY.HOLES[art[0]]), where = [clockLabel(at), ...spots.map((spot) => plainPlace(LANG.t(spot.location)))].map(esc).join(" · ");
+  const mafia = Boolean(storyStage(tale.stage).mafia), hole = storyText(STORY.HOLES[art[0]]), called = (list) => list.map((name) => LANG.t(name)).join(` ${link} `), pairs = Array.isArray(names[0]);
+  const where = [...(mafia ? [] : [clockLabel(at)]), ...spots.map((spot) => plainPlace(LANG.t(spot.location))), ...(pairs ? names.map(called) : names.length ? [called(names)] : [])].map(esc).join(" · ");
   if (id !== bossArtSeen) {
     const first = !bossArtSeen && Date.now() - at > BOSS_ART_MS;
-    [bossArtSeen, bossArtAt] = [id, Date.now()];
+    [bossArtSeen, bossArtTurn, bossArtAt] = [id, turn, Date.now()];
     if (!first) {
       if (!$("bossArt")) document.body.insertAdjacentHTML("beforeend", '<aside id="bossArt" class="boss-art" role="status"></aside>');
       story.world = tale.world;
@@ -583,7 +584,16 @@ function showBossArt(tale) {
       playSfx("danger");
     }
   }
-  return Date.now() - bossArtAt < BOSS_HOLE_MS ? `<b>${mafia ? "피하는 법" : "빈틈"}</b><span>${mafia ? "" : `${where} · `}${hole}</span>` : null;
+  // 기술이 이어지며 이름이나 자리가 바뀌면, 바뀐 때부터 다시 보여 준다.
+  if (turn !== bossArtTurn) [bossArtTurn, bossArtAt] = [turn, Date.now()];
+  return Date.now() - bossArtAt < BOSS_HOLE_MS ? `<b>${mafia ? "피하는 법" : "빈틈"}</b><span>${where ? `${where} · ` : ""}${hole}</span>` : null;
+}
+// 빈틈이 보이는 동안에는 기술이 닿은 자리도 지도에 표시한다.
+function bossArtMarks(point) {
+  const art = state.room?.story?.art;
+  if (!art || art.id !== bossArtSeen || Date.now() - bossArtAt >= BOSS_HOLE_MS) return "";
+  const zones = (art.zones || []).map((zone) => { const [x, y] = point(zone.x, zone.y).split(","); return `<rect class="map-art-zone" x="${x}" y="${y}" width="${zone.w / 10}" height="${zone.h / 10}"/>`; });
+  return [...zones, ...art.spots.map((spot) => { const [x, y] = point(spot.x, spot.y).split(","); return `<circle class="map-art-spot" cx="${x}" cy="${y}" r="16"/>`; })].join("");
 }
 
 const storyFriendIn = (id) => Boolean(state.room?.story?.friends?.includes(id));

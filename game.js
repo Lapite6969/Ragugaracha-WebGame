@@ -4483,7 +4483,7 @@ function renderMapApp() {
     + [me?.role === "mafia" ? water : power].filter((facility) => me?.alive && facility?.active).map((facility) => wave(facility, " is-trouble")).join("");
   const dynamicLayer = mapSvg.querySelector("#mapDynamicLayer");
   // 물결은 지도를 다시 그려도 끊기지 않게 시각에 맞춘다.
-  patchPins(dynamicLayer, `<g class="map-interaction-layer">${mapCellHoverTargets}${activeRegionMarker}${regionHitTargets}${jobCells}</g>${mapWaves()}${routeLines}${restroomMarkers}${jobRangeMarker}${facilities}${incidentMarkers}${herbMarkers}${moveMarkers}${goldMarkers}${vehicleMarkers}${playerMarkers}${nearbyMarkers}${bystanderMarkers}${socialPinMarkers}${subscriptionPinMarkers}${ownMarker}${assistantDestinationMarker}${routePins}${illusionMarker}${jobPointMarker}`);
+  patchPins(dynamicLayer, `<g class="map-interaction-layer">${mapCellHoverTargets}${activeRegionMarker}${regionHitTargets}${jobCells}</g>${typeof bossArtMarks === "function" ? bossArtMarks(point) : ""}${mapWaves()}${routeLines}${restroomMarkers}${jobRangeMarker}${facilities}${incidentMarkers}${herbMarkers}${moveMarkers}${goldMarkers}${vehicleMarkers}${playerMarkers}${nearbyMarkers}${bystanderMarkers}${socialPinMarkers}${subscriptionPinMarkers}${ownMarker}${assistantDestinationMarker}${routePins}${illusionMarker}${jobPointMarker}`);
   applyUiColors(dynamicLayer);
   mapRoot.classList.toggle("is-job-picking", Boolean(jobPick));
   mapRoot.classList.toggle("is-facility-picking", Boolean(jobPick && (ownJobAction(me).how === "facility" || (ownJobAction(me).needsFacility && !jobPick.facilityId))));

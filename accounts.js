@@ -153,7 +153,9 @@ function createAccounts({ store, durable = false }) {
     const index = leaders.findIndex((leader) => leader.id === id);
     return index < 0 ? null : index + 1;
   }
-  function stage(id) { return frameStage(points(id), rank(id)); }
+  // 운영자 계정은 테두리를 모두 가지고, 단계도 끝까지 오른 것으로 보인다.
+  const masters = new Set();
+  function stage(id) { return masters.has(id) ? RANK_STAGES[0][1] : frameStage(points(id), rank(id)); }
   function frame(id) {
     const entry = cache.get(id);
     const name = entry?.loadedAt ? entry.frame : leaders.find((leader) => leader.id === id)?.frame;
@@ -163,7 +165,7 @@ function createAccounts({ store, durable = false }) {
     const entry = entryOf(id);
     // 읽는 사이에 저장된 점수를 옛 값으로 덮지 않는다.
     entry.points = Math.max(entry.points, saved.points);
-    entry.frames = FRAMES.filter((name) => saved.frames.includes(name));
+    entry.frames = FRAMES.filter((name) => masters.has(id) || saved.frames.includes(name));
     entry.frame = entry.frames.includes(saved.frame) ? saved.frame : null;
     entry.loadedAt = Date.now();
     return entry;
@@ -219,6 +221,7 @@ function createAccounts({ store, durable = false }) {
   }
   return {
     store, durable, start, load, addPoints, flush, refreshLeaders, setFrame, summary, points, rank, stage, frame,
+    unlockAll(id) { if (masters.has(id)) return; masters.add(id); entryOf(id).loadedAt = 0; changed(); },
     isReady: () => ready,
     leaders: () => leaders,
     onChange: (listener) => { listeners.add(listener); },

@@ -135,6 +135,22 @@ test("결제 연결이나 저장소가 없으면 팔지 않는다", async (t) =>
 });
 
 // 하나라도 빠지면 올린 뒤 게임 서버가 켜지지 않는다.
+test("운영자 계정은 모든 스킨과 직업, 이야기를 가지고, 다른 계정에는 아무 영향이 없다", async (t) => {
+  const { shop, progress } = await setup(t);
+  progress.unlockAll(ME);
+  for (const id of [ME, OTHER]) await progress.load(id);
+  const mine = (await progress.looks(ME)).owned, boss = SKINS.bossesOf("pirate")[0];
+  for (const world of Object.keys(SKINS.WORLDS)) { assert.ok(SKINS.hasTheme(world, mine)); for (const hero of SKINS.STORIES[world] || []) assert.ok(SKINS.hasStory(world, hero, mine), `${world}-${hero}`); for (const id of [...SKINS.partsOf(world), ...SKINS.bossesOf(world)]) assert.ok(mine.includes(id), id); }
+  assert.deepEqual([progress.hasJob(ME, "sniper"), progress.hasJob(OTHER, "sniper")], [true, false]);
+  const [view, other] = [progress.view(ME), progress.view(OTHER)];
+  assert.ok(view.master && Object.values(view.jobs).every((job) => job.open) && view.skins.every((skin) => skin.open));
+  assert.ok(!other.master && !other.looks.owned.length && Object.values(other.jobs).every((job) => !job.open));
+  // 아직 팔지 않는 보스의 모습도 쓸 수 있고, 이미 가진 것을 다시 사게 하지는 않는다.
+  assert.equal((await shop.use(ME, "who", boss)).use.who, boss);
+  await assert.rejects(shop.order(ME, "who-pirate-nagi", EMAIL), /이미 가지고/);
+  await assert.rejects(shop.use(OTHER, "who", boss), /가지고 있지 않은/);
+});
+
 test("서버가 부르는 파일은 모두 컨테이너에 담긴다", () => {
   const read = (name) => fs.readFileSync(path.join(__dirname, name), "utf8"), seen = new Set(), queue = ["server.js"];
   while (queue.length) {
