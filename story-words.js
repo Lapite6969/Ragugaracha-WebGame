@@ -505,7 +505,7 @@
       12: "거짓이 한 줄도 없는 세상. 태워서라도.|A world without one lie, even if I must burn it.|うそのない世界。焼いてでも。",
       14: "내 것이 아닌 인생. 누구 것이든 좋다.|A life that is not mine. Anyone's will do.|自分のものじゃない人生。誰のでもいい。",
       18: "부러지지 않는 단 한 자루.|One blade that never breaks.|決して折れない一振り。",
-      20: "아무도 실망시키지 않는 얼굴.|A face that never disappoints anyone.|誰もがっかりさせない顔。",
+      20: "아무도 등을 돌리지 않는 얼굴.|A face no one ever turns away from.|誰も背を向けない顔。",
     },
     pirate: {
       4: "나를 두고 떠나지 않는 배.|A ship that never leaves without me.|私を置いていかない船。",

@@ -150,7 +150,7 @@
       ] },
     },
     dungeon: {
-      kai: { v: "8619bf67", rev: 2, title: "꼴찌의 지도|The Map of Last Place|びりの地図", lead: "재능은 없지만 한 번 본 것은 잊지 않는 카이. 던전을 내려가며 그린 지도에, 범인은 처음부터 그려져 있었다.|Kai has no talent, but never forgets a thing once seen. On the map drawn on the way down, the culprit was there from the start.|才能はないが、一度見たものは忘れないカイ。迷宮を下りながら描いた地図に、犯人は最初から描かれていた。", people: {"saya": {"cast": "사야", "name": "사야|Saya|サヤ"}, "go": {"name": "고우|Go|ゴウ"}, "tomo": {"name": "토모|Tomo|トモ"}}, list: [
+      kai: { v: "fa81be84", rev: 2, title: "꼴찌의 지도|The Map of Last Place|びりの地図", lead: "재능은 없지만 한 번 본 것은 잊지 않는 카이. 던전을 내려가며 그린 지도에, 범인은 처음부터 그려져 있었다.|Kai has no talent, but never forgets a thing once seen. On the map drawn on the way down, the culprit was there from the start.|才能はないが、一度見たものは忘れないカイ。迷宮を下りながら描いた地図に、犯人は最初から描かれていた。", people: {"saya": {"cast": "사야", "name": "사야|Saya|サヤ"}, "go": {"name": "고우|Go|ゴウ"}, "tomo": {"name": "토모|Tomo|トモ"}}, list: [
         {"t": "내 얼굴을 한 사람|Someone with My Face|私の顔をした人", "s": [1], "m": [[1, 0]]},
         {"t": "지하 1층, 꼴찌|Floor 1, Last Place|地下一階、びり", "s": [2], "f": [2]},
         {"t": "지하 3층, 저녁밥|Floor 3, Supper|地下三階、晩ごはん", "s": [3]},
@@ -167,7 +167,7 @@
         {"t": "지하 1층, 햇빛 한 걸음 앞|Floor 1, One Step from the Sun|地下一階、日の光まで一歩", "s": [20], "f": [20], "m": [[20, 20]]},
         {"t": "거울에 비친 사람|The One in the Mirror|鏡に映る人", "m": [[21, 0]]},
       ] },
-      saya: { v: "1fca0639", rev: 2, title: "1위의 얼굴|The Face of Number One|一位の顔", lead: "길드 1위 사야는 누구에게나 웃어 준다. 그 웃음은, 밤마다 숟가락 앞에서 연습한 것이다.|Saya, the guild's number one, has a smile for everyone. It is a smile practiced every night, in the back of a spoon.|ギルド一位のサヤは、誰にでも笑いかける。その笑顔は、毎晩スプーンの前で練習したものだ。", people: {"nemu": {"cast": "네무", "name": "네무|Nemu|ネム"}, "real": {"cast": "네무", "name": "사야|Saya|サヤ"}, "mask": {"cast": "카이", "name": "카이|Kai|カイ"}, "go": {"name": "고우|Go|ゴウ"}, "tomo": {"name": "토모|Tomo|トモ"}, "girl": {"name": "히나|Hina|ヒナ"}}, list: [
+      saya: { v: "0274715e", rev: 2, title: "1위의 얼굴|The Face of Number One|一位の顔", lead: "길드 1위 사야는 누구에게나 웃어 준다. 그 웃음은, 밤마다 숟가락 앞에서 연습한 것이다.|Saya, the guild's number one, has a smile for everyone. It is a smile practiced every night, in the back of a spoon.|ギルド一位のサヤは、誰にでも笑いかける。その笑顔は、毎晩スプーンの前で練習したものだ。", people: {"nemu": {"cast": "네무", "name": "네무|Nemu|ネム"}, "real": {"cast": "네무", "name": "사야|Saya|サヤ"}, "mask": {"cast": "카이", "name": "카이|Kai|カイ"}, "go": {"name": "고우|Go|ゴウ"}, "tomo": {"name": "토모|Tomo|トモ"}, "girl": {"name": "히나|Hina|ヒナ"}}, list: [
         {"t": "눈 먼저, 입꼬리 나중|Eyes First, Then the Mouth|目が先、口もとはあと", "s": [1, 2], "f": [2]},
         {"t": "지하 3층, 숟가락|Floor 3, the Spoon|地下3階、スプーン"},
         {"t": "지하 4층, 다섯 번째 얼굴|Floor 4, the Fifth Face|地下4階、五番目の顔", "s": [4], "f": [4]},
@@ -178,10 +178,10 @@
         {"t": "지하 12층, 아무것도 뜨지 않은 이름|Floor 12, the Name with Nothing Above It|地下12階、何も浮かばない名前", "s": [11, 12], "f": [12]},
         {"t": "지하 13층, 한 번만 더|Floor 13, One More Time|地下13階、もう一度だけ"},
         {"t": "지하 14층, 두 번은 안 줘|Floor 14, “You Can't Have It Twice”|地下14階、二度はあげない", "s": [14], "f": [14]},
-        {"t": "지하 20층, 가지런한 검|Floor 20, a Sword Laid Down Neatly|地下20階、きちんと置かれた剣"},
+        {"t": "지하 20층, 가지런한 검|Floor 20, a Sword Laid Down Neatly|地下20階、きちんと置かれた剣", "s": [24], "f": [24]},
         {"t": "지하 5층, 친구의 화덕|Floor 5, a Friend's Oven|地下5階、友だちのかまど"},
-        {"t": "햇빛 한 걸음 앞|One Step from the Sun|日の光の一歩手前", "s": [24], "f": [24]},
-        {"t": "한 번도 틀리지 않은 이름|The Name She Never Got Wrong|一度も間違えなかった名前"},
+        {"t": "햇빛 한 걸음 앞|One Step from the Sun|日の光の一歩手前"},
+        {"t": "한 번도 틀리지 않은 이름|The Name She Never Got Wrong|一度も間違えなかった名前", "s": [20], "f": [20]},
         {"t": "0번|Number Zero|0番", "m": [[21, 0]]},
       ] },
     },
