@@ -229,6 +229,14 @@
     "pink-sora": { size: [1248, 1824], face: [514, 22, 698], box: [592, 342, 352, 330], moods: [] },
     "pink-yume": { size: [1248, 1824], face: [312, 195, 750], box: [420, 578, 488, 390], moods: [] },
     "pink-kurumi": { size: [1248, 1824], face: [338, 98, 720], box: [525, 338, 352, 300], moods: [] },
+    "cyber-rei": { size: [1248, 1824], face: [405, 22, 720], box: [495, 285, 375, 390], moods: [] },
+    "cyber-mei": { size: [1248, 1824], face: [368, 68, 705], box: [540, 322, 360, 352], moods: [] },
+    "cyber-jin": { size: [1248, 1824], face: [450, 60, 592], box: [600, 308, 270, 248], moods: [] },
+    "cyber-rin": { size: [1248, 1824], face: [338, 21, 735], box: [518, 420, 405, 360], moods: [] },
+    "dungeon-kai": { size: [1248, 1824], face: [502, 0, 630], box: [600, 262, 300, 270], moods: [] },
+    "dungeon-suzu": { size: [1248, 1824], face: [450, 0, 660], box: [615, 255, 315, 278], moods: [] },
+    "dungeon-nemu": { size: [1248, 1824], face: [412, 30, 690], box: [578, 390, 300, 278], moods: [] },
+    "dungeon-saya": { size: [1248, 1824], face: [375, 158, 652], box: [585, 345, 330, 360], moods: [] },
   /*그림 끝*/};
   const ART_FOLDER = "./assets/cast/";
   // 휴대폰과 보통 모니터에는 작은 그림(assets/cast/m)이면 충분하다. 받는 양이 절반이다.
@@ -391,6 +399,8 @@
     classic: { mio: ["mio", "yuzu", "shiro"], haru: ["haru", "shiro", "mio"] },
     horror: { sayo: ["sayo", "shizu", "ren"], ren: ["ren", "sayo", "shizu"] },
     pink: { momo: ["momo", "sora", "kurumi"], yume: ["yume", "momo", "kurumi"] },
+    cyber: { rei: ["rei", "rin", "jin"], jin: ["jin", "rei", "rin"] },
+    dungeon: { kai: ["kai", "suzu", "nemu"], saya: ["saya", "kai", "suzu"] },
     pirate: { nagi: ["nagi", "shiori", "hanabi"], shiori: ["shiori", "nagi", "hanabi"] },
   };
   const crewOf = (world, role, hero) => {
@@ -409,11 +419,14 @@
     "classic-mio": { habit: ["확실해질 때까지 같은 기록을 다시 보고, 문은 세 번 확인한다", "Rereads the same records until certain, and checks every lock three times", "確信できるまで同じ記録を見直し、鍵は三回たしかめる"], mind: ["한 번 확인하지 않은 밤에 사람을 잃었다", "Lost someone on the one night she did not check", "一度だけたしかめなかった夜に、人を失った"] },
     "horror-shizu": { habit: ["시각과 사람 수를 세고, 사람이 많은 곳은 피한다", "Counts hours and people, and avoids crowds", "時刻と人数を数え、人の多い所を避ける"], mind: ["울면 진짜가 될까 봐 울지 않는다", "Won't cry, because crying would make it real", "泣いたら本当になりそうで、泣かない"] },
     "space-stella": { habit: ["사람 많은 곳으로 가고, 말을 걸어 주면 힘이 난다", "Goes where people are, and lights up when spoken to", "人の多い所へ行き、話しかけられると元気になる"], mind: ["보는 사람이 없으면 사라질 것 같다", "Feels she would vanish with no one watching", "見る人がいないと消えてしまいそう"] },
+    "cyber-rei": { habit: ["한 일을 팔에 적고, 적힌 것만 믿는다", "Writes everything on her arm and trusts only what is written", "したことを腕に書き、書いてあることだけを信じる"], mind: ["어젯밤 자기가 무엇을 했는지 모른다", "Does not know what she did last night", "昨夜、自分が何をしたのか知らない"] },
     "cyber-arc": { habit: ["사건 사이의 시간을 재고, 여럿의 의견에 흔들리지 않는다", "Times the gaps between cases, unmoved by the crowd", "事件の間隔を測り、多数の意見に流されない"], mind: ["자기 감정의 이름을 모른다", "Doesn't know the names of his own feelings", "自分の感情の名前を知らない"] },
     "extra-lena": { habit: ["정비소를 정해진 시간에 돌고, 앞뒤가 맞는 말만 믿는다", "Rounds the garage on schedule, trusts only what adds up", "整備所を決まった時間に回り、つじつまの合う話だけ信じる"], mind: ["정해진 대로가 아니면 숨이 막힌다", "Can't breathe when things go off plan", "決まりどおりでないと息が詰まる"] },
     "dev-lint": { habit: ["식당을 드나들며 사람들 곁을 챙긴다", "In and out of the diner, looking after everyone", "食堂に出入りしながらみんなの世話をする"], mind: ["남을 챙기느라 자기를 잊는다", "Forgets herself while caring for others", "人の世話ばかりで自分を忘れる"] },
+    "cyber-rin": { habit: ["위험한 곳에 먼저 달려가고, 힘들다는 말은 하지 않는다", "First to run into danger, never says it is hard", "危ない所へ真っ先に走り、つらいとは言わない"], mind: ["쓸모없어지면 버려진다고 믿는다", "Believes she will be left behind once she is not useful", "役に立たなくなったら捨てられると思っている"] },
     "cyber-neon": { habit: ["가만있지 못하고, 전기가 끊기면 제일 먼저 뛰어간다", "Can't sit still, first to run when the power goes", "じっとしていられず、停電すると真っ先に走る"], mind: ["생각보다 손이 먼저 나간다", "Hands move before the thought does", "考えるより先に手が出る"] },
     "dev-ruby": { habit: ["투표를 가장 늦게 정하고, 틀리면 더 신중해진다", "Last to decide a vote, and warier after a mistake", "投票を決めるのが一番遅く、外すとさらに慎重になる"], mind: ["하나라도 틀리면 전부 틀린 것 같다", "One mistake feels like everything is wrong", "一つ間違えると全部間違いに思える"] },
+    "dungeon-suzu": { habit: ["도움을 받으면 꼭 값을 치르고, 하루에 한 번 동전을 센다", "Always pays for help, and counts her coins once a day", "助けられたら必ず代金を払い、一日一度硬貨を数える"], mind: ["값을 못 하면 버려진다고 믿는다", "Believes she will be left behind if she is not worth the price", "値打ちがなければ捨てられると思っている"] },
     "dungeon-ria": { habit: ["사건이 난 곳으로 달려가고, 마피아가 와도 버틴다", "Runs to the scene, and stands her ground against the mafia", "事件の場所へ走り、マフィアが来ても踏みとどまる"], mind: ["모두를 구하지 못하면 자기를 용서하지 못한다", "Can't forgive herself unless everyone is saved", "全員を救えないと自分を許せない"] },
     "classic-shiro": { habit: ["멈추지 않고 돌아다니며, 여럿이 모인 곳은 피한다", "Never stops moving, and stays away from crowds", "止まらずに走り回り、人の集まる所は避ける"], mind: ["멈추면 생각이 따라와서 집에 가지 못한다", "Can't go home, because thoughts catch up when she stops", "止まると考えが追いついてくるので、家に帰れない"] },
     "classic-haru": { habit: ["모두에게 먼저 인사하고, 누가 언제 다녀갔는지 다 기억한다", "Greets everyone first, and remembers who came by and when", "誰にでも先に挨拶し、誰がいつ来たか全部覚えている"], mind: ["웃는 연습을 하지만, 아무도 자기를 보지 않는다고 믿는다", "Practices smiling, but believes no one ever sees him", "笑う練習をしているが、誰も自分を見ていないと思っている"] },
@@ -421,7 +434,9 @@
     "space-luna": { habit: ["오래 멈춰 있다가 느릿하게 움직인다", "Stays still for long, then drifts along slowly", "長く止まっていて、ゆっくり動く"], mind: ["꿈과 지금이 자주 섞인다", "Dreams and the present often blur", "夢と今がよく混ざる"] },
     "pink-momo": { habit: ["사람이 모인 곳으로 달려가고, 답이 늦으면 안절부절못한다", "Runs to wherever people gather, restless when replies are slow", "人の集まる所へ走り、返事が遅いとそわそわする"], mind: ["모두가 좋아해 주지 않으면 안 된다고 믿는다", "Believes everyone has to like her", "みんなに好かれなきゃいけないと思っている"] },
     "pink-mochi": { habit: ["속상한 일이 생기면 식당으로 가서 더 크게 웃는다", "When upset, goes to the diner and laughs louder", "つらいことがあると食堂へ行って、もっと大きく笑う"], mind: ["슬플수록 더 크게 웃는다", "Laughs louder the sadder she gets", "悲しいほど大きく笑う"] },
+    "dungeon-nemu": { habit: ["졸린 얼굴로 다 보고 있고, 이름을 자꾸 틀리게 부른다", "Watches everything with sleepy eyes, and keeps getting names wrong", "眠そうな顔で全部見ていて、名前をいつも間違える"], mind: ["잊은 척하면 덜 아프다고 믿는다", "Believes it hurts less if she pretends to forget", "忘れたふりをすれば、痛みが減ると思っている"] },
     "dungeon-serena": { habit: ["모두의 기록을 외우고, 혼자 있으려 한다", "Memorises everyone's records and keeps to herself", "全員の記録を覚え、一人でいようとする"], mind: ["아무것도 잊지 못한다", "Cannot forget anything", "何も忘れられない"] },
+    "dungeon-kai": { habit: ["본 것은 전부 지도에 그리고, 남의 짐까지 들려고 한다", "Draws everything on the map, and tries to carry everyone's bags", "見たものを全部地図に描き、人の荷物まで持とうとする"], mind: ["“괜찮아요”가 아픔보다 먼저 나온다", "Says “I'm fine” before it even hurts", "痛くなる前に「大丈夫です」が出る"] },
     "dungeon-miel": { habit: ["교회에서 기도하고, 누가 다치면 자기 탓을 한다", "Prays in the church, blames herself when someone is hurt", "教会で祈り、誰かが傷つくと自分を責める"], mind: ["좋은 일은 신의 덕, 나쁜 일은 내 탓이라 여긴다", "Good things are God's doing, bad things are her fault", "良いことは神のおかげ、悪いことは自分のせいだと思う"] },
     "pink-kurumi": { habit: ["본 것을 날짜까지 적어 두고, 쉽게 자리를 뜨지 않는다", "Notes everything with a date, and is slow to leave a place", "見たものを日付まで書きとめ、なかなかその場を離れない"], mind: ["버리면 없던 일이 될까 봐 아무것도 못 버린다", "Keeps everything, afraid that what is thrown away never happened", "捨てたらなかったことになりそうで、何も捨てられない"] },
     "pink-latte": { habit: ["가까이 가면 피하고, 의심받으면 크게 흔들린다", "Pulls away when you get close, badly shaken when accused", "近づくと離れ、疑われると大きく揺れる"], mind: ["가까워지면 먼저 밀어낸다", "Pushes people away before they get close", "近づくと先に突き放す"] },
@@ -434,6 +449,7 @@
     "pirate-nagi": { habit: ["큰소리치며 앞장서지만, 불이 꺼지면 등불부터 찾는다", "Talks big and leads, but looks for a lamp when it's dark", "大口をたたいて先頭に立つが、暗くなるとまず灯りを探す"], mind: ["진짜 나를 알면 다들 떠날 것 같다", "Fears everyone would leave if they knew the real him", "本当の自分を知られたらみんな離れていく気がする"] },
     "pirate-hanabi": { habit: ["조용하면 못 견디고, 헤어질 때 꼭 ‘또 봐’를 말하게 한다", "Can't bear silence, always makes you say 'see you'", "静かだと耐えられず、別れ際に必ず「またね」と言わせる"], mind: ["조용하면 버려진 것 같다", "Silence feels like being abandoned", "静かだと捨てられた気がする"] },
     "space-nova": { habit: ["쉬지 않고 돌아다니고, 남이 모는 버스를 무서워한다", "Never rests, and fears a bus driven by someone else", "休まず動き回り、人が運転するバスを怖がる"], mind: ["멈추면 사고 난 날이 떠오른다", "Stopping brings back the day of the crash", "止まると事故の日を思い出す"] },
+    "cyber-mei": { habit: ["모두에게 괜찮냐고 묻고, 다친 사람 곁에 남는다", "Asks everyone if they are okay and stays with the hurt", "みんなに大丈夫かと聞き、傷ついた人のそばに残る"], mind: ["자기가 괜찮은지는 생각해 본 적이 없다", "Has never asked herself if she is okay", "自分が大丈夫かどうかは、考えたことがない"] },
     "cyber-yuki": { habit: ["정비소에 숨어 있고, 여럿이 가리키면 따라간다", "Hides in the garage, follows when the crowd points", "整備所に隠れていて、みんなが指すと従う"], mind: ["어제 한 말을 밤새 되짚는다", "Goes over yesterday's words all night", "昨日言ったことを一晩中思い返す"] },
     "extra-eri": { habit: ["단서 하나로 결론을 내리고, 남의 말은 잘 안 듣는다", "Decides on one clue and rarely listens", "手がかり一つで結論を出し、人の話はあまり聞かない"], mind: ["우연에서도 줄거리를 찾는다", "Finds a plot even in coincidence", "偶然にも筋書きを見つける"] },
     "extra-karin": { habit: ["말이 끊기면 불안해하고, 위험을 크게 본다", "Uneasy when talk stops, sees danger as bigger than it is", "話が途切れると不安になり、危険を大きく見る"], mind: ["조용해지면 나쁜 일이 떠오른다", "Bad things come to mind when it's quiet", "静かになると悪いことが浮かぶ"] },
@@ -449,6 +465,8 @@
     "pirate-isla": { habit: ["정비소를 돌며 빠진 것이 없는지 되풀이해 살핀다", "Goes around the garage, checking again and again for anything missing", "整備所を回り、抜けがないか何度も見る"], mind: ["할 일이 없으면 불안해서 일을 만든다", "Uneasy without a task, so she makes one up", "やることがないと不安で、仕事を作ってしまう"] },
     "horror-ren": { habit: ["누군가의 곁에 조용히 있고, 아는 것도 한 박자 늦게 말한다", "Stays quietly beside someone, and tells what he knows a beat late", "誰かのそばに静かにいて、知っていることも一拍遅れて言う"], mind: ["말하면 끝나 버릴 일을 혼자 안고 있다", "Carries alone something that would end if he said it", "言えば終わってしまうことを、一人で抱えている"] },
     "pink-yume": { habit: ["사람 많은 곳에서 손을 흔들고, 이름을 불러 주면 힘이 난다", "Waves where people gather, and lights up when her name is called", "人の多い所で手を振り、名前を呼ばれると元気になる"], mind: ["박수가 멎는 순간을 제일 무서워한다", "Fears the moment the applause stops most of all", "拍手がやむ瞬間がいちばん怖い"] },
+    "cyber-jin": { habit: ["말없이 시각을 맞추고, 아는 것은 다 말하지 않는다", "Matches the times in silence, and never tells all he knows", "黙って時刻を合わせ、知っていることを全部は言わない"], mind: ["떠난 사람들의 이름을 혼자 외운다", "Recites the names of the gone, alone", "いなくなった人たちの名前を一人で覚えている"] },
+    "dungeon-saya": { habit: ["곁에 있는 사람을 지키고, 모두가 좋아할 말을 고른다", "Guards whoever is near, and picks the words everyone will like", "そばにいる人を守り、みんなが喜ぶ言葉を選ぶ"], mind: ["완벽하지 않으면 자기가 누군지 모른다", "Not perfect, she would not know who she is", "完璧でないと、自分が誰なのかわからない"] },
     "extra-coco": { habit: ["잘 나서지 않고, 자기 의견을 농담처럼 말한다", "Rarely steps up, and says her opinion like a joke", "あまり前に出ず、自分の意見を冗談みたいに言う"], mind: ["거절당할까 봐 먼저 자기를 깎는다", "Puts herself down before others can", "断られる前に自分を下げる"] },
   };
   const WORLD_OF = {

@@ -37,6 +37,10 @@ const PATTERNS = Object.freeze({
   // 위협에 주의가 묶이거나 오히려 피한다. 사람마다 달라서 효과를 작게 둔다.
   trauma: type("외상 뒤 스트레스", { loss: 1.3, heal: 0.7, learn: 1.2, vigil: 0.12, goals: { watch: 2, place: 3, guard: 2, hide: 1 } }),
   rescuer: type("구하지 못한 죄책감", { gain: 1.2, loss: 1.5, heal: 0.8, focus: 1.3, vigil: 0.1, goals: { watch: 2, place: 4, guard: 4, hide: 0 } }),
+  // 기억이 비는 시간이 있다. 자기를 믿지 못해 적어 둔 것에 매달리고 여러 번 다시 본다.
+  gaps: type("기억의 빈틈", { base: 0.47, gain: 0.9, need: 0.05, learn: 1.2, recheck: 0.4, gather: 0.08, heed: 0.8, goals: { watch: 3, place: 3, guard: 0, hide: 1 } }),
+  // 모자란 만큼 더 움직이려 한다. 인정받으면 들뜨고, 틀리면 자기 탓을 오래 한다. 근거가 엇갈려 효과를 작게 둔다.
+  overtry: type("열등감", { base: 0.48, gain: 1.3, loss: 1.25, effort: 0.3, need: 0.05, learn: 1.4, gather: 0.08, heed: 1.2, goals: { watch: 2, place: 4, guard: 3, hide: 0 } }),
   // 감정이 무뎌져 좋은 일에도 나쁜 일에도 덜 흔들린다.
   numb: type("이인증", { base: 0.45, gain: 0.5, loss: 0.45, effort: 0.8, heed: 0.7, goals: { watch: 1, place: 3, guard: 0, hide: 3 } }),
   dreaming: type("비현실감", { base: 0.45, gain: 0.7, loss: 0.7, effort: 0.8, gather: -0.05, heed: 0.9, goals: { watch: 1, place: 2, guard: 2, hide: 2 } }),
@@ -56,10 +60,10 @@ const PATTERNS = Object.freeze({
   abandoned: type("버려질까 하는 두려움", { base: 0.55, gain: 1.6, loss: 1.6, heal: 1.4, need: -0.06, heed: 1.2, goals: { watch: 2, place: 1, guard: 6, hide: 0 } }),
 });
 const OF = Object.freeze({
-  "classic-mio": "checking", "horror-shizu": "numb", "space-stella": "attention", "cyber-arc": "wordless", "extra-lena": "steady", "dev-lint": "caring", "cyber-neon": "adhd", "dev-ruby": "perfection",
-  "dungeon-ria": "rescuer", "classic-yuzu": "rejection", "classic-shiro": "sleepless", "space-luna": "dreaming", "pink-mochi": "masked", "pink-momo": "attention", "dungeon-serena": "vivid", "dungeon-miel": "scruples", "pink-latte": "rejection", "pink-kurumi": "vivid",
+  "classic-mio": "checking", "horror-shizu": "numb", "space-stella": "attention", "cyber-arc": "wordless", "cyber-rei": "gaps", "extra-lena": "steady", "dev-lint": "caring", "cyber-neon": "adhd", "cyber-rin": "masked", "dev-ruby": "perfection",
+  "dungeon-ria": "rescuer", "dungeon-suzu": "checking", "classic-yuzu": "rejection", "classic-shiro": "sleepless", "space-luna": "dreaming", "pink-mochi": "masked", "pink-momo": "attention", "dungeon-serena": "vivid", "dungeon-nemu": "vivid", "dungeon-miel": "scruples", "dungeon-kai": "overtry", "pink-latte": "rejection", "pink-kurumi": "vivid",
   "pink-pudding": "separation", "pink-sora": "adhd", "horror-sayo": "separation", "dev-pi": "hypomania", "extra-mina": "mute", "pirate-shiori": "regret", "pirate-nagi": "grandiose", "space-nova": "trauma", "pirate-hanabi": "abandoned",
-  "cyber-yuki": "shy", "extra-eri": "leaping", "extra-karin": "worry", "horror-towa": "abandoned", "extra-coco": "depression", "pink-yume": "masked",
+  "cyber-yuki": "shy", "cyber-mei": "burnout", "extra-eri": "leaping", "extra-karin": "worry", "horror-towa": "abandoned", "extra-coco": "depression", "dungeon-saya": "perfection", "cyber-jin": "regret", "pink-yume": "masked",
   "classic-haru": "masked", "classic-hanbyeol": "sleepless", "classic-seoyun": "checking", "classic-yuna": "burnout", "horror-lea": "trauma", "horror-eve": "numb", "horror-mori": "panic", "horror-ren": "regret",
   "pirate-marie": "hypomania", "pirate-coral": "wordless", "pirate-isla": "worry",
 });
