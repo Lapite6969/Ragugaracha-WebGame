@@ -36,17 +36,18 @@ const MUSIC = (() => {
   try { const old = localStorage.getItem(KEYS.home); if (old && localStorage.getItem(KEYS.game) === null) localStorage.setItem(KEYS.game, old); } catch { /* 저장소를 못 쓰면 테마에 맞춘다. */ }
   const choice = (place) => { try { const picked = localStorage.getItem(KEYS[place]) || "auto"; return isLocked(picked) ? "auto" : picked; } catch { return "auto"; } };
   const inMatch = () => state.screen === "gameScreen" && Boolean(state.game && !state.tutorialMode && !state.room?.story);
-  // 곡을 고르는 창에서 보고 있는 쪽. 창이 열려 있는 동안에는 그쪽 곡을 들려준다.
+  // 곡을 고르는 창에서 보고 있는 쪽. 다른 쪽 곡을 골라도 지금 나오는 곡은 바뀌지 않는다.
   let tab = "";
-  const placeNow = () => tab || (inMatch() ? "game" : "home");
+  const here = () => inMatch() ? "game" : "home";
+  const placeNow = () => tab || here();
   const level = () => Math.max(0, Math.min(1, volume.music / 100)) ** 1.6 * (window.VoiceChat?.live ? 0.35 : 1);
   function nameNow() {
     if (hearing) return "";
     if (scene) return volume.music ? scene : "";
-    const picked = choice(placeNow());
+    const picked = choice(here());
     if (!volume.music || picked === "off") return "";
     // 이야기의 보스전에서는 고른 곡과 상관없이 그 보스의 곡이 나온다.
-    if (!tab && state.room?.story && bossFight()) return bossSong();
+    if (state.room?.story && bossFight()) return bossSong();
     return SONGS[picked] || BOSS_SONGS[picked] ? picked : bossFight() ? bossSong() : worldNow();
   }
   // 이야기를 읽거나 이야기의 실전을 하는 동안에는 화면의 테마가 달라도 그 이야기의 곡이 나온다.
@@ -153,6 +154,7 @@ const MUSIC = (() => {
     wake();
     void update(0.7);
     render();
+    if (id !== "off" && placeNow() !== here()) toast(here() === "home" ? "게임을 시작하면 이 음악이 나옵니다." : "메인 화면으로 가면 이 음악이 나옵니다.");
   }
   // 무비와 보스전이 잠깐 다른 곡을 쓴다. 빈 이름이면 고른 곡으로 돌아간다.
   function setScene(name, seconds) { if (scene === name) return; scene = name; void update(seconds); }
@@ -160,9 +162,9 @@ const MUSIC = (() => {
   function duck(on) { if (playing) fade(playing, level() * (on ? 0.45 : 1), on ? 0.15 : 0.8); }
   // 무비의 영상에는 소리가 들어 있다. 그동안 곡은 멎었다가 돌아온다.
   function rest(on) { if (playing) fade(playing, on ? 0 : level(), on ? 0.08 : 0.5); }
-  // 곡 고르는 창을 열거나(place 를 비우면 지금 있는 곳) 닫는다. 닫으면 지금 있는 곳의 곡으로 돌아간다.
-  function open(place = "") { tab = KEYS[place] ? place : inMatch() ? "game" : "home"; render(); void update(0.7); }
-  function close() { if (!tab) return; tab = ""; void update(0.7); if (state.screen === "settingsScreen") paintPlaces(); }
+  // 곡 고르는 창을 열거나(place 를 비우면 지금 있는 곳) 닫는다.
+  function open(place = "") { tab = KEYS[place] ? place : here(); render(); }
+  function close() { if (!tab) return; tab = ""; if (state.screen === "settingsScreen") paintPlaces(); }
   // 설정 화면에 적는 지금 곡의 이름
   const titleOf = (place) => { const id = choice(place); return id === "auto" ? "테마에 맞춤" : id === "off" ? "끄기" : SONGS[id] || BOSS_SONGS[id]; };
   function paintPlaces() { for (const place of Object.keys(KEYS)) { const name = document.querySelector(`[data-music-open="${place}"] small`); if (name) name.textContent = LANG.t(titleOf(place)); } }

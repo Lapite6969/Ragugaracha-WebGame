@@ -2601,6 +2601,8 @@ const LANG_WORDS = [
   ["메인 화면","Main Screen","メイン画面"],
   ["어디에서 나올 음악인지 고르기","Choose where the music plays","どこで流れるBGMかを選ぶ"],
   ["대기실 포함","Lobby too","待機室も"],
+  ["게임을 시작하면 이 음악이 나옵니다.","This music will play once a game starts.","ゲームが始まるとこの曲が流れます。"],
+  ["메인 화면으로 가면 이 음악이 나옵니다.","This music will play on the main screen.","メイン画面に戻るとこの曲が流れます。"],
   ["온라인 대전·랭킹전","Online and ranked","オンライン・ランク戦"],
   ["메인 화면 음악","Main Screen Music","メイン画面のBGM"],
   ["게임 음악 (온라인 대전·랭킹전)","In-Game Music (Online and Ranked)","ゲーム中のBGM（オンライン・ランク戦）"],
