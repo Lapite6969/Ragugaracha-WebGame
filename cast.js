@@ -251,6 +251,7 @@
     "dungeon-guide": { size: [1248, 1824], face: [195, 30, 720], box: [428, 300, 315, 375], moods: [] },
     "pirate-guide": { size: [1248, 1824], face: [428, 82, 780], box: [525, 300, 345, 315], moods: [] },
     "space-guide": { size: [1248, 1824], face: [248, 68, 750], box: [450, 465, 352, 248], moods: [] },
+    "dev-guide": { size: [1248, 1824], face: [338, 248, 720], box: [450, 615, 405, 322], moods: [] },
   /*그림 끝*/};
   const ART_FOLDER = "./assets/cast/";
   // 휴대폰과 보통 모니터에는 작은 그림(assets/cast/m)이면 충분하다. 받는 양이 절반이다.
