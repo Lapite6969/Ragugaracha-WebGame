@@ -919,6 +919,13 @@ html[data-ui-style="pirate"][data-ui-style] .action-panel-titlebar.action-panel-
 }
 html[data-ui-style="pirate"][data-ui-style] .prep-job b:lang(en) { font-family: "RaguSans", "Malgun Gothic", sans-serif !important; }
 html[data-ui-style][data-ui-style] body.game-immersive .phone-home-heading .phone-role-badge { white-space: nowrap !important; }
+@media (max-width: 760px) {
+html[data-ui-style="pirate"][data-ui-style] body.game-immersive.has-skill:not(.task-panel-open, .tutorial-active) .phone-bottom { height: 134px !important; }
+html[data-ui-style="pirate"][data-ui-style] body.game-immersive.task-panel-open.has-skill:not(.tutorial-active) .phone-bottom { height: 100px !important; }
+}
+@media (max-width: 760px) {
+html[data-ui-style="pirate"][data-ui-style] body.game-immersive.task-panel-open.has-skill:not(.tutorial-active) #gameActionPanel.game-action-panel { bottom: 104px !important; }
+}
 }
 @keyframes pro-cut { from { opacity: 0; letter-spacing: .2em; filter: blur(8px); } }
 @keyframes hero-say { from { opacity: 0; transform: translateY(10px) scale(.96); } }

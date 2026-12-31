@@ -519,6 +519,7 @@ const LANG_WORDS = [
   ["전력 시설을 해킹하세요.","Hack the power station.","電力施設をハッキングしましょう。"],
   ["전력 시설로 이동하세요.","Go to the power station.","電力施設へ行きましょう。"],
   ["원거리에서 전력을 복구하세요.","Restore the power from afar.","離れた所から電力を復旧しましょう。"],
+  ["화면 아래 [{0}] 단추를 누르세요.","Press [{0}] at the bottom of the screen.","画面の下の[{0}]を押しましょう。"],
   ["직업 능력을 써 보세요.","Try your job skill.","職業の能力を使ってみましょう。"],
   ["SNS 게시글을 검색하고 필요하면 삭제하세요.","Search the Feed and delete posts if needed.","SNSの投稿を検索し、必要なら削除しましょう。"],
   ["SNS 게시글을 검색하세요.","Search the Feed.","SNSの投稿を検索しましょう。"],

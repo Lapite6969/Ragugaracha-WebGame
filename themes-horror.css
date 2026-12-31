@@ -821,6 +821,10 @@ html[data-ui-style="horror"][data-ui-style] #homeScreen #startMenuWindow .start-
 html[data-ui-style="horror"][data-ui-style] body.game-immersive #phoneHome .phone-home-heading { inset: 34px 30px auto auto !important; min-width: 262px !important; }
 }
 html[data-ui-style][data-ui-style] body.game-immersive .phone-home-heading .phone-role-badge { white-space: nowrap !important; }
+@media (max-width: 760px) {
+html[data-ui-style="horror"][data-ui-style] body.game-immersive:not(.task-panel-open, .tutorial-active) .phone-bottom { height: 78px !important; }
+html[data-ui-style="horror"][data-ui-style] body.game-immersive.has-skill:not(.task-panel-open, .tutorial-active) .phone-bottom { height: 128px !important; }
+}
 }
 @keyframes st-hang { from { rotate: -1.6deg; } to { rotate: 1.6deg; } }
 @keyframes pro-cut { from { opacity: 0; letter-spacing: .2em; filter: blur(8px); } }

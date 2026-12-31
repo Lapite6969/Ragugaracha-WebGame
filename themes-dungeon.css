@@ -834,6 +834,12 @@ html[data-ui-style][data-ui-style] body.game-immersive .phone-home-heading .phon
 @media (min-width: 761px) {
 html[data-ui-style="dungeon"][data-ui-style] body.game-immersive #phoneHome .phone-home-heading { padding-top: 24px !important; padding-bottom: 20px !important; }
 }
+@media (max-width: 760px) {
+html[data-ui-style="dungeon"][data-ui-style] body.game-immersive.has-skill:not(.tutorial-active) #phoneHome { bottom: 92px !important; }
+}
+@media (max-width: 760px) {
+html[data-ui-style="dungeon"][data-ui-style] body.game-immersive:not(.task-panel-open, .tutorial-active) #phoneHome .phone-app-grid.phone-app-grid { translate: 0 -4px !important; }
+}
 }
 @keyframes pro-cut { from { opacity: 0; letter-spacing: .2em; filter: blur(8px); } }
 @keyframes ember { 0%, 100% { filter: brightness(.86) drop-shadow(0 12px 14px rgba(0, 0, 0, .8)); } 38% { filter: brightness(1.22) drop-shadow(0 0 26px rgba(255, 88, 16, .6)); } 52% { filter: brightness(1.04) drop-shadow(0 0 16px rgba(255, 88, 16, .4)); } 66% { filter: brightness(1.28) drop-shadow(0 0 30px rgba(255, 88, 16, .65)); } }

@@ -2924,7 +2924,9 @@ const TASK_REASONS = [
   ["전력 시설", "정전이 되면 시민이 위치를 못 봅니다."], ["순간이동", "시민 가까이로 바로 갑니다."], ["시민을 암살", "시민을 모두 줄이면 이깁니다."], ["시민에게", "20m 안에 들어가면 암살 단추가 나옵니다."], ["목격 행인", "막지 않으면 SNS에 제보가 올라옵니다."],
   ["정비소", "버스가 빨라집니다."], ["식당", "나를 암살한 마피아에게 피가 더 묻습니다."], ["교회", "내 기록이 자주 남아 의심을 벗기 쉽습니다."],
 ];
-const taskReason = (label, game, me) => String(label || "").includes("위치와 기록") && (me?.role === "mafia" || !freshIncidents(game).length)
+const taskReason = (label, game, me) => String(label || "").includes("직업 능력") && ownJobAction(me)
+  ? `화면 아래 [${LANG.t(ownJobAction(me).title)}] 단추를 누르세요.`
+  : String(label || "").includes("위치와 기록") && (me?.role === "mafia" || !freshIncidents(game).length)
   ? me?.role === "mafia" ? "혼자 떨어진 시민을 찾으세요." : "누가 어디로 다니는지 봐 두세요."
   : TASK_REASONS.find(([part]) => String(label || "").includes(part))?.[1] || "";
 function chooseNextGameRecommendation(actions, avoid = "") {
@@ -2969,6 +2971,14 @@ function completeGameRecommendation(label) {
   state.gameTaskbarRecommendationPool = state.gameTaskbarRecommendationPool.filter((action) => action !== label);
   if (!state.gameTaskbarCompletedRecommendations.includes(label)) state.gameTaskbarCompletedRecommendations.push(label);
   state.gameTaskbarRecommendation = chooseNextGameRecommendation(actions, label);
+}
+
+// 제보는 사건 하나에 여러 개가 잇따라 올라온다. 방금 읽었으면 25초 동안은 다시 읽으라고 하지 않는다.
+function freshReport() {
+  const unread = Boolean(state.appUnread.social);
+  if (!unread && state.reportWasUnread) state.reportReadAt = Date.now();
+  state.reportWasUnread = unread;
+  return unread && Date.now() - (state.reportReadAt || 0) > 25_000;
 }
 
 function recommendedGameActions(game, me) {
@@ -3050,7 +3060,7 @@ function recommendedGameActions(game, me) {
       if (teleportReady) add("시민 위치로 순간이동하세요.");
       else if (loneCitizen(game)) add("가까운 시민에게 이동하세요.");
     }
-    if (state.appUnread.social) add("\uC0C8 SNS \uC81C\uBCF4\uB97C \uD655\uC778\uD558\uC138\uC694.");
+    if (freshReport()) add("새 SNS 제보를 확인하세요.");
     add("\uCC38\uAC00\uC790 \uC704\uCE58\uC640 \uAE30\uB85D\uC744 \uD655\uC778\uD558\uC138\uC694.");
   } else {
     const powerRepairNeeded = Boolean(facilities.power?.active || hack);
@@ -3062,7 +3072,7 @@ function recommendedGameActions(game, me) {
         : "\uC804\uB825 \uC2DC\uC124\uB85C \uC774\uB3D9\uD574 \uBCF5\uAD6C\uD558\uC138\uC694.");
     }
     // 사건이 나면 시설보다 단서를 먼저 보게 한다. 마피아를 찾는 길은 여기서 시작한다.
-    if (state.appUnread.social) add("새 SNS 제보를 확인하세요.");
+    if (freshReport()) add("새 SNS 제보를 확인하세요.");
     if (freshIncidents(game).length) {
       add("참가자 위치와 기록을 확인하세요.");
       if (canProposeVote(game)) add("의심되는 사람이 있으면 투표를 제안하세요.");
