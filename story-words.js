@@ -513,7 +513,7 @@
       12: "무서운 이야기 하나로 조용해지는 바다.|A sea kept quiet by one frightening story.|怖い話ひとつで静かになる海。",
       14: "이 노래를 그만 부르는 것.|To stop singing this song.|この歌を、もう歌わないこと。",
       18: "둘이서 보던 불꽃을 한 번만 더.|Just once more, the fireworks we watched together.|ふたりで見た花火を、もう一度だけ。",
-      20: "하다 만 이야기를 끝까지 들려주는 것.|To finish the story I left untold.|途中でやめた話を、最後まで聞かせること。",
+      20: "텅 빈 안을 채워 줄 이름 하나.|One name to fill the empty inside.|空っぽの中を満たす、名前ひとつ。",
     },
     space: {
       4: "멈추지 않는 것. 멈추면 그날이 따라잡는다.|To never stop. If I stop, that day catches up.|止まらないこと。止まれば、あの日に追いつかれる。",

@@ -79,7 +79,7 @@
       ] },
     },
     pink: {
-      momo: { v: "757a663d", rev: 2, title: "답장이 올 때까지|Until You Write Back|お返事が来るまで", lead: "모모의 교환일기에는 매일 다정한 답장이 온다. 소라의 글씨라고, 모모는 믿고 있다.|Every day, a tender reply waits in Momo's exchange diary. Momo believes it is Sora's handwriting.|モモの交換日記には、毎日やさしい返事が来る。ソラの字だと、モモは信じている。", people: {"yume": {"cast": "유메", "name": "유메|Yume|ユメ"}}, list: [
+      momo: { v: "cd208ec7", rev: 2, title: "답장이 올 때까지|Until You Write Back|お返事が来るまで", lead: "모모의 교환일기에는 매일 다정한 답장이 온다. 소라의 글씨라고, 모모는 믿고 있다.|Every day, a tender reply waits in Momo's exchange diary. Momo believes it is Sora's handwriting.|モモの交換日記には、毎日やさしい返事が来る。ソラの字だと、モモは信じている。", people: {"yume": {"cast": "유메", "name": "유메|Yume|ユメ"}}, list: [
         {"t": "사라진 생일 케이크|The Missing Birthday Cake|消えた誕生日ケーキ", "s": [1], "m": [[1, 0]]},
         {"t": "교환일기 첫 장|The First Page|交換日記の一ページ目", "s": [2], "f": [2]},
         {"t": "고백 실패 기록|A Record of Failed Confessions|告白失敗の記録", "s": [3]},
@@ -96,7 +96,7 @@
         {"t": "까만 솜사탕의 실|The Thread of Black Cotton Candy|黒いわたあめの糸", "s": [20], "f": [20], "m": [[20, 20]]},
         {"t": "답장|The Reply|お返事", "m": [[21, 0]]},
       ] },
-      yume: { v: "f82b0487", rev: 2, title: "첫 번째 팬|Her First Fan|はじめてのファン", lead: "온 마을이 유메를 안다. 그런데 유메에게 답장한 사람은, 한 명도 없다.|The whole town knows Yume. Yet not one person has ever written her back.|町じゅうがユメを知っている。なのに、ユメに返事をくれた人は一人もいない。", people: {"sora": {"cast": "소라", "name": "소라|Sora|ソラ"}}, list: [
+      yume: { v: "ef50fb0b", rev: 2, title: "첫 번째 팬|Her First Fan|はじめてのファン", lead: "온 마을이 유메를 안다. 그런데 유메에게 답장한 사람은, 한 명도 없다.|The whole town knows Yume. Yet not one person has ever written her back.|町じゅうがユメを知っている。なのに、ユメに返事をくれた人は一人もいない。", people: {"sora": {"cast": "소라", "name": "소라|Sora|ソラ"}}, list: [
         {"t": "앙코르가 끝난 뒤|After the Encore|アンコールのあと", "s": [1]},
         {"t": "답장은 창가 선반에|Leave Your Reply on the Shelf|お返事は窓ぎわの棚に", "s": [9, 22], "f": [22]},
         {"t": "나한테 온 첫 번째 답장|The First Reply I Ever Got|私に来た、最初の返事"},
@@ -108,7 +108,7 @@
         {"t": "도장이 없는 편지|A Letter With No Stamp|はんこのない手紙", "s": [12], "f": [12], "m": [[12, 12]]},
         {"t": "삼백한 번째 편지|Letter Number Three Hundred and One|三百一通目の手紙", "s": [13]},
         {"t": "빈자리 세 개|Three Empty Seats|空いた席が三つ"},
-        {"t": "내가 코튼이야|I Am Cotton|私がコットンだよ", "s": [24], "f": [24]},
+        {"t": "내가 코튼이야|I Am Cotton|私がコットンだよ"},
         {"t": "십 분 걸린 한 글자|The Word That Took Ten Minutes|十分かかった、ひと言"},
         {"t": "방울 소리|The Bell|鈴の音", "s": [20], "f": [20], "m": [[20, 20]]},
         {"t": "받는 사람, 나비 선생님|To Miss Nabi|ナビ先生へ", "m": [[21, 0]]},
@@ -186,7 +186,7 @@
       ] },
     },
     pirate: {
-      nagi: { v: "81c06538", rev: 2, title: "폭풍 선장의 항해 일지|The Log of Captain Storm|嵐の船長の航海日誌", lead: "허풍쟁이 선장과 거짓말을 고쳐 주는 항해사. 지어낸 이름 하나가 온 바다를 속인다.|A bragging captain, and a first mate who corrects every lie. One made-up name fools the whole sea.|ほら吹きの船長と、うそを直す航海士。作った名前ひとつが、海中をだます。", people: {"keeper": {"name": "술집 주인|Barkeep|酒場の主人"}, "sailor": {"name": "늙은 선원|Old Sailor|年寄りの船乗り"}, "fakeA": {"name": "가짜 폭풍 선장|Fake Captain Storm|偽の嵐の船長"}, "fakeB": {"name": "또 다른 폭풍 선장|Another Captain Storm|もう一人の嵐の船長"}, "seller": {"name": "경매인|Auctioneer|競り人"}, "storm": {"name": "늙은 선장|Old Captain|年老いた船長"}, "glove": {"name": "검은 장갑|Black Glove|黒い手袋"}, "mira": {"name": "시즈쿠|Shizuku|シズク"}}, list: [
+      nagi: { v: "10be39b5", rev: 2, title: "폭풍 선장의 항해 일지|The Log of Captain Storm|嵐の船長の航海日誌", lead: "허풍쟁이 선장과 거짓말을 고쳐 주는 항해사. 지어낸 이름 하나가 온 바다를 속인다.|A bragging captain, and a first mate who corrects every lie. One made-up name fools the whole sea.|ほら吹きの船長と、うそを直す航海士。作った名前ひとつが、海中をだます。", people: {"keeper": {"name": "술집 주인|Barkeep|酒場の主人"}, "sailor": {"name": "늙은 선원|Old Sailor|年寄りの船乗り"}, "fakeA": {"name": "가짜 폭풍 선장|Fake Captain Storm|偽の嵐の船長"}, "fakeB": {"name": "또 다른 폭풍 선장|Another Captain Storm|もう一人の嵐の船長"}, "seller": {"name": "경매인|Auctioneer|競り人"}, "storm": {"name": "늙은 선장|Old Captain|年老いた船長"}, "glove": {"name": "검은 장갑|Black Glove|黒い手袋"}, "mira": {"name": "시즈쿠|Shizuku|シズク"}}, list: [
         {"t": "널빤지 위의 신참|The Rookie on the Plank|板の上の新入り", "s": [1], "m": [[1, 0]]},
         {"t": "상어 열두 마리|Twelve Sharks|サメ十二匹", "s": [2], "f": [2]},
         {"t": "폭풍 선장이 셋|Three Captain Storms|嵐の船長が三人", "s": [3]},
