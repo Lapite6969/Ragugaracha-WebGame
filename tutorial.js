@@ -1315,11 +1315,20 @@ function closeTutorialPicker() {
   showScreen("homeScreen");
   $("tutorialButton").focus();
 }
+// 해 본 튜토리얼은 테마마다 따로 적는다. { classic: ["citizen"], pirate: [] }
+// 테마를 가리지 않던 때의 기록은 어느 테마에서 했는지 알 수 없어, 처음 여는 테마의 것으로 한 번만 옮긴다.
+function tutorialDoneAll() {
+  let saved = null;
+  try { saved = JSON.parse(storeRead("blockout_tutorial_done", "{}")); } catch { /* 저장한 것이 깨졌으면 새로 적는다. */ }
+  if (Array.isArray(saved)) { saved = { [uiStyle()]: saved }; storeWrite("blockout_tutorial_done", JSON.stringify(saved)); }
+  return saved && typeof saved === "object" ? saved : {};
+}
 function tutorialDoneCourses() {
-  try { return new Set(JSON.parse(storeRead("blockout_tutorial_done", "[]"))); } catch { return new Set(); }
+  const done = tutorialDoneAll()[uiStyle()];
+  return new Set(Array.isArray(done) ? done : []);
 }
 function markTutorialDone(course) {
-  storeWrite("blockout_tutorial_done", JSON.stringify([...tutorialDoneCourses().add(course)]));
+  storeWrite("blockout_tutorial_done", JSON.stringify({ ...tutorialDoneAll(), [uiStyle()]: [...tutorialDoneCourses().add(course)] }));
 }
 function renderTutorialPicker() {
   const done = tutorialDoneCourses();

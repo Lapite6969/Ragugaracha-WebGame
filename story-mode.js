@@ -95,13 +95,10 @@ function storyFinish(number) {
   countStep("story_clear", { number });
   if (!done.includes(number)) storyKeep({ done: [...done, number] }, story.world);
 }
-// 다른 스타일에서 이미 끝낸 편은 배운 것이므로 여기서도 바로 열 수 있다.
+// 장면은 그 이야기를 읽은 만큼만 열린다. 다른 테마나 다른 주인공의 진행도는 섞지 않는다.
 function storyOpen(number) {
-  const { done } = storyOwn(), stages = partOf(number).s;
-  if (number === 1 || done.includes(number) || done.includes(number - 1)) return true;
-  if (!stages) return false;
-  const known = knownStages();
-  return stages.every((stage) => known.has(stage));
+  const { done } = storyOwn();
+  return number === 1 || done.includes(number) || done.includes(number - 1);
 }
 
 /* ---------- 등장인물 ---------- */
@@ -150,6 +147,9 @@ function closeStoryMode() {
 function renderStory() {
   if (story.world !== uiStyle()) { void openStoryMode(); return; }
   $("storyBody").innerHTML = storyMapMarkup();
+  // 막대의 채움은 여기서 넣는다. 태그 안에 적은 모양은 사이트의 보안 규칙이 막는다.
+  const seek = $("storyBody").querySelector(".story-seek");
+  if (seek) for (const [name, value] of [["--at", seek.value], ["--reach", seek.dataset.reach]]) seek.style.setProperty(name, (value - 1) / (seek.max - 1));
 }
 const bossOf = (part) => (part.f || []).find((stage) => storyStage(stage).boss) || 0;
 const partKind = (part) => bossOf(part) ? "boss" : part.f ? "fight" : (part.s || []).some((stage) => storyStage(stage).lessons) ? "learn" : "tale";
@@ -158,7 +158,7 @@ const storyKind = (part) => ({ boss: "보스전", fight: "실전", learn: "배�
 function storyMapMarkup() {
   const { done, mark } = storyOwn(), hero = storyHero(), parts = partsOf(), picked = story.picked, part = partOf(picked), open = storyOpen(picked), boss = bossOf(part), going = mark?.[0] === picked && mark[1] > 0, fresh = !done.length && !mark;
   // 지난 장면은 단추를 늘어놓지 않고 영상의 재생 막대처럼 하나로 고른다.
-  const reach = parts.findLastIndex((item, index) => storyOpen(index + 1)) + 1, seek = reach < 2 ? "" : `<input type="range" class="story-seek" min="1" max="${parts.length}" value="${picked}" style="--at:${(picked - 1) / (parts.length - 1)}; --reach:${(reach - 1) / (parts.length - 1)}" aria-label="장면 고르기" />`;
+  const reach = parts.findLastIndex((item, index) => storyOpen(index + 1)) + 1, seek = reach < 2 ? "" : `<input type="range" class="story-seek" min="1" max="${parts.length}" value="${picked}" data-reach="${reach}" aria-label="장면 고르기" />`;
   // 주인공을 바꾸면 같은 사건이 다른 사람의 눈으로 펼쳐진다.
   const routes = Object.keys(CAST.ROUTES[story.world]), people = routes.length < 2 ? "" : `<div class="story-routes" role="group" aria-label="주인공">${routes.map((id) => { const person = CAST.heroOf(story.world, id); return `<button type="button" data-story-hero="${id}"${SKINS.hasStory(story.world, id, myThings()) ? "" : ' class="is-locked"'} aria-pressed="${person === hero}"><img src="${CAST.portrait(person.name[0], story.world)}" alt="" width="52" height="52" /><b data-raw>${esc((person.alias || person.name)[storyLang()])}</b></button>`; }).join("")}</div>`;
   return `<div class="story-cover" data-world="${story.world}">

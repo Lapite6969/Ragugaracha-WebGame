@@ -19,9 +19,9 @@ async function bookText(world) {
 
 /* ---------- 배운 것 ---------- */
 
-// 이 사람이 지금까지 이야기에서 배우고 치른 것. 스타일과 주인공을 가리지 않고 모은다. without 은 뺄 스타일이다.
-const knownStages = (without = "") => new Set(Object.keys(storySaves()).filter((world) => STORY_BOOKS[world] && world !== without).flatMap((world) => Object.entries(STORY_BOOKS[world]).flatMap(([way, book]) => storyOwn(world, way).done.flatMap((number) => book.list[number - 1]?.s || []))));
-// 다른 이야기에서 이미 배운 것은 되풀이하지 않는다. 직업은 스타일마다 다르므로 늘 배운다.
+// 이 테마의 이야기들에서 지금까지 배우고 치른 것. 진행도는 테마마다 따로라서 다른 테마에서 한 것은 세지 않는다.
+const knownStages = () => new Set(Object.entries(STORY_BOOKS[story.world]).flatMap(([way, book]) => storyOwn(story.world, way).done.flatMap((number) => book.list[number - 1]?.s || [])));
+// 같은 테마의 다른 주인공 이야기에서 이미 배운 것은 되풀이하지 않는다.
 function knownElsewhere(stage) {
   const here = storyOwn(story.world).done.flatMap((number) => partOf(number)?.s || []);
   return !here.includes(stage) && knownStages().has(stage);
@@ -253,7 +253,8 @@ function pickOne([, , , ask, secs, options, late, heart]) {
     };
     story.pick = { finish, timer: 0 };
     layer.classList.add("is-asking");
-    box.innerHTML = `${ask && story.page ? `<p class="talk-ask" data-raw>${storyText(ask)}</p>` : ""}${secs ? `<i class="talk-clock" style="animation-duration:${secs}s" aria-hidden="true"></i>` : ""}${options.map(([text], index) => `<button type="button" data-talk-pick="${index}" data-raw><span>${petTalk(storyHero().id, storyText(text))}</span></button>`).join("")}`;
+    box.innerHTML = `${ask && story.page ? `<p class="talk-ask" data-raw>${storyText(ask)}</p>` : ""}${secs ? `<i class="talk-clock" aria-hidden="true"></i>` : ""}${options.map(([text], index) => `<button type="button" data-talk-pick="${index}" data-raw><span>${petTalk(storyHero().id, storyText(text))}</span></button>`).join("")}`;
+    if (secs) box.querySelector(".talk-clock").style.animationDuration = `${secs}s`; // 태그 안에 적으면 보안 규칙이 막는다.
     if (story.page) trimPage();
     box.querySelector("button").focus({ preventScroll: true });
     if (secs) story.pick.timer = setTimeout(() => finish(-1), secs * 1_000);
