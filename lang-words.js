@@ -2740,7 +2740,7 @@ const LANG_WORDS = [
   ["테마에 맞춤","Match the theme","テーマに合わせる"],
   ["테마의 캐릭터를 사면 그 테마의 음악을 고를 수 있습니다.","Buy a character to pick that theme's music.","テーマのキャラクターを購入すると、そのテーマの音楽を選べます。"],
   ["이야기 + 테마 + 음악 + 내 모습","Story + theme + music + your look","物語 + テーマ + 音楽 + 自分の姿"],
-  ["내 얼굴과 승리 장면 + 보스 테마곡","Your face and win scene + boss song","自分の顔と勝利シーン + ボスのテーマ曲"],
+  ["캐릭터 + 기본 테마","Character + standard theme","キャラクター + 標準テーマ"],
   ["보스전을 이기면 살 수 있습니다","Win the boss fight to buy","ボス戦に勝つと購入できます"],
   ["테마 화면 크게 보기","Enlarge the theme picture","テーマの画面を大きく見る"],
   ["이 테마의 화면","How this theme looks","このテーマの画面"],

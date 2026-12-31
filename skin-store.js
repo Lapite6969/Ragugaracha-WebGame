@@ -20,7 +20,7 @@ function skinAbout(id) {
   if (kind === "boss") return `${LANG.t("보스 스킨")} + ${LANG.t("배경음악")} "${LANG.t(MUSIC.BOSS_SONGS[songOf(id)])}"`;
   if (kind === "set") return LANG.t(`캐릭터 ${parts.filter((part) => SKINS.kindOf(part) === "who").length}명, 이름표, 연출`);
   if (kind === "who" && storyOfItem(id)) return LANG.t("이야기 + 테마 + 음악 + 내 모습");
-  return LANG.t({ who: "내 얼굴과 승리 장면 + 보스 테마곡", dress: "여기서만 얻는 옷", plate: "모두에게 보이는 내 이름의 바탕", fx: "능력과 암살, 시작과 끝의 화면 효과" }[kind]);
+  return LANG.t({ who: "캐릭터 + 기본 테마", dress: "여기서만 얻는 옷", plate: "모두에게 보이는 내 이름의 바탕", fx: "능력과 암살, 시작과 끝의 화면 효과" }[kind]);
 }
 
 // 캐릭터를 사면 열리는 이야기의 제목. 내용을 미리 알게 되므로 소개는 적지 않는다.
