@@ -738,6 +738,14 @@ html[data-ui-style="pink"][data-ui-style] #homeScreen.home-screen .home-title-ro
 html[data-ui-style="pink"][data-ui-style] #homeScreen.home-screen .home-row.home-row.home-row { padding-top: 14px !important; row-gap: 10px !important; }
 html[data-ui-style="pink"][data-ui-style] #homeScreen.home-screen .home-row.home-row > .home-tagline { display: none !important; }
 }
+@media (max-width: 760px) and (min-height: 481px) and (max-height: 640px) {
+html[data-ui-style="pink"][data-ui-style] #homeScreen.home-screen .home-hero.home-hero { --room: clamp(92px, calc(calc(100 * var(--vh, 1vh)) - 398px), 180px) !important; --h: calc(calc(74 * var(--vh, 1vh)) * var(--zoom, 1)) !important; --at: calc(100px + var(--room) * .46) !important; --by: calc(var(--room) * .54 - 10px) !important; }
+html[data-ui-style="pink"][data-ui-style] #homeScreen.home-screen .home-row.home-row.home-row { padding-top: calc(clamp(92px, calc(calc(100 * var(--vh, 1vh)) - 398px), 180px) + 12px) !important; }
+html[data-ui-style="pink"][data-ui-style] #homeScreen.home-screen .home-row.home-row > .home-tagline { display: none !important; }
+}
+@media (max-width: 340px) {
+html[data-ui-style="pink"][data-ui-style] #homeScreen.home-screen .home-title-row.home-title-row h1 { font-size: 45px !important; }
+}
 }
 @keyframes st-bubble { from { margin-bottom: 0; } to { margin-bottom: 9px; } }
 @keyframes pro-cut { from { opacity: 0; letter-spacing: .2em; filter: blur(8px); } }

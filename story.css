@@ -304,3 +304,9 @@ body.movie-on > :not(#movie, script, style, .toast) { visibility: hidden !import
 @media (max-width: 700px) { .boss-art { grid-template-columns: 76px minmax(0, 1fr); } .boss-art img { width: 76px; } .boss-art > div { padding: 8px 12px 10px; } .boss-art b { font-size: 20px; } .boss-art p { font-size: 14px; } }
 @media (prefers-reduced-motion: reduce) { .boss-art { transition: none; } }
 .story-versus dd > b { color: var(--v-name); }
+/* 세로 휴대폰의 표지: 그림은 글 위 칸에만 놓는다. 화면이 짧거나 소개가 길어도 제목을 덮지 않는다. */
+@media (max-width: 760px) and (min-height: 481px) {
+  .story-cover { grid-template-rows: minmax(120px, 1fr) auto; }
+  .story-cover-art { position: relative; inset: auto; grid-area: 1 / 1; align-self: stretch; min-height: 0; margin-bottom: -4px; }
+  .story-cover-copy { grid-area: 2 / 1; }
+}
