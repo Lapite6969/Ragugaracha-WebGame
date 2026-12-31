@@ -63,8 +63,14 @@ const MUSIC = (() => {
   }
   const titleBy = (id) => SONGS[id] || BOSS_SONGS[id] || DARK_SONGS[id];
   const reading = () => document.body.classList.contains("story-talking") && typeof story === "object" && Boolean(story.world);
-  // 이야기의 뒤쪽 절반은 어두운 곡으로, 마지막 편은 다시 테마의 곡으로 끝난다.
-  const darkNow = () => { const parts = partCount(); if (!(story.part > parts / 2 && story.part < parts)) return ""; const own = `${story.world}-${storyRoute(story.world)}-dark`; return DARK_SONGS[own] ? own : `${story.world}-dark`; };
+  // 어두운 곡은 그 이야기에서 정말로 무거워지는 장면에서만 나온다. 자리는 이야기마다 다르다(새 이야기를 넣을 때 함께 적는다).
+  const DARK_PARTS = Object.freeze({
+    "classic-mio": [13, 15], "classic-haru": [9, 10, 11, 14], "classic-aoi": [7], "horror-sayo": [8, 12, 13], "horror-ren": [6, 9, 11, 12], "horror-kaya": [5, 6],
+    "pink-momo": [9, 14], "pink-yume": [9, 11, 12], "pink-hina": [8], "cyber-rei": [4, 9, 10, 13], "cyber-jin": [3, 11, 14], "cyber-aki": [8],
+    "dungeon-kai": [5, 10, 11], "dungeon-saya": [4, 9, 13], "dungeon-risa": [6, 7], "pirate-nagi": [12, 16], "pirate-shiori": [9, 11], "pirate-umi": [7],
+    "space-toki": [9, 10], "space-kyo": [3, 8, 10], "space-arisa": [6], "dev-shin": [6, 10], "dev-sae": [6, 7, 9], "dev-chise": [5, 7],
+  });
+  const darkNow = () => { const tale = `${story.world}-${storyRoute(story.world)}`; return !DARK_PARTS[tale]?.includes(story.part) ? "" : DARK_SONGS[`${tale}-dark`] ? `${tale}-dark` : `${story.world}-dark`; };
   // 이야기를 읽거나 이야기의 실전을 하는 동안에는 화면의 테마가 달라도 그 이야기의 곡이 나온다.
   const worldNow = () => state.room?.story?.world || (document.body.classList.contains("story-talking") && typeof story === "object" && story.world) || uiStyle();
   // 지금 싸우는 보스의 곡. 보스가 없는 실전에서는 테마의 싸움 곡이 나온다.

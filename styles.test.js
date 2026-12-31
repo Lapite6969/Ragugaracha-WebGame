@@ -96,6 +96,12 @@ test("배경 음악은 스타일마다 네 곡에 어두운 곡과 보스의 곡
   for (const style of STYLES) if (Object.keys(CAST.ROUTES[style]).some((hero) => has(`assets/story/${style}-${hero}-ko.json`) && read(`assets/story/${style}-${hero}-ko.json`).includes('["f",24]'))) assert.equal(dark.filter((id) => id.startsWith(`${style}-`) && id.split("-").length === 3).length, 1, style);
   // 그 곡들은 상점에서 24번 보스의 곡으로 미리 들을 수 있다.
   for (const id of dark) if (id.split("-").length === 3) assert.ok(has(`assets/music/hear/${id.split("-")[0]}-24.mp3`), id);
+  // 이야기의 어두운 곡은 정해진 규칙이 아니라 이야기마다 다른 장면에서 나온다. 첫 편과 마지막 편에는 나오지 않는다.
+  const heavy = Function(`return {${/DARK_PARTS = Object\.freeze\(\{([\s\S]*?)\n  \}\)/.exec(read("music.js").replace(/\r/g, ""))[1]}}`)();
+  for (const style of STYLES) for (const hero of Object.keys(CAST.ROUTES[style])) if (has(`assets/story/${style}-${hero}-ko.json`)) {
+    const count = JSON.parse(read(`assets/story/${style}-${hero}-ko.json`)).length;
+    assert.ok(heavy[`${style}-${hero}`]?.length && heavy[`${style}-${hero}`].every((part) => part > 1 && part < count), `${style}-${hero}`);
+  }
   // 주인공의 곡은 그 테마의 인물에게만 있다.
   for (const [style, hero] of dark.map((id) => id.split("-")).filter((parts) => parts.length === 3)) assert.ok(CAST.heroOf(style, hero), hero);
   for (const name of Object.keys(long)) assert.ok(has(`assets/music/${name}.mp3`), name);
