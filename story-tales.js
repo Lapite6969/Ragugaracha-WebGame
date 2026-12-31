@@ -5,9 +5,9 @@
 (function (root) {
   const BOOKS = {
     classic: {
-      mio: { v: "c75fbed9", rev: 2, title: "내일 돌려주세요|Give It Back Tomorrow|明日返してください", lead: "모든 것을 받아 적는 형사 미오. 수첩에 적히지 않은 사람은 단 한 명뿐이다.|Detective Mio writes everything down. Only one person is missing from the notebook.|何もかも書きとめる刑事ミオ。手帳に載っていない人は、ただ一人。", people: {"clerk": {"cast": "하루", "name": "편의점 직원|Store Clerk|コンビニの店員"}, "hound": {"name": "옛 사수|Former Partner|昔の相棒"}, "mourner": {"name": "문상객|Mourner|弔問客"}}, list: [
+      mio: { v: "58478447", rev: 2, title: "내일 돌려주세요|Give It Back Tomorrow|明日返してください", lead: "모든 것을 받아 적는 형사 미오. 수첩에 적히지 않은 사람은 단 한 명뿐이다.|Detective Mio writes everything down. Only one person is missing from the notebook.|何もかも書きとめる刑事ミオ。手帳に載っていない人は、ただ一人。", people: {"clerk": {"cast": "하루", "name": "편의점 직원|Store Clerk|コンビニの店員"}, "hound": {"name": "옛 사수|Former Partner|昔の相棒"}, "mourner": {"name": "문상객|Mourner|弔問客"}}, list: [
         {"t": "비 오는 밤의 신고|A Call on a Rainy Night|雨の夜の通報", "s": [1], "m": [[1, 0]]},
-        {"t": "문을 세 번 잠그는 사람|The One Who Locks the Door Three Times|鍵を三回たしかめる人", "s": [2], "f": [2]},
+        {"t": "컵 두 개|Two Cups|カップ二つ", "s": [2], "f": [2]},
         {"t": "먼저 이름을 부르는 쪽|Whoever Says the Name First|先に名前を呼んだ方", "s": [3]},
         {"t": "시그널|Signal|シグナル", "s": [4], "f": [4], "m": [[4, 4]]},
         {"t": "혼자 걷는 사람|The One Who Walks Alone|ひとりで歩く人", "s": [5, 6], "f": [6]},
@@ -15,7 +15,7 @@
         {"t": "눈 가린 밤|Blindfold Night|目隠しの夜", "s": [8], "f": [8], "m": [[8, 8]]},
         {"t": "우산을 빌린 사람들|The Ones Who Borrowed Umbrellas|傘を借りた人たち", "s": [9, 10], "f": [10]},
         {"t": "우산 하나|One Umbrella|傘ひとつ", "s": [11], "m": [[11, 0]]},
-        {"t": "피 냄새|The Scent|においを追う者", "s": [12], "f": [12], "m": [[12, 12]]},
+        {"t": "딸기잼 냄새|The Smell of Strawberry Jam|いちごジャムのにおい", "s": [12], "f": [12], "m": [[12, 12]]},
         {"t": "새는 곳|The Leak|もれている所", "s": [13, 14], "f": [14], "m": [[14, 14]]},
         {"t": "부재중 전화|Missed Call|不在着信", "s": [15, 16], "f": [16], "m": [[16, 0]]},
         {"t": "모두 검은 우산|Everyone Under Black Umbrellas|みんな黒い傘"},
@@ -23,7 +23,7 @@
         {"t": "음성 메시지 한 개|One Voice Message|メッセージ一件", "s": [19]},
         {"t": "우산을 돌려주러|To Return an Umbrella|傘を返しに", "s": [20], "f": [20], "m": [[20, 20], [21, 0]]},
       ] },
-      haru: { v: "e1560e81", rev: 2, title: "어서 오세요|Welcome In|いらっしゃいませ", lead: "편의점 직원은 하루에 이백 명을 만난다. 칠 년 동안, 그의 이름을 물어본 사람은 단 한 명이다.|The clerk meets two hundred people a day. In seven years, only one has ever asked for his name.|コンビニの店員は一日に二百人と会う。七年で、名前を聞いてくれたのはたった一人だった。", people: {"rookie": {"cast": "유즈"}, "hound": {"name": "옛 사수|Old Partner|昔の相棒"}, "mina": {"name": "꼬마 손님|Little Customer|小さなお客さん"}, "sister": {"name": "문상객|Mourner|弔問客"}, "guest": {"name": "손님|Customer|お客さん"}, "circle": {"name": "우산을 쓴 사람|Person With an Umbrella|傘をさした人"}}, list: [
+      haru: { v: "b59fb602", rev: 2, title: "어서 오세요|Welcome In|いらっしゃいませ", lead: "편의점 직원은 하루에 이백 명을 만난다. 칠 년 동안, 그의 이름을 물어본 사람은 단 한 명이다.|The clerk meets two hundred people a day. In seven years, only one has ever asked for his name.|コンビニの店員は一日に二百人と会う。七年で、名前を聞いてくれたのはたった一人だった。", people: {"rookie": {"cast": "유즈"}, "hound": {"name": "옛 사수|Old Partner|昔の相棒"}, "mina": {"name": "꼬마 손님|Little Customer|小さなお客さん"}, "sister": {"name": "문상객|Mourner|弔問客"}, "guest": {"name": "손님|Customer|お客さん"}, "circle": {"name": "우산을 쓴 사람|Person With an Umbrella|傘をさした人"}}, list: [
         {"t": "어서 오세요|Welcome In|いらっしゃいませ", "s": [1]},
         {"t": "노란 우산|The Yellow Umbrella|黄色い傘", "s": [2], "f": [2]},
         {"t": "빌려 드립니다|Free to Borrow|お貸しします"},
@@ -40,8 +40,8 @@
         {"t": "마지막 비|The Last Rain|最後の雨", "s": [24], "f": [24]},
         {"t": "내일|Tomorrow|明日", "m": [[21, 0]]},
       ] },
-      aoi: { v: "ebe5e064", rev: 2, title: "주소 불명|Address Unknown|宛先不明", lead: "동네 사람 이름을 전부 외우는 배달부 아오이. 어느 날, 주소 없는 편지가 온다.|Aoi the mail carrier knows every name in town. One day, a letter comes with no address.|町じゅうの名前を覚えている配達員アオイ。ある日、宛先のない手紙が届く。", people: {"mio": {"cast": "미오"}, "muto": {"name": "무토 선배|Mr. Muto|ムトウ先輩"}, "gran": {"name": "초록 대문 집 할머니|Granny With the Green Gate|緑の門のおばあさん"}, "guitar": {"name": "기타 치는 청년|Young Man With a Guitar|ギターの青年"}, "clerk": {"name": "가게 직원|Store Clerk|店員さん"}}, list: [
-        {"t": "하나도 안 잃어버리는 사람|The One Who Never Loses a Letter|一通もなくさない人"},
+      aoi: { v: "27adb29a", rev: 2, title: "주소 불명|Address Unknown|宛先不明", lead: "동네 사람 이름을 전부 외우는 배달부 아오이. 어느 날, 주소 없는 편지가 온다.|Aoi the mail carrier knows every name in town. One day, a letter comes with no address.|町じゅうの名前を覚えている配達員アオイ。ある日、宛先のない手紙が届く。", people: {"mio": {"cast": "미오"}, "jinwoo": {"cast": "이진우"}, "hp": {"name": "해피|Happy|ハッピー"}, "muto": {"name": "무토 선배|Mr. Muto|ムトウ先輩"}, "gran": {"name": "초록 대문 집 할머니|Granny With the Green Gate|緑の門のおばあさん"}, "guitar": {"name": "기타 치는 청년|Young Man With a Guitar|ギターの青年"}, "clerk": {"name": "가게 직원|Store Clerk|店員さん"}}, list: [
+        {"t": "오지 않은 편지|Letters That Never Came|届かなかった手紙"},
         {"t": "초록 대문 집 할머니께|To the Granny With the Green Gate|緑の門のおばあさんへ", "s": [1, 2], "f": [2]},
         {"t": "편지 수사대|The Letter Squad|手紙捜査隊"},
         {"t": "더 빨리|Faster|もっと速く", "s": [4], "f": [4]},
@@ -51,13 +51,15 @@
         {"t": "벤치|The Bench|ベンチ", "s": [13]},
         {"t": "이백열두 통|Two Hundred and Twelve Letters|二百十二通"},
         {"t": "아홉 시|Nine O'Clock|九時", "s": [15, 18], "f": [18]},
+        {"t": "감사관|The Inspector|監察官", "s": [26], "f": [26]},
         {"t": "늦은 편지|Late Letters|遅れた手紙"},
         {"t": "받는 사람|The Recipient|受け取る人"},
+        {"t": "열세 번째 조각|The Thirteenth Slice|十三切れ目"},
         {"t": "배달 완료|Delivered|配達完了"},
       ] },
     },
     horror: {
-      sayo: { v: "2f4daa07", rev: 2, title: "좋은 아침입니다|Good Morning|おはようございます", lead: "눈에 갇힌 산장의 안주인 사요는 아침마다 손님들에게 인사한다. 아직 아무도 대답하지 않았다.|Sayo keeps a lodge buried in snow and greets her guests every morning. No one has answered yet.|雪に閉ざされた山荘の女主人サヨは、毎朝お客に挨拶する。まだ誰も返事をしない。", people: {"towa": {"cast": "토와", "name": "토와|Towa|トワ"}, "coach": {"name": "늙은 마부|Old Coachman|老いた御者"}, "lamp": {"name": "등지기|Lamplighter|灯守"}, "tower": {"name": "탑지기|Tower Keeper|塔の番人"}, "station": {"name": "역무원|Station Attendant|駅員"}, "clown": {"name": "광대|Clown|道化師"}}, list: [
+      sayo: { v: "84b1552f", rev: 2, title: "좋은 아침입니다|Good Morning|おはようございます", lead: "눈에 갇힌 산장의 안주인 사요는 아침마다 손님들에게 인사한다. 아직 아무도 대답하지 않았다.|Sayo keeps a lodge buried in snow and greets her guests every morning. No one has answered yet.|雪に閉ざされた山荘の女主人サヨは、毎朝お客に挨拶する。まだ誰も返事をしない。", people: {"towa": {"cast": "토와", "name": "토와|Towa|トワ"}, "coach": {"name": "늙은 마부|Old Coachman|老いた御者"}, "lamp": {"name": "등지기|Lamplighter|灯守"}, "tower": {"name": "탑지기|Tower Keeper|塔の番人"}, "station": {"name": "역무원|Station Attendant|駅員"}, "clown": {"name": "광대|Clown|道化師"}}, list: [
         {"t": "종이 아홉 번 울리면|When the Bell Rings Nine Times|鐘が九回鳴ったら", "s": [1], "m": [[1, 0]]},
         {"t": "찻잔 여덟 개|Eight Teacups|八つのティーカップ", "s": [2], "f": [2]},
         {"t": "엎어 놓은 액자|The Frame Lying Face Down|伏せられた写真立て", "s": [3]},
@@ -76,7 +78,7 @@
         {"t": "하얀 가면|The White Mask|白い仮面", "s": [20], "f": [20], "m": [[20, 20]]},
         {"t": "좋은 아침입니다|Good Morning|おはようございます", "m": [[21, 0]]},
       ] },
-      ren: { v: "4dc9fd49", rev: 2, title: "늦은 대답|A Late Answer|遅れた返事", lead: "산장지기 렌은 사요가 무슨 말을 해도 대답해 준다. 아침 인사만 빼고.|Ren, the lodge keeper, answers everything Sayo says. Everything but good morning.|山荘番のレンは、サヨの言葉に何でも答える。朝の挨拶だけを除いて。", people: {"towa": {"cast": "토와", "name": "토와|Towa|トワ"}, "coach": {"name": "늙은 마부|Old Coachman|老いた御者"}, "lamp": {"name": "등지기|Lamplighter|灯守"}, "tower": {"name": "탑지기|Tower Keeper|塔の番人"}, "station": {"name": "역무원|Station Attendant|駅員"}, "clown": {"name": "광대|Clown|道化師"}}, list: [
+      ren: { v: "7bfb4755", rev: 2, title: "늦은 대답|A Late Answer|遅れた返事", lead: "산장지기 렌은 사요가 무슨 말을 해도 대답해 준다. 아침 인사만 빼고.|Ren, the lodge keeper, answers everything Sayo says. Everything but good morning.|山荘番のレンは、サヨの言葉に何でも答える。朝の挨拶だけを除いて。", people: {"towa": {"cast": "토와", "name": "토와|Towa|トワ"}, "coach": {"name": "늙은 마부|Old Coachman|老いた御者"}, "lamp": {"name": "등지기|Lamplighter|灯守"}, "tower": {"name": "탑지기|Tower Keeper|塔の番人"}, "station": {"name": "역무원|Station Attendant|駅員"}, "clown": {"name": "광대|Clown|道化師"}}, list: [
         {"t": "여덟 번째 찻잔을 놓는 사람|The One Who Sets the Eighth Cup|八つ目のカップを置く人", "s": [1]},
         {"t": "모르는 사이|Strangers|知らない同士", "s": [2], "f": [2]},
         {"t": "일곱 사람의 밤|The Night Seven People Remember|七人の夜"},
@@ -92,7 +94,7 @@
         {"t": "숨소리|Breathing|息の音", "s": [20], "f": [20]},
         {"t": "똑, 똑, 똑|Knock, Knock, Knock|コン、コン、コン", "m": [[21, 0]]},
       ] },
-      kaya: { v: "1857666e", rev: 2, title: "마지막 한 사람|The Last One Down|最後の一人", lead: "아무도 산에 두고 오지 않는 구조대원 카야. 그런데 밤마다, 무전기에서 산에 남은 사람의 목소리가 들린다.|Kaya the rescuer never leaves anyone on the mountain. Yet every night, her radio carries the voice of someone still up there.|誰も山に置いてこない救助隊員カヤ。なのに毎晩、無線機から、山に残った人の声がする。", people: {"ren": {"cast": "렌"}, "shizu": {"cast": "시즈"}, "hunter": {"name": "사냥꾼|Hunter|猟師"}, "teacher": {"name": "선생님|Teacher|先生"}, "baker": {"name": "빵집 동생|Baker's Brother|パン屋の弟"}, "iku": {"name": "이쿠|Iku|イク"}}, list: [
+      kaya: { v: "a11d4fbb", rev: 2, title: "마지막 한 사람|The Last One Down|最後の一人", lead: "아무도 산에 두고 오지 않는 구조대원 카야. 그런데 밤마다, 무전기에서 산에 남은 사람의 목소리가 들린다.|Kaya the rescuer never leaves anyone on the mountain. Yet every night, her radio carries the voice of someone still up there.|誰も山に置いてこない救助隊員カヤ。なのに毎晩、無線機から、山に残った人の声がする。", people: {"ren": {"cast": "렌"}, "shizu": {"cast": "시즈"}, "hunter": {"name": "사냥꾼|Hunter|猟師"}, "teacher": {"name": "선생님|Teacher|先生"}, "baker": {"name": "빵집 동생|Baker's Brother|パン屋の弟"}, "iku": {"name": "이쿠|Iku|イク"}}, list: [
         {"t": "하나, 둘, 셋|One, Two, Three|一、二、三", "s": [1, 2], "f": [2]},
         {"t": "돌멩이 일곱 개|Seven Stones|七つの石"},
         {"t": "전원 구조 일 년|One Year Since the Rescue|全員救助から一年", "s": [4], "f": [4]},
@@ -107,7 +109,7 @@
       ] },
     },
     pink: {
-      momo: { v: "cd208ec7", rev: 2, title: "답장이 올 때까지|Until You Write Back|お返事が来るまで", lead: "모모의 교환일기에는 매일 다정한 답장이 온다. 소라의 글씨라고, 모모는 믿고 있다.|Every day, a tender reply waits in Momo's exchange diary. Momo believes it is Sora's handwriting.|モモの交換日記には、毎日やさしい返事が来る。ソラの字だと、モモは信じている。", people: {"yume": {"cast": "유메", "name": "유메|Yume|ユメ"}}, list: [
+      momo: { v: "ab14c95d", rev: 2, title: "답장이 올 때까지|Until You Write Back|お返事が来るまで", lead: "모모의 교환일기에는 매일 다정한 답장이 온다. 소라의 글씨라고, 모모는 믿고 있다.|Every day, a tender reply waits in Momo's exchange diary. Momo believes it is Sora's handwriting.|モモの交換日記には、毎日やさしい返事が来る。ソラの字だと、モモは信じている。", people: {"yume": {"cast": "유메", "name": "유메|Yume|ユメ"}}, list: [
         {"t": "사라진 생일 케이크|The Missing Birthday Cake|消えた誕生日ケーキ", "s": [1], "m": [[1, 0]]},
         {"t": "교환일기 첫 장|The First Page|交換日記の一ページ目", "s": [2], "f": [2]},
         {"t": "고백 실패 기록|A Record of Failed Confessions|告白失敗の記録", "s": [3]},
@@ -124,7 +126,7 @@
         {"t": "까만 솜사탕의 실|The Thread of Black Cotton Candy|黒いわたあめの糸", "s": [20], "f": [20], "m": [[20, 20]]},
         {"t": "답장|The Reply|お返事", "m": [[21, 0]]},
       ] },
-      yume: { v: "ef50fb0b", rev: 2, title: "첫 번째 팬|Her First Fan|はじめてのファン", lead: "온 마을이 유메를 안다. 그런데 유메에게 답장한 사람은, 한 명도 없다.|The whole town knows Yume. Yet not one person has ever written her back.|町じゅうがユメを知っている。なのに、ユメに返事をくれた人は一人もいない。", people: {"sora": {"cast": "소라", "name": "소라|Sora|ソラ"}}, list: [
+      yume: { v: "0a2e6894", rev: 2, title: "첫 번째 팬|Her First Fan|はじめてのファン", lead: "온 마을이 유메를 안다. 그런데 유메에게 답장한 사람은, 한 명도 없다.|The whole town knows Yume. Yet not one person has ever written her back.|町じゅうがユメを知っている。なのに、ユメに返事をくれた人は一人もいない。", people: {"sora": {"cast": "소라", "name": "소라|Sora|ソラ"}}, list: [
         {"t": "앙코르가 끝난 뒤|After the Encore|アンコールのあと", "s": [1]},
         {"t": "답장은 창가 선반에|Leave Your Reply on the Shelf|お返事は窓ぎわの棚に", "s": [9, 22], "f": [22]},
         {"t": "나한테 온 첫 번째 답장|The First Reply I Ever Got|私に来た、最初の返事"},
@@ -143,7 +145,7 @@
       ] },
     },
     cyber: {
-      rei: { v: "33a2bef4", rev: 2, title: "빌린 이름|Borrowed Names|借りた名前", lead: "레이는 남의 이름을 빌려 어디든 들어간다. 그런데 밤마다 세 시간, 자기가 무엇을 했는지 모른다.|Rei borrows other people's names and walks in anywhere. But for three hours every night, Rei has no idea what those hands have done.|レイは他人の名前を借りて、どこへでも入る。けれど毎晩三時間だけ、自分が何をしたのか知らない。", people: {"mei": {"cast": "메이", "name": "메이|Mei|メイ"}, "door": {"name": "병원 문|Hospital Door|病院の扉"}, "found": {"name": "담요를 두른 사람|Someone in a Blanket|毛布の人"}}, list: [
+      rei: { v: "0ed4ae6e", rev: 2, title: "빌린 이름|Borrowed Names|借りた名前", lead: "레이는 남의 이름을 빌려 어디든 들어간다. 그런데 밤마다 세 시간, 자기가 무엇을 했는지 모른다.|Rei borrows other people's names and walks in anywhere. But for three hours every night, Rei has no idea what those hands have done.|レイは他人の名前を借りて、どこへでも入る。けれど毎晩三時間だけ、自分が何をしたのか知らない。", people: {"mei": {"cast": "메이", "name": "메이|Mei|メイ"}, "door": {"name": "병원 문|Hospital Door|病院の扉"}, "found": {"name": "담요를 두른 사람|Someone in a Blanket|毛布の人"}}, list: [
         {"t": "지워지기 10분 전|Ten Minutes to Erasure|消去まで10分", "s": [1], "m": [[1, 0]]},
         {"t": "신분 대여업|Identities for Hire|身分、貸します", "s": [2], "f": [2]},
         {"t": "표적 명단|The Target List|標的の名簿", "s": [3]},
@@ -159,7 +161,7 @@
         {"t": "명단의 1번|No. 1 on the List|名簿の一番", "s": [20], "f": [20], "m": [[20, 20]]},
         {"t": "오늘, 이 몸을 쓰는 사람|Whoever Wears This Body Today|今日、この体を使う人", "m": [[21, 0]]},
       ] },
-      jin: { v: "cdcf071d", rev: 2, title: "식은 커피|Cold Coffee|冷めたコーヒー", lead: "진은 남의 신분을 지어낸다. 버릇도, 좋아하는 것도 한 줄이면 된다. 그가 끝내 말하지 못한 것도, 단 한 줄이다.|Jin makes up other people's identities. A habit, a favorite thing: one line each is enough. What he can never bring himself to say is only one line, too.|ジンは他人の身分を作り上げる。癖も、好きなものも、一行あれば足りる。彼がどうしても言えなかったことも、たった一行だ。", people: {"mei": {"cast": "메이", "name": "메이|Mei|メイ"}, "door": {"name": "병원 문|Hospital Door|病院の扉"}, "clerk": {"name": "관리국 직원|Bureau Clerk|管理局の職員"}, "night": {"cast": "레이", "name": "밤의 레이|Night Rei|夜のレイ"}}, list: [
+      jin: { v: "1eabaa16", rev: 2, title: "식은 커피|Cold Coffee|冷めたコーヒー", lead: "진은 남의 신분을 지어낸다. 버릇도, 좋아하는 것도 한 줄이면 된다. 그가 끝내 말하지 못한 것도, 단 한 줄이다.|Jin makes up other people's identities. A habit, a favorite thing: one line each is enough. What he can never bring himself to say is only one line, too.|ジンは他人の身分を作り上げる。癖も、好きなものも、一行あれば足りる。彼がどうしても言えなかったことも、たった一行だ。", people: {"mei": {"cast": "메이", "name": "메이|Mei|メイ"}, "door": {"name": "병원 문|Hospital Door|病院の扉"}, "clerk": {"name": "관리국 직원|Bureau Clerk|管理局の職員"}, "night": {"cast": "레이", "name": "밤의 레이|Night Rei|夜のレイ"}}, list: [
         {"t": "새벽 다섯 시|Five in the Morning|午前五時", "s": [1]},
         {"t": "시장의 조카|The Mayor's Niece|市長の姪", "s": [2], "f": [2]},
         {"t": "맨 아래 서랍|The Bottom Drawer|いちばん下の引き出し"},
@@ -178,7 +180,7 @@
       ] },
     },
     dungeon: {
-      kai: { v: "a65bcf16", rev: 2, title: "꼴찌의 지도|The Map of Last Place|びりの地図", lead: "재능은 없지만 한 번 본 것은 잊지 않는 카이. 던전을 내려가며 그린 지도에, 범인은 처음부터 그려져 있었다.|Kai has no talent, but never forgets a thing once seen. On the map drawn on the way down, the culprit was there from the start.|才能はないが、一度見たものは忘れないカイ。迷宮を下りながら描いた地図に、犯人は最初から描かれていた。", people: {"saya": {"cast": "사야", "name": "사야|Saya|サヤ"}, "go": {"name": "고우|Go|ゴウ"}, "tomo": {"name": "토모|Tomo|トモ"}}, list: [
+      kai: { v: "8de6db8c", rev: 2, title: "꼴찌의 지도|The Map of Last Place|びりの地図", lead: "재능은 없지만 한 번 본 것은 잊지 않는 카이. 던전을 내려가며 그린 지도에, 범인은 처음부터 그려져 있었다.|Kai has no talent, but never forgets a thing once seen. On the map drawn on the way down, the culprit was there from the start.|才能はないが、一度見たものは忘れないカイ。迷宮を下りながら描いた地図に、犯人は最初から描かれていた。", people: {"saya": {"cast": "사야", "name": "사야|Saya|サヤ"}, "go": {"name": "고우|Go|ゴウ"}, "tomo": {"name": "토모|Tomo|トモ"}}, list: [
         {"t": "내 얼굴을 한 사람|Someone with My Face|私の顔をした人", "s": [1], "m": [[1, 0]]},
         {"t": "지하 1층, 꼴찌|Floor 1, Last Place|地下一階、びり", "s": [2], "f": [2]},
         {"t": "지하 3층, 저녁밥|Floor 3, Supper|地下三階、晩ごはん", "s": [3]},
@@ -195,7 +197,7 @@
         {"t": "지하 1층, 햇빛 한 걸음 앞|Floor 1, One Step from the Sun|地下一階、日の光まで一歩", "s": [20], "f": [20], "m": [[20, 20]]},
         {"t": "거울에 비친 사람|The One in the Mirror|鏡に映る人", "m": [[21, 0]]},
       ] },
-      saya: { v: "9e20e6b1", rev: 2, title: "1위의 얼굴|The Face of Number One|一位の顔", lead: "길드 1위 사야는 누구에게나 웃어 준다. 그 웃음은, 밤마다 숟가락 앞에서 연습한 것이다.|Saya, the guild's number one, has a smile for everyone. It is a smile practiced every night, in the back of a spoon.|ギルド一位のサヤは、誰にでも笑いかける。その笑顔は、毎晩スプーンの前で練習したものだ。", people: {"nemu": {"cast": "네무", "name": "네무|Nemu|ネム"}, "real": {"cast": "네무", "name": "사야|Saya|サヤ"}, "mask": {"cast": "카이", "name": "카이|Kai|カイ"}, "go": {"name": "고우|Go|ゴウ"}, "tomo": {"name": "토모|Tomo|トモ"}, "girl": {"name": "히나|Hina|ヒナ"}}, list: [
+      saya: { v: "e01684cf", rev: 2, title: "1위의 얼굴|The Face of Number One|一位の顔", lead: "길드 1위 사야는 누구에게나 웃어 준다. 그 웃음은, 밤마다 숟가락 앞에서 연습한 것이다.|Saya, the guild's number one, has a smile for everyone. It is a smile practiced every night, in the back of a spoon.|ギルド一位のサヤは、誰にでも笑いかける。その笑顔は、毎晩スプーンの前で練習したものだ。", people: {"nemu": {"cast": "네무", "name": "네무|Nemu|ネム"}, "real": {"cast": "네무", "name": "사야|Saya|サヤ"}, "mask": {"cast": "카이", "name": "카이|Kai|カイ"}, "go": {"name": "고우|Go|ゴウ"}, "tomo": {"name": "토모|Tomo|トモ"}, "girl": {"name": "히나|Hina|ヒナ"}}, list: [
         {"t": "눈 먼저, 입꼬리 나중|Eyes First, Then the Mouth|目が先、口もとはあと", "s": [1, 2], "f": [2]},
         {"t": "지하 3층, 숟가락|Floor 3, the Spoon|地下3階、スプーン"},
         {"t": "지하 4층, 다섯 번째 얼굴|Floor 4, the Fifth Face|地下4階、五番目の顔", "s": [4], "f": [4]},
@@ -234,7 +236,7 @@
         {"t": "폭풍 선장의 은퇴|Captain Storm Retires|嵐の船長の引退", "s": [19]},
         {"t": "명부에 없는 이름|The Name Not on the Roster|名簿にない名前", "s": [20], "f": [20], "m": [[20, 20], [21, 0]]},
       ] },
-      shiori: { v: "b5a31307", rev: 2, title: "보내지 않은 보고서|The Report I Never Sent|送らなかった報告書", lead: "시오리는 선장의 거짓말을 고쳐 주는 항해사다. 그리고 블랙코트의 첩자다.|Shiori is the first mate who corrects the captain's lies. She is also Blackcoat's spy.|シオリは、船長のうそを直す航海士。そして、ブラックコートの密偵。", people: {"keeper": {"name": "술집 주인|Innkeeper|酒場の主人"}, "spy": {"name": "잡힌 선원|Caught Sailor|捕まった船員"}, "glove": {"name": "검은 장갑|Black Gloves|黒い手袋"}, "spark": {"name": "그을린 아가씨|Sooty Girl|すすけた娘"}, "mira": {"name": "시즈쿠|Shizuku|シズク"}, "storm": {"name": "늙은 선장|Old Captain|年老いた船長"}}, list: [
+      shiori: { v: "a5d3821d", rev: 2, title: "보내지 않은 보고서|The Report I Never Sent|送らなかった報告書", lead: "시오리는 선장의 거짓말을 고쳐 주는 항해사다. 그리고 블랙코트의 첩자다.|Shiori is the first mate who corrects the captain's lies. She is also Blackcoat's spy.|シオリは、船長のうそを直す航海士。そして、ブラックコートの密偵。", people: {"keeper": {"name": "술집 주인|Innkeeper|酒場の主人"}, "spy": {"name": "잡힌 선원|Caught Sailor|捕まった船員"}, "glove": {"name": "검은 장갑|Black Gloves|黒い手袋"}, "spark": {"name": "그을린 아가씨|Sooty Girl|すすけた娘"}, "mira": {"name": "시즈쿠|Shizuku|シズク"}, "storm": {"name": "늙은 선장|Old Captain|年老いた船長"}}, list: [
         {"t": "열한 번째 배|The Eleventh Ship|十一番目の船", "s": [1]},
         {"t": "바람은 불지 않았다|There Was No Wind|風は吹いていなかった", "s": [2], "f": [2]},
         {"t": "보이지 않는 사람이 되는 법|How to Go Unnoticed|見えない人になる方法", "s": [9, 22], "f": [22]},

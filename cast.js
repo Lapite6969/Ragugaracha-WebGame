@@ -243,6 +243,7 @@
     "horror-kaya": { size: [1248, 1824], face: [178, 369, 678], box: [384, 636, 294, 258], moods: [] },
     "horror-tsumugi": { size: [1248, 1824], face: [525, 537, 651], box: [696, 636, 290, 254], moods: [] },
     "horror-chiyo": { size: [1248, 1824], face: [532, 612, 597], box: [728, 860, 273, 238], moods: [] },
+    "classic-jinwoo": { size: [1248, 1824], face: [502, 15, 615], box: [622, 262, 322, 300], moods: [] },
   /*그림 끝*/};
   const ART_FOLDER = "./assets/cast/";
   // 휴대폰과 보통 모니터에는 작은 그림(assets/cast/m)이면 충분하다. 받는 양이 절반이다.
@@ -360,6 +361,7 @@
       { id: "aoi", type: "bold", name: ["아오이", "Aoi", "アオイ"] },
       { id: "chika", type: "bold", name: ["치카", "Chika", "チカ"] },
       { id: "kotone", type: "calm", name: ["코토네", "Kotone", "コトネ"] },
+      { id: "jinwoo", type: "bold", name: ["이진우", "Lee Jinwoo", "イ・ジヌ"] },
     ],
     horror: [
       { id: "sayo", type: "calm", name: ["사요", "Sayo", "サヨ"] },
@@ -428,6 +430,7 @@
   const IDS = new Map([...Object.entries(CREW).flatMap(([world, people]) => people.map((one) => [one.name[0], `${world}-${one.id}`])), ...Object.entries(HEROES).flatMap(([world, heroes]) => heroes.map((hero) => [hero.name[0], `${world}-${hero.id}`])), ...Object.entries(NEIGHBORS)]);
   // 봇으로 만나는 인물의 소개. habit 은 게임하는 버릇(참가자 창), mind 는 속마음(게임이 끝난 뒤). bot-engine.js 의 PLAY, bot-mind.js 와 뜻이 같아야 한다.
   const NOTES = {
+    "classic-jinwoo": { habit: ["배고프면 먹고 졸리면 눕는다. 큰 거짓말을 할 때마다 넥타이를 쥔다", "Eats when hungry, lies down when sleepy, and grips his necktie with every big lie", "お腹がすけば食べ、眠ければ横になる。大きなうそをつくたびにネクタイを握る"], mind: ["모두가 자기 말을 믿어 주는 순간이 딸기잼만큼 좋다", "Loves the moment everyone believes him as much as he loves strawberry jam", "みんなが自分の話を信じる瞬間が、いちごジャムと同じくらい好き"] },
     "horror-kaya": { habit: ["사건이 나면 맨 먼저 달려가고, 돌아올 때는 사람 수를 센다", "First to run when something happens, and counts heads on the way back", "何か起きると一番に走り、帰りには人数を数える"], mind: ["자기 몸부터 챙겨야 남도 구할 수 있다는 것을 안다", "Knows you have to look after yourself before you can save anyone", "まず自分の体を守らないと、人も助けられないと知っている"] },
     "horror-tsumugi": { habit: ["누구 옷인지, 언제 해졌는지 옷만 보고도 안다", "Knows whose clothes they are, and when they wore thin, at a glance", "誰の服で、いつほつれたか、見ただけでわかる"], mind: ["느려도 끝까지 뜨면 언젠가 목도리가 된다고 믿는다", "Believes that slow stitches still become a scarf in the end", "遅くても編み続ければ、いつかマフラーになると信じている"] },
     "horror-chiyo": { habit: ["누가 다치면 농담부터 하고, 손은 이미 움직이고 있다", "Jokes first when someone is hurt, with both hands already at work", "誰かがけがをするとまず冗談を言い、手はもう動いている"], mind: ["못 구한 사람의 이름을 숨기지 않고, 해마다 꽃을 놓는다", "Never hides the names of those she couldn't save, and lays flowers every year", "救えなかった人の名前を隠さず、毎年花を供える"] },
@@ -508,7 +511,7 @@
     return made.get(key);
   }
   // 그림이 있는 보스. 없는 보스는 예전 그림을 그대로 쓴다. (studio/draw/bossart.py 가 고친다)
-  const BOSSES = new Set([/*보스 시작*/"classic-12", "classic-14", "classic-20", "classic-4", "classic-8", "horror-4", "pink-4", "pirate-12", "pirate-14", "pirate-18", "pirate-20", "pirate-4", "pirate-8",/*보스 끝*/]);
+  const BOSSES = new Set([/*보스 시작*/"classic-12", "classic-14", "classic-20", "classic-26", "classic-4", "classic-8", "horror-4", "pink-4", "pirate-12", "pirate-14", "pirate-18", "pirate-20", "pirate-4", "pirate-8",/*보스 끝*/]);
   // 얼굴이 그림 가운데에 있는 보스는 대화할 때 조금 올려서, 얼굴이 글상자에 가리지 않게 한다. [그림에서 보여 줄 높이 %]
   const BOSS_LOW = { "classic-4": 34, "classic-8": 26, "pirate-4": 24, "pirate-12": 20 };
   const boss = (world, stage, small = false) => BOSSES.has(`${world}-${stage}`) ? `./assets/boss/${small ? "face/" : ""}${world}-${stage}.webp` : `./assets/themes/${world}-${stage}.svg`;

@@ -16,6 +16,7 @@ const personalities = Object.freeze({
 //  polite 존댓말 · talk 말수 · msPerChar 타자 속도 · laugh 웃음 · typo 급하게 치는 버릇 · eye/nerves 눈썰미와 배짱의 작은 차이
 //  open/close 입버릇(한국어|영어|일본어)과 그 버릇이 나오는 정도(habit) · favorite 자주 들르는 시설
 const CHARACTERS = Object.freeze({
+  "classic-jinwoo": { label: "넥타이를 쥔 거짓말쟁이", polite: true, talk: 0.75, msPerChar: 90, laugh: 0.12, typo: 0.01, eye: 0, nerves: 0, open: ["저를 믿으세요.|Trust me.|私を信じてください。", "이건 비밀인데,|This is a secret, but|ここだけの話ですが、"], close: [". 정말로요.|. Truly.|。本当です。", ".|.|。"], habit: 0.4, favorite: "restaurant" },
   "horror-kaya": { label: "아무도 두고 오지 않는 구조대원", polite: false, talk: 0.7, msPerChar: 95, laugh: 0.1, typo: 0.01, eye: 0.01, nerves: -0.02, open: ["자, 움직이자.|All right, let's move.|よし、動こう。", "인원 확인.|Head count.|人数確認。"], close: ["!|!|！"], habit: 0.4, favorite: "garage" },
   "horror-tsumugi": { label: "목도리를 뜨는 재봉사", polite: true, talk: 0.6, msPerChar: 120, laugh: 0.12, typo: 0.01, eye: 0.02, nerves: 0.02, open: ["어머나,|Oh my,|あらまあ、", "한 코만 더 뜨고요.|Let me finish one more stitch.|あと一目だけ。"], close: ["~|~|〜"], habit: 0.45, favorite: "restaurant" },
   "horror-chiyo": { label: "농담하는 마을 의사", polite: false, talk: 0.55, msPerChar: 120, laugh: 0.12, typo: 0, eye: 0.02, nerves: 0, open: ["진찰 결과,|My diagnosis:|診断の結果、", "안 죽어.|You'll live.|死にはしない。"], close: [".|.|。"], habit: 0.45, favorite: "church" },
@@ -80,6 +81,7 @@ const CHARACTERS = Object.freeze({
 //  obsess 집착하는 게임 시스템 · view 마피아를 보는 눈 · snap 무너졌을 때의 모양(freeze 얼어붙음, rush 뛰쳐나감, cling 매달림, isolate 숨음, repeat 되풀이, silent 말을 잃음)
 //  pace 쉬는 시간의 배수(작을수록 가만있지 못함) · near 사람 곁에 있으려는 마음(음수면 피함) · crowd 다수를 따르는 마음(음수면 거스름) · hold 능력을 쓰기 전에 망설이는 초
 const PLAY = Object.freeze({
+  "classic-jinwoo": { obsess: "restaurant", view: "mirror", snap: "isolate", pace: 0.9, near: 0.3, crowd: 0.1, hold: 2 },
   "horror-kaya": { obsess: "scene", view: "hunter", snap: "rush", pace: 0.6, near: 0.5, crowd: 0, hold: 0 },
   "horror-tsumugi": { obsess: "person", view: "pity", snap: "cling", pace: 1.1, near: 0.6, crowd: 0.15, hold: 4 },
   "horror-chiyo": { obsess: "blood", view: "pattern", snap: "silent", pace: 1.1, near: 0.2, crowd: -0.1, hold: 6 },
@@ -203,6 +205,7 @@ const catalog = Object.freeze([
   ["카야", "bold", "civilian", "horror-kaya"],
   ["츠무기", "helper", "civilian", "horror-tsumugi"],
   ["치요", "skeptic", "doctor", "horror-chiyo"],
+  ["이진우", "bold", "civilian", "classic-jinwoo"],
 ].map(([nickname, personality, jobId, castId], index) => Object.freeze({
   id: `bot_${String(index + 1).padStart(2, "0")}`,
   nickname,

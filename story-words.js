@@ -29,6 +29,8 @@
     // 속이는 쪽이 주인공인 이야기의 실전
     { n: 22, title: "들키지 않기|Stay Hidden|見つからない", fight: true, mafia: true, tier: "bronze", goal: "혼자 있는 시민에게만 다가가기|Approach only citizens who are alone|1人でいる市民にだけ近づく" },
     { n: 24, title: "나를 아는 사람|The One Who Knows Me|私を知っている人", fight: true, boss: true, mafia: true, tier: "platinum", goal: "일이 끝나면 바로 자리를 떠나, 기록이 겹치지 않게 하기|Leave right after each kill so your record does not match|終えたらすぐに離れ、記録が重ならないようにする", trait: "한 칸을 골라 모두에게 보여 줍니다|Watches one area and shows it to everyone|1マスを選んで全員に見せます" },
+    // 시민 편에서 만나는 인물 보스(기본 테마 아오이 편의 이진우)
+    { n: 26, title: "가장 큰 거짓말|The Biggest Lie|いちばん大きなうそ", fight: true, boss: true, tier: "master", goal: "소동이 나면 모두 달아납니다. 그때 제자리에 남은 사람 찾기|When panic breaks out, everyone runs. Find who stayed in place|騒ぎが起きると、みんな逃げ出します。その時、動かなかった人を探す" },
   ];
   // 친구의 질문: [질문, 좋은 답, 그 대답, 다른 답, 그 대답, 함께 볼 말과 기록]. 게임에서 이기는 데 꼭 필요한 생각만 묻는다.
   const ASKS = {
@@ -143,6 +145,7 @@
         18: ["해피|Happy|ハッピー", "와 줬구나! 선물은 두 개야. 셋을 세면 열려!|You came! There are two presents. They open on three!|来てくれたんだ！プレゼントは二つ。三つ数えたら開くよ！", "심지가… 꺼졌어. 재미없어.|The fuse… went out. How boring.|導火線が…消えちゃった。つまんない。"],
         20: ["검은 우산|Black Umbrella|黒い傘", "기록은 전부 형사님이 쓰신 거예요. 저는 커피만 드렸고요.|You wrote every record, Detective. I only served the coffee.|記録は全部、刑事さんが書いたものです。僕はコーヒーを出しただけ。", "…비가, 그쳤네요.|...The rain has stopped.|…雨が、やみましたね。"],
         24: ["수첩 든 형사|The Detective With the Notebook|手帳の刑事", "멈춰요. 이번에는, 그냥 지나치지 않아요.|Stop right there. This time, I won't walk past you.|止まって。今度は、通りすぎません。", "…커피 향. 늘, 여기 있었구나.|...The smell of coffee. You were here all along.|…コーヒーの香り。ずっと、ここにいたんだ。"],
+        26: ["블러프|Bluff|ブラフ", "저는 여러분 편입니다. 정말로요.|I am on your side. Truly.|私は皆さんの味方です。本当に。", "…어. 왜, 안 속지?|...Huh. Why is nobody falling for it?|…あれ。どうして、だまされないんです？"],
       },
     },
     horror: {
@@ -419,7 +422,7 @@
     space: ["dimension_walker", "watcher", "astronaut", "racer", "doctor", "politician"],
     dev: ["power_worker", "social_admin", "architect", "racer", "doctor", "influencer"],
   };
-  const JOB_STAGES = { 5: 0, 6: 0, 8: 0, 13: 1, 14: 1, 16: 1, 17: 2, 18: 2, 20: 2 };
+  const JOB_STAGES = { 5: 0, 6: 0, 8: 0, 13: 1, 14: 1, 16: 1, 17: 2, 18: 2, 20: 2, 26: 1 };
   // 그 편에서 내가 맡는 직업. 정해지지 않은 편은 일반인이다.
   const jobAt = (style, stage) => JOB_STAGES[stage] === undefined ? "civilian" : (JOBS[style] || JOBS.classic)[JOB_STAGES[stage]];
   // 직업을 배우기 전에 안내역이 하는 말
@@ -474,6 +477,7 @@
       14: "따뜻한 누군가의 자리.|Somebody else's warm place.|あたたかい、誰かの居場所。",
       18: "모두가 와 주는 생일.|A birthday that everyone comes to.|みんなが来てくれる誕生日。",
       20: "누가 나에게 이름을 물어봐 주는 것.|For someone to ask me my name.|誰かが私の名前を聞いてくれること。",
+      26: "따뜻한 의자, 딸기잼 빵, 그리고 무슨 말이든 믿어 주는 얼굴들.|A warm chair, strawberry jam bread, and faces that believe every word.|あたたかい椅子と、いちごジャムのパンと、何でも信じてくれる顔。",
     },
     horror: {
       4: "그 밤에 두고 온 마지막 손님을 태우는 것.|To carry the last guest I left behind that night.|あの夜、置いてきた最後の客を乗せること。",
@@ -538,10 +542,11 @@
     classic: {
       4: ["bind", "빨간불|Red Light|赤信号", "신호등 하나를 켜 가장 가까운 칸을 20초 동안 얼립니다.|Lights one signal and freezes the nearest area for 20 seconds.|信号をひとつ灯し、近くの1マスを20秒間凍らせます。"],
       8: ["still", "눈 가린 밤|Blindfold Night|目隠しの夜", "온 도시의 불을 45초 동안 끕니다.|Turns off every light in the city for 45 seconds.|街中の明かりを45秒間消します。"],
-      12: ["hunt", "피 냄새|Scent of Blood|血のにおい", "마지막 사건 자리로 순식간에 달려옵니다.|Rushes to the scene of the last case in an instant.|最後の事件の場所へ一瞬で駆けつけます。"],
+      12: ["hunt", "딸기잼 냄새|Scent of Strawberry Jam|いちごジャムのにおい", "마지막 사건 자리로 순식간에 달려옵니다.|Rushes to the scene of the last case in an instant.|最後の事件の場所へ一瞬で駆けつけます。"],
       14: ["swap", "아홉 번째 목숨|Ninth Life|九つ目の命", "가까운 사람과 자리를 맞바꿉니다.|Trades places with someone nearby.|近くの人と場所を入れ替わります。"],
       18: ["bombs", "생일 폭죽|Birthday Crackers|誕生日の爆竹", "웃는 인형 상자를 두 칸에 놓습니다. 18초 뒤에 터집니다.|Leaves smiling doll boxes in two areas. They explode in 18 seconds.|笑う人形の箱を2マスに置きます。18秒後に爆発します。"],
       20: ["triple", "우산 속의 세 사람|Three Under the Umbrella|傘の中の三人", "세 사람의 기록을 같은 우산 아래로 바꿔 놓습니다.|Rewrites three people's records so they all stand under one umbrella.|三人の記録を、同じ傘の下に書き換えます。"],
+      26: ["panic", "세상에서 제일 큰 거짓말|The Biggest Lie in the World|世界でいちばん大きなうそ", "“범인이 바로 옆에 있다!” 이 한마디에 모두가 놀라 달아납니다.|“The killer is right beside you!” One shout, and everyone runs.|「犯人はすぐ隣にいる！」この一言で、みんなが驚いて逃げ出します。"],
     },
     horror: {
       4: ["drag", "마지막 승객|Last Passenger|最後の乗客", "채찍을 감아 가장 가까운 사람을 마차로 끌고 갑니다.|Wraps a whip around the nearest person and drags them to the coach.|むちを巻きつけ、一番近い人を馬車へ引きずり込みます。"],
@@ -615,6 +620,7 @@
     steal: "능력은 가장 가까운 사람에게서만 훔칠 수 있습니다. 그때 그 곁에 있던 사람을 찾으세요.|It can only steal from the nearest person. Find who was beside the victim.|能力は一番近い人からしか盗めません。その時、そばにいた人を探してください。",
     rewind: "되돌아가지 않은 사람 가운데 보스가 있습니다.|The boss is among those who were not sent back.|巻き戻らなかった人の中に、ボスがいます。",
     puppet: "조종당한 사람은 마피아가 아닙니다. 그 칸에 모인 두 사람은 빼고 찾으세요.|Those being controlled are not the Mafia. Rule out the two who gathered there.|操られた人はマフィアではありません。そのマスに集まった二人は除いて探してください。",
+    panic: "거짓말한 사람은 자기 말에 놀라지 않습니다. 소동 뒤에도 제자리에 있는 두 사람 가운데 한 명이 보스입니다.|A liar is never startled by their own words. One of the two still in the same place is the boss.|うそをついた人は、自分の言葉に驚きません。騒ぎのあとも同じ場所にいる二人のうち、一人がボスです。",
     hunt: "추적자는 마지막 사건 자리로만 옵니다. 일이 끝나면 바로 멀리 떠나세요.|The hunter only comes to the last scene. Leave quickly once you are done.|追跡者は最後の事件の場所にしか来ません。終わったらすぐに離れてください。",
     eyes: "지켜보는 칸은 움직이지 않습니다. 표시된 칸에서 나가세요.|The watched areas do not move. Leave the marked areas.|見張られるマスは動きません。印の付いたマスから出てください。",
     scan: "사건 자리에서 1,000m 넘게 떨어져 있으면 의심받지 않습니다.|You are safe from suspicion more than 1,000 m from the scene.|事件の場所から1,000m以上離れていれば、疑われません。",
@@ -623,7 +629,7 @@
   };
   // 보스전의 단계가 바뀔 때 보스가 하는 말. 2단계는 보스마다 제 능력을 드러내고, 3단계는 그 스타일의 마지막 결전이다.
   const PHASES = {
-    classic: { 4: "버스 전부 세워! 이제 걸어 보시지!|Stop every bus! Try walking now!|バスを全部止めろ！歩いてみな！", 8: "불 끈다. 이제 나만 보이지.|Lights out. Now only I can see.|明かりを消す。見えるのは俺だけだ。", 12: "이 골목은 제가 지켜보겠습니다.|I will be watching this alley.|この路地は私が見張ります。", 14: "야옹. 방금 뒤에 있었는데.|Meow. I was right behind you.|にゃオ。今、後ろにいたのに。", 18: "발밑을 잘 봐. 불 붙였다!|Watch your feet. The fuse is lit!|足元に気をつけな。火をつけたぞ！", 20: "네 지도에 있는 나, 정말 나일까?|The me on your map. Is it really me?|地図の中の私は、本当に私かな？", 3: "여기까지 오다니. 이제 봐주지 않아!|You made it this far. No more mercy!|ここまで来たか。もう手加減はしない！" },
+    classic: { 4: "버스 전부 세워! 이제 걸어 보시지!|Stop every bus! Try walking now!|バスを全部止めろ！歩いてみな！", 8: "불 끈다. 이제 나만 보이지.|Lights out. Now only I can see.|明かりを消す。見えるのは俺だけだ。", 12: "이 골목은 제가 지켜보겠습니다.|I will be watching this alley.|この路地は私が見張ります。", 14: "야옹. 방금 뒤에 있었는데.|Meow. I was right behind you.|にゃオ。今、後ろにいたのに。", 18: "발밑을 잘 봐. 불 붙였다!|Watch your feet. The fuse is lit!|足元に気をつけな。火をつけたぞ！", 20: "네 지도에 있는 나, 정말 나일까?|The me on your map. Is it really me?|地図の中の私は、本当に私かな？", 3: "여기까지 오다니. 이제 봐주지 않아!|You made it this far. No more mercy!|ここまで来たか。もう手加減はしない！", 26: "불이야! 다들 뛰세요!|Fire! Everybody run!|火事だ！みんな逃げて！" },
     horror: { 4: "말들이 모두 멈췄다. 네 발소리만 남았어.|The horses have all stopped. Only your steps remain.|馬は皆止まった。残るはお前の足音だけ。", 8: "마지막 촛불도… 내 것이다.|The last candle… is mine too.|最後のろうそくも…私のものだ。", 12: "보인다. 그 문 뒤에 있구나.|I see you. Behind that door.|見えるぞ。その扉の後ろだな。", 14: "뒤를… 돌아보지 마라.|Do not… look back.|後ろを…振り返るな。", 18: "네 발밑에 선물을 두었단다.|I left a gift beneath your feet.|足元に贈り物を置いたよ。", 20: "그 발자국을 따라오너라. 끝까지.|Follow those footprints. To the end.|その足跡をたどれ。最後まで。", 3: "아침은… 오지 않는다.|Morning… will not come.|朝は…来ない。" },
     pink: { 4: "길 전부 막을 거다냥! 메롱!|I will block every road, nya! Bleh!|道を全部ふさぐにゃ！べーっ！", 8: "불 끄면 잠이 솔솔 온다냥~|Lights off, sleepy time, nya~|明かりを消すと眠くなるにゃ〜", 12: "딱 걸렸다냥! 여기 지켜볼 거다냥!|Caught you, nya! I am watching this spot!|見つけたにゃ！ここを見張るにゃ！", 14: "숨바꼭질 시작이다냥!|Hide and seek starts now, nya!|かくれんぼ開始にゃ！", 18: "네 발밑에 팡팡이 놓았다냥!|I put a popper under your feet, nya!|足元にクラッカーを置いたにゃ！", 20: "진짜 나는 어느 쪽이게냥~?|Which one is the real me, nya~?|本物の私はどっちにゃ〜？", 3: "이제 진짜로 심술부릴 거다냥!|Now I will be really mean, nya!|もう本気でいじわるするにゃ！" },
     cyber: { 4: "도시 신호 전부 빨간불이다.|Every light in the city is red now.|街の信号は全部赤だ。", 8: "정전 시작. 예쁘게 꺼져 줘.|Blackout time. Go dark for me.|停電開始。きれいに消えて。", 12: "구역 고정. 카메라 전부 돌려.|Zone locked. Turn every camera.|区域固定。カメラを全部向けろ。", 14: "신호 끊는다. 찾아봐.|Cutting my signal. Find me.|信号を切る。探してみろ。", 18: "네 자리에 타이머 걸었어. 18초.|Timer set on your spot. 18 seconds.|君の足元にタイマー。18秒。", 20: "가짜 좌표를 심었어. 믿어 봐.|Fake coordinates planted. Go on, trust them.|偽の座標を仕込んだ。信じてみな。", 3: "안전장치 해제. 끝까지 간다.|Safety off. All the way now.|安全装置解除。最後まで行く。" },

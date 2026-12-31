@@ -63,6 +63,8 @@ const STORY_STAGES = Object.freeze({
   // 속이는 쪽이 주인공인 이야기의 실전. 24편의 추적자는 다른 이야기의 주인공이다.
   22: { role: "mafia", bots: 3, mafias: 1, minutes: 12, rival: 0, ally: 0 },
   24: { role: "mafia", bots: 4, mafias: 1, minutes: 15, rival: 2, ally: 0, jobs: 1, boss: { level: 3, job: "watcher" } },
+  // 시민 편에서 만나는 인물 보스
+  26: { role: "citizen", bots: 5, mafias: 1, minutes: 12, rival: 4, ally: 0, friends: 2, jobs: 3, boss: { level: 4, job: "civilian" } },
 });
 // 주인공이 쓰러졌을 때 친구가 일으켜 주는 횟수
 const STORY_RAISES = 2;
@@ -5342,6 +5344,15 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       for (const player of pair) { relocate(player, randomPointAround(point, 0, 180), now); player.safeUntil = Math.max(Number(player.safeUntil || 0), now + ART_SAFE_MS); }
       recordEveryone(game, now);
       return [point];
+    },
+    // 큰 거짓말에 모두가 달아난다. 제자리에 남는 사람은 거짓말한 보스와, 속지 않은 한 사람뿐이다.
+    panic({ game, boss, others, hero, now }) {
+      const calm = shuffle(others.filter((player) => player !== hero))[0];
+      if (!calm || others.length < 2) return null;
+      recordEveryone(game, now - 1_000);
+      for (const player of others) if (player !== calm) { throwTo(player, randomPointAround(player.position, 800, 1_300), now); tellPlayer(player, "거짓말에 놀라 멀리 달아났습니다.", now); }
+      recordEveryone(game, now);
+      return [];
     },
     // 내가 마피아인 실전의 추적자가 쓰는 기술
     hunt({ game, boss, now }) {

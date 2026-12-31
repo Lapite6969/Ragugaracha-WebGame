@@ -6,7 +6,7 @@
   const WORLDS = Object.freeze({ classic: "클래식", horror: "호러", pink: "핑크핑크", cyber: "사이버펑크", dungeon: "던전", pirate: "해적", space: "우주", dev: "개발자" });
   // 스타일마다 고를 수 있는 캐릭터(assets/cast 의 그림 이름)
   const PEOPLE = Object.freeze({
-    classic: ["classic-mio", "classic-yuzu", "classic-shiro", "classic-haru", "classic-aoi", "classic-chika", "classic-kotone", "classic-hanbyeol", "classic-seoyun", "classic-yuna"], horror: ["horror-sayo", "horror-towa", "horror-shizu", "horror-ren", "horror-kaya", "horror-tsumugi", "horror-chiyo", "horror-lea", "horror-eve", "horror-mori"], pink: ["pink-momo", "pink-sora", "pink-kurumi", "pink-yume", "pink-mochi", "pink-latte", "pink-pudding"],
+    classic: ["classic-mio", "classic-yuzu", "classic-shiro", "classic-haru", "classic-aoi", "classic-chika", "classic-kotone", "classic-jinwoo", "classic-hanbyeol", "classic-seoyun", "classic-yuna"], horror: ["horror-sayo", "horror-towa", "horror-shizu", "horror-ren", "horror-kaya", "horror-tsumugi", "horror-chiyo", "horror-lea", "horror-eve", "horror-mori"], pink: ["pink-momo", "pink-sora", "pink-kurumi", "pink-yume", "pink-mochi", "pink-latte", "pink-pudding"],
     cyber: ["cyber-rei", "cyber-rin", "cyber-mei", "cyber-jin", "cyber-neon", "cyber-arc", "cyber-yuki"], dungeon: ["dungeon-kai", "dungeon-suzu", "dungeon-nemu", "dungeon-saya", "dungeon-ria", "dungeon-serena", "dungeon-miel"], pirate: ["pirate-nagi", "pirate-shiori", "pirate-marie", "pirate-coral", "pirate-isla"],
     space: ["space-nova", "space-luna", "space-stella"], dev: ["dev-pi", "dev-ruby", "dev-lint"],
   });
@@ -14,7 +14,7 @@
   const DRESSES = Object.freeze({/*의상 시작*//*의상 끝*/});
   // 보스. 한 명마다 모습과 그 보스의 테마곡을 함께 준다. 묶음이나 전체 소장에는 들지 않고 따로만 판다.
   // 그림이 완성된 것만 적는다. 마지막 편의 보스가 맨 앞이다. 상점은 이 순서대로 맨 위에 보여 준다.
-  const BOSSES = Object.freeze({/*보스 시작*/classic: ["20", "14", "12", "8", "4"], horror: ["4"], pink: ["4"], pirate: ["20", "18", "14", "12", "8", "4"],/*보스 끝*/});
+  const BOSSES = Object.freeze({/*보스 시작*/classic: ["20", "14", "12", "8", "4", "26"], horror: ["4"], pink: ["4"], pirate: ["20", "18", "14", "12", "8", "4"],/*보스 끝*/});
   // 보스 그림이 모두 끝나면 true 로 바꾼다. 그전에는 상점에 "곧 나옵니다"로 보이기만 하고 살 수 없다.
   const BOSS_OPEN = false;
   const PRICE = Object.freeze({ plate: 3_000, who: 5_000, fx: 9_900, dress: 14_900, boss: 59_000, all: 100_000 });

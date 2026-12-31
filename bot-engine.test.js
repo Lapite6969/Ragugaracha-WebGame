@@ -1806,7 +1806,7 @@ test("스토리 실전에서 주인공은 두 번 다시 일어나고, 세 번�
   internals.rooms.delete(again.id);
 });
 
-test("보스 48명은 저마다 바라는 것이 하나씩 있고, 세 언어로 적혀 있으며 서로 겹치지 않는다", () => {
+test("보스는 저마다 바라는 것이 하나씩 있고, 세 언어로 적혀 있으며 서로 겹치지 않는다", () => {
   const STORY = require("./story-words.js"), wants = [];
   for (const [world, arts] of Object.entries(STORY.ARTS)) for (const number of Object.keys(arts)) {
     const words = STORY.WANTS[world]?.[number]?.split("|") || [];
@@ -1817,12 +1817,12 @@ test("보스 48명은 저마다 바라는 것이 하나씩 있고, 세 언어로
   assert.equal(new Set(wants).size, wants.length);
 });
 
-test("보스 48명의 고유 기술은 모두 쓸 수 있고, 빈틈의 설명이 실제 기록과 늘 맞는다", () => {
+test("보스의 고유 기술은 모두 쓸 수 있고, 빈틈의 설명이 실제 기록과 늘 맞는다", () => {
   const STORY = require("./story-words.js"), { internals } = makeHarness();
   const far = (one, two) => Math.hypot(one.x - two.x, one.y - two.y), cell = (point) => `${Math.floor(point.x / 500)}:${Math.floor(point.y / 500)}`;
   const used = new Map();
   for (const [world, arts] of Object.entries(STORY.ARTS)) {
-    assert.equal(new Set(Object.values(arts).map(([kind]) => kind)).size, 6, `${world}: 여섯 보스의 원리가 모두 달라야 한다`);
+    assert.ok(Object.keys(arts).length >= 6, world); assert.equal(new Set(Object.values(arts).map(([kind]) => kind)).size, Object.keys(arts).length, `${world}: 보스의 원리가 모두 달라야 한다`);
     for (const [stage, [kind]] of Object.entries(arts)) for (let round = 0; round < 3; round += 1) {
       const room = internals.openStory({ playerId: `hero-${world}-${stage}-${round}`, nickname: "주인공", ip: "test", adultOrGuardian: true }, Number(stage), { style: world, lang: "en" });
       const { game } = room, hero = game.players.find((player) => player.id === room.hostId), boss = game.players.find((player) => player.storyBoss), others = game.players.filter((player) => player !== boss);
@@ -1852,6 +1852,7 @@ test("보스 48명의 고유 기술은 모두 쓸 수 있고, 빈틈의 설명�
       if (kind === "steal") { const victim = [...living].sort((one, two) => far(one.position, boss.position) - far(two.position, boss.position))[0]; assert.ok(victim.jobReadyAt >= now + 59_000 && far(victim.position, spots[0]) < 1, label); }
       if (kind === "rewind") assert.ok(moved.length >= 1 && stood && living.length - moved.length >= 1, label);
       if (kind === "puppet") { assert.equal(moved.length, 2, label); assert.ok(moved.every((player) => player.role === "citizen" && player !== hero && cell(player.position) === cell(spots[0])), label); }
+      if (kind === "panic") assert.ok(stood && moved.includes(hero) && living.length - moved.length === 1, label);
       if (kind === "hunt") assert.ok(far(boss.position, spots[0]) <= 220, label);
       if (kind === "eyes") assert.ok(game.watchedCells.length === 2 && cell(spots[0]) === cell(hero.position), label);
       if (kind === "lasso") assert.equal(Boolean(game.groundSeal), round > 0, label);
