@@ -244,6 +244,7 @@
     "horror-tsumugi": { size: [1248, 1824], face: [525, 537, 651], box: [696, 636, 290, 254], moods: [] },
     "horror-chiyo": { size: [1248, 1824], face: [532, 612, 597], box: [728, 860, 273, 238], moods: [] },
     "classic-jinwoo": { size: [1248, 1824], face: [502, 15, 615], box: [622, 262, 322, 300], moods: [] },
+    "classic-guide": { size: [1248, 1824], face: [450, 90, 630], box: [638, 338, 278, 262], moods: [] },
   /*그림 끝*/};
   const ART_FOLDER = "./assets/cast/";
   // 휴대폰과 보통 모니터에는 작은 그림(assets/cast/m)이면 충분하다. 받는 양이 절반이다.
