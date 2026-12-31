@@ -2915,7 +2915,7 @@ function recommendationTargetSelector(action) {
   return "#openPlayers";
 }
 
-const URGENT_TASKS = ["투표하세요.", "투표 제안에 답하세요.", "새 SNS 제보를 확인하세요.", "전력 시설로 이동해 복구하세요.", "전력 시설에서 전력을 복구하세요.", "가까운 화장실로 이동하세요.", "혈흔을 세척하세요."];
+const URGENT_TASKS = ["투표하세요.", "투표 제안에 답하세요.", "인근 목격 행인을 암살하세요.", "가까운 시민을 암살하세요.", "새 SNS 제보를 확인하세요.", "전력 시설로 이동해 복구하세요.", "전력 시설에서 전력을 복구하세요.", "가까운 화장실로 이동하세요.", "혈흔을 세척하세요."];
 // 할 일을 왜 하는지 한 줄로 알려 준다.
 const TASK_REASONS = [
   ["투표하세요", "마피아라고 생각하는 사람을 고르세요."], ["투표 제안", "찬성이 모이면 투표가 시작됩니다."], ["투표를 제안", "찬성이 모이면 투표가 시작됩니다."], ["SNS 제보", "언제 어디서 사건이 났는지 나옵니다."],
@@ -3007,6 +3007,9 @@ function recommendedGameActions(game, me) {
   // 사람이 죽을 수 있거나 때를 기다려야 하는 능력은 할 일로 권하지 않는다.
   const jobIsUseful = Boolean(ownJobAction(me)) && !["bomber", "ninja", "game_master", "martial_artist", "sniper"].includes(me.jobId) && !jobBlockReason(game, me);
   if (me.role === "mafia") {
+    // 암살할 수 있는 순간과 목격자를 막을 수 있는 순간은 금방 지나가므로 가장 먼저 권한다.
+    const closeWitness = (game.mafiaBystanders || []).some((target) => Number(target.distance) <= 20);
+    if (closeWitness) add("인근 목격 행인을 암살하세요.");
     if (Number(game.myBloodRisk || 0) > 0) {
       const restroomNearby = (world.restrooms || []).some((restroom) => Number(restroom.distance) <= 10);
       if (waterActive) add("수도 공급이 되돌아오면 혈흔을 세척하세요.");
@@ -3016,6 +3019,13 @@ function recommendedGameActions(game, me) {
       else add("가까운 화장실로 이동하세요.");
       return actions;
     }
+    const coordinates = new Map((game.nearbyCoordinates || []).map((player) => [player.id, player]));
+    const closeCitizen = (game.assassinationTargets || []).some((target) => {
+      const point = coordinates.get(target.id);
+      return point?.alive && (point.reachable || Number(point.distance) <= 20);
+    });
+    const assassinationReady = Number(game.assassinationReadyAt || game.assassinationClientReadyAt || 0) <= now;
+    if (!closeWitness && closeCitizen && assassinationReady) add("가까운 시민을 암살하세요.");
     if (!task && !hack && !facilities.power?.active && powerReady) {
       add(near(facilities.power)
         ? "\uC804\uB825 \uC2DC\uC124\uC744 \uD574\uD0B9\uD558\uC138\uC694."
@@ -3035,18 +3045,11 @@ function recommendedGameActions(game, me) {
       && (world.vehicles?.length || 0) > 0) {
       add("\uBC84\uC2A4 \uC6B4\uD589\uC744 \uC911\uB2E8\uD558\uC138\uC694.");
     }
-    const coordinates = new Map((game.nearbyCoordinates || []).map((player) => [player.id, player]));
-    const closeCitizen = (game.assassinationTargets || []).some((target) => {
-      const point = coordinates.get(target.id);
-      return point?.alive && (point.reachable || Number(point.distance) <= 20);
-    });
-    const closeWitness = (game.mafiaBystanders || []).some((target) => Number(target.distance) <= 20);
     const teleportReady = Number(game.teleportReadyAt || game.teleportClientReadyAt || 0) <= now;
-    const assassinationReady = Number(game.assassinationReadyAt || game.assassinationClientReadyAt || 0) <= now;
-    if (closeWitness) add("\uC778\uADFC \uBAA9\uACA9 \uD589\uC778\uC744 \uC554\uC0B4\uD558\uC138\uC694.");
-    else if (closeCitizen && assassinationReady) add("\uAC00\uAE4C\uC6B4 \uC2DC\uBBFC\uC744 \uC554\uC0B4\uD558\uC138\uC694.");
-    else if (!closeCitizen && !closeWitness && teleportReady) add("\uC2DC\uBBFC \uC704\uCE58\uB85C \uC21C\uAC04\uC774\uB3D9\uD558\uC138\uC694.");
-    else if (!closeCitizen && loneCitizen(game)) add("가까운 시민에게 이동하세요.");
+    if (!closeCitizen && !closeWitness) {
+      if (teleportReady) add("시민 위치로 순간이동하세요.");
+      else if (loneCitizen(game)) add("가까운 시민에게 이동하세요.");
+    }
     if (state.appUnread.social) add("\uC0C8 SNS \uC81C\uBCF4\uB97C \uD655\uC778\uD558\uC138\uC694.");
     add("\uCC38\uAC00\uC790 \uC704\uCE58\uC640 \uAE30\uB85D\uC744 \uD655\uC778\uD558\uC138\uC694.");
   } else {

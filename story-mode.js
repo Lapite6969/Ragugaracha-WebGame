@@ -521,11 +521,12 @@ const hideStoryCard = () => { $("storyTalk").classList.remove("is-card"); $("tal
 function bossArtRow(number, stage) {
   const art = STORY.ARTS[story.world][number], title = stage.mafia ? "추적자의 기술" : "보스의 기술";
   if (!art) return `<dt>${title}</dt><dd data-raw>${storyText(stage.trait)}</dd>`;
-  return `<dt>${title}</dt><dd data-raw><b>${storyText(art[1])}</b> · ${storyText(art[2])}</dd><dt>${stage.mafia ? "피하는 법" : "빈틈"}</dt><dd data-raw>${storyText(STORY.HOLES[art[0]])}</dd>`;
+  return `<dt>${title}</dt><dd><b data-raw>${storyText(art[1])}</b> · ${storyText(art[2])}</dd><dt>${stage.mafia ? "피하는 법" : "빈틈"}</dt><dd>${storyText(STORY.HOLES[art[0]])}</dd>`;
 }
 const BOSS_ART_MS = 9_000, BOSS_HOLE_MS = 80_000;
 let bossArtSeen = "", bossArtAt = 0, bossArtTimer = 0;
 // 기술을 쓴 순간에는 보스의 그림과 기술 이름이 위쪽에 잠깐 나온다. 돌려주는 글은 목표 줄에 남는 빈틈이다.
+// 칸 이름은 지도와 기록에 나오는 그 세계의 이름이어야 찾을 수 있으므로, 이름만 빼고 세계의 말로 바꾸게 둔다.
 function showBossArt(tale) {
   const art = STORY.ARTS[tale.world]?.[tale.stage], { id, at, spots } = tale.art;
   if (!art) return null;
@@ -536,7 +537,7 @@ function showBossArt(tale) {
     if (!first) {
       if (!$("bossArt")) document.body.insertAdjacentHTML("beforeend", '<aside id="bossArt" class="boss-art" role="status"></aside>');
       story.world = tale.world;
-      $("bossArt").innerHTML = `<img src="${storyPicture(tale.stage, true)}" alt="" /><div><small data-raw>${storyText(STORY.WORLDS[tale.world].boss[tale.stage][0])}</small><b data-raw>${storyText(art[1])}</b><p data-raw>${storyText(art[2])}</p><p class="boss-art-hole"><i>${mafia ? "피하는 법" : "빈틈"}</i><span data-raw>${hole}</span></p></div>`;
+      $("bossArt").innerHTML = `<img src="${storyPicture(tale.stage, true)}" alt="" /><div><small data-raw>${storyText(STORY.WORLDS[tale.world].boss[tale.stage][0])}</small><b data-raw>${storyText(art[1])}</b><p>${storyText(art[2])}</p><p class="boss-art-hole"><i>${mafia ? "피하는 법" : "빈틈"}</i><span>${hole}</span></p></div>`;
       $("bossArt").dataset.world = tale.world;
       $("bossArt").classList.add("is-shown");
       clearTimeout(bossArtTimer);
@@ -544,7 +545,7 @@ function showBossArt(tale) {
       playSfx("danger");
     }
   }
-  return Date.now() - bossArtAt < BOSS_HOLE_MS ? `<b>${mafia ? "피하는 법" : "빈틈"}</b><span data-raw>${mafia ? "" : `${where} · `}${hole}</span>` : null;
+  return Date.now() - bossArtAt < BOSS_HOLE_MS ? `<b>${mafia ? "피하는 법" : "빈틈"}</b><span>${mafia ? "" : `${where} · `}${hole}</span>` : null;
 }
 
 const storyFriendIn = (id) => Boolean(state.room?.story?.friends?.includes(id));
