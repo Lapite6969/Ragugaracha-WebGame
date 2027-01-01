@@ -103,9 +103,11 @@ const WHO_VOICES = Object.freeze([
   "pirate-nagi", "pirate-shiori",
   "space-kyo", "space-nana", "space-toki", "space-yuri",
 ]);
+// 인물이 보스로 나오는 모습은 그 인물의 목소리를 그대로 쓴다.
+const BOSS_VOICE_OF = Object.freeze({ "classic-26": "classic-jinwoo" });
 function wornVoice(clip) {
   if (state.room?.story || !STYLE_VOICES.includes(clip)) return "";
-  const who = /^[a-z]+-[a-z]+/.exec(myLook()?.who || "")?.[0];
+  const look = myLook()?.who || "", who = BOSS_VOICE_OF[look] || /^[a-z]+-(?:[a-z]+|\d+)/.exec(look)?.[0];
   return WHO_VOICES.includes(who) ? `./assets/voice/who/${who}/ko-${clip}.mp3?v=1` : "";
 }
 function playStyleVoice(name) {

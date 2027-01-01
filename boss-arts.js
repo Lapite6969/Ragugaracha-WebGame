@@ -1,5 +1,5 @@
 "use strict";
-// 보스 49명의 고유 기술. 이름과 설명은 story-words.js 의 ARTS 에 있다. 49명의 원리는 모두 다르다.
+// 보스 51명의 고유 기술. 이름과 설명은 story-words.js 의 ARTS 에 있다. 51명의 원리는 모두 다르다.
 // 브론즈와 실버 보스(4편, 8편)의 기술에는 배우는 사람을 위한 빈틈이 있다. 글은 HOLES 에 있고, 거리와 시간이 늘 맞아야 한다.
 // 골드 보스부터는 빈틈이 없다. 기술은 되풀이할수록 세지고, 피하지 못하면 붙잡힌다. 누가 썼는지는 기록으로 드러나지 않는다.
 // bot-engine.test.js 가 빈틈의 글과 실제가 맞는지, 그리고 빈틈 없는 기술에서 보스가 도드라지지 않는지를 잰다.
@@ -152,6 +152,38 @@ module.exports = function makeBossArts(engine) {
       return { later: again(power, 15_000, scare) };
     },
 
+    // 온 도시의 말소리와 기록이 사라진다. 표시된 전화를 받으면 돌아온다. 쓸수록 더 여러 번 걸려 온다.
+    ring({ game, boss, hero, now, power }) {
+      let booth = around(hero.position, 600, 1_000), left = power, limit = 30, rang = 0, over = false;
+      const quiet = (at) => { const lasts = (limit - rang) * 1_000; game.mutedUntil = at + lasts; hush(game, at, lasts); };
+      const miss = (at) => {
+        if (over || !hero.alive) return;
+        over = true;
+        game.mutedUntil = 0;
+        hold(game, hero, at + 6_000 + power * 2_000, at, "전화를 받지 못했습니다. 벨 소리에 잠시 움직일 수 없습니다.");
+        sight(boss, hero, at);
+        strike(boss, at);
+      };
+      const look = (at, show) => {
+        if (over || !hero.alive || far(hero.position, booth) > 120) return;
+        left -= 1;
+        if (!left) { over = true; game.mutedUntil = 0; game.recordsOffUntil = Math.min(Number(game.recordsOffUntil || 0), at); tellPlayer(hero, "전화를 받았습니다. 소리와 기록이 돌아옵니다.", at, true); return show({ spots: [booth] }); }
+        booth = around(hero.position, 500, 800);
+        limit = 25; rang = 0;
+        tellPlayer(hero, "전화를 받았지만, 다른 곳에서 또 울립니다. 25초 안에 받으세요.", at, true);
+        show({ spots: [booth] });
+      };
+      quiet(now);
+      tellPlayer(hero, "온 도시의 소리가 사라졌습니다. 30초 안에 표시된 전화를 받으세요.", now, true);
+      return { spots: [booth], later: every(1_000, 30_000 + (power - 1) * 25_000, (at, show) => {
+        if (over) return;
+        rang += 1;
+        look(at, show);
+        if (over) return;
+        if (rang >= limit) miss(at); else quiet(at);
+      }) };
+    },
+
     // ===== 호러 =====
     // 가장 외로운 사람을 태우고 사라졌다가, 보스가 있는 곳에 내려 준다.
     coach({ game, boss, others, now }) {
@@ -237,6 +269,34 @@ module.exports = function makeBossArts(engine) {
         sight(boss, hero, at);
         strike(boss, at);
         hold(game, hero, at + 4_000 + power * 2_000, at, "가면 쓴 사람들에게 둘러싸였습니다. 잠시 움직일 수 없습니다.");
+      }]] };
+    },
+
+    // 모두가 한 집에 갇힌다. 나가면 반대쪽으로 들어온다. 기록기까지 가서 퇴근 도장을 찍어야 나갈 수 있고, 쓸수록 기록기가 자리를 옮긴다.
+    overtime({ game, boss, hero, others, now, power }) {
+      const half = 700, home = { x: Math.max(half, Math.min(WORLD_SIZE - half, hero.position.x)), y: Math.max(half, Math.min(WORLD_SIZE - half, hero.position.y)) }, zone = square(home, half), inside = new Set([boss, ...others]);
+      const somewhere = (point, from, to) => { for (let tries = 0; tries < 200; tries += 1) { const spot = around(point, from, to); if (inZone(spot, square(home, half - 120))) return spot; } return { ...home }; };
+      const wrap = (value, from, size) => value < from ? value + size : value >= from + size ? value - size : value;
+      let clock = somewhere(hero.position, 450, 800), moves = power - 1;
+      for (const player of inside) if (player !== hero && player.alive) shove(boss, player, somewhere(home, 150, 900), now, "문을 열었더니 다시 입구였습니다. 집에 갇혔습니다.");
+      blur(game, now);
+      tellPlayer(hero, "집에 갇혔습니다. 30초 안에 표시된 기록기에서 퇴근 도장을 찍으세요.", now, true);
+      const loop = (at, show) => {
+        if (hero.alive && inside.has(hero) && far(hero.position, clock) <= 120) {
+          if (moves > 0) { moves -= 1; clock = somewhere(hero.position, 400, 700); tellPlayer(hero, "기록기가 다른 방으로 옮겨 갔습니다.", at, true); show({ spots: [clock], zones: [zone] }); }
+          else { inside.delete(hero); tellPlayer(hero, "퇴근 도장을 찍었습니다. 이제 나갈 수 있습니다.", at, true); show({ spots: [], zones: [zone] }); }
+        }
+        for (const player of inside) if (player.alive && !inZone(player.position, zone)) {
+          relocate(player, { x: wrap(player.position.x, zone.x, zone.w), y: wrap(player.position.y, zone.y, zone.h) }, at);
+          if (player === hero) tellPlayer(hero, "문을 열었더니 다시 입구였습니다.", at, true);
+        }
+      };
+      return { spots: [clock], zones: [zone], later: [...every(1_000, 29_000, loop), [30_000, (at, show) => {
+        const late = struck([...inside], hero, () => true);
+        for (const player of late) { if (player !== hero) shove(boss, player, blow(player), at, "야근이 길어져 멀리 내보내졌습니다."); else { hold(game, hero, at + 6_000 + power * 2_000, at, "퇴근하지 못했습니다. 야근이 끝날 때까지 움직일 수 없습니다."); sight(boss, hero, at); } }
+        blur(game, at);
+        strike(boss, at);
+        show({ zones: [] });
       }]] };
     },
 
@@ -708,6 +768,7 @@ module.exports = function makeBossArts(engine) {
   function clear(game) {
     game.guises = null;
     game.recordsOffUntil = 0;
+    game.mutedUntil = 0;
     game.watchedCells = (game.watchedCells || []).filter((cell) => !cell.art);
     game.golds = (game.golds || []).filter((gold) => !gold.art);
   }

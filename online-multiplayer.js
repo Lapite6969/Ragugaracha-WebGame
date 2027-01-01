@@ -67,6 +67,7 @@ const STORY_STAGES = Object.freeze({
   24: { role: "mafia", bots: 4, mafias: 1, minutes: 15, boss: 3 },
   // 시민 편에서 만나는 인물 보스
   26: { role: "citizen", bots: 5, mafias: 1, minutes: 12, friends: 2, boss: 4 },
+  27: { role: "citizen", bots: 6, mafias: 1, minutes: 12, friends: 2, boss: 4 },
 });
 // 주인공이 쓰러졌을 때 친구가 일으켜 주는 횟수
 const STORY_RAISES = 2;
@@ -2977,6 +2978,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       if (!actor.alive && !spectatorOnly) actionError("관전 중에는 채팅을 보낼 수 없습니다.");
       const text = cleanText(data.text, 240);
       if (!text) actionError("메시지를 입력해 주세요.");
+      if (soundless(game)) actionError("지금은 소리가 나지 않습니다. 표시된 전화를 먼저 받으세요.");
       const personaId = spectatorOnly ? actor.id : actor.role === "mafia" ? actor.activePersonaId : actor.id;
       if (!personaId || (!spectatorOnly && actor.role === "mafia" && !actor.ownedPersonaIds.includes(personaId))) actionError("사용할 프로필을 확인할 수 없습니다.");
       const constraints = spectatorOnly ? [] : game.profileChatConstraints.get(personaId) || [];
@@ -3324,7 +3326,10 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     const target = isReply ? null : impersonatedBy(game, bot);
     return target && !text.includes(target.nickname) ? target : null;
   }
+  // 기본 테마 27편 보스의 기술. 온 도시의 소리가 사라진 동안에는 아무도 말할 수 없다. 투표가 열리면 말할 수 있다.
+  const soundless = (game, now = Date.now()) => now < Number(game.mutedUntil || 0) && game.voteState?.status !== "active";
   function botChat(game, bot, text, now = Date.now(), replyToId = null, meta = null) {
+    if (soundless(game, now)) return;
     const personaId = bot.role === "mafia" ? (bot.activePersonaId || bot.id) : bot.id;
     const shownAs = botDisguise(game, bot, text, Boolean(replyToId) || meta?.intent === "life");
     const constraints = game.profileChatConstraints.get(personaId) || [];

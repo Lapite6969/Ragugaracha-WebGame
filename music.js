@@ -66,7 +66,7 @@ const MUSIC = (() => {
   const reading = () => document.body.classList.contains("story-talking") && typeof story === "object" && Boolean(story.world);
   // 어두운 곡은 그 이야기에서 정말로 무거워지는 장면에서만 나온다. 자리는 이야기마다 다르다(새 이야기를 넣을 때 함께 적는다).
   const DARK_PARTS = Object.freeze({
-    "classic-mio": [13, 15], "classic-haru": [9, 10, 11, 14], "classic-aoi": [7], "horror-sayo": [8, 12, 13], "horror-ren": [6, 9, 11, 12], "horror-kaya": [5, 6],
+    "classic-mio": [13, 15], "classic-haru": [9, 10, 11, 14], "classic-aoi": [7], "classic-natsu": [6, 8], "horror-sayo": [8, 12, 13], "horror-ren": [6, 9, 11, 12], "horror-kaya": [5, 6], "horror-nao": [6, 8],
     "pink-momo": [9, 14], "pink-yume": [9, 11, 12], "pink-hina": [8], "cyber-rei": [4, 9, 10, 13], "cyber-jin": [3, 11, 14], "cyber-aki": [8],
     "dungeon-kai": [5, 10, 11], "dungeon-saya": [4, 9, 13], "dungeon-risa": [6, 7], "pirate-nagi": [12, 16], "pirate-shiori": [9, 11], "pirate-umi": [7],
     "space-toki": [9, 10], "space-kyo": [3, 8, 10], "space-arisa": [6], "dev-shin": [6, 10], "dev-sae": [6, 7, 9], "dev-chise": [5, 7],
@@ -84,7 +84,7 @@ const MUSIC = (() => {
   function follow() { if (hearing && bossFight()) hush(); else if (nameNow() !== wanted) void update(); }
   function load(name) {
     if (!files.has(name)) {
-      const job = fetch(`./assets/music/${name}.mp3?v=15`).then((response) => { if (!response.ok) throw new Error(String(response.status)); return response.arrayBuffer(); }).then((data) => context.decodeAudioData(data));
+      const job = fetch(`./assets/music/${name}.mp3?v=16`).then((response) => { if (!response.ok) throw new Error(String(response.status)); return response.arrayBuffer(); }).then((data) => context.decodeAudioData(data));
       job.catch(() => files.delete(name));
       files.set(name, job);
       // 풀어 놓은 소리는 자리를 많이 차지하므로 최근 두 곡만 둔다.
@@ -147,7 +147,7 @@ const MUSIC = (() => {
     const mine = hearing = { id, tell, since: 0 };
     tell();
     void update();
-    if (!clips.has(id)) clips.set(id, fetch(`./assets/music/hear/${id}.mp3?v=15`).then((response) => { if (!response.ok) throw new Error(String(response.status)); return response.arrayBuffer(); }).then((data) => context.decodeAudioData(data)));
+    if (!clips.has(id)) clips.set(id, fetch(`./assets/music/hear/${id}.mp3?v=16`).then((response) => { if (!response.ok) throw new Error(String(response.status)); return response.arrayBuffer(); }).then((data) => context.decodeAudioData(data)));
     let sound;
     try { sound = await clips.get(id); } catch { clips.delete(id); if (hearing === mine) { hush(); tell(true); } return; }
     if (hearing !== mine) return;

@@ -54,7 +54,7 @@ test("컷씬마다 그림이 있고 이야기에서 쓰인다", () => {
   for (const file of fs.readdirSync(path.join(__dirname, "assets/story")).filter((name) => name.endsWith("-ko.json"))) for (const beat of JSON.parse(read(`assets/story/${file}`)).flat()) if ((beat[0] === "b" && beat[2]) || (beat[0] === "c" && beat[1])) used.add(`${file.split("-")[0]}-${beat[1]}`);
   for (const [name, { shots }] of Object.entries(CUTS)) {
     assert(used.has(name), `${name} 이야기에 없음`);
-    for (const file of shots.length > 1 ? shots.map((_, index) => `${name}-${index + 1}`) : [name]) for (const size of ["", "m/"]) { assert(fs.statSync(path.join(folder, size, `${file}.webp`)).size > 20_000, size + file); wanted.add(`${size}${file}.webp`); }
+    for (const file of shots.length > 1 ? shots.map((shot, index) => `${name}-${shot[6] || index + 1}`) : [name]) for (const size of ["", "m/"]) { assert(fs.statSync(path.join(folder, size, `${file}.webp`)).size > 20_000, size + file); wanted.add(`${size}${file}.webp`); }
   }
   for (const size of ["", "m/"]) if (fs.existsSync(path.join(folder, size))) for (const file of fs.readdirSync(path.join(folder, size)).filter((name) => name.endsWith(".webp"))) assert(wanted.has(size + file), `${size}${file} 쓰이지 않음`);
 });

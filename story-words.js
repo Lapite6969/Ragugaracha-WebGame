@@ -31,6 +31,8 @@
     { n: 24, title: "나를 아는 사람|The One Who Knows Me|私を知っている人", fight: true, boss: true, mafia: true, tier: "platinum", goal: "일이 끝나면 바로 자리를 떠나, 기록이 겹치지 않게 하기|Leave right after each kill so your record does not match|終えたらすぐに離れ、記録が重ならないようにする", trait: "한 칸을 골라 모두에게 보여 줍니다|Watches one area and shows it to everyone|1マスを選んで全員に見せます" },
     // 시민 편에서 만나는 인물 보스(기본 테마 아오이 편의 이진우)
     { n: 26, title: "가장 큰 거짓말|The Biggest Lie|いちばん大きなうそ", fight: true, boss: true, tier: "master", goal: "거짓 신고에 속지 말고, 소동이 나기 전의 기록으로 찾기|Ignore the false reports and go by the records from before the panic|うその通報にだまされず、騒ぎの前の記録で探す" },
+    // 새 이웃의 이야기에 나오는 보스(기본 테마 나츠 편의 뮤트, 호러 나오 편의 오버타임)
+    { n: 27, title: "끝나지 않는 밤|The Night That Won't End|終わらない夜", fight: true, boss: true, tier: "master", goal: "표시된 자리로 먼저 가고, 기록이 돌아오면 다시 견주기|Go to the marked spot first, and compare again once the records return|まず印の場所へ行き、記録が戻ったらもう一度見比べる" },
   ];
   // 친구의 질문: [질문, 좋은 답, 그 대답, 다른 답, 그 대답, 함께 볼 말과 기록]. 게임에서 이기는 데 꼭 필요한 생각만 묻는다.
   const ASKS = {
@@ -146,6 +148,7 @@
         20: ["검은 우산|Black Umbrella|黒い傘", "기록은 전부 형사님이 쓰신 거예요. 저는 커피만 드렸고요.|You wrote every record, Detective. I only served the coffee.|記録は全部、刑事さんが書いたものです。僕はコーヒーを出しただけ。", "…비가, 그쳤네요.|...The rain has stopped.|…雨が、やみましたね。"],
         24: ["수첩 든 형사|The Detective With the Notebook|手帳の刑事", "멈춰요. 이번에는, 그냥 지나치지 않아요.|Stop right there. This time, I won't walk past you.|止まって。今度は、通りすぎません。", "…커피 향. 늘, 여기 있었구나.|...The smell of coffee. You were here all along.|…コーヒーの香り。ずっと、ここにいたんだ。"],
         26: ["블러프|Bluff|ブラフ", "저는 여러분 편입니다. 정말로요.|I am on your side. Truly.|私は皆さんの味方です。本当に。", "…어. 왜, 안 속지?|...Huh. Why is nobody falling for it?|…あれ。どうして、だまされないんです？"],
+        27: ["뮤트|Mute|ミュート", "(노란 쪽지) 시간이 다 됐습니다. 이제, 조용히 해 주세요.|(A yellow note) We are out of time. Now, please be quiet.|（黄色いメモ）お時間になりました。もう、静かにしてください。", "(노란 쪽지) …벨이, 아직 울려요. 누가 좀, 받아 주세요.|(A yellow note) ...It's still ringing. Please, somebody answer it.|（黄色いメモ）…ベルが、まだ鳴っています。誰か、出てください。"],
       },
     },
     horror: {
@@ -183,6 +186,7 @@
         18: ["피에로|Pierrot|ピエロ", "와 줬구나! 앉아, 앉아! 빈자리가 있으면 안 되거든!|You came! Sit, sit! There must be no empty seats!|来てくれたのね！座って、座って！空席があっちゃだめなの！", "…박수가, 그쳤어.|...The applause has stopped.|…拍手が、やんだ。"],
         20: ["블랭크|Blank|ブランク", "아무도 부르지 않는 사람은, 내 것이야.|Those no one calls for are mine.|誰にも呼ばれない人は、私のもの。", "…부르는 소리가, 들려.|...I can hear someone calling.|…呼ぶ声が、聞こえる。"],
         24: ["빨간 리본|Red Ribbon|赤いリボン", "여기 있죠. 숨소리, 들려요.|You are in there. I can hear you breathing.|いるんでしょう。息、聞こえますよ。", "…역시. 늦게라도, 대답해 주네요.|...I knew it. You do answer, even if it is late.|…やっぱり。遅くても、返事、してくれるんですね。"],
+        27: ["오버타임|Overtime|オーバータイム", "아직. 안. 끝났어요. 한 명만 안에 있으면. 안 끝나요.|Not. Over. Yet. If just one stays inside. It won't end.|まだ。終わって。ません。一人だけ中にいれば。終わらない。", "…여섯 시. 여섯 시가, 되어도. 괜찮아요?|...Six. If it turns six. Will that be all right?|…六時。六時に、なっても。大丈夫ですか？"],
       },
     },
     pink: {
@@ -424,7 +428,7 @@
     space: ["dimension_walker", "watcher", "astronaut", "racer", "doctor", "politician"],
     dev: ["power_worker", "social_admin", "architect", "racer", "doctor", "influencer"],
   };
-  const JOB_STAGES = { 5: 0, 6: 0, 8: 0, 13: 1, 14: 1, 16: 1, 17: 2, 18: 2, 20: 2, 26: 1 };
+  const JOB_STAGES = { 5: 0, 6: 0, 8: 0, 13: 1, 14: 1, 16: 1, 17: 2, 18: 2, 20: 2, 26: 1, 27: 2 };
   // 그 편에서 내가 맡는 직업. 정해지지 않은 편은 일반인이다.
   const jobAt = (style, stage) => JOB_STAGES[stage] === undefined ? "civilian" : (JOBS[style] || JOBS.classic)[JOB_STAGES[stage]];
   // 직업을 배우기 전에 안내역이 하는 말
@@ -480,6 +484,7 @@
       18: "모두가 와 주는 생일.|A birthday that everyone comes to.|みんなが来てくれる誕生日。",
       20: "누가 나에게 이름을 물어봐 주는 것.|For someone to ask me my name.|誰かが私の名前を聞いてくれること。",
       26: "따뜻한 의자, 딸기잼 빵, 그리고 무슨 말이든 믿어 주는 얼굴들.|A warm chair, strawberry jam bread, and faces that believe every word.|あたたかい椅子と、いちごジャムのパンと、何でも信じてくれる顔。",
+      27: "벨이 울리지 않는 하룻밤.|One night when the phone doesn't ring.|ベルの鳴らない、たった一晩。",
     },
     horror: {
       4: "그 밤에 두고 온 마지막 손님을 태우는 것.|To carry the last guest I left behind that night.|あの夜、置いてきた最後の客を乗せること。",
@@ -488,6 +493,7 @@
       14: "눈을 감아도 사라지지 않는 사람.|Someone who stays even when I close my eyes.|目を閉じても、消えない人。",
       18: "빈자리 하나 없는 객석.|A full house, without one empty seat.|空席ひとつない客席。",
       20: "아무도 부르지 않는 사람을 모두 제 곁에 두는 것.|To keep everyone no one calls for close beside it.|誰にも呼ばれない人を、みんなそばに置くこと。",
+      27: "아무도 떠나지 않아도 되는, 여섯 시가 오지 않는 하루.|A day that never reaches six, so that no one ever has to leave.|誰も行かなくていい、六時の来ない一日。",
     },
     pink: {
       4: "다시는 놓지 않는 포옹.|A hug that never lets go.|もう二度と離さない抱っこ。",
@@ -549,6 +555,7 @@
       18: ["party", "생일 초대장|Birthday Invitation|誕生日の招待状", "생일잔치에 모두를 부릅니다. 안 가면 끌려가고, 늦게 나오면 촛불이 터집니다.|Invites everyone to a birthday party. Skip it and you are dragged in. Stay too long and the candles explode.|全員を誕生日会に招きます。行かなければ引きずられ、出るのが遅いとろうそくがはじけます。"],
       20: ["triple", "우산 속의 세 사람|Three Under the Umbrella|傘の中の三人", "모두의 기록을 한 우산 아래로 모으고, 쉬지 않고 다시 암살합니다.|Gathers everyone's records under one umbrella, and can kill again without rest.|全員の記録をひとつの傘の下に集め、休まずにまた暗殺します。"],
       26: ["panic", "세상에서 제일 큰 거짓말|The Biggest Lie in the World|世界でいちばん大きなうそ", "“범인이 바로 옆에 있다!” 모두가 달아나고 거짓 신고가 쏟아집니다.|“The killer is right beside you!” Everyone runs, and false reports pour in.|「犯人はすぐ隣にいる！」みんなが逃げ出し、うその通報があふれます。"],
+      27: ["ring", "받아야 끝나는 전화|The Phone That Must Be Answered|出るまで終わらない電話", "온 도시의 말소리와 기록을 지웁니다. 표시된 전화를 받아야 돌아옵니다. 쓸수록 더 여러 번 걸려 옵니다.|Wipes out every voice and record in the city. Answer the marked phone to bring them back. It rings more times with each use.|街じゅうの声と記録を消します。印のついた電話に出ると戻ります。使うほど、何度もかかってきます。"],
     },
     horror: {
       4: ["coach", "마지막 승객|Last Passenger|最後の乗客", "가장 외로운 사람을 마차에 태우고 15초 동안 사라집니다.|Takes the loneliest person into the coach and vanishes for 15 seconds.|いちばん孤独な人を馬車に乗せ、15秒間姿を消します。"],
@@ -557,6 +564,7 @@
       14: ["vanish", "눈 깜빡임|The Blink|まばたき", "안개가 나만 남기고 모두를 지웁니다. 안개 속에서 나를 찾아옵니다.|The fog erases everyone but you. Then something in the fog comes looking.|霧があなた以外の全員を消します。霧の中から、あなたを探しに来ます。"],
       18: ["cards", "천막 뒤섞기|Shuffled Tents|テントまぜ", "내 둘레의 칸을 카드처럼 뒤섞습니다. 쓸수록 더 많은 칸이 섞입니다.|Shuffles the areas around you like cards. Each use shuffles more of them.|あなたのまわりのマスをカードのように混ぜます。使うたびに、混ざるマスが増えます。"],
       20: ["masks", "가면 나눠 주기|Handing Out Masks|仮面くばり", "가면 쓴 사람들이 나를 둘러싸고, 내가 어디 있는지 보스에게 알립니다.|Masked people surround you and tell the boss where you are.|仮面の人たちがあなたを囲み、どこにいるかをボスに知らせます。"],
+      27: ["overtime", "여섯 시 일 분 전|One Minute to Six|六時一分前", "모두를 한 집에 가둡니다. 나가면 반대쪽 입구로 돌아옵니다. 기록기에 퇴근 도장을 찍어야 나갈 수 있습니다.|Locks everyone in one house. Leave, and you come back in on the other side. Only by stamping out at the time clock can you go.|全員を一つの家に閉じ込めます。出ると反対側の入口に戻ります。タイムレコーダーに退勤の判子を押せば出られます。"],
     },
     pink: {
       4: ["hug", "안아 줘냥|Hug Me, Meow|抱っこしてにゃ", "한 사람을 꼭 안고 40초 동안 놓아주지 않습니다.|Hugs one person tight and won't let go for 40 seconds.|一人をぎゅっと抱きしめ、40秒間離しません。"],
@@ -627,8 +635,8 @@
   };
   // 보스전의 단계가 바뀔 때 보스가 하는 말. 2단계는 보스마다 제 능력을 드러내고, 3단계는 그 스타일의 마지막 결전이다.
   const PHASES = {
-    classic: { 4: "버스 전부 세워! 이제 걸어 보시지!|Stop every bus! Try walking now!|バスを全部止めろ！歩いてみな！", 8: "불 끈다. 이제 나만 보이지.|Lights out. Now only I can see.|明かりを消す。見えるのは俺だけだ。", 12: "이 냄새… 딸기잼이군요.|That smell… strawberry jam.|このにおい…いちごジャムですね。", 14: "야옹. 방금 뒤에 있었는데.|Meow. I was right behind you.|にゃオ。今、後ろにいたのに。", 18: "초대장 받았지? 이번에는 다 올 거지?|You got my invitation, right? You'll all come this time?|招待状、届いたよね？今度はみんな来てくれるよね？", 20: "네 지도에 있는 나, 정말 나일까?|The me on your map. Is it really me?|地図の中の私は、本当に私かな？", 3: "여기까지 오다니. 이제 봐주지 않아!|You made it this far. No more mercy!|ここまで来たか。もう手加減はしない！", 26: "불이야! 다들 뛰세요!|Fire! Everybody run!|火事だ！みんな逃げて！" },
-    horror: { 4: "말들이 모두 멈췄다. 네 발소리만 남았어.|The horses have all stopped. Only your steps remain.|馬は皆止まった。残るはお前の足音だけ。", 8: "마지막 촛불도… 내 것이다.|The last candle… is mine too.|最後のろうそくも…私のものだ。", 12: "종이 울렸다. 이제 아무도 나가지 못한다.|The bell has rung. No one leaves now.|鐘が鳴った。もう誰も出られない。", 14: "뒤를… 돌아보지 마라.|Do not… look back.|後ろを…振り返るな。", 18: "자, 천막을 섞어 볼까. 어디에 있는지 맞혀 보렴.|Now, shall we shuffle the tents? Guess where I am.|さあ、テントを混ぜようか。どこにいるか当ててごらん。", 20: "이름을 불러 줄 사람이… 있기는 한가?|Is there anyone… who would call your name?|名前を呼んでくれる人は…いるのか？", 3: "아침은… 오지 않는다.|Morning… will not come.|朝は…来ない。" },
+    classic: { 27: "(노란 쪽지) 조용히. 조용히. 조용히.|(A yellow note) Quiet. Quiet. Quiet.|（黄色いメモ）静かに。静かに。静かに。", 4: "버스 전부 세워! 이제 걸어 보시지!|Stop every bus! Try walking now!|バスを全部止めろ！歩いてみな！", 8: "불 끈다. 이제 나만 보이지.|Lights out. Now only I can see.|明かりを消す。見えるのは俺だけだ。", 12: "이 냄새… 딸기잼이군요.|That smell… strawberry jam.|このにおい…いちごジャムですね。", 14: "야옹. 방금 뒤에 있었는데.|Meow. I was right behind you.|にゃオ。今、後ろにいたのに。", 18: "초대장 받았지? 이번에는 다 올 거지?|You got my invitation, right? You'll all come this time?|招待状、届いたよね？今度はみんな来てくれるよね？", 20: "네 지도에 있는 나, 정말 나일까?|The me on your map. Is it really me?|地図の中の私は、本当に私かな？", 3: "여기까지 오다니. 이제 봐주지 않아!|You made it this far. No more mercy!|ここまで来たか。もう手加減はしない！", 26: "불이야! 다들 뛰세요!|Fire! Everybody run!|火事だ！みんな逃げて！" },
+    horror: { 27: "연장. 연장. 아무도. 집에 안 가요.|Extended. Extended. Nobody. Goes home.|延長。延長。誰も。帰りません。", 4: "말들이 모두 멈췄다. 네 발소리만 남았어.|The horses have all stopped. Only your steps remain.|馬は皆止まった。残るはお前の足音だけ。", 8: "마지막 촛불도… 내 것이다.|The last candle… is mine too.|最後のろうそくも…私のものだ。", 12: "종이 울렸다. 이제 아무도 나가지 못한다.|The bell has rung. No one leaves now.|鐘が鳴った。もう誰も出られない。", 14: "뒤를… 돌아보지 마라.|Do not… look back.|後ろを…振り返るな。", 18: "자, 천막을 섞어 볼까. 어디에 있는지 맞혀 보렴.|Now, shall we shuffle the tents? Guess where I am.|さあ、テントを混ぜようか。どこにいるか当ててごらん。", 20: "이름을 불러 줄 사람이… 있기는 한가?|Is there anyone… who would call your name?|名前を呼んでくれる人は…いるのか？", 3: "아침은… 오지 않는다.|Morning… will not come.|朝は…来ない。" },
     pink: { 4: "한번 안으면 절대 안 놓을 거다냥!|Once I hug you, I never let go, nya!|一度抱きしめたら、絶対に離さないにゃ！", 8: "불 끄면 잠이 솔솔 온다냥~|Lights off, sleepy time, nya~|明かりを消すと眠くなるにゃ〜", 12: "혼자 있는 애, 딱 걸렸다냥!|All alone? Caught you, nya!|ひとりぼっちの子、見つけたにゃ！", 14: "숨바꼭질 시작이다냥!|Hide and seek starts now, nya!|かくれんぼ開始にゃ！", 18: "선물이다냥! 빨리 안 열면 터진다냥!|A present, nya! Open it fast or it pops!|プレゼントにゃ！早く開けないとはじけるにゃ！", 20: "내 편지, 읽고도 왜 답장 안 하냥?|You read my letter. Why no reply, nya?|私の手紙、読んだのにどうして返事をくれないにゃ？", 3: "이제 진짜로 심술부릴 거다냥!|Now I will be really mean, nya!|もう本気でいじわるするにゃ！" },
     cyber: { 4: "도시 신호 전부 빨간불이다.|Every light in the city is red now.|街の信号は全部赤だ。", 8: "정전 시작. 예쁘게 꺼져 줘.|Blackout time. Go dark for me.|停電開始。きれいに消えて。", 12: "구역 고정. 카메라 전부 돌려.|Zone locked. Turn every camera.|区域固定。カメラを全部向けろ。", 14: "신호 끊는다. 찾아봐.|Cutting my signal. Find me.|信号を切る。探してみろ。", 18: "타이머 돌린다. 네 차례는 언제일까?|Passing the timer. When is it your turn?|タイマーを回すよ。君の番はいつかな？", 20: "어제까지의 너, 전부 지웠어.|I erased all of you up to yesterday.|昨日までの君、全部消したよ。", 3: "안전장치 해제. 끝까지 간다.|Safety off. All the way now.|安全装置解除。最後まで行く。" },
     dungeon: { 4: "비켜라! 이 문은 다시 열리지 않는다!|Stand aside! This gate will never open again!|どけ！この門は二度と開かぬ！", 8: "횃불을 꺼라. 앙코르가 시작된다.|Put out the torches. The encore begins.|松明を消せ。アンコールの始まりだ。", 12: "빛이여, 거짓이 선 자리를 가리켜라.|Light, point to where the lie stands.|光よ、偽りの立つ場所を示せ。", 14: "그림자가 되어 주지.|I shall become shadow.|影となろう。", 18: "네 발밑이 제일 잘 타겠다!|Your spot will burn the best!|お前の足元が一番よく燃えるぞ！", 20: "어느 얼굴이 진짜인지 맞혀 보아라.|Guess which face is real.|どの顔が本物か当ててみよ。", 3: "겨우 몸풀기는 끝났다!|The warm-up is over!|準備運動は終わりだ！" },

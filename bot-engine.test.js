@@ -1842,7 +1842,7 @@ test("보스의 고유 기술은 모두 쓸 수 있고, 빈틈의 설명과 피�
   const last = (player) => player.positionHistory.at(-1), near = (people, point) => [...people].sort((one, two) => far(one.position, point) - far(two.position, point));
   const inZone = (point, zone) => point.x >= zone.x && point.x < zone.x + zone.w && point.y >= zone.y && point.y < zone.y + zone.h, rooted = (player, now) => Number(player.rootedUntil || 0) > now;
   // 기록을 일부러 끊거나 늦게 남기는 기술
-  const LATE = ["photo", "shade", "coach", "scent", "swap", "party", "panic", "curfew", "vanish", "cards", "masks", "magnify", "seek", "gift", "letter", "eyes", "mark", "potato", "wipe", "pillar", "lava", "shell", "siren", "fireworks", "roster", "lasso", "headcount", "heat", "rewind", "breakpoint", "guise", "steal", "admin"];
+  const LATE = ["photo", "shade", "coach", "scent", "swap", "party", "panic", "curfew", "vanish", "cards", "masks", "magnify", "seek", "gift", "letter", "eyes", "mark", "potato", "wipe", "pillar", "lava", "shell", "siren", "fireworks", "roster", "lasso", "headcount", "heat", "rewind", "breakpoint", "guise", "steal", "admin", "ring", "overtime"];
   // 빈틈의 글이 말하는 그대로인지 하나씩 본다.
   const checks = {
     redlight({ boss, hero, living, before, run }) { const now = run(14_500), moved = [boss, ...living].filter((player) => far(last(player).position, before.get(player.id)) > 300); assert.ok(moved.includes(boss) && moved.length === 2 && !moved.includes(hero)); assert.ok(last(boss).at >= now - 500); },
@@ -1875,13 +1875,26 @@ test("보스의 고유 기술은 모두 쓸 수 있고, 빈틈의 설명과 피�
     },
     triple({ boss, living, art, run }) { run(28_000); for (const player of [boss, ...living]) assert.ok(player.positionHistory.slice(-4).every((item) => far(item.position, art.spots[0]) <= 1)); },
     panic({ game, boss, living, before }) { for (const player of [boss, ...living]) assert.ok(far(player.position, before.get(player.id)) > 300); assert.ok(game.socialPending.filter((item) => item.post.kind === "skill").length >= 3); },
+    // 전화를 받기 전에는 아무도 말할 수 없고, 받으면 바로 돌아온다.
+    ring({ room, game, hero, art, at, run }, round) {
+      assert.ok(game.mutedUntil > at + 29_000 && game.recordsOffUntil > at + 29_000 && far(hero.position, art.spots[0]) >= 590);
+      if (round % 2) { hero.position = { ...art.spots[0] }; run(1_500); assert.ok(game.mutedUntil === 0 && game.recordsOffUntil <= at + 1_500); }
+      const now = run(30_500); assert.equal(rooted(hero, now), round % 2 === 0); assert.ok(game.mutedUntil === 0 && room.storyArt.spots.length === 1);
+    },
+    // 집 밖으로 나가면 반대쪽으로 들어오고, 도장을 찍은 사람만 나간다.
+    overtime({ hero, boss, living, art, run }, round) {
+      const [zone] = art.zones, [clock] = art.spots, [friend] = living.filter((player) => player !== hero); assert.ok([boss, ...living].every((player) => inZone(player.position, zone)) && inZone(clock, zone) && far(hero.position, clock) >= 300);
+      friend.position = { x: zone.x > 3_000 ? zone.x - 40 : zone.x + zone.w + 40, y: friend.position.y }; run(1_000); assert.ok(inZone(friend.position, zone));
+      if (round % 2) { hero.position = { x: clock.x, y: clock.y }; run(2_500); hero.position = { x: zone.x > 3_000 ? zone.x - 200 : zone.x + zone.w + 200, y: hero.position.y }; run(5_000); assert.ok(!inZone(hero.position, zone)); }
+      const now = run(30_500); assert.equal(rooted(hero, now), round % 2 === 0);
+    },
     curfew({ game, hero, run }, round) { const now = run(20_500); assert.equal(rooted(hero, now), round % 2 === 1); assert.ok(Object.values(game.facilities).some((place) => far(place, hero.position) <= 400) === (round % 2 === 1)); },
     vanish({ hero, boss, living, at }) { assert.ok([boss, ...living].every((player) => (player.hiddenUntil > at) === (player !== hero))); assert.ok(last(hero).at >= at); },
     cards({ game, hero, art, before }) { assert.ok(art.spots.length >= 5 && game.tileShuffle && far(hero.position, before.get(hero.id)) > 1); assert.ok(art.spots.some((spot) => cell(spot) === cell(before.get(hero.id)))); },
     masks({ game, hero, named, run }, round) {
       const lost = named(); assert.equal(lost.length, 2);
       if (round % 2) { for (const player of lost) game.messages.push({ id: `call-${player.id}`, controllerId: hero.id, text: `${player.nickname}!` }); run(2_000); assert.equal(named().length, 0); }
-      const now = run(30_500); assert.equal(rooted(hero, now), round % 2 === 0); for (const player of lost) assert.equal(far(player.position, hero.position) <= 241, round % 2 === 0);
+      const was = lost.map((player) => ({ ...player.position })), now = run(30_500); assert.equal(rooted(hero, now), round % 2 === 0); lost.forEach((player, index) => assert.ok(round % 2 ? far(player.position, was[index]) <= 1 : far(player.position, hero.position) <= 241));
     },
     magnify({ boss, living, at }) { for (const player of living) assert.equal(last(player).at >= at, [boss, ...living].every((other) => other === player || far(other.position, player.position) > 1_000)); },
     seek({ hero, boss, living, at, art, run }, round) { assert.ok([boss, ...living].every((player) => (player.hiddenUntil > at) === (player !== hero))); if (round % 2) hero.position = { x: art.zones[0].x > 1_000 ? art.zones[0].x - 100 : art.zones[0].x + art.zones[0].w + 100, y: hero.position.y }; const now = run(25_500); assert.equal(rooted(hero, now), round % 2 === 0); assert.ok([boss, ...living].every((player) => Number(player.hiddenUntil || 0) <= now)); },

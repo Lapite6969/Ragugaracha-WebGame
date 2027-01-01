@@ -204,8 +204,8 @@
     "dev-lint": { size: [1248, 1824], face: [322, 0, 660], box: [488, 322, 352, 255], moods: [] },
     "classic-seoyun": { size: [1248, 1824], face: [308, 60, 660], box: [450, 412, 368, 240], moods: [] },
     "pink-latte": { size: [1248, 1824], face: [294, 142, 660], box: [450, 495, 360, 240], moods: [] },
-    "extra-coco": { size: [1248, 1824], face: [315, 60, 675], box: [480, 390, 360, 255], moods: [] },
-    "extra-lena": { size: [1248, 1824], face: [368, 90, 675], box: [555, 435, 345, 225], moods: [] },
+    "extra-coco": { size: [1248, 1824], face: [322, 142, 675], box: [412, 450, 345, 315], moods: [] },
+    "extra-lena": { size: [1248, 1824], face: [248, 15, 675], box: [472, 300, 375, 345], moods: [] },
     "classic-yuna": { size: [1248, 1824], face: [262, 45, 690], box: [412, 382, 368, 255], moods: [] },
     "extra-mina": { size: [1248, 1824], face: [352, 38, 720], box: [492, 450, 360, 255], moods: [] },
     "extra-eri": { size: [1248, 1824], face: [368, 72, 608], box: [488, 382, 300, 225], moods: [] },
@@ -252,6 +252,10 @@
     "pirate-guide": { size: [1248, 1824], face: [382, 0, 518], box: [495, 90, 195, 285], moods: [] },
     "space-guide": { size: [1248, 1824], face: [338, 0, 645], box: [495, 195, 345, 390], moods: [] },
     "dev-guide": { size: [1248, 1824], face: [338, 248, 720], box: [450, 615, 405, 322], moods: [] },
+    "classic-hound": { size: [1248, 1824], face: [322, 525, 645], box: [518, 720, 232, 270], moods: [] },
+    "classic-circle": { size: [1248, 1824], face: [240, 720, 750], box: [518, 1050, 180, 180], moods: [] },
+    "classic-sister": { size: [1248, 1824], face: [128, 506, 826], box: [432, 702, 283, 360], moods: [] },
+    "classic-guitar": { size: [1248, 1824], face: [15, 540, 600], box: [225, 682, 240, 285], moods: [] },
     "space-toki": { size: [1248, 1824], face: [225, 315, 690], box: [442, 600, 360, 285], moods: [] },
     "space-nana": { size: [1248, 1824], face: [390, 105, 660], box: [540, 375, 330, 315], moods: [] },
     "space-yuri": { size: [1248, 1824], face: [435, 75, 645], box: [555, 375, 330, 285], moods: [] },
@@ -544,7 +548,7 @@
     return made.get(key);
   }
   // 그림이 있는 보스. 없는 보스는 예전 그림을 그대로 쓴다. (studio/draw/bossart.py 가 고친다)
-  const BOSSES = new Set([/*보스 시작*/"classic-12", "classic-14", "classic-20", "classic-26", "classic-4", "classic-8", "horror-4", "pink-4", "pirate-12", "pirate-14", "pirate-18", "pirate-20", "pirate-4", "pirate-8",/*보스 끝*/]);
+  const BOSSES = new Set([/*보스 시작*/"classic-12", "classic-14", "classic-18", "classic-20", "classic-26", "classic-4", "classic-8", "horror-4", "pink-4", "pirate-12", "pirate-14", "pirate-18", "pirate-20", "pirate-4", "pirate-8",/*보스 끝*/]);
   // 얼굴이 그림 가운데에 있는 보스는 대화할 때 조금 올려서, 얼굴이 글상자에 가리지 않게 한다. [그림에서 보여 줄 높이 %]
   const BOSS_LOW = { "classic-4": 34, "classic-8": 26, "pirate-4": 24, "pirate-12": 20 };
   const boss = (world, stage, small = false) => BOSSES.has(`${world}-${stage}`) ? `./assets/boss/${small ? "face/" : ""}${world}-${stage}.webp` : `./assets/themes/${world}-${stage}.svg`;

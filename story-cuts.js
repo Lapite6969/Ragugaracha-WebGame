@@ -5,7 +5,8 @@
 // 흔들림·번쩍임·효과음은 없다. 앞의 두 장은 소리 없이 지나가고, 마지막 장이 드러날 때 그 보스의 곡이 시작된다.
 // 그림은 assets/cut/<세계>-<번호>-<장>.webp 와 assets/cut/<세계>-<이름>.webp 이고, 휴대전화는 assets/cut/m/ 의 작은 그림을 쓴다.
 
-// shots 의 한 장: [시간(ms), 카메라의 처음 [가로, 세로, 확대], 끝, 어둠이 걷히는 모양, 공기, 세로 화면의 처음과 끝]
+// shots 의 한 장: [시간(ms), 카메라의 처음 [가로, 세로, 확대], 끝, 어둠이 걷히는 모양, 공기, 세로 화면의 처음과 끝, 그림 번호]
+// 그림 번호를 적지 않으면 차례대로다. 그림이 두 장인 보스는 같은 그림을 먼저 아주 가까이에서, 그다음 전체로 보여 준다.
 // 가로와 세로는 그림 안의 자리(0~1)다. at 은 보스의 이름이 놓이는 자리.
 const CUTS = Object.freeze({
 });
@@ -71,7 +72,7 @@ function drawAir(paint, { kind, side, bits }, w, h, now, step) {
 /* ---------- 그림 받기 ---------- */
 
 const cutArts = new Map();
-const cutNames = (name) => CUTS[name].shots.length > 1 ? CUTS[name].shots.map((_, index) => `${name}-${index + 1}`) : [name];
+const cutNames = (name) => CUTS[name].shots.length > 1 ? CUTS[name].shots.map((shot, index) => `${name}-${shot[6] || index + 1}`) : [name];
 function loadCut(name) {
   return Promise.all(cutNames(name).map((file) => {
     if (!cutArts.has(file)) {
