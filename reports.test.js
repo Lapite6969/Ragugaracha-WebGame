@@ -13,7 +13,6 @@ const { createProgress, fileProgressStore } = require("./progress.js");
 const { createOnlineMultiplayer } = require("./online-multiplayer.js");
 
 const HOUR = 3_600_000;
-const guestKey = (ip) => `guest_${ip}`;
 async function folderFor(t) {
   const folder = await fs.mkdtemp(path.join(os.tmpdir(), "reports-"));
   t.after(() => fs.rm(folder, { recursive: true, force: true }));
@@ -23,13 +22,13 @@ async function setup(t) {
   const folder = await folderFor(t);
   const clock = { now: Date.now() };
   const store = fileReportStore(path.join(folder, "reports.json"));
-  const reports = createReports({ store, guestKey, now: () => clock.now });
+  const reports = createReports({ store, now: () => clock.now });
   const progress = createProgress({ store: fileProgressStore(path.join(folder, "progress.json")) });
   let hooks;
   createOnlineMultiplayer({ reports, progress, testHooks: (value) => { hooks = value; } });
   const join = (id, rankingKey = id) => {
     const got = [];
-    const socket = { session: { playerId: id, rankingKey, nickname: id, ip: id }, readyState: 1, OPEN: 1, bufferedAmount: 0, send: (text) => got.push(JSON.parse(text)), got };
+    const socket = { session: { playerId: id, rankingKey, nickname: id }, readyState: 1, OPEN: 1, bufferedAmount: 0, send: (text) => got.push(JSON.parse(text)), got };
     hooks.sockets.set(id, socket);
     return socket;
   };
@@ -37,7 +36,7 @@ async function setup(t) {
   const roomOf = (socket) => socket.got.filter((item) => item.type === "snapshot").at(-1);
   // 첫 사람이 방을 만들고 나머지가 들어온다.
   const gather = (...ids) => {
-    const sockets = ids.map((id) => join(id));
+    const sockets = ids.map((id) => join(id, `google_${id}`));
     assert.equal(say(sockets[0], { type: "room.create", name: "방" }), "");
     const roomId = roomOf(sockets[0]).room.id;
     for (const socket of sockets.slice(1)) assert.equal(say(socket, { type: "room.join", roomId }), "");
@@ -99,12 +98,12 @@ test("사칭한 말을 신고하면 진짜로 말한 사람에게 가고, 봇의
 
 test("서버를 다시 켜도 신고와 제한이 이어지고, 운영자가 넣은 제한은 게임도 막는다", async (t) => {
   const { folder, clock, reports, join, say, gather, store } = await setup(t);
-  const session = (ip, rankingKey = ip) => ({ ip, rankingKey, nickname: ip });
+  const session = (name, rankingKey = `google_${name}`) => ({ playerId: name, rankingKey, nickname: name });
   const message = reports.sign({ id: "m1", text: "욕설" }, session("나쁜말"));
   reports.report(session("하나"), message, "B-1");
   reports.report(session("둘"), message, "B-1");
   await reports.flush();
-  const again = createReports({ store: fileReportStore(path.join(folder, "reports.json")), guestKey, now: () => clock.now });
+  const again = createReports({ store: fileReportStore(path.join(folder, "reports.json")), now: () => clock.now });
   await again.refresh();
   assert.equal(again.isReady(), true);
   again.report(session("셋"), again.sign({ id: "m2", text: "욕설" }, session("나쁜말")), "B-1");
@@ -123,10 +122,26 @@ test("서버를 다시 켜도 신고와 제한이 이어지고, 운영자가 넣
   assert.deepEqual(await store.read({ since: "", now: "" }), { reports: [], limits: [] });
 });
 
+test("로그인하지 않은 사람의 신고는 저장만 하고, 저절로 막는 수에는 넣지 않는다", async (t) => {
+  const { reports, store } = await setup(t);
+  const bad = { playerId: "p_bad", rankingKey: "google_bad", nickname: "나쁜말" };
+  const message = reports.sign({ id: "m1", text: "욕설" }, bad);
+  for (const id of ["p_1", "p_2", "p_3", "p_4"]) reports.report({ playerId: id, nickname: id }, message, "B-1");
+  for (const id of ["google_1", "google_2"]) reports.report({ playerId: id, rankingKey: id, nickname: id }, message, "B-1");
+  await reports.flush();
+  await reports.refresh();
+  assert.doesNotThrow(() => reports.check(bad));
+  const saved = await store.read({ since: "", now: "" });
+  assert.equal(saved.reports.length, 6);
+  assert.ok(saved.reports.some((row) => row.reporter === "guest_p_1"));
+  reports.report({ playerId: "x", rankingKey: "google_3", nickname: "셋" }, message, "B-1");
+  assert.throws(() => reports.check(bad), /채팅이 제한/);
+});
+
 test("한 사람이 짧은 시간에 신고를 쏟아 낼 수 없다", async (t) => {
   const { reports } = await setup(t);
-  const reader = { ip: "신고자", rankingKey: "신고자", nickname: "신고자" };
-  const each = (turn) => reports.sign({ id: `m${turn}`, text: "말" }, { ip: `${turn}`, rankingKey: `${turn}`, nickname: `${turn}` });
+  const reader = { playerId: "신고자", nickname: "신고자" };
+  const each = (turn) => reports.sign({ id: `m${turn}`, text: "말" }, { playerId: `${turn}`, nickname: `${turn}` });
   for (let turn = 0; turn < 10; turn += 1) reports.report(reader, each(turn), "B-1");
   assert.throws(() => reports.report(reader, each(10), "B-1"), /신고를 너무 많이/);
   await reports.flush();
@@ -145,9 +160,9 @@ test("신고 표가 없으면 준비되지 않은 것으로 알리고, 표가 �
   });
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   t.after(() => server.close());
-  const reports = createReports({ store: supabaseReportStore({ url: `http://127.0.0.1:${server.address().port}`, headers: () => ({}) }), guestKey });
-  const message = reports.sign({ id: "m1", text: "욕설" }, { ip: "나쁜말", nickname: "나쁜말" });
-  reports.report({ ip: "하나", nickname: "하나" }, message, "B-1");
+  const reports = createReports({ store: supabaseReportStore({ url: `http://127.0.0.1:${server.address().port}`, headers: () => ({}) }) });
+  const message = reports.sign({ id: "m1", text: "욕설" }, { playerId: "나쁜말", nickname: "나쁜말" });
+  reports.report({ playerId: "하나", nickname: "하나" }, message, "B-1");
   await reports.refresh();
   assert.equal(reports.isReady(), false);
   tables = true;

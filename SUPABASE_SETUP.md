@@ -1,21 +1,10 @@
 # 무료 저장소 설정
 
-Render Free의 로컬 파일은 재시작·절전·재배포 뒤 보존되지 않습니다. 이 프로젝트는 Supabase Free의 Postgres를 통해 IP와 검증된 Google 계정 동의, 게임 포인트와 프로필 테두리를 저장할 수 있습니다.
+Render Free의 로컬 파일은 재시작·절전·재배포 뒤 보존되지 않습니다. 이 프로젝트는 Supabase Free의 Postgres를 통해 Google 계정별 게임 포인트와 프로필 테두리, 진행 기록을 저장할 수 있습니다.
 
 ## 1. Supabase 프로젝트와 테이블 만들기
 
-Supabase에서 Free 프로젝트를 만든 뒤 **SQL Editor**에서 아래를 한 번 실행합니다.
-
-```sql
-create table if not exists public.participation_consents (
-  identity_hash text primary key check (identity_hash ~ '^[a-f0-9]{64}$'),
-  accepted_at timestamptz not null default now()
-);
-
-alter table public.participation_consents enable row level security;
-revoke all on public.participation_consents from anon, authenticated;
-grant select, insert on public.participation_consents to service_role;
-```
+Supabase에서 Free 프로젝트를 만든 뒤 **SQL Editor**에서 아래를 차례로 실행합니다.
 
 ### 포인트와 프로필 테두리 테이블
 
@@ -120,11 +109,21 @@ grant select, insert, delete on public.game_reports to service_role;
 grant select, insert, update, delete on public.game_limits to service_role;
 ```
 
-하루 안에 서로 다른 세 사람이 신고하면 하루 동안 채팅과 마이크가 저절로 막힙니다. 직접 정하려면 **Table Editor**에서 이렇게 합니다. 5분 안에 적용됩니다.
+하루 안에 Google 계정을 연결한 서로 다른 세 사람이 신고하면 하루 동안 채팅과 마이크가 저절로 막힙니다. 직접 정하려면 **Table Editor**에서 이렇게 합니다. 5분 안에 적용됩니다.
 
 - 신고 보기: `game_reports`의 `target_name`(닉네임)과 `message`(신고된 말)를 봅니다.
-- 막기: `game_reports`에서 그 줄의 `target` 값을 복사해 `game_limits`에 새 줄로 넣고, `until`에 풀리는 날을 적습니다. `kind`는 채팅만 막으면 `chat`, 게임까지 막으면 `play`입니다.
+- 막기: `game_reports`에서 그 줄의 `target` 값을 복사해 `game_limits`에 새 줄로 넣고, `until`에 풀리는 날을 적습니다. `kind`는 채팅만 막으면 `chat`, 게임까지 막으면 `play`입니다. `guest_`로 시작하는 값은 로그인하지 않은 사람의 임시 번호라서, 쿠키를 지우면 제한도 풀립니다.
 - 풀기: `game_limits`에서 그 줄을 지웁니다.
+
+### 예전에 접속 IP로 만든 값 지우기
+
+2027년 1월 2일 이전에는 접속 IP를 해시로 바꾼 값을 저장했습니다. 그때부터 쓰던 프로젝트라면 새 버전을 올린 뒤 아래를 한 번 실행해 지웁니다.
+
+```sql
+drop table if exists public.participation_consents;
+delete from public.game_reports where reporter ~ '^guest_[0-9a-f]{32}$' or target ~ '^guest_[0-9a-f]{32}$';
+delete from public.game_limits where target ~ '^guest_[0-9a-f]{32}$';
+```
 
 ## 2. Render 환경 변수 넣기
 
@@ -139,6 +138,6 @@ Secret key는 서버에서만 쓰며 브라우저나 GitHub 파일에 넣지 않
 
 ## 3. 배포하고 확인하기
 
-Render에서 최신 GitHub 커밋을 배포합니다. Supabase가 연결된 상태로 스토리모드를 시작하면 Google 계정(로그인하지 않았으면 접속 IP)을 바꾼 해시 값이 `participation_consents` 테이블에 저장되고, 같은 계정이나 IP는 기본 규칙 안내를 다시 보지 않습니다.
+Render에서 최신 GitHub 커밋을 배포합니다. 게임 주소 끝에 `/api/health`를 붙여 열었을 때 `"saved":true`가 보이면 저장되고 있는 것입니다.
 
 Supabase Free 프로젝트는 일정 기간 활동이 적으면 일시 중지될 수 있습니다. 데이터는 보존되지만, 멈춘 프로젝트는 Supabase 대시보드에서 다시 시작해야 합니다. 사용량이나 조건은 바뀔 수 있으므로 [Supabase Free 요금제](https://supabase.com/pricing)와 [프로젝트 일시 중지 안내](https://supabase.com/docs/guides/platform/free-project-pausing)를 확인하세요.

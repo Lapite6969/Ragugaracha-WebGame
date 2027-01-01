@@ -512,3 +512,28 @@ test("랭킹전 테이블이 없으면 저장되지 않는다고 알리고, 테�
   assert.deepEqual(values.slice(0, 2), [false, true], out);
   assert.equal(table[0].mmr, values[2]);
 });
+
+test("접속 IP는 어디에도 남지 않고, 구글 계정으로만 기억한다", async (t) => {
+  const { accountId, sealLogin } = require("./accounts.js");
+  const folder = await fs.mkdtemp(path.join(os.tmpdir(), "ranked-"));
+  t.after(() => fs.rm(folder, { recursive: true, force: true }));
+  // 예전 서버가 남긴 파일: 동의 기록, 비밀 값, 주소가 적힌 참여 기록
+  const secret = Buffer.from("예전부터 쓰던 비밀 값"), at = new Date().toISOString();
+  await fs.writeFile(path.join(folder, "participation-consent.json"), "{}");
+  await fs.writeFile(path.join(folder, "participation-consent.key"), secret);
+  await fs.writeFile(path.join(folder, "participation-audit.jsonl"), `${JSON.stringify({ at, event: "room.join", userId: "p_old", ip: "127.0.0.1" })}\n`);
+  const port = await freePort(), cookie = `lac_session=${sealLogin(secret, { subject: "나", user: { name: "나" }, at: Date.now() })}`;
+  const { values, out } = await runServer({ AUDIT_DIR: folder, PORT: String(port) }, `
+    const origin = "http://127.0.0.1:${port}", ask = async (path, login, body) => (await fetch(origin + path, { method: body ? "POST" : "GET", headers: { Origin: origin, "Content-Type": "application/json", ...(login ? { Cookie: ${JSON.stringify(cookie)} } : {}) }, body })).json();
+    const rules = (login, body) => ask("/api/story-rules", login, body).then((answer) => answer.seen);
+    print([await rules(true), await rules(true, "{}"), await rules(true), await rules(false), await rules(false, "{}"), await rules(false)]);
+    for (const login of [true, false]) await ask("/api/audit", login, JSON.stringify({ event: "room.create", roomId: "B-1", userId: "p_new", nickname: "나" }));
+    process.emit("SIGTERM");
+  `);
+  assert.deepEqual(values, [[false, true, true, false, false, false]], out);
+  const files = (await fs.readdir(folder)).sort();
+  assert.deepEqual(files, ["login.key", "participation-audit.jsonl", "progress.json"]);
+  for (const file of files) assert.ok(!/127\.0\.0\.1|"ip"/.test(await fs.readFile(path.join(folder, file), "utf8")), file);
+  const records = (await fs.readFile(path.join(folder, "participation-audit.jsonl"), "utf8")).trim().split("\n").map((line) => JSON.parse(line));
+  assert.deepEqual(records.map((record) => record.account), [undefined, accountId("나"), null]);
+});

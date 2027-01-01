@@ -647,7 +647,7 @@
       3: { bold: "거의 다 왔어! 투표에서 의심이 다른 데로 가게 해!|Almost there! Turn the suspicion elsewhere in the vote!|あと少し！投票で疑いをよそへ向けて！", kind: "마지막이에요. 눈에 띄지 않게 끝까지 가요.|Last stretch. Stay out of sight until the end.|最後です。目立たないように行きましょう。" },
     },
   };
-  // 맨 처음 스토리모드를 시작하는 사람에게 안내역이 알려 주는 기본 규칙. 구글 계정이나 접속 IP마다 한 번만 나온다(story-book.js 의 basicRules).
+  // 맨 처음 스토리모드를 시작하는 사람에게 안내역이 알려 주는 기본 규칙. 구글 계정마다, 로그인하지 않았으면 브라우저마다 한 번만 나온다(story-book.js 의 basicRules).
   const RULES = {
     classic: [
       "기본 규칙부터 알려 드리겠습니다. 이 가운데 마피아가 숨어 있습니다. 마피아를 찾아 투표로 모두 내보내면 시민이 이깁니다.|First, the basic rules. The Mafia is hiding among you. Find them all and vote them out, and the citizens win.|まず基本のルールをご案内します。この中にマフィアが隠れています。マフィアを見つけて投票で全員追い出せば、市民の勝ちです。",

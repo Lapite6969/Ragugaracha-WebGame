@@ -29,7 +29,7 @@ function knownElsewhere(stage) {
 
 /* ---------- 기본 규칙 ---------- */
 
-// 맨 처음 스토리모드를 시작하는 사람에게만 기본 규칙을 알려 준다. 처음인지는 이야기마다가 아니라 구글 계정으로, 로그인하지 않았으면 접속 IP로 본다(server.js 의 /api/story-rules).
+// 맨 처음 스토리모드를 시작하는 사람에게만 기본 규칙을 알려 준다. 처음인지는 이야기마다가 아니라 구글 계정으로 보고(server.js 의 /api/story-rules), 로그인하지 않았으면 이 브라우저가 기억한다.
 const RULES_KEY = "blockout_story_rules";
 let rulesSeen = null;
 function askRules() {

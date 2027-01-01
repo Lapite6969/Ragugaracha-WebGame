@@ -524,7 +524,6 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     const session = sessions.get(token);
     if (!session || session.expiresAt <= Date.now()) { sessions.delete(token); return null; }
     session.expiresAt = Date.now() + SESSION_LIFETIME;
-    session.ip = getClientIp(req);
     refreshRankingIdentity(session, req);
     return session;
   }
@@ -560,13 +559,12 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
           if (sessions.size >= 50_000) { sendJson(res, 503, { error: "온라인 접속이 많습니다. 잠시 뒤 다시 시도해 주세요." }); return true; }
         }
         token = crypto.randomBytes(32).toString("hex");
-        session = { playerId: `p_${crypto.randomBytes(12).toString("hex")}`, nickname, avatarUrl: picture, expiresAt: Date.now() + SESSION_LIFETIME, ip: getClientIp(req) };
+        session = { playerId: `p_${crypto.randomBytes(12).toString("hex")}`, nickname, avatarUrl: picture, expiresAt: Date.now() + SESSION_LIFETIME };
         sessions.set(token, session);
       } else {
         session.nickname = nickname;
         session.avatarUrl = picture;
         session.expiresAt = Date.now() + SESSION_LIFETIME;
-        session.ip = getClientIp(req);
       }
       refreshRankingIdentity(session, req);
       const secure = secureCookies || req.socket.encrypted || String(req.headers["x-forwarded-proto"] || "").split(",")[0].trim() === "https";
@@ -755,7 +753,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     // AUTO 모드는 가장 낮은 티어만 쓸 수 있다.
     const members = new Map(shuffle(players).map((session) => {
       const autoAllowed = tierOf(progress.mmr(progressKey(session))) === TIERS[0];
-      return [session.playerId, { ...makeMember(session), autoAllowed, ...(autoAllowed ? {} : { controlMode: "manual" }), lastIp: session.ip }];
+      return [session.playerId, { ...makeMember(session), autoAllowed, ...(autoAllowed ? {} : { controlMode: "manual" }) }];
     }));
     const room = {
       id, name: "랭킹전", ranked: true, durationMinutes: RANKED_MINUTES, mafiaCount: RANKED_MAFIAS, maxPlayers: RANKED_PLAYERS, bannedJobs: new Set(), randomJobs: false,
@@ -1322,8 +1320,10 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     for (const member of room.members.values()) sendSnapshot(room, member.id);
     broadcastRooms();
   }
+  // 누구였는지는 구글 계정을 알아볼 수 없게 바꾼 값으로만 남긴다. 접속 주소는 적지 않는다.
   function appendAudit(session, event, roomId) {
-    try { recordAudit({ at: new Date().toISOString(), event, userId: session.playerId, nickname: session.nickname, roomId: roomId || null, ip: session.ip || "unknown" }); }
+    const account = String(session.rankingKey).startsWith("google_") ? session.rankingKey : null;
+    try { recordAudit({ at: new Date().toISOString(), event, userId: session.playerId, nickname: session.nickname, roomId: roomId || null, account }); }
     catch { /* audit failure must not disrupt a game action */ }
   }
   function roomForSocket(socket) { return currentRoom(socket.session.playerId); }
@@ -1394,7 +1394,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     notifyVoiceLeft(room, playerId);
     room.members.delete(playerId);
     room.mafiaCount = Math.min(maxMafiaCount(room.members.size), Math.max(1, room.mafiaCount || 1));
-    appendAudit({ playerId: member.id, nickname: member.nickname, ip: member.lastIp || "unknown" }, "room.leave", room.id);
+    appendAudit({ playerId: member.id, nickname: member.nickname, rankingKey: member.rankingKey }, "room.leave", room.id);
     if (room.prep && !room.game) penalizeLeaver(room, member);
     if (!room.members.size) { rooms.delete(room.id); broadcastRooms(); return; }
     if (!roomPlayers(room).some((remaining) => !remaining.isBot)) { disbandRoom(room); return; }
@@ -1460,7 +1460,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     if (wasAlive) penalizeLeaver(room, actor);
     else if (room.ranked) (game.absentees ||= []).push({ ...actor });
     const own = game.absentees?.at(-1);
-    appendAudit({ playerId: actor.id, nickname: actor.nickname, ip: member?.lastIp || socket?.session.ip || "unknown" }, "room.leave", room.id);
+    appendAudit({ playerId: actor.id, nickname: actor.nickname, rankingKey: actor.rankingKey }, "room.leave", room.id);
     handOverToBot(room, actor, Date.now());
     if (room.hostId === actor.id) {
       const nextHost = roomPlayers(room).find((player) => !player.isBot && player.connected) || roomPlayers(room).find((player) => !player.isBot);
@@ -1506,7 +1506,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     broadcastRanking();
     // 자리를 이어받았던 봇은 판이 끝나면 방에서 나간다.
     for (const member of [...room.members.values()]) if (member.standIn) room.members.delete(member.id);
-    for (const member of room.members.values()) if (!member.isBot) appendAudit({ playerId: member.id, nickname: member.nickname, ip: member.lastIp || "unknown" }, "game.finish", room.id);
+    for (const member of room.members.values()) if (!member.isBot) appendAudit({ playerId: member.id, nickname: member.nickname, rankingKey: member.rankingKey }, "game.finish", room.id);
     broadcastRoom(room);
   }
   function checkTeamVictory(room, trigger) {
@@ -1674,7 +1674,8 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     if (ai && room.botLevel >= TIERS.length - 1) Object.assign(game, { commander: ai.open(aiWorld), deeds: new Map(), prepLog: room.prep ? prepLogOf(room, members, startPoints) : [] });
     if (room.planner?.play) followRecords(game, room.planner.play, now);
     room.game = game;
-    appendAudit({ ...room.members.get(room.hostId), ip: room.members.get(room.hostId)?.lastIp }, "game.start", room.id);
+    const host = room.members.get(room.hostId);
+    appendAudit({ playerId: host?.id, nickname: host?.nickname, rankingKey: host?.rankingKey }, "game.start", room.id);
     broadcastRoom(room);
   }
 
@@ -5206,7 +5207,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     const passwordHash = secret ? crypto.scryptSync(password, passwordSalt, 32) : null;
     let id;
     do { id = `B-${crypto.randomInt(1000, 10_000)}`; } while (rooms.has(id));
-    const host = { ...makeMember(session), lastIp: session.ip };
+    const host = makeMember(session);
     const durationMinutes = 20;
     const room = {
       id, name, durationMinutes, mafiaCount: 1, maxPlayers: MAX_PLAYERS, bannedJobs: new Set(), randomJobs: false,
@@ -5352,7 +5353,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     const partners = ["f", "a"].map((role) => CAST.crewOf(world, role, route)), friends = partners.slice(0, stage.friends || 0);
     let id;
     do { id = `S-${crypto.randomInt(1000, 10_000)}`; } while (rooms.has(id));
-    const hero = { ...makeMember(session), nickname: called(chosen), avatarUrl: null, lastIp: session.ip, controlMode: "manual", jobId: STORY.jobAt(style, number), storyMafia: stage.role === "mafia" };
+    const hero = { ...makeMember(session), nickname: called(chosen), avatarUrl: null, controlMode: "manual", jobId: STORY.jobAt(style, number), storyMafia: stage.role === "mafia" };
     const room = {
       id, name: "스토리 모드", story: number, storyWorld: Object.hasOwn(STORY.WORLDS, style) ? style : "classic", storyLang: lang, storyArt: null, storyArtAt: 0, storySteps: [], storyHeldAt: 0, storyRaises: STORY_RAISES + easier, durationMinutes: stage.minutes, mafiaCount: stage.mafias, maxPlayers: stage.bots + 1, bannedJobs: new Set(), randomJobs: false,
       hostId: hero.id, members: new Map([[hero.id, hero]]), bannedPlayerIds: new Set(), voiceEnabled: new Set(), secret: true, passwordFailures: new Map(), chat: [], game: null, createdAt: Date.now(),
@@ -5402,7 +5403,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       }
       room.passwordFailures.delete(session.playerId);
     }
-    const member = { ...makeMember(session), nickname: nameIn(room, session.nickname, session.playerId), lastIp: session.ip };
+    const member = { ...makeMember(session), nickname: nameIn(room, session.nickname, session.playerId) };
     matchQueue.delete(session.playerId);
     room.members.set(member.id, member);
     room.mafiaCount = Math.min(maxMafiaCount(room.maxPlayers || MAX_PLAYERS), Math.max(1, room.mafiaCount || 1));
@@ -5447,7 +5448,8 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
   function tick() {
     const now = Date.now();
     if (rateWindows.size > 10_000) for (const [id, stamps] of rateWindows) if (!stamps.some((stamp) => now - stamp < 10_000)) rateWindows.delete(id);
-    if (sessionRateWindows.size > 5_000) for (const [id, stamps] of sessionRateWindows) if (!stamps.some((stamp) => now - stamp < 60_000)) sessionRateWindows.delete(id);
+    // 접속이 쏟아지는지 보려고 잠깐 본 주소는 1분이 지나면 지운다.
+    for (const [id, stamps] of sessionRateWindows) if (!stamps.some((stamp) => now - stamp < 60_000)) sessionRateWindows.delete(id);
     for (const room of [...rooms.values()]) {
       try { tickRoom(room, now); }
       catch (error) { process.stderr.write(`Room ${room.id} tick failed: ${error.stack || error.message}\n`); }
@@ -5830,7 +5832,6 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
         member.connected = true;
         member.disconnectedAt = 0;
         member.leavingAt = 0;
-        member.lastIp = socket.session.ip;
         member.rankingKey = socket.session.rankingKey || socket.session.playerId;
         const player = room.game && gamePlayer(room.game, playerId);
         if (player) player.rankingKey = member.rankingKey;

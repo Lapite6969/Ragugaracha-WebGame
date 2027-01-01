@@ -239,6 +239,10 @@ function createProgress({ store, now = () => Date.now() }) {
     return data;
   }
 
+  // 기본 규칙 안내를 본 계정인가(server.js 의 /api/story-rules).
+  async function seenRules(id) { return Boolean((await load(id)).data.rules); }
+  function keepRules(id) { if (!cache.get(id)?.data.rules) change(id, (data) => { data.rules = true; }); }
+
   /* ---------- 산 스킨 ---------- */
 
   // looks: { orders: { 주문 번호: { item, price, gives, at, status, paidAt } }, use: { plate, who, fx } }
@@ -404,7 +408,7 @@ function createProgress({ store, now = () => Date.now() }) {
     setInterval(flush, RETRY_MS).unref();
   }
   return {
-    start, load, flush, refreshLeaders, isReady: () => ready, isLoaded: (id) => !isSaved(id) || Boolean(cache.get(id)?.loadedAt), count, claimMission, claimLevel, useSkin, hasJob, openJob, looks, keepLooks, look, ownedNow, mmr, recordRanked, ranking, moveGuest, view,
+    start, load, flush, seenRules, keepRules, refreshLeaders, isReady: () => ready, isLoaded: (id) => !isSaved(id) || Boolean(cache.get(id)?.loadedAt), count, claimMission, claimLevel, useSkin, hasJob, openJob, looks, keepLooks, look, ownedNow, mmr, recordRanked, ranking, moveGuest, view,
     unlockAll: (id) => { if (!masters.has(id)) { masters.add(id); changed(id); } },
     rename: (id, nickname) => { if (cache.has(id)) cache.get(id).nickname = nickname; },
     onChange: (listener) => { listeners.add(listener); },

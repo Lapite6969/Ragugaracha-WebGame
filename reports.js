@@ -1,6 +1,7 @@
 "use strict";
 
-// 채팅 신고와 이용 제한. 하루 안에 서로 다른 세 사람이 신고하면 하루 동안 채팅과 마이크를 쓰지 못한다.
+// 채팅 신고와 이용 제한. 하루 안에 구글 계정을 연결한 서로 다른 세 사람이 신고하면 하루 동안 채팅과 마이크를 쓰지 못한다.
+// 로그인하지 않은 사람의 신고도 운영자가 볼 수 있게 저장하지만, 브라우저만 바꿔 여러 번 신고할 수 있어서 저절로 막는 수에는 넣지 않는다.
 // 운영자는 Supabase의 game_limits 표에서 제한을 직접 넣거나 지울 수 있다. kind가 play면 게임에도 들어가지 못한다.
 const crypto = require("node:crypto");
 const fs = require("node:fs/promises");
@@ -23,7 +24,7 @@ function limitText(limit, now) {
   return hours > 48 ? `${what} 제한되었습니다. ${Math.ceil(hours / 24)}일 뒤에 풀립니다.` : `${what} 제한되었습니다. ${hours}시간 뒤에 풀립니다.`;
 }
 
-function createReports({ store, guestKey, now = () => Date.now() }) {
+function createReports({ store, now = () => Date.now() }) {
   // 말한 사람은 여기에만 적어 둔다. 화면으로 보내는 메시지에 넣으면 사칭이 들통난다.
   const authors = new WeakMap();
   const asked = new Map();
@@ -35,7 +36,9 @@ function createReports({ store, guestKey, now = () => Date.now() }) {
   let saving = null;
   const onLimit = new Set();
 
-  const keyOf = (session) => String(session.rankingKey || "").startsWith("google_") ? session.rankingKey : guestKey(session.ip);
+  // 구글 계정으로 구분하고, 로그인하지 않았으면 게임이 정해 준 번호로 구분한다. 접속 주소는 쓰지 않는다.
+  const isAccount = (key) => String(key || "").startsWith("google_");
+  const keyOf = (session) => isAccount(session.rankingKey) ? session.rankingKey : `guest_${session.playerId}`;
   function limitOf(session, kind = "chat") {
     const limit = limits.get(keyOf(session));
     return limit && limit.until > now() && (kind === "chat" || limit.kind === "play") ? limit : null;
@@ -52,20 +55,19 @@ function createReports({ store, guestKey, now = () => Date.now() }) {
   function count(target, reporter, at) {
     if (!reported.has(target)) reported.set(target, new Map());
     const people = reported.get(target);
-    people.set(reporter, Math.max(at, people.get(reporter) || 0));
+    if (isAccount(reporter)) people.set(reporter, Math.max(at, people.get(reporter) || 0));
     for (const [id, stamp] of people) if (now() - stamp >= DAY_MS) people.delete(id);
     return people.size;
   }
   function report(session, message, roomId) {
     const at = now();
-    // 구글 계정을 여러 개 써도 한 사람으로 세려고 접속한 곳으로 구분한다.
-    const reporter = guestKey(session.ip);
+    const reporter = keyOf(session);
     const recent = (asked.get(reporter) || []).filter((stamp) => at - stamp < ASK_WINDOW_MS);
     if (recent.length >= ASK_LIMIT) throw problem("신고를 너무 많이 했습니다. 잠시 뒤 다시 해 주세요.");
     asked.set(reporter, [...recent, at]);
     const author = authors.get(message);
     // 봇의 말은 조용히 넘긴다. 알려 주면 누가 봇인지 드러난다.
-    if (!author || author.key === keyOf(session)) return;
+    if (!author || author.key === reporter) return;
     const once = `${reporter}:${message.id}`;
     if (done.has(once)) return;
     done.set(once, at);

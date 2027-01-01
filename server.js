@@ -1,6 +1,6 @@
 "use strict";
 
-// Web game server: online multiplayer, private participation audit, and consent storage.
+// Web game server: online multiplayer and a private participation record.
 // Bind to loopback by default; hosted deployments should set HOST=0.0.0.0.
 const http = require("node:http");
 const fs = require("node:fs/promises");
@@ -24,31 +24,23 @@ const HOST = process.env.HOST || "127.0.0.1";
 const PORT = Number(process.env.PORT || 4173);
 const AUDIT_DIR = process.env.AUDIT_DIR ? path.resolve(process.env.AUDIT_DIR) : path.join(ROOT, "data", "private");
 const AUDIT_FILE = path.join(AUDIT_DIR, "participation-audit.jsonl");
-const CONSENT_FILE = path.join(AUDIT_DIR, "participation-consent.json");
-const CONSENT_SECRET_FILE = path.join(AUDIT_DIR, "participation-consent.key");
+const LOGIN_SECRET_FILE = path.join(AUDIT_DIR, "login.key");
 const requestedRetentionDays = Number(process.env.AUDIT_RETENTION_DAYS || 30);
 const AUDIT_RETENTION_DAYS = Number.isFinite(requestedRetentionDays) ? Math.max(1, Math.min(365, requestedRetentionDays)) : 30;
 const MAX_BODY_BYTES = 8 * 1024;
-const AUDIT_WINDOW_MS = 60_000;
-const AUDIT_MAX_PER_WINDOW = 45;
 const TRUSTED_PROXY_IP = process.env.TRUSTED_PROXY_IP || "";
 const TRUST_RENDER_FORWARDED_IP = process.env.TRUST_RENDER_FORWARDED_IP === "true";
 const GOOGLE_CLIENT_ID = String(process.env.GOOGLE_CLIENT_ID || "").trim();
 const SUPABASE_URL = String(process.env.SUPABASE_URL || "").trim().replace(/\/+$/, "");
 const SUPABASE_SECRET_KEY = String(process.env.SUPABASE_SECRET_KEY || "").trim();
-const SUPABASE_CONSENT_ENABLED = Boolean(SUPABASE_URL && SUPABASE_SECRET_KEY);
-const SUPABASE_CONSENT_TABLE = "participation_consents";
+const SUPABASE_ENABLED = Boolean(SUPABASE_URL && SUPABASE_SECRET_KEY);
 // 마지막으로 접속한 때부터 이만큼 지나기 전에는 자동으로 로그인된다.
 const GOOGLE_SESSION_TTL_SECONDS = 180 * 24 * 60 * 60;
 const GOOGLE_SESSION_RENEW_MS = 24 * 60 * 60 * 1000;
 const GOOGLE_COOKIE_SECURE = process.env.COOKIE_SECURE === "true";
-const auditRate = new Map();
-const googleAuthRate = new Map();
 const googleVerifier = new OAuth2Client();
 let auditWriteQueue = Promise.resolve();
-let consentWriteQueue = Promise.resolve();
-let consentSecret = null;
-let acceptedConsentHashes = new Set();
+let loginSecret = null;
 
 const MIME = {
   ".html": "text/html; charset=utf-8",
@@ -91,42 +83,25 @@ function sendJson(res, status, value) {
   res.end(JSON.stringify(value));
 }
 
-function consentHash(kind, value) {
-  if (!consentSecret || !value) return "";
-  return crypto.createHmac("sha256", consentSecret).update(kind + ":" + value).digest("hex");
-}
-
-async function loadConsentStore() {
+// 로그인 쿠키를 잠그는 비밀 값. 바뀌면 모두 다시 로그인해야 하므로, 설정 이름은 예전 것을 그대로 쓴다.
+async function loadLoginSecret() {
   if (Boolean(SUPABASE_URL) !== Boolean(SUPABASE_SECRET_KEY)) throw new Error("SUPABASE_URL and SUPABASE_SECRET_KEY must be set together");
-  if (SUPABASE_CONSENT_ENABLED) {
-    consentSecret = Buffer.from(process.env.CONSENT_HASH_SECRET || SUPABASE_SECRET_KEY, "utf8");
-    acceptedConsentHashes = new Set();
-    return;
-  }
+  if (SUPABASE_ENABLED) { loginSecret = Buffer.from(process.env.CONSENT_HASH_SECRET || SUPABASE_SECRET_KEY, "utf8"); return; }
   await fs.mkdir(AUDIT_DIR, { recursive: true });
-  try { consentSecret = await fs.readFile(CONSENT_SECRET_FILE); }
+  // 예전에 동의를 받을 때 쓰던 파일은 지우고, 함께 쓰던 비밀 값만 이어 쓴다.
+  const old = (kind) => path.join(AUDIT_DIR, `participation-consent.${kind}`);
+  await fs.rm(old("json"), { force: true });
+  await fs.copyFile(old("key"), LOGIN_SECRET_FILE, fs.constants.COPYFILE_EXCL).then(() => fs.rm(old("key"))).catch(() => {});
+  try { loginSecret = await fs.readFile(LOGIN_SECRET_FILE); }
   catch (error) {
     if (error.code !== "ENOENT") throw error;
     const generated = crypto.randomBytes(32);
-    try { await fs.writeFile(CONSENT_SECRET_FILE, generated, { flag: "wx", mode: 0o600 }); consentSecret = generated; }
+    try { await fs.writeFile(LOGIN_SECRET_FILE, generated, { flag: "wx", mode: 0o600 }); loginSecret = generated; }
     catch (writeError) {
       if (writeError.code !== "EEXIST") throw writeError;
-      consentSecret = await fs.readFile(CONSENT_SECRET_FILE);
+      loginSecret = await fs.readFile(LOGIN_SECRET_FILE);
     }
   }
-  try {
-    const parsed = JSON.parse(await fs.readFile(CONSENT_FILE, "utf8"));
-    acceptedConsentHashes = new Set(Array.isArray(parsed.hashes) ? parsed.hashes.filter((hash) => /^[a-f0-9]{64}$/.test(hash)) : []);
-  } catch (error) {
-    if (error.code !== "ENOENT") throw error;
-    acceptedConsentHashes = new Set();
-  }
-}
-
-// 기본 규칙을 본 적이 있는지는 구글 계정으로 기억하고, 로그인하지 않았으면 접속 IP로 기억한다. 둘 다 되돌릴 수 없는 값으로만 남긴다.
-function rulesHash(req) {
-  const subject = currentGoogleSession(req)?.subject, address = remoteIp(req);
-  return subject ? consentHash("rules", subject) : net.isIP(address) ? consentHash("rules-ip", address) : "";
 }
 
 function supabaseHeaders(prefer = "") {
@@ -134,44 +109,6 @@ function supabaseHeaders(prefer = "") {
   if (SUPABASE_SECRET_KEY.startsWith("eyJ")) headers.Authorization = `Bearer ${SUPABASE_SECRET_KEY}`;
   if (prefer) headers.Prefer = prefer;
   return headers;
-}
-
-// 저장된 값 가운데 어느 것이 있는지 찾는다.
-async function findHashes(hashes) {
-  if (SUPABASE_CONSENT_ENABLED) {
-    if (!hashes.length) return new Set();
-    const url = new URL(`/rest/v1/${SUPABASE_CONSENT_TABLE}`, SUPABASE_URL);
-    url.searchParams.set("select", "identity_hash");
-    url.searchParams.set("identity_hash", `in.(${hashes.join(",")})`);
-    const response = await fetch(url, { headers: supabaseHeaders(), signal: AbortSignal.timeout(5_000) });
-    if (!response.ok) throw new Error(`Supabase consent lookup failed (${response.status})`);
-    const rows = await response.json();
-    return new Set(Array.isArray(rows) ? rows.map((row) => row.identity_hash) : []);
-  }
-  return new Set(hashes.filter((hash) => acceptedConsentHashes.has(hash)));
-}
-async function recordHashes(hashes) {
-  if (SUPABASE_CONSENT_ENABLED) {
-    if (!hashes.length) throw new Error("no consent identity available");
-    const url = new URL(`/rest/v1/${SUPABASE_CONSENT_TABLE}`, SUPABASE_URL);
-    url.searchParams.set("on_conflict", "identity_hash");
-    const response = await fetch(url, {
-      method: "POST",
-      headers: supabaseHeaders("resolution=ignore-duplicates,return=minimal"),
-      body: JSON.stringify(hashes.map((identity_hash) => ({ identity_hash }))),
-      signal: AbortSignal.timeout(5_000),
-    });
-    if (!response.ok) throw new Error(`Supabase consent write failed (${response.status})`);
-    return;
-  }
-  for (const hash of hashes) acceptedConsentHashes.add(hash);
-  consentWriteQueue = consentWriteQueue.catch(() => {}).then(async () => {
-    const data = JSON.stringify({ version: 1, hashes: [...acceptedConsentHashes] }) + "\n";
-    const temporary = CONSENT_FILE + "." + process.pid + "." + crypto.randomBytes(6).toString("hex") + ".tmp";
-    await fs.writeFile(temporary, data, { encoding: "utf8", mode: 0o600 });
-    await fs.rename(temporary, CONSENT_FILE);
-  });
-  await consentWriteQueue;
 }
 
 function validOrigin(req) {
@@ -183,6 +120,7 @@ function validOrigin(req) {
   } catch { return false; }
 }
 
+// 접속한 주소는 요청이 한곳에서 쏟아지는지 볼 때만 쓴다(아래 limiter). 파일이나 저장소에 적지 않는다.
 function remoteIp(req) {
   const address = req.socket.remoteAddress || "unknown";
   const normalizedAddress = address.startsWith("::ffff:") ? address.slice(7) : address;
@@ -210,28 +148,19 @@ async function readJson(req) {
   catch { throw Object.assign(new Error("invalid JSON"), { status: 400 }); }
 }
 
-function auditLimited(ip) {
-  const now = Date.now();
-  const recent = (auditRate.get(ip) || []).filter((stamp) => now - stamp < AUDIT_WINDOW_MS);
-  if (recent.length >= AUDIT_MAX_PER_WINDOW) return false;
-  recent.push(now);
-  auditRate.set(ip, recent);
-  return true;
+// 1분에 limit 번까지만 받는다. 누구인지는 메모리에서만 보고 1분이 지나면 지운다.
+function limiter(limit) {
+  const seen = new Map();
+  const fresh = (stamps) => stamps.filter((stamp) => Date.now() - stamp < 60_000);
+  setInterval(() => { for (const [key, stamps] of seen) if (!fresh(stamps).length) seen.delete(key); }, 60_000).unref();
+  return (key) => {
+    const recent = fresh(seen.get(key) || []);
+    if (recent.length >= limit) return false;
+    seen.set(key, [...recent, Date.now()]);
+    return true;
+  };
 }
-
-function googleAuthLimited(ip) {
-  const now = Date.now();
-  if (googleAuthRate.size > 2_000) {
-    for (const [key, stamps] of googleAuthRate) {
-      if (!stamps.some((stamp) => now - stamp < 60_000)) googleAuthRate.delete(key);
-    }
-  }
-  const recent = (googleAuthRate.get(ip) || []).filter((stamp) => now - stamp < 60_000);
-  if (recent.length >= 10) return false;
-  recent.push(now);
-  googleAuthRate.set(ip, recent);
-  return true;
-}
+const auditAllowed = limiter(45), googleAuthAllowed = limiter(10), shopAllowed = limiter(30);
 
 function readCookie(req, cookieName) {
   const header = String(req.headers.cookie || "");
@@ -247,13 +176,13 @@ function readCookie(req, cookieName) {
 const MASTER_LOGIN = "80499ed7fd7811fcc548420eeaa08aebbd193fb2018f67851dd6ba479f295c95";
 const isMasterLogin = (login) => /@gmail\.com$/i.test(login?.user?.email || "") && crypto.createHash("sha256").update(login.user.email.toLowerCase()).digest("hex") === MASTER_LOGIN;
 function currentGoogleSession(req) {
-  const login = openLogin(consentSecret, readCookie(req, "lac_session"), GOOGLE_SESSION_TTL_SECONDS * 1000);
+  const login = openLogin(loginSecret, readCookie(req, "lac_session"), GOOGLE_SESSION_TTL_SECONDS * 1000);
   if (isMasterLogin(login)) for (const store of [progress, accounts]) store.unlockAll(accountId(login.subject));
   return login;
 }
 
 function startGoogleSession(req, res, { subject, user }) {
-  setGoogleSessionCookie(req, res, sealLogin(consentSecret, { subject, user, at: Date.now() }), GOOGLE_SESSION_TTL_SECONDS);
+  setGoogleSessionCookie(req, res, sealLogin(loginSecret, { subject, user, at: Date.now() }), GOOGLE_SESSION_TTL_SECONDS);
 }
 
 function setGoogleSessionCookie(req, res, value, maxAge) {
@@ -276,8 +205,7 @@ function publicGoogleProfile(payload) {
 async function signInWithGoogle(req, res) {
   if (!GOOGLE_CLIENT_ID) { sendJson(res, 503, { error: "Google 로그인 설정이 아직 완료되지 않았습니다." }); return; }
   if (!validOrigin(req)) { sendJson(res, 403, { error: "요청 출처가 올바르지 않습니다." }); return; }
-  const ip = remoteIp(req);
-  if (!googleAuthLimited(ip)) { sendJson(res, 429, { error: "로그인 요청이 너무 많습니다." }); return; }
+  if (!googleAuthAllowed(remoteIp(req))) { sendJson(res, 429, { error: "로그인 요청이 너무 많습니다." }); return; }
   if (!String(req.headers["content-type"] || "").toLowerCase().startsWith("application/json")) { sendJson(res, 415, { error: "JSON 요청이 필요합니다." }); return; }
   try {
     const input = await readJson(req);
@@ -312,7 +240,8 @@ async function writeAudit(req, payload) {
   const userId = typeof payload.userId === "string" && /^[a-zA-Z0-9_-]{4,64}$/.test(payload.userId) ? payload.userId : "local-guest";
   const nickname = typeof payload.nickname === "string" ? payload.nickname.trim().slice(0, 18) : "게스트";
   const roomId = typeof payload.roomId === "string" && /^[A-Z0-9-]{2,24}$/.test(payload.roomId) ? payload.roomId : null;
-  const record = { at: new Date().toISOString(), event: payload.event, userId, nickname, roomId, ip: remoteIp(req) };
+  const subject = currentGoogleSession(req)?.subject;
+  const record = { at: new Date().toISOString(), event: payload.event, userId, nickname, roomId, account: subject ? accountId(subject) : null };
   auditWriteQueue = auditWriteQueue.catch(() => {}).then(async () => {
     await fs.mkdir(AUDIT_DIR, { recursive: true });
     await fs.appendFile(AUDIT_FILE, `${JSON.stringify(record)}\n`, { encoding: "utf8", mode: 0o600 });
@@ -326,14 +255,14 @@ function recordOnlineAudit(record) {
   const userId = typeof record.userId === "string" && /^[a-zA-Z0-9_-]{4,64}$/.test(record.userId) ? record.userId : "online-guest";
   const nickname = typeof record.nickname === "string" ? record.nickname.slice(0, 18) : "게스트";
   const roomId = typeof record.roomId === "string" && /^[A-Z0-9-]{2,24}$/.test(record.roomId) ? record.roomId : null;
-  const ip = net.isIP(String(record.ip || "")) ? String(record.ip) : "unknown";
+  const account = /^google_[a-f0-9]{32}$/.test(record.account || "") ? record.account : null;
   auditWriteQueue = auditWriteQueue.catch(() => {}).then(async () => {
     await fs.mkdir(AUDIT_DIR, { recursive: true });
-    await fs.appendFile(AUDIT_FILE, `${JSON.stringify({ at: record.at || new Date().toISOString(), event: record.event, userId, nickname, roomId, ip })}\n`, { encoding: "utf8", mode: 0o600 });
+    await fs.appendFile(AUDIT_FILE, `${JSON.stringify({ at: record.at || new Date().toISOString(), event: record.event, userId, nickname, roomId, account })}\n`, { encoding: "utf8", mode: 0o600 });
   });
 }
 
-const accounts = createAccounts(SUPABASE_CONSENT_ENABLED
+const accounts = createAccounts(SUPABASE_ENABLED
   ? { store: supabaseStore({ url: SUPABASE_URL, headers: supabaseHeaders }), durable: true }
   : { store: fileStore(path.join(AUDIT_DIR, "accounts.json")) });
 const shop = createShop({
@@ -348,22 +277,12 @@ const shop = createShop({
 });
 // 마스터 티어 랭킹전의 AI. 함께 올린 ai-model.json에서 시작해 실제 판이 끝날 때마다 조금씩 배운다.
 const ai = createAi({
-  store: SUPABASE_CONSENT_ENABLED ? supabaseAiStore({ url: SUPABASE_URL, headers: supabaseHeaders }) : fileAiStore(path.join(AUDIT_DIR, "ai-model.json")),
+  store: SUPABASE_ENABLED ? supabaseAiStore({ url: SUPABASE_URL, headers: supabaseHeaders }) : fileAiStore(path.join(AUDIT_DIR, "ai-model.json")),
   shipped: require("./ai-model.json"),
 });
 const progress = createProgress({
-  store: SUPABASE_CONSENT_ENABLED ? supabaseProgressStore({ url: SUPABASE_URL, headers: supabaseHeaders }) : fileProgressStore(path.join(AUDIT_DIR, "progress.json")),
+  store: SUPABASE_ENABLED ? supabaseProgressStore({ url: SUPABASE_URL, headers: supabaseHeaders }) : fileProgressStore(path.join(AUDIT_DIR, "progress.json")),
 });
-const shopRate = new Map();
-function shopLimited(id) {
-  const now = Date.now();
-  if (shopRate.size > 2_000) for (const [key, stamps] of shopRate) if (now - stamps.at(-1) > 60_000) shopRate.delete(key);
-  const recent = (shopRate.get(id) || []).filter((stamp) => now - stamp < 60_000);
-  recent.push(now);
-  shopRate.set(id, recent.slice(-31));
-  return recent.length > 30;
-}
-
 // 상점 요청. 누구의 계정인지는 서버가 확인한 구글 로그인으로만 정하고, 게스트는 볼 수만 있다.
 const SKIN_ACTIONS = { "/api/skins": "skins", "/api/skins/order": "skin-order", "/api/skins/complete": "skin-complete", "/api/skins/use": "skin-use" };
 async function handleShop(req, res, action, url) {
@@ -371,7 +290,7 @@ async function handleShop(req, res, action, url) {
   const subject = session?.subject;
   const account = subject ? accountId(subject) : null;
   try {
-    if (shopLimited(account || remoteIp(req))) { sendJson(res, 429, { error: "잠시 뒤 다시 시도해 주세요." }); return; }
+    if (!shopAllowed(account || remoteIp(req))) { sendJson(res, 429, { error: "잠시 뒤 다시 시도해 주세요." }); return; }
     if (req.method === "GET" && action === "skins") { sendJson(res, 200, await skinShop.status(account)); return; }
     if (req.method === "GET" && action === "status") { sendJson(res, 200, await shop.status(account)); return; }
     if (req.method === "GET" && action === "result") {
@@ -407,7 +326,7 @@ async function handleShop(req, res, action, url) {
 
 const skinShop = createSkinShop({
   progress,
-  durable: SUPABASE_CONSENT_ENABLED,
+  durable: SUPABASE_ENABLED,
   mode: process.env.PORTONE_MODE,
   storeId: process.env.PORTONE_STORE_ID,
   channelKey: process.env.PORTONE_CHANNEL_KEY,
@@ -415,9 +334,7 @@ const skinShop = createSkinShop({
   publicOrigin: process.env.PUBLIC_ORIGIN || "https://ragugaracha.app",
 });
 const reports = createReports({
-  store: SUPABASE_CONSENT_ENABLED ? supabaseReportStore({ url: SUPABASE_URL, headers: supabaseHeaders }) : fileReportStore(path.join(AUDIT_DIR, "reports.json")),
-  // 게스트는 접속한 곳으로 구분한다. 주소는 알아볼 수 없게 바꿔서 저장한다.
-  guestKey: (ip) => `guest_${consentHash("report", ip).slice(0, 32)}`,
+  store: SUPABASE_ENABLED ? supabaseReportStore({ url: SUPABASE_URL, headers: supabaseHeaders }) : fileReportStore(path.join(AUDIT_DIR, "reports.json")),
 });
 const onlineMultiplayer = createOnlineMultiplayer({
   secureCookies: GOOGLE_COOKIE_SECURE,
@@ -435,13 +352,14 @@ async function pruneAudit() {
   try { contents = await fs.readFile(AUDIT_FILE, "utf8"); }
   catch (error) { if (error.code === "ENOENT") return; throw error; }
   const cutoff = Date.now() - AUDIT_RETENTION_DAYS * 86_400_000;
-  const kept = contents.split(/\r?\n/).filter((line) => {
-    if (!line) return false;
+  const kept = contents.split(/\r?\n/).flatMap((line) => {
+    if (!line) return [];
     try {
-      const record = JSON.parse(line);
+      // 예전 기록에 남은 접속 주소도 지운다.
+      const { ip, ...record } = JSON.parse(line);
       const timestamp = Date.parse(record.at);
-      return !Number.isFinite(timestamp) || timestamp >= cutoff;
-    } catch { return true; }
+      return !Number.isFinite(timestamp) || timestamp >= cutoff ? [ip === undefined ? line : JSON.stringify(record)] : [];
+    } catch { return []; }
   });
   const next = kept.length ? `${kept.join("\n")}\n` : "";
   if (next === contents) return;
@@ -504,21 +422,19 @@ const server = http.createServer(async (req, res) => {
 
   if (req.method === "GET" && url.pathname === "/api/health") {
     // saved가 false면 점수가 서버 메모리에만 있어서 서버를 다시 켤 때 사라진다.
-    sendJson(res, 200, { ok: true, online: onlineMultiplayer.onlineCount(), saved: SUPABASE_CONSENT_ENABLED && accounts.isReady() && progress.isReady(), reports: SUPABASE_CONSENT_ENABLED && reports.isReady(), closing: Boolean(updateAt) });
+    sendJson(res, 200, { ok: true, online: onlineMultiplayer.onlineCount(), saved: SUPABASE_ENABLED && accounts.isReady() && progress.isReady(), reports: SUPABASE_ENABLED && reports.isReady(), closing: Boolean(updateAt) });
     return;
   }
 
   if (req.method === "GET" && url.pathname.startsWith("/api/story/")) { await serveStory(req, res, url.pathname.slice(11)); return; }
 
-  // 이 구글 계정이나 IP가 스토리모드를 시작한 적이 있는가. 기본 규칙을 한 번만 알려 주려고 쓴다.
+  // 이 구글 계정이 스토리모드를 시작한 적이 있는가. 기본 규칙을 한 번만 알려 주려고 계정의 진행 기록에 적는다. 로그인하지 않은 사람은 그 브라우저가 기억한다(story-book.js).
   if (url.pathname === "/api/story-rules" && ["GET", "POST"].includes(req.method)) {
     if (req.method === "POST" && !validOrigin(req)) { sendJson(res, 403, { error: "origin rejected" }); return; }
-    if (req.method === "POST" && !auditLimited(remoteIp(req))) { sendJson(res, 429, { error: "too many requests" }); return; }
+    const subject = currentGoogleSession(req)?.subject, account = subject ? accountId(subject) : null;
     try {
-      const hash = rulesHash(req);
-      if (req.method === "GET") { sendJson(res, 200, { seen: Boolean(hash) && (await findHashes([hash])).has(hash) }); return; }
-      if (hash) await recordHashes([hash]);
-      sendJson(res, 200, { ok: true });
+      if (account && req.method === "POST") progress.keepRules(account);
+      sendJson(res, 200, { seen: Boolean(account) && await progress.seenRules(account) });
     } catch { sendJson(res, 503, { error: "rules store unavailable" }); }
     return;
   }
@@ -545,8 +461,7 @@ const server = http.createServer(async (req, res) => {
     return;
   }
   if (req.method === "POST" && url.pathname === "/api/audit") {
-    const ip = remoteIp(req);
-    if (!auditLimited(ip)) { sendJson(res, 429, { error: "too many events" }); return; }
+    if (!auditAllowed(remoteIp(req))) { sendJson(res, 429, { error: "too many events" }); return; }
     if (!String(req.headers["content-type"] || "").toLowerCase().startsWith("application/json")) { sendJson(res, 415, { error: "JSON required" }); return; }
     try {
       const payload = await readJson(req);
@@ -563,7 +478,7 @@ const server = http.createServer(async (req, res) => {
 
 async function startServer() {
   await fs.mkdir(AUDIT_DIR, { recursive: true });
-  await loadConsentStore();
+  await loadLoginSecret();
   await pruneAudit();
   accounts.start();
   progress.start();

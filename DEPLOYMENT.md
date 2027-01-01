@@ -31,7 +31,7 @@ node tools/build.js
    - `GOOGLE_CLIENT_ID`
    - `SUPABASE_URL`
    - `SUPABASE_SECRET_KEY`
-   - `CONSENT_HASH_SECRET`: Render에서 쓰고 있을 때만 같은 값으로 넣습니다.
+   - `CONSENT_HASH_SECRET`: 로그인 쿠키를 잠그는 비밀 값입니다. Render에서 쓰고 있을 때만 같은 값으로 넣습니다.
 4. Google Cloud Console의 OAuth 클라이언트에서 승인된 JavaScript 원본에 `https://ragugaracha.app`을 추가합니다.
 
 포트원 V2 결제 연결:
@@ -49,7 +49,7 @@ node tools/build.js
 
 - 새로 배포하면 서버가 다시 켜지므로 진행 중인 게임이 끝납니다.
 - 웹에 공개할 파일은 `.assetsignore`, 컨테이너에 넣을 파일은 `.dockerignore`와 `cloudflare/Dockerfile`에 적은 것뿐입니다. 서버가 새 파일을 쓰게 되면 뒤의 두 곳에 추가합니다.
-- 참여 기록 파일은 컨테이너가 쉬거나 다시 켜지면 사라집니다. 첫 규칙 안내를 본 기록은 Supabase에 남습니다.
+- 참여 기록 파일은 컨테이너가 쉬거나 다시 켜지면 사라집니다. 첫 규칙 안내를 본 것은 계정의 진행 기록에 남습니다.
 - 빌드가 권한 오류로 실패하면 **Settings → Builds**에서 API token을 새로 만들어 선택합니다.
 
 참고: [Cloudflare Containers](https://developers.cloudflare.com/containers/), [요금](https://developers.cloudflare.com/containers/platform/pricing/)
@@ -67,7 +67,7 @@ node tools/build.js
 
 참여 기록은 기본적으로 `data/private/participation-audit.jsonl`에 기록되고 Render 무료 서비스에서는 재배포·재시작 시 파일이 사라집니다. 영구 보관이 필요하면 유료 Render Web Service에 디스크를 `/var/data`로 연결한 뒤 `AUDIT_DIR=/var/data`를 설정합니다. Render는 기본 파일 시스템이 임시 저장이며 무료 서비스에는 영구 디스크를 제공하지 않습니다.
 
-Render Web Service는 공개 HTTP와 WebSocket 연결을 지원하고, 서비스는 `0.0.0.0:$PORT`에 바인딩해야 합니다. 실제 접속 IP 기록은 `TRUST_RENDER_FORWARDED_IP=true`일 때 Render가 전달하는 `X-Forwarded-For`에서 읽습니다.
+Render Web Service는 공개 HTTP와 WebSocket 연결을 지원하고, 서비스는 `0.0.0.0:$PORT`에 바인딩해야 합니다. 접속이 한곳에서 쏟아지는지 볼 때 쓰는 주소는 `TRUST_RENDER_FORWARDED_IP=true`일 때 Render가 전달하는 `X-Forwarded-For`에서 읽고, 저장하지 않습니다.
 
 - [Render Web Services](https://render.com/docs/web-services)
 - [Render WebSockets](https://render.com/docs/websocket)
