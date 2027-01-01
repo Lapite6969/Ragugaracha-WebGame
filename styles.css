@@ -6687,6 +6687,8 @@ body.game-immersive #phoneParticipantCount#phoneParticipantCount > * { display: 
 @media (max-width: 400px) { .action-panel-titlebar .window-app-glyph { display: none; } }
 @media (max-width: 400px) { html:is(:not([data-ui-style]), [data-ui-style="classic"]) body.game-immersive .action-panel-titlebar { gap: 3px; padding: 3px 4px 3px 6px; } html:is(:not([data-ui-style]), [data-ui-style="classic"]) body .action-panel-titlebar > span { font-size: 15px !important; letter-spacing: -.04em; } html:is(:not([data-ui-style]), [data-ui-style="classic"]) .action-panel-titlebar > button { width: 30px !important; min-width: 0 !important; height: 32px !important; min-height: 0 !important; } html:is(:not([data-ui-style]), [data-ui-style="classic"]):lang(en) body .action-panel-titlebar > span { font-size: 12px !important; } }
 
+/* 창이 떠 있는 동안에는 뒤쪽 화면이 따라 움직이지 않는다. 스크롤은 언제나 하나다. */
+html:has(#modalBackdrop:not(.hidden), #jobPicker:not(.hidden), #storyScreen:not(.hidden), .desk-window:not(.hidden), dialog[open]) { overflow: hidden; }
 /* 긴 안내를 내려도 제목줄의 닫기와 아래 버튼은 제자리에 남는다. 가운데 글만 움직인다. */
 #modalBackdrop > .modal-card { display: flex !important; flex-direction: column; overflow: hidden !important; }
 #modalBackdrop > .modal-card > * { flex: 0 0 auto; }
