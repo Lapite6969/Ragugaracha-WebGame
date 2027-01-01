@@ -13,6 +13,7 @@ const { OWN, PAIRS, ECHO } = require("./bot-life-cast.js");
 const { CLUES } = require("./bot-life-clues.js");
 const BotMind = require("./bot-mind.js");
 const BotBrain = require("./bot-brain.js");
+const BotTrust = require("./bot-life-trust.js");
 
 const PINK = /^pink-/;
 const between = (low, high, random) => low + random() * (high - low);
@@ -79,8 +80,9 @@ function called(game, bot, from, now = Date.now()) {
   if (!game.life || !bot?.isBot) return;
   weigh(game, bot, -0.35, now);
   warm(game, bot, from, 0.08);
+  Heart.calm(game, bot, from, 0.06);
 }
-function treat(game, bot, from, amount) { if (game.life && bot?.isBot && from) warm(game, bot, from, amount); }
+function treat(game, bot, from, amount) { if (game.life && bot?.isBot && from) { warm(game, bot, from, amount); Heart.calm(game, bot, from, 0.12); } }
 
 /* ---------- 시작 ---------- */
 // 캐릭터 봇이 한 명이라도 있는 방에서만 산다. 이야기 편의 싸움은 대본이 있으므로 하지 않는다.
@@ -90,12 +92,15 @@ function open(game, now, random = Math.random) {
   if (seated.length < 2 || !seated.some((bot) => OWN[bot.castId])) { game.lifeOff = true; return null; }
   game.life = {
     random, bonds: new Map(), kept: new Map(), minds: new Map(), told: [], said: [], talk: null, due: [],
-    nextAt: now, holdUntil: 0, fallen: fallen(game), outcome: game.voteState?.lastOutcome || null, fightAt: 0, asked: null, nextAskAt: now + between(35_000, 60_000, random), victim: null,
+    heart: Heart.open(), nextAt: now, holdUntil: 0, fallen: fallen(game), outcome: game.voteState?.lastOutcome || null, fightAt: 0, asked: null, nextAskAt: now + between(35_000, 60_000, random), victim: null,
   };
+  Heart.begin(game, now);
   return game.life;
 }
 
 /* ---------- 장면 고르기 ---------- */
+// 미움과 믿음(bot-life-heart.js). 사람이 품은 마음이므로 여기서 하는 모든 일에 스며든다.
+const Heart = require("./bot-life-heart.js")({ bondOf, warm, weigh, bots, living, between, pick, shuffled, fresh, hasOwn: (bot) => Boolean(OWN[bot?.castId]), isClosed });
 const isTold = (life, id) => life.told.includes(id);
 function tell(life, id) { life.told.push(id); if (life.told.length > 60) life.told.shift(); }
 function freeBots(game, now) {
@@ -105,6 +110,8 @@ function freeBots(game, now) {
 function fits(game, scene, a, b, now) {
   const life = game.life, [low, high] = scene.bond || [-1, 1], bond = bondOf(game, a, b);
   if (bond < low || bond > high || fallen(game) < Number(scene.from || 0)) return false;
+  // 미워하는 사람과는 다투기만 한다.
+  if (scene.when !== "fight" && Heart.apart(game, a, b)) return false;
   if (scene.needs === "used" && !hasKept(game, b, a, "used")) return false;
   if (scene.needs && scene.needs !== "used" && !hasKept(game, a, b, scene.needs)) return false;
   if (scene.why === "accused" && now - Number(game.accusers?.get(a.id)?.get(b.id) || 0) > 180_000) return false;
@@ -136,7 +143,7 @@ function pairScene(game, now, phase) {
   const life = game.life, free = freeBots(game, now);
   for (const pair of shuffled(PAIRS.filter((item) => item.when === phase && !isTold(life, item.id)), life.random)) {
     const cast = pair.who.map((id) => free.find((bot) => bot.castId === id));
-    if (cast.every(Boolean)) return start(game, pair, [...cast, null], now);
+    if (cast.every(Boolean) && !Heart.apart(game, cast[0], cast[1])) return start(game, pair, [...cast, null], now);
   }
   return false;
 }
@@ -146,7 +153,7 @@ function ownScene(game, now) {
   for (const bot of free) {
     if (isDark(game, bot, now)) continue;
     const index = [0, 1].find((order) => !isTold(life, `${bot.castId}:${order}`));
-    const friend = shuffled(freeBots(game, now).filter((item) => item !== bot), life.random)[0];
+    const friend = shuffled(freeBots(game, now).filter((item) => item !== bot && !Heart.apart(game, item, bot)), life.random)[0];
     if (index === undefined || !friend) continue;
     const turns = [[0, OWN[bot.castId].light[index]]];
     if (life.random() < 0.75) turns.push([1, freshEcho(life, "light")]);
@@ -186,7 +193,7 @@ function fight(game, now, casting = {}) {
   if (now - life.fightAt < 55_000) return false;
   const pairs = casting.a ? [[casting.a, casting.b]] : bots(game).filter((a) => OWN[a.castId]).flatMap((a) => bots(game).filter((b) => b !== a).map((b) => [a, b]));
   // 내 이름을 말한 사람, 사이가 나빠진 사람과 다툰다.
-  const cross = pairs.map(([a, b]) => ({ a, b, heat: -bondOf(game, a, b) + (now - Number(game.accusers?.get(a.id)?.get(b.id) || 0) < 120_000 ? 0.7 : 0) + life.random() * 0.25 })).sort((x, y) => y.heat - x.heat)[0];
+  const cross = pairs.map(([a, b]) => ({ a, b, heat: -bondOf(game, a, b) + Heart.heatOf(game, a, b) * 0.8 + (now - Number(game.accusers?.get(a.id)?.get(b.id) || 0) < 120_000 ? 0.7 : 0) + life.random() * 0.25 })).sort((x, y) => y.heat - x.heat)[0];
   if (!cross || cross.heat < 0.3) return false;
   if (!sceneOf(game, ["fight"], now, cross)) return false;
   const { a, b } = cross, { scene } = life.talk;
@@ -196,7 +203,11 @@ function fight(game, now, casting = {}) {
     life.talk.scene = { ...scene, turns: life.random() < 0.5 ? [[0, OWN[a.castId].clash], [1, freshEcho(life, "clash")]] : [...scene.turns.slice(0, 2), [0, OWN[a.castId].clash]] };
   }
   life.fightAt = now;
-  for (const [x, y] of [[a, b], [b, a]]) keep(game, x, y, "quarrel");
+  for (const [x, y] of [[a, b], [b, a]]) {
+    keep(game, x, y, "quarrel");
+    // 의심 때문에 벌어진 다툼은 미움으로 남기지 않는다. 마피아가 더 자주 겪으므로 정체가 비친다.
+    if (now - Math.max(Number(game.accusers?.get(a.id)?.get(b.id) || 0), Number(game.accusers?.get(b.id)?.get(a.id) || 0)) > 180_000) Heart.anger(game, x, y, 0.24, now);
+  }
   if (life.random() < 0.75) life.due.push({ kind: "sorry", at: now + between(50_000, 100_000, life.random), a: a.id, b: b.id });
   return true;
 }
@@ -214,9 +225,9 @@ function afterFall(game, victim, now, wasVote) {
   }
   if (!wasVote) later("shock", 1_500, 3_500);
   // 그 사람과 한 약속, 마지막으로 한 말이 남는다.
-  const owed = shuffled(bots(game).filter((bot) => OWN[bot.castId]).flatMap((bot) => ["quarrel", "used", "secret", "meal", "photo", "birthday", "moving", "plant", "umbrella", "money"].filter((name) => hasKept(game, bot, victim, name)).slice(0, 1).map((name) => ({ bot, name }))), random)[0];
+  const owed = shuffled(bots(game).filter((bot) => OWN[bot.castId] && !Heart.hates(game, bot, victim)).flatMap((bot) => ["quarrel", "used", "secret", "meal", "photo", "birthday", "moving", "plant", "umbrella", "money"].filter((name) => hasKept(game, bot, victim, name)).slice(0, 1).map((name) => ({ bot, name }))), random)[0];
   if (owed) later("promise", 13_000, 19_000, { a: owed.bot.id, name: owed.name });
-  const closest = bots(game).filter((bot) => OWN[bot.castId] && bot !== owed?.bot).sort((x, y) => bondOf(game, y, victim) - bondOf(game, x, victim))[0];
+  const closest = bots(game).filter((bot) => OWN[bot.castId] && bot !== owed?.bot && !Heart.hates(game, bot, victim)).sort((x, y) => bondOf(game, y, victim) - bondOf(game, x, victim))[0];
   if (closest && bondOf(game, closest, victim) > 0.2) later("grief", 24_000, 34_000, { a: closest.id });
 }
 function noticeFalls(game, now) {
@@ -230,6 +241,7 @@ function noticeFalls(game, now) {
       afterFall(game, target, now, true);
       if (outcome.kind === "mafia") { life.due = life.due.filter((item) => item.v !== target.id); for (const bot of bots(game)) if (bot.castId) weigh(game, bot, -0.45, now); }
       life.due.push({ kind: outcome.kind === "wrong" ? "guilt" : "caught", at: now + between(2_500, 4_500, life.random), v: target.id });
+      Heart.fell(game, target, now, outcome.kind);
       if (outcome.kind === "wrong") life.due.push({ kind: "fight", at: now + between(26_000, 40_000, life.random) });
       return true;
     }
@@ -237,6 +249,7 @@ function noticeFalls(game, now) {
   if (count < life.fallen) {
     // 의사가 되살렸다. 애도하던 말은 거두고 반긴다.
     const back = life.victim?.alive ? life.victim : null;
+    if (back) Heart.revived(game, back, now);
     life.fallen = count;
     if (life.talk?.victim?.alive) life.talk = null;
     life.due = life.due.filter((item) => !item.v || !game.players.find((player) => player.id === item.v)?.alive);
@@ -248,7 +261,7 @@ function noticeFalls(game, now) {
     life.fallen = count;
     const death = [...(game.deaths || [])].reverse().find((item) => item.targetKind !== "bystander");
     const victim = game.players.find((player) => player.id === death?.targetId && !player.alive);
-    if (victim) afterFall(game, victim, now, false);
+    if (victim) { afterFall(game, victim, now, false); Heart.fell(game, victim, now, "killed"); }
     return true;
   }
   return false;
@@ -256,11 +269,13 @@ function noticeFalls(game, now) {
 // 때가 된 일을 하나씩 꺼낸다. 오래 밀린 일은 버린다.
 function runDue(game, now, api) {
   const life = game.life, find = (id) => game.players.find((player) => player.id === id), alive = (id) => { const bot = find(id); return bot?.alive ? bot : null; };
-  life.due = life.due.filter((item) => now - item.at < 60_000 || item.kind === "dark");
+  life.due = life.due.filter((item) => now - item.at < (item.keep || 60_000) || item.kind === "dark");
   const item = life.due.filter((entry) => entry.at <= now).sort((a, b) => a.at - b.at)[0];
   if (!item) return false;
   life.due.splice(life.due.indexOf(item), 1);
-  const a = item.a ? alive(item.a) : null, b = item.b ? alive(item.b) : null, victim = item.v ? find(item.v) : life.victim, speak = (bot, line) => { api.say(bot, line, { v: victim?.nickname || "" }); life.nextAt = now + between(7_000, 11_000, life.random); return true; };
+  const a = item.a ? alive(item.a) : null, b = item.b ? alive(item.b) : null, victim = item.v ? find(item.v) : life.victim, speak = (bot, line, slots = {}) => { api.say(bot, line, { v: victim?.nickname || "", ...slots }); life.nextAt = now + between(7_000, 11_000, life.random); return true; };
+  const felt = Heart.run(game, item, now, api, speak);
+  if (felt !== undefined) return felt;
   if (item.kind === "dark") {
     if (!a || PINK.test(a.castId)) return false;
     const mind = mindOf(game, a);
@@ -273,6 +288,12 @@ function runDue(game, now, api) {
   if (item.kind === "promise") return a ? speak(a, PROMISES[item.name]) : false;
   if (item.kind === "grief") return a && !isTold(life, `${a.castId}:grief`) ? (tell(life, `${a.castId}:grief`), speak(a, OWN[a.castId].grief)) : false;
   if (item.kind === "fight") return fight(game, now);
+  if (item.kind === "sorry" && a && b) {
+    // 미워하게 된 사람은 사과하지 않고, 크게 미움받는 사람의 사과는 물리쳐진다.
+    if (Heart.hates(game, a, b)) return false;
+    const refusal = Heart.refusal(game, a, b);
+    if (refusal) return start(game, refusal, [a, b, null], now);
+  }
   if (item.kind === "sorry" || item.kind === "comfort") return a && b ? sceneOf(game, [item.kind], now, { a, b }) : false;
   if (item.kind === "back" && !victim?.alive) return false;
   return sceneOf(game, [item.kind], now, { victim });
@@ -285,7 +306,7 @@ function sendComfort(game, now) {
     const mind = mindOf(game, bot);
     if (now < mind.comfortAt) continue;
     mind.comfortAt = now + 150_000;
-    const friend = bots(game).filter((item) => item !== bot && OWN[item.castId] && !isDark(game, item, now) && bondOf(game, item, bot) > 0.15).sort((x, y) => bondOf(game, y, bot) - bondOf(game, x, bot))[0];
+    const friend = bots(game).filter((item) => item !== bot && OWN[item.castId] && !isDark(game, item, now) && !Heart.apart(game, item, bot) && bondOf(game, item, bot) > 0.15).sort((x, y) => bondOf(game, y, bot) - bondOf(game, x, bot))[0];
     if (friend && life.random() < 0.55) life.due.push({ kind: "comfort", at: now + between(22_000, 45_000, life.random), a: friend.id, b: bot.id });
   }
 }
@@ -298,7 +319,7 @@ function askHuman(game, now, api) {
   const life = game.life, human = pick(people(game), life.random);
   life.nextAskAt = now + between(75_000, 120_000, life.random);
   if (!human) return false;
-  const bot = shuffled(freeBots(game, now).filter((item) => OWN[item.castId]), life.random).sort((x, y) => bondOf(game, y, human) - bondOf(game, x, human))[0];
+  const bot = shuffled(freeBots(game, now).filter((item) => OWN[item.castId] && !Heart.hates(game, item, human)), life.random).sort((x, y) => bondOf(game, y, human) - bondOf(game, x, human))[0];
   const asks = HUMAN.map((item, index) => ({ ...item, id: `human:${index}` })).filter((item) => item.when === phaseOf(fallen(game)) && !isTold(life, item.id) && (!item.ask.includes("{v") || life.victim));
   const item = pick(asks, life.random);
   if (!bot || !item) return false;
@@ -343,19 +364,23 @@ function finish(game, now, api) {
   const life = game.life, { scene, cast: [a, b] } = life.talk, [mine, yours] = Array.isArray(scene.give) ? scene.give : [scene.give || 0, scene.give || 0];
   warm(game, a, b, mine);
   warm(game, b, a, yours);
+  // 마음이 상한 만큼, 심부름만 떠맡은 만큼 남는다.
+  if (mine < 0) Heart.anger(game, a, b, -mine * 0.8, now);
+  if (yours < 0 || scene.act === "send") Heart.anger(game, b, a, Math.max(0, -yours) * 0.8 + (scene.act === "send" ? 0.1 : 0), now);
   if (scene.keep) for (const [x, y] of [[a, b], [b, a]]) keep(game, x, y, scene.keep);
-  if (scene.when === "sorry") for (const [x, y] of [[a, b], [b, a]]) life.kept.get(pairKey(x, y))?.delete("quarrel");
+  if (scene.when === "sorry") for (const [x, y] of [[a, b], [b, a]]) { life.kept.get(pairKey(x, y))?.delete("quarrel"); Heart.calm(game, x, y, 0.35); }
   if (scene.act === "with") api.follow(b, a);
   if (scene.act === "send") { keep(game, a, b, "used"); api.send(b, life.talk.facility); }
   if (scene.act === "call") { if (b.mind && isSnapped(b, now)) b.mind.called = true; weigh(game, b, -0.4, now); }
   life.talk = null;
   life.nextAt = now + (phaseOf(fallen(game)) === "day" ? between(5_000, 9_000, life.random) : between(8_000, 14_000, life.random));
 }
-// api: say(bot, line, slots) · follow(bot, friend) · send(bot, facilityId)
+// api: say(bot, line, slots) · follow(bot, friend) · send(bot, facilityId) · use(bot, 할 수 있는 일, 상대)
 function tick(game, now, api, random = Math.random) {
   const life = open(game, now, random);
   if (!life) return false;
   noticeFalls(game, now);
+  Heart.watch(game, now);
   // 완전히 무너졌던 사람은 정신이 돌아와도 한동안 어두운 얼굴로 남는다.
   for (const bot of life.minds.keys()) { const mind = life.minds.get(bot), who = game.players.find((player) => player.id === bot); if (!mind.dark && who && isSnapped(who, now) && mind.weight >= mind.edge && !PINK.test(who.castId || "")) Object.assign(mind, { dark: true, darkAt: now }); }
   if (game.voteState?.status === "active" || now < life.holdUntil) return false;
@@ -384,12 +409,13 @@ function real(game, bot, intent, slots = {}) {
   return lines.length ? fresh(game.life, lines) : null;
 }
 // 험한 말을 들으면 정이 떨어지고 그 사람답게 받아친다.
-function insulted(game, bot, from) {
+function insulted(game, bot, from, now = Date.now()) {
   if (!game?.life || !OWN[bot?.castId]) return null;
-  warm(game, bot, from, -0.25);
+  warm(game, bot, from, -0.1);
+  Heart.anger(game, bot, from, 0.38, now);
   return OWN[bot.castId].clash;
 }
 // 투표에 찬성할 때만 쓰는 정. 정체와 상관없이 누구에게나 같다.
-const fondness = (game, bot, target) => game?.life && OWN[bot?.castId] && target ? bondOf(game, bot, target) : 0;
+const fondness = (game, bot, target) => game?.life && OWN[bot?.castId] && target ? bondOf(game, bot, target) - Heart.heatOf(game, bot, target) * 0.6 : 0;
 
-module.exports = { open, tick, answer, answerOf, hold, called, treat, insulted, fondness, real, sideOf, faceOf, isDark, bondOf, phaseOf };
+module.exports = { Heart, Trust: BotTrust, open, tick, answer, answerOf, hold, called, treat, insulted, fondness, real, sideOf, faceOf, isDark, bondOf, phaseOf };

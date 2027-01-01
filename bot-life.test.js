@@ -3,6 +3,7 @@
 const test = require("node:test"), assert = require("node:assert/strict"), fs = require("node:fs"), path = require("node:path");
 const BotLife = require("./bot-life.js"), BotBrain = require("./bot-brain.js"), BotMind = require("./bot-mind.js"), { catalog } = require("./bot-engine.js");
 const { SCENES, PROMISES, REAL, HUMAN } = require("./bot-life-words.js"), { OWN, PAIRS, ECHO } = require("./bot-life-cast.js"), { CLUES } = require("./bot-life-clues.js");
+const { HATE, SHAPES, SHAPE_OF, VOW } = require("./bot-life-hate.js"), { TRUST, claimIn, orderIn, isSorry } = require("./bot-life-trust.js"), { Heart } = BotLife;
 
 const slotsOf = (text) => [...new Set([...text.matchAll(/\{(\w+)/g)].map((match) => match[1]))].sort().join();
 const wide = [
@@ -11,10 +12,13 @@ const wide = [
   ...Object.entries(REAL).flatMap(([id, sides]) => [...sides.light, ...sides.dark].map((line) => [id, line])),
   ...HUMAN.flatMap((item) => ["ask", "yes", "no", "any", "none"].filter((key) => item[key]).map((key) => [`human ${key}`, item[key]])),
   ...Object.entries(ECHO).flatMap(([id, lines]) => lines.map((line) => [id, line])),
+  ...Object.entries(HATE).flatMap(([shape, kinds]) => Object.entries(kinds).flatMap(([id, lines]) => lines.map((line) => [`${shape} ${id}`, line]))),
+  ...Object.entries(TRUST).flatMap(([id, lines]) => lines.map((line) => [`trust ${id}`, line])),
 ];
 const own = [
   ...Object.entries(OWN).flatMap(([id, lines]) => [...lines.light, lines.clash, lines.dark, lines.grief].map((line) => [id, line])),
   ...PAIRS.flatMap((pair) => pair.turns.map(([, line]) => [pair.id, line])),
+  ...Object.entries(VOW).map(([id, line]) => [`vow ${id}`, line]),
 ];
 
 test("모든 말은 세 언어로 있고, 이름과 장소가 들어갈 자리가 서로 같다", () => {
@@ -32,7 +36,7 @@ test("캐릭터 봇은 게임인 줄 모른다: 게임을 가리키는 말을 �
   for (const [id, line] of [...wide, ...own]) assert.doesNotMatch(line, banned, id);
 });
 test("이야기를 움직이는 코드는 누가 마피아인지 보지 않는다", () => {
-  for (const file of ["bot-life.js", "bot-life-words.js", "bot-life-cast.js", "bot-life-clues.js"]) assert.doesNotMatch(fs.readFileSync(path.join(__dirname, file), "utf8"), /\.role\b|jobId|botTeam|storyMafia|activePersona/, file);
+  for (const file of ["bot-life.js", "bot-life-words.js", "bot-life-cast.js", "bot-life-clues.js", "bot-life-hate.js", "bot-life-trust.js", "bot-life-heart.js"]) assert.doesNotMatch(fs.readFileSync(path.join(__dirname, file), "utf8"), /\.role\b|jobId|botTeam|storyMafia|activePersona/, file);
 });
 test("모든 캐릭터 봇에게 자기만의 말이 있고, 둘만의 장면은 실제로 있는 사람들의 것이다", () => {
   const ids = new Set(catalog.map((bot) => bot.castId));
@@ -52,7 +56,7 @@ function village({ casts = ["classic-mio", "horror-sayo", "pirate-nagi", "pink-m
   for (const player of players) if (player.isBot && player.castId) BotMind.open(player, now);
   const game = { players, deaths: [], voteState: { status: "idle", lastOutcome: null }, botSpeech: [], accusers: new Map(), facilities: { restaurant: { name: "식당" }, church: { name: "교회" }, garage: { name: "정비소" } } };
   const heard = [], follows = [], sent = [], api = {
-    say: (bot, line, slots) => { assert.ok(bot.alive, "떠난 사람은 말하지 않는다"); const words = BotBrain.voiced(bot, line, slots, { habit: false }); for (const text of Object.values(words)) assert.doesNotMatch(text, /[{}|]|undefined/); heard.push({ at: clock.now, bot, line, words }); },
+    say: (bot, line, slots) => { assert.ok(bot.alive, "떠난 사람은 말하지 않는다"); const words = BotBrain.voiced(bot, line, slots, { habit: false }); for (const text of Object.values(words)) assert.doesNotMatch(text, /[{}|]|undefined/); heard.push({ at: clock.now, bot, line, words, slots }); },
     follow: (bot, friend) => follows.push([bot, friend]), send: (bot, facility) => sent.push([bot, facility]),
   };
   const clock = { now, run(seconds) { for (let i = 0; i < seconds; i += 1) { clock.now += 1_000; BotLife.tick(game, clock.now, api, random); } } };
@@ -159,4 +163,87 @@ test("투표하는 동안에는 이야기하지 않는다", () => {
   const said = town.heard.length;
   town.clock.run(60);
   assert.equal(town.heard.length, said);
+});
+
+/* ---------- 미움과 믿음 ---------- */
+const kindsOf = (town) => town.heard.map(({ line }) => Object.values(HATE).flatMap((shape) => Object.entries(shape)).concat(Object.entries(TRUST)).find(([, lines]) => lines.includes(line))?.[0] || (Object.values(VOW).includes(line) ? "vow" : "")).filter(Boolean);
+const quiet = (town) => { town.clock.run(2); town.game.life.due = []; town.game.life.nextAt = Infinity; town.game.life.nextAskAt = Infinity; town.game.life.talk = null; town.game.life.heart.hates.clear(); town.heard.length = 0; return town; };
+test("미워하는 모양은 사람마다 다르고, 모든 마음에 모양이 하나씩 있다", () => {
+  for (const pattern of Object.keys(BotMind.PATTERNS)) assert.ok(SHAPE_OF[pattern], pattern);
+  for (const [shape, patterns] of Object.entries(SHAPES)) assert.ok(HATE[shape] && patterns.length >= 4, shape);
+  const faiths = Object.values(BotMind.PATTERNS).map((own) => own.faith);
+  assert.ok(Math.min(...faiths) <= 0.25 && Math.max(...faiths) >= 0.75, "누구나 비슷하게 믿는다");
+});
+test("미움은 쌓였다가 마음을 굳히고, 그 사람이 말할 때 끼어들며, 저절로 풀리지 않는다", () => {
+  const town = quiet(village()), [mio, sayo] = town.players;
+  Heart.anger(town.game, mio, sayo, 0.4, town.clock.now); town.clock.run(30);
+  Heart.anger(town.game, mio, sayo, 0.5, town.clock.now); town.clock.run(30);
+  assert.deepEqual(kindsOf(town).slice(0, 2), ["seed", "vow"]);
+  assert.ok(town.heard.filter(({ line }) => Object.values(VOW).includes(line) || Object.values(HATE).some((shape) => shape.seed.includes(line))).every((item) => item.bot === mio));
+  for (let i = 0; i < 40; i += 1) { Heart.overheard(town.game, sayo, town.clock.now); town.clock.run(20); }
+  assert.ok(kindsOf(town).filter((kind) => kind === "spite").length >= 3, "끼어들지 않는다");
+  assert.ok(Heart.heatOf(town.game, mio, sayo) >= 0.75, "저절로 풀렸다");
+  town.fall("b1"); town.clock.run(50);
+  assert.ok(kindsOf(town).includes("after"), "미워하던 사람이 떠나도 아무 말이 없다");
+});
+test("아끼던 사람을 몰아 내보낸 이를 미워한다. 모두 앞에서 한 말만 탓한다", () => {
+  const town = quiet(village()), [mio, sayo, nagi, momo] = town.players;
+  mio.mind.dear = sayo.id; town.game.life.bonds.set("b0>b1", 0.8);
+  town.game.accusers.set("b1", new Map([["b2", town.clock.now]]));
+  town.game.voteState.lastOutcome = { kind: "wrong", targetId: "b1" }; town.fall("b1"); town.clock.run(2);
+  assert.ok(Heart.heatOf(town.game, mio, nagi) >= 0.5, String(Heart.heatOf(town.game, mio, nagi)));
+  assert.equal(Heart.heatOf(town.game, mio, momo), 0, "아무 말도 안 한 사람을 미워한다");
+});
+test("미워하는 사람의 부탁은 듣지 않고, 사과는 한 번 물리친 뒤 받아 준다", () => {
+  const town = quiet(village()), [mio] = town.players, human = town.players.find((player) => player.id === "h");
+  Heart.anger(town.game, mio, human, 1, town.clock.now);
+  assert.ok(TRUST.hated.includes(Heart.command(town.game, mio, human, "any", null, town.clock.now).line));
+  assert.ok(Object.values(HATE).some((shape) => shape.refuse.includes(Heart.apology(town.game, mio, human))));
+  for (let i = 0; i < 2; i += 1) assert.ok(TRUST.forgive.includes(Heart.apology(town.game, mio, human)));
+  assert.equal(Heart.hates(town.game, mio, human), false);
+});
+test("제 일을 말하면 성격에 따라 믿거나 의심하고, 믿는 사람이 그 일을 시킨다. 참인지는 아무도 모른다", () => {
+  const seen = new Set();
+  let believed = 0, doubted = 0;
+  for (let seed = 1; seed <= 30; seed += 1) {
+    const town = quiet(village({ seed: seed * 313 })), human = town.players.find((player) => player.id === "h");
+    Heart.claimed(town.game, human, "revive", town.clock.now); town.clock.run(12);
+    believed += kindsOf(town).includes("believe"); doubted += kindsOf(town).includes("doubt");
+    const gone = town.fall("b1"); town.clock.run(28);
+    const asked = town.heard.find((item) => TRUST.revive.includes(item.line));
+    if (!asked) continue;
+    assert.equal(asked.slots.n, human.nickname); assert.equal(asked.slots.v, gone.nickname);
+    if (seed % 2) { gone.alive = true; town.clock.run(20); } else town.clock.run(95);
+    for (const kind of kindsOf(town)) seen.add(kind);
+    const trust = Heart.belief(town.game, asked.bot, human);
+    assert.ok(seed % 2 ? trust > 0 : trust < 0, `${seed} ${trust}`);
+  }
+  assert.ok(believed >= 5 && doubted >= 5, `믿음 ${believed} 의심 ${doubted}`);
+  for (const kind of ["revive", "kept", "broken"]) assert.ok(seen.has(kind), kind);
+});
+test("부탁한 곳에 다녀오면 고마워하고, 간다고 하고 안 가면 서운해한다", () => {
+  const town = quiet(village()), [mio, sayo, nagi] = town.players;
+  Heart.promised(town.game, sayo, mio, "church", town.clock.now); const before = BotLife.bondOf(town.game, mio, sayo);
+  Heart.went(town.game, sayo, "church", town.clock.now);
+  assert.ok(BotLife.bondOf(town.game, mio, sayo) > before);
+  Heart.promised(town.game, nagi, mio, "garage", town.clock.now); town.clock.run(260);
+  assert.ok(Heart.heatOf(town.game, mio, nagi) > 0.1);
+  assert.ok(town.heard.some((item) => TRUST.undone.includes(item.line) && item.slots.f === "정비소"));
+});
+test("자꾸 시키기만 하면 지치고, 편들어 준 사람은 기억한다", () => {
+  const town = quiet(village()), [mio] = town.players, human = town.players.find((player) => player.id === "h");
+  town.game.life.bonds.set("b0>h", 0);
+  const moods = Array.from({ length: 4 }, () => Heart.favor(town.game, mio, human, town.clock.now));
+  assert.ok(moods.includes("tired"), moods.join());
+  const before = Heart.belief(town.game, mio, human);
+  Heart.sided(town.game, mio, human, town.clock.now); town.clock.run(20);
+  assert.ok(Heart.belief(town.game, mio, human) > before && kindsOf(town).includes("sided"));
+});
+test("제 일을 말한 것과 일을 시키는 말을 세 언어로 알아듣는다", () => {
+  for (const [text, kind] of [["나 의사야", "revive"], ["저 교도소장이에요", "lock"], ["의사임", "revive"], ["i'm the doctor", "revive"], ["私は医者です", "revive"], ["사실 나 전력관리자", "light"], ["나 레이서야", "any"],
+    ["너 의사야?", null], ["의사 누구야", null], ["나 의사 아니야", null], ["I'm not a doctor", null], ["하루가 의사래", null], ["나 배고파", null], ["의사", null]]) assert.equal(claimIn(text), kind, text);
+  assert.equal(claimIn("의사", true), "revive");
+  for (const [text, kind] of [["미오 하루 좀 살려줘", "revive"], ["시로 가둬줘", "lock"], ["불 좀 켜줘", "light"], ["능력 써줘", "any"], ["use your ability", "any"], ["能力使って", "any"], ["turn on the lights", "light"], ["안녕", null], ["살았다", null]]) assert.equal(orderIn(text), kind, text);
+  for (const text of ["미안해", "sorry", "ごめん"]) assert.ok(isSorry(text), text);
+  assert.ok(!isSorry("고마워"));
 });
