@@ -67,7 +67,7 @@
     </script>
     <link rel="icon" href="./assets/site-icon.svg?v=roach-20261222" type="image/svg+xml" />
     <!-- 필요할 때 받는 파일과 파일마다의 지문. tools/build.js 가 적는다. -->
-    <meta name="files" content="lang-words.js?v=92e5327d02 worlds.js?v=75269ca572 world-sounds.js?v=4f06ee9f6d theme-home.js?v=e3d3153755 story-words.js?v=afe2f04d83 story-tales.js?v=eeb12bc340 story-book.js?v=299e85b73e first-case.js?v=7c47484837 first-case.css?v=5b71c58c4f story.css?v=a4e68e12e2 movie.js?v=c6d7f1e3bc film.js?v=b0134b6837 movie-words.js?v=2e6ab142f3 skin-store.js?v=0b3542fcd5 skin-store.css?v=61025e8226 pay.js?v=91d1c7c1c6 pay.css?v=00b5e4e0a0 themes-classic.css?v=38133ed23c themes-horror.css?v=de84637dee themes-pink.css?v=86a150cbf8 themes-cyber.css?v=f652bc1a55 themes-dungeon.css?v=91d416d969 themes-pirate.css?v=68d030bf03 themes-space.css?v=ae8ca8680e themes-dev.css?v=de9142447a" />
+    <meta name="files" content="lang-words.js?v=863e209a4a worlds.js?v=ec15f1ae57 world-sounds.js?v=4f06ee9f6d theme-home.js?v=e3d3153755 story-words.js?v=afe2f04d83 story-tales.js?v=eeb12bc340 story-book.js?v=299e85b73e first-case.js?v=7c47484837 first-case.css?v=5b71c58c4f story.css?v=a4e68e12e2 movie.js?v=c6d7f1e3bc film.js?v=b0134b6837 movie-words.js?v=2e6ab142f3 skin-store.js?v=0b3542fcd5 skin-store.css?v=61025e8226 pay.js?v=91d1c7c1c6 pay.css?v=00b5e4e0a0 themes-classic.css?v=38133ed23c themes-horror.css?v=de84637dee themes-pink.css?v=86a150cbf8 themes-cyber.css?v=f652bc1a55 themes-dungeon.css?v=91d416d969 themes-pirate.css?v=68d030bf03 themes-space.css?v=ae8ca8680e themes-dev.css?v=de9142447a" />
     <script>
       // 고른 스타일의 꾸밈 파일과 글꼴을 가장 먼저 부탁해 둔다. 입히는 일은 themes.js 가 한다.
       (function () {
@@ -87,10 +87,10 @@
       })();
     </script>
     <script src="./lang.js?v=b346907696"></script>
-    <link rel="stylesheet" href="./styles.css?v=83bd9b21b2" />
+    <link rel="stylesheet" href="./styles.css?v=1e4738cf91" />
     <link rel="stylesheet" href="./frames.css?v=53041697e1" />
     <link rel="stylesheet" href="./progress.css?v=62a77e4325" />
-    <link rel="stylesheet" href="./fx.css?v=aaff643dbd" />
+    <link rel="stylesheet" href="./fx.css?v=34e0bed4cb" />
     <script src="./themes.js?v=a258280f0a"></script>
   </head>
   <body class="home-active">
@@ -365,7 +365,7 @@
                     </section>
                   </div>
                   <div id="skillMenu" class="skill-menu hidden" role="group" aria-label="직업 능력"></div>
-                  <div class="phone-bottom"><button class="phone-exit-button" id="exitGameButton">게임 나가기</button><span id="phoneAppName">바탕 화면</span><button type="button" id="skillButton" class="skill-button hidden" aria-pressed="false"></button><button type="button" id="gameControlModeToggle" class="game-control-mode-toggle hidden" aria-pressed="true"><span class="mode-button-label">AUTO 모드</span><span class="mode-button-state is-on">켜짐</span></button><button type="button" id="gameTaskbarNotice" class="game-taskbar-notice" aria-label="할 일 목록 열기" aria-controls="gameActionPicker" aria-expanded="false">할 일 목록</button><button type="button" class="volume-toggle" data-volume-toggle aria-label="브금과 소리" aria-expanded="false" title="브금과 소리"></button><span class="game-taskbar-clock" id="gameClock">--:--</span></div>
+                  <div class="phone-bottom"><button class="phone-exit-button" id="exitGameButton">게임 나가기</button><button type="button" id="skillButton" class="skill-button hidden" aria-pressed="false"></button><button type="button" id="phoneAppName">바탕 화면</button><button type="button" id="gameControlModeToggle" class="game-control-mode-toggle hidden" aria-pressed="true"><span class="mode-button-label">AUTO 모드</span><span class="mode-button-state is-on">켜짐</span></button><button type="button" id="gameTaskbarNotice" class="game-taskbar-notice" aria-label="할 일 목록 열기" aria-controls="gameActionPicker" aria-expanded="false">할 일 목록</button><button type="button" class="volume-toggle" data-volume-toggle aria-label="브금과 소리" aria-expanded="false" title="브금과 소리"></button><span class="game-taskbar-clock" id="gameClock">--:--</span></div>
                 </div>
               </div>
               <aside id="gameActionPanel" class="game-action-panel" aria-label="행동 실행과 대기 시간">
@@ -421,7 +421,7 @@
       <div class="business-info-dialog-body" id="businessInfoDialogBody"></div>
     </dialog>
 
-    <div class="game-cutin hidden" id="gameCutin" role="status" aria-live="assertive" aria-atomic="true"><canvas class="cutin-curtain" id="cutinCurtain" aria-hidden="true"></canvas><div class="cutin-crew" id="cutinCrew" aria-hidden="true"></div><div class="cutin-stage"><img class="cutin-boss hidden" id="cutinBoss" alt="" /><h2 id="cutinTitle">게임 시작!</h2><p id="cutinSubtitle">게임이 시작되었습니다.</p></div></div>
+    <div class="game-cutin hidden" id="gameCutin" role="status" aria-live="assertive" aria-atomic="true"><canvas class="cutin-curtain" id="cutinCurtain" aria-hidden="true"></canvas><div class="cutin-crew" id="cutinCrew" aria-hidden="true"></div><div class="cutin-stage"><h2 id="cutinTitle">게임 시작!</h2><p id="cutinSubtitle">게임이 시작되었습니다.</p></div></div>
     <section class="screen tutorial-picker hidden" id="tutorialPicker" role="region" aria-labelledby="tutorialPickerTitle">
       <div class="tutorial-picker-window">
         <div class="window-titlebar"><span><i class="window-app-glyph" aria-hidden="true">?</i><span id="tutorialPickerTitle">튜토리얼</span></span><button id="tutorialPickerClose" type="button" aria-label="튜토리얼 닫기">×</button></div>
@@ -521,7 +521,7 @@
     <script src="./cast.js?v=6e6011e405" defer></script>
     <script src="./cast-live.js?v=954b0d89db" defer></script>
     <script src="./story-mode.js?v=7fa1154c48" defer></script>
-    <script src="./theme-fx.js?v=2509285ee7" defer></script>
+    <script src="./theme-fx.js?v=acaf2039cf" defer></script>
     <script src="./fx.js?v=68f3b4cd3c" defer></script>
     <script src="./scene-worlds.js?v=aedfda059e" defer></script><script src="./scene-live.js?v=7ed1c003c3" defer></script><script src="./theme-live.js?v=3d9e622212" defer></script>
     <script src="./skins.js?v=82524f088b" defer></script>
@@ -531,7 +531,7 @@
     <script src="./job-art.js?v=d747ac0530" defer></script>
     <script src="./progress-ui.js?v=dbeb8f6855" defer></script>
     <script src="./ranked-prep.js?v=c0214c09a9" defer></script>
-    <script src="./game.js?v=c7baa2475a" defer></script>
+    <script src="./game.js?v=c04f9c91cc" defer></script>
     <script src="./business-info.js?v=a9e3080f0d" defer></script>
   </body>
 </html>

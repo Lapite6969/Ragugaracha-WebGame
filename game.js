@@ -1180,9 +1180,9 @@ function queueGameCutin(kind, detail, after, resultSound = "win") {
 
 // 컷인 바탕: 어두운 픽셀이 가운데에서 바깥으로 한 번 퍼져 화면을 덮고, 끝나면 거꾸로 걷힌다.
 // 눈이 부시지 않게 밝은 색, 번쩍임, 되풀이되는 움직임은 쓰지 않는다.
-const CUTIN_TITLES = { start: "게임 시작!", boss: "보스 난입!", vote: "투표 시작!", voteEnd: "투표 종료!", end: "게임 종료" };
+const CUTIN_TITLES = { start: "게임 시작!", vote: "투표 시작!", voteEnd: "투표 종료!", end: "게임 종료" };
 const CUTIN_BASE = [8, 12, 28];
-const CUTIN_EDGES = { start: [24, 50, 102], boss: [92, 24, 42], vote: [62, 38, 96], voteEnd: [40, 50, 84], win: [16, 72, 60], lose: [92, 24, 42] };
+const CUTIN_EDGES = { start: [24, 50, 102], vote: [62, 38, 96], voteEnd: [40, 50, 84], win: [16, 72, 60], lose: [92, 24, 42] };
 // 색이 바뀌는 곳을 바둑판처럼 섞어 주는 옛 게임의 점 무늬
 const CUTIN_DITHER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 const CUTIN_CURTAIN_MS = 560, CUTIN_FADE_MS = 200;
@@ -1245,10 +1245,6 @@ async function showGameCutin(kind, detail, after, resultSound = "win", job = new
   overlay.dataset.look = look;
   $("cutinTitle").textContent = CUTIN_TITLES[kind];
   $("cutinSubtitle").textContent = detail;
-  // 난입한 보스의 모습은 보는 사람의 화면 스타일로 그린다.
-  const boss = kind === "boss" && state.room?.boss, portrait = $("cutinBoss");
-  portrait.classList.toggle("hidden", !boss);
-  if (boss) portrait.src = bossPicture(state.game?.players.find((player) => player.id === boss.id)?.nickname, false);
   const crew = winners.filter((player) => skinFace(player.look)).slice(0, 4);
   $("cutinCrew").innerHTML = crew.map((player) => `<figure class="cutin-one"><img src="${skinFile(player.look.who, "m")}" alt="" /><figcaption>${nameMark(player.nickname, player.look)}</figcaption></figure>`).join("");
   overlay.classList.toggle("has-crew", crew.length > 0);
@@ -1269,7 +1265,7 @@ async function showGameCutin(kind, detail, after, resultSound = "win", job = new
     const shownAt = performance.now();
     const audioPlayback = Promise.all([
       Promise.resolve().then(() => playVoice(voiceName)).catch(() => {}),
-      playSfxToEnd(ending ? resultSound : kind.startsWith("vote") ? "gavel" : kind === "boss" ? "matched" : "start").catch(() => {}),
+      playSfxToEnd(ending ? resultSound : kind.startsWith("vote") ? "gavel" : "start").catch(() => {}),
     ]);
     let audioTimeout;
     try {
@@ -1933,7 +1929,6 @@ function raisePhoneAppWindow(view) {
   orderedApps.forEach((item, index) => { item.style.zIndex = String(12 + index); });
   state.appWindowZIndex = 11 + orderedApps.length;
   if (state.game) state.game.currentApp = view;
-  $("phoneAppName").textContent = spec.label;
   updateRelevantAppIcons();
   renderAppWindowTaskbar();
 }
@@ -2346,7 +2341,6 @@ function minimizePhoneAppWindows() {
   state.skillPickWindow = null;
   setQuickActionsOpen(true);
   if (state.game) state.game.currentApp = "home";
-  $("phoneAppName").textContent = "바탕 화면";
   document.body.classList.remove("game-app-open");
   updateRelevantAppIcons();
   renderAppWindowTaskbar();
@@ -2369,7 +2363,6 @@ function closePhoneAppWindow(app) {
   if (next) focusPhoneAppWindow(next[0]);
   else {
     if (state.game) state.game.currentApp = "home";
-    $("phoneAppName").textContent = "바탕 화면";
     document.body.classList.remove("game-app-open");
     renderAppWindowTaskbar();
     updateRelevantAppIcons();
@@ -2421,7 +2414,6 @@ function ensureGameAppWindows() {
   const exitButton = $("exitGameButton");
   $("gameWindowTaskbar")?.remove();
   if (!$("toggleQuickActions")) exitButton.insertAdjacentHTML("afterend", '<button class="phone-desktop-button quick-action-taskbar-button" id="toggleQuickActions" type="button" aria-controls="gameActionPanel" aria-pressed="true">빠른 행동</button>');
-  if (!$("minimizeGameApps")) $("toggleQuickActions").insertAdjacentHTML("afterend", '<button class="phone-desktop-button" id="minimizeGameApps" type="button">바탕 화면</button>');
   Object.entries(GAME_APP_WINDOWS).forEach(([view, spec]) => {
     const app = $(spec.id);
     app.dataset.appView = view;
@@ -2663,7 +2655,7 @@ function renderPlayersApp() {
       ? `<div class="player-location-tools">${locationVisibilityButton}</div>`
       : "";
     const playerColor = playerUiColor(player.id, state.room?.members || game.players);
-    const note = detailMode ? botNote(player.nickname) : null, noteLine = note ? `<p class="player-note"><b>${esc(note.from)}${player.side ? `<i>${player.side === "dark" ? "다크사이드" : "라이트사이드"}</i>` : ""}</b>${esc(note.habit)}</p>` : "";
+    const note = detailMode ? botNote(player.nickname) : null, noteLine = note ? `<p class="player-note"><b>${esc(note.from)}</b>${esc(note.habit)}</p>` : "";
     if (detailMode) return `<button type="button" class="player-detail-back" data-player-list-back>← 참가자 목록</button><article data-row="${esc(player.id)}" class="game-player-app-row player-detail-card ${player.alive ? "alive" : "dead"}" data-ui-color="--player-color:${playerColor}">${avatarMarkup(player.nickname, player.avatarUrl, "player-app-avatar", player.frame, "", player.look, player.side)}<div class="player-app-copy"><b>${nameMark(player.nickname, player.look)}${self ? " · 나" : ""}</b><small>${condition}</small>${locationLine}${noteLine}</div><div class="player-detail-actions">${utilityButtons}${actionButtons}${blockControl}</div>${historyDetails}</article>`;
     // 목록에는 지금 쓸 버튼만 둔다. 지도에서 숨기기와 차단은 이름을 누르면 나온다.
     const profileActions = actionButtons ? `<div class="player-list-actions">${actionButtons}</div>` : "";
@@ -5935,10 +5927,8 @@ function applyOnlineSnapshot(snapshot) {
       startOnlineTicker();
       // 시작을 알리는 전체 화면은 어느 판에서나 하나씩 나온다. 하던 게임에 다시 들어온 것이면 나오지 않는다.
       const justStarted = Date.now() + (Number(nextGame.clockGap) || 0) - nextGame.startedAt < 20_000;
-      const boss = nextGame.players.find((player) => player.id === state.room?.boss?.id);
       if (justStarted) countStep("game_start", { kind: state.room?.story ? "story" : state.room?.ranked ? "ranked" : "room", people: nextGame.players.filter((player) => !player.isBot).length });
-      if (justStarted && (!boss || state.room?.story)) queueGameCutin("start", "게임이 시작되었습니다.", null, "start");
-      if (justStarted && boss && !state.room?.story) queueGameCutin("boss", `${boss.nickname} 등장. 어느 편인지는 아직 모릅니다.`, null, "start");
+      if (justStarted) queueGameCutin("start", "게임이 시작되었습니다.", null, "start");
     } else {
       const priorSystemMessages = new Set((previousGame?.messages || []).filter((message) => message.system).map((message) => message.id));
       const newAssassinationNotice = (nextGame.messages || []).find((message) => message.system && !priorSystemMessages.has(message.id) && String(message.text || "").endsWith("님이 암살당했습니다."));
@@ -6516,7 +6506,7 @@ function setupEvents() {
   $("chatMicToggle").addEventListener("click", () => { void window.VoiceChat?.toggle(); });
   document.querySelectorAll("[data-phone-home]").forEach((button) => bindPointerFirstAction(button, "button",
     () => `app-home:${button.closest(".phone-app")?.id || "window"}`, () => closePhoneAppWindow(button.closest(".phone-app"))));
-  bindPointerFirstAction($("minimizeGameApps"), "button", () => "desktop:minimize", minimizePhoneAppWindows);
+  bindPointerFirstAction($("phoneAppName"), "button", () => "desktop:minimize", minimizePhoneAppWindows);
   bindPointerFirstAction($("toggleQuickActions"), "button", () => "desktop:quick-actions", toggleQuickActions);
   bindPointerFirstAction($("closeGameActionPanel"), "button", () => "desktop:close-quick-actions", () => setQuickActionsOpen(false));
   $("lobbyPlayerList").addEventListener("click", (event) => {

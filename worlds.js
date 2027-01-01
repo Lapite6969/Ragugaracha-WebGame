@@ -43,7 +43,6 @@
     new_room: [["방 만들기"], ["create room"], ["部屋を作る"]],
     rooms: [["방 목록"], [], []],
     host: [["방장"], ["host"], ["ホスト"]],
-    boss_in: [["보스 난입"], ["a boss joins"], ["ボス乱入"]],
     begin: [["/(?<=^\\s*|\\[)게임 시작(?=\\s*$|\\])/"], ["start game"], ["ゲーム開始"]],
     quit: [["게임 나가기"], ["leave game"], []],
     quick: [["빠른 행동"], ["quick actions"], ["アクション"]],
@@ -60,7 +59,7 @@
     game: [["/게임(?=이 시작|을 시작|이 끝|이 종료| 중)/"], [], []],
   };
   // 채팅처럼 사람이 쓴 글에서는 다른 뜻으로도 자주 쓰는 말을 건드리지 않는다.
-  const TALK_SKIP = new Set(["blood", "energy", "tap", "wheel", "pray", "kill", "cross", "area", "boss_in", "lobby", "new_room", "rooms", "host", "begin", "quit", "quick", "alerts", "desktop", "map", "player", "chatting", "chat", "rules", "mission", "teleport", "game"]);
+  const TALK_SKIP = new Set(["blood", "energy", "tap", "wheel", "pray", "kill", "cross", "area", "lobby", "new_room", "rooms", "host", "begin", "quit", "quick", "alerts", "desktop", "map", "player", "chatting", "chat", "rules", "mission", "teleport", "game"]);
   // 보낼 때 원래 말로 돌리면 뜻이 달라지기 쉬운 말
   const PLAIN_SKIP = /^(?:사용자|주민|로그|모듈|돛|우물|바퀴|동력|전원|마력|에너지|.)$|^[a-z]+$/i;
 
@@ -71,7 +70,7 @@
       power: "발전기실|generator room|発電機室", energy: "발전기||発電機", hack: "파손|break,breaks,breaking,broken|破損", water: "녹슨 급수탑|old water tower|錆びた給水塔", tap: "급수탑||給水塔", restroom: "세면대|washstand,washstands|洗面台",
       garage: "폐차장|scrapyard,scrapyards|廃車場", tire: "낡은 바퀴|old wheel,old wheels|古い車輪", diner: "낡은 부엌|old kitchen,old kitchens|古い台所", soup: "붉은 스튜|red stew,red stew,red stew|赤いシチュー", church: "무너진 예배당|ruined chapel,ruined chapels|廃礼拝堂",
       sns: "벽보|Wall Notes|貼り紙", kill: "살해||殺害", 
-      boss_in: "두 번째 사냥꾼|another hunter joins|二人目の狩人", lobby: "모닥불 앞|campfire|焚き火の前", new_room: "모닥불 피우기|light a campfire|焚き火をおこす", rooms: "모닥불 목록", host: "안내인|guide|案内人", begin: "밤 맞이하기|begin the night|夜を迎える", quit: "마을 탈출|flee the village", quick: "생존 행동|survival moves|生存行動", alerts: "경보 장치|alarm|警報装置", desktop: "수첩|notebook", map: "약도|sketch|略図", player: "방문자|visitor,visitors|訪問者", chat: "속삭임|whispers|ささやき", vote: "심판||審判", rules: "수칙|laws|掟", mission: "밤의 과제|night task,night tasks|夜の課題", teleport: "그림자 이동|shadow step,shadow steps,shadow stepping,shadow stepped|影移動", game: "사냥",
+      lobby: "모닥불 앞|campfire|焚き火の前", new_room: "모닥불 피우기|light a campfire|焚き火をおこす", rooms: "모닥불 목록", host: "안내인|guide|案内人", begin: "밤 맞이하기|begin the night|夜を迎える", quit: "마을 탈출|flee the village", quick: "생존 행동|survival moves|生存行動", alerts: "경보 장치|alarm|警報装置", desktop: "수첩|notebook", map: "약도|sketch|略図", player: "방문자|visitor,visitors|訪問者", chat: "속삭임|whispers|ささやき", vote: "심판||審判", rules: "수칙|laws|掟", mission: "밤의 과제|night task,night tasks|夜の課題", teleport: "그림자 이동|shadow step,shadow steps,shadow stepping,shadow stepped|影移動", game: "사냥",
       dongs: ["까마귀 숲|Crow Woods|カラスの森", "낡은 묘지|Old Graves|古い墓地", "안개 늪|Fog Swamp|霧の沼", "핏빛 저택|Red Manor|赤い屋敷", "폐병원|Dead Ward|廃病院", "도살장 거리|Butcher Row|屠殺場通り", "울음 골목|Wailing Alley|泣き小路", "인형 가게|Doll Shop|人形店", "버려진 농장|Lost Farm|捨てられた農場", "폐광|Dead Mine|廃坑", "썩은 호수|Rot Lake|腐れ湖", "뼈 언덕|Bone Hill|骨の丘", "덫 사냥터|Trap Ground|罠の狩場", "검은 우물|Black Well|黒い井戸"],
     },
     pink: {
@@ -80,7 +79,7 @@
       garage: "꽃마차 공방|cart workshop,cart workshops|花馬車工房", tire: "쿠키 바퀴|cookie wheel,cookie wheels|クッキー車輪", diner: "디저트 카페|dessert cafe,dessert cafes|デザートカフェ", soup: "딸기 수프|strawberry soup,strawberry soup,strawberry soup|いちごスープ", church: "소원 종탑|wishing tower,wishing towers|願いの塔", cross: "종|bell|鐘",
       sns: "교환 일기|Diary|交換日記", kill: "냥펀치|cat-punch,cat-punches,cat-punched,cat-punching,cat-punch,cat-punch,cat-punches,cat-punched,cat-punch,cat-puncher|ねこパンチ", stain: "잼 자국||ジャムのしみ", blood: "딸기잼|jam|ジャム",
       
-      boss_in: "대장 냥이 등장|the big kitty appears|ボスにゃんこ登場", lobby: "다과회|tea party|お茶会", new_room: "다과회 열기|hold a tea party|お茶会を開く", rooms: "다과회 목록", host: "대장|leader|リーダー", begin: "놀이 시작|let's play|遊び始める", quit: "집에 가기|go home", quick: "반짝 행동|sparkle moves|きらきら行動", alerts: "초인종|doorbell|呼び鈴", desktop: "책상|desk", map: "그림 약도|cute map|絵の案内図", player: "친구|friend,friends|お友だち", chat: "수다|chitchat|おしゃべり", vote: "마을 회의||村の会議", rules: "약속|promises|お約束", mission: "숙제|homework,homework|宿題", teleport: "요술 이동|magic hop,magic hops,magic hopping,magic hopped|まほう移動", game: "놀이",
+      lobby: "다과회|tea party|お茶会", new_room: "다과회 열기|hold a tea party|お茶会を開く", rooms: "다과회 목록", host: "대장|leader|リーダー", begin: "놀이 시작|let's play|遊び始める", quit: "집에 가기|go home", quick: "반짝 행동|sparkle moves|きらきら行動", alerts: "초인종|doorbell|呼び鈴", desktop: "책상|desk", map: "그림 약도|cute map|絵の案内図", player: "친구|friend,friends|お友だち", chat: "수다|chitchat|おしゃべり", vote: "마을 회의||村の会議", rules: "약속|promises|お約束", mission: "숙제|homework,homework|宿題", teleport: "요술 이동|magic hop,magic hops,magic hopping,magic hopped|まほう移動", game: "놀이",
       dongs: ["딸기 마을|Berry Village|いちご村", "쿠키 골목|Cookie Lane|クッキー小路", "솜사탕 언덕|Cotton Hill|わたあめの丘", "마카롱 광장|Macaron Plaza|マカロン広場", "리본 거리|Ribbon Street|リボン通り", "젤리 호수|Jelly Lake|ゼリー湖", "하트 정원|Heart Garden|ハートの庭", "푸딩 동산|Pudding Peak|プリン山", "사탕 숲|Candy Forest|キャンディの森", "벚꽃 길|Blossom Road|桜の道", "토끼 언덕|Bunny Hill|うさぎの丘", "우유 해변|Milk Beach|ミルク海岸", "별사탕 들|Sugar Field|金平糖の野", "무지개 다리|Rainbow Bridge|虹の橋"],
     },
     cyber: {
@@ -88,7 +87,7 @@
       power: "코어 발전소|core plant|コア発電所", energy: "코어||コア", water: "냉각수 탑|coolant tower,coolant tower|冷却水タワー", tap: "냉각수||冷却水", restroom: "세척 부스|wash booth,wash booths|洗浄ブース",
       garage: "호버카 차고|hover dock,hover docks|ホバー車庫", tire: "부양 링|hover ring,hover rings|浮上リング", wheel: "링 자리|ring spot|リングの場所", diner: "라멘 바|ramen bar,ramen bars|ラーメンバー", soup: "네온 라멘|neon ramen,neon ramen,neon ramen|ネオンラーメン", church: "명상 캡슐|calm pod,calm pods|瞑想カプセル", pray: "명상|meditate,meditates,meditating|瞑想する,瞑想し,瞑想でき,瞑想", cross: "코어 칩|core chip|コアチップ",
       sns: "넷피드|Netfeed|フィード", 
-      boss_in: "침입 감지|intrusion detected|侵入検知", lobby: "라운지|lounge|ラウンジ", new_room: "라운지 열기|open a lounge|ラウンジを開く", rooms: "라운지 목록", host: "오퍼레이터|operator|オペレーター", begin: "작전 개시|start the run|作戦開始", quit: "접속 끊기|log out", quick: "퀵 커맨드|quick commands|クイックコマンド", alerts: "감지기|sensor|センサー", desktop: "홈 화면|home screen", map: "시티 맵|city grid|市街図", player: "접속자|runner,runners|接続者", chat: "통신|channel|通信", vote: "판정||判定", rules: "프로토콜|protocol|プロトコル", mission: "의뢰|contract,contracts|依頼", teleport: "점멸|blink,blinks,blinking,blinked|ブリンク", game: "작전",
+      lobby: "라운지|lounge|ラウンジ", new_room: "라운지 열기|open a lounge|ラウンジを開く", rooms: "라운지 목록", host: "오퍼레이터|operator|オペレーター", begin: "작전 개시|start the run|作戦開始", quit: "접속 끊기|log out", quick: "퀵 커맨드|quick commands|クイックコマンド", alerts: "감지기|sensor|センサー", desktop: "홈 화면|home screen", map: "시티 맵|city grid|市街図", player: "접속자|runner,runners|接続者", chat: "통신|channel|通信", vote: "판정||判定", rules: "프로토콜|protocol|プロトコル", mission: "의뢰|contract,contracts|依頼", teleport: "점멸|blink,blinks,blinking,blinked|ブリンク", game: "작전",
       dongs: ["네온 거리|Neon Street|ネオン街", "하층 구역|Undercity|下層区", "전광판 광장|Billboard Square|電光板広場", "크롬 항구|Chrome Harbor|クローム港", "데이터 타워|Data Tower|データタワー", "홀로 시장|Holo Market|ホロ市場", "섹터 제로|Sector Zero|セクターゼロ", "고철 지대|Scrap Zone|鉄くず地帯", "레일 지구|Rail District|レール地区", "콘크리트 숲|Concrete Woods|コンクリートの森", "플라즈마 공단|Plasma Works|プラズマ工業区", "에코 단지|Echo Block|エコー団地", "미러 빌딩|Mirror Block|ミラービル", "안개 부두|Haze Pier|もや埠頭"],
     },
     dungeon: {
@@ -96,7 +95,7 @@
       power: "마력로|mana forge|魔力炉", energy: "마력||魔力", blackout: "암흑||魔力切れ", hack: "봉인|seal,seals,sealing,sealed|封印", water: "지하 수문|floodgate,floodgate|地下水門", tap: "수문||水門", restroom: "우물|well,wells|井戸",
       garage: "대장간|smithy,smithies|鍛冶場", tire: "수레바퀴|cart wheel,cart wheels|荷車の輪", diner: "그리핀 주점|griffin tavern,griffin taverns|グリフィン酒場", soup: "드래곤 스튜|dragon stew,dragon stew,dragon stew|ドラゴンシチュー", church: "신전|temple,temples|神殿", cross: "성배|grail|聖杯",
       sns: "길드 소식지|Guild News|ギルド新聞", 
-      boss_in: "우두머리 강림|the overlord descends|魔将降臨", lobby: "여관|inn|宿屋", new_room: "파티 꾸리기|form a party|パーティーを組む", rooms: "파티 목록", host: "파티장|party leader|パーティー長", begin: "던전 입장|enter the dungeon|ダンジョンに入る", quit: "던전 탈출|leave the dungeon", quick: "전투 태세|battle stance|戦闘態勢", alerts: "파수꾼|sentry|見張り番", desktop: "배낭|backpack", map: "양피지 도면|parchment|羊皮紙の図面", player: "파티원|ally,allies|パーティー員", chat: "파티 대화|party talk|パーティー会話", vote: "재판||裁判", rules: "규약|code|規約", mission: "퀘스트|quest,quests|クエスト", teleport: "공간 도약|warp,warps,warping,warped|空間跳躍", game: "모험",
+      lobby: "여관|inn|宿屋", new_room: "파티 꾸리기|form a party|パーティーを組む", rooms: "파티 목록", host: "파티장|party leader|パーティー長", begin: "던전 입장|enter the dungeon|ダンジョンに入る", quit: "던전 탈출|leave the dungeon", quick: "전투 태세|battle stance|戦闘態勢", alerts: "파수꾼|sentry|見張り番", desktop: "배낭|backpack", map: "양피지 도면|parchment|羊皮紙の図面", player: "파티원|ally,allies|パーティー員", chat: "파티 대화|party talk|パーティー会話", vote: "재판||裁判", rules: "규약|code|規約", mission: "퀘스트|quest,quests|クエスト", teleport: "공간 도약|warp,warps,warping,warped|空間跳躍", game: "모험",
       dongs: ["버섯 동굴|Mushroom Cave|きのこ洞窟", "고블린 야영지|Goblin Camp|ゴブリン野営地", "거미 굴|Spider Den|蜘蛛の巣穴", "용의 둥지|Dragon Nest|竜の巣", "왕의 홀|King's Hall|王の間", "보물 창고|Treasure Vault|宝物庫", "수정 광산|Crystal Mine|水晶鉱山", "금서 서고|Cursed Library|禁書の書庫", "용암 다리|Lava Bridge|溶岩の橋", "뼈 무덤방|Bone Crypt|骨の墓室", "잊힌 제단|Lost Altar|忘れられた祭壇", "독 늪|Poison Bog|毒の沼", "마법사 탑|Wizard Tower|魔術師の塔", "지하 감옥|Dungeon Cell|地下牢"],
     },
     // 해적은 누르는 것(앱, 메뉴, 단추)의 이름을 바로 아는 말로 두고, 역할·장소·직업·사건만 해적 말로 부른다.
@@ -105,7 +104,7 @@
       power: "등대|lighthouse|灯台", energy: "등대||灯台", blackout: "소등||消灯", hack: "파괴|wreck,wrecks,wrecking,wrecked|破壊", water: "식수 창고|fresh water hold,fresh water hold|真水の倉庫", tap: "식수||真水", restroom: "빗물 통|rain barrel,rain barrels|雨水の樽",
       garage: "조선소|shipyard,shipyards|造船所", tire: "돛|sail,sails|帆", wheel: "돛대 자리|mast|マストの場所", diner: "선술집|grog house,grog houses|船乗り酒場", soup: "해물 스튜|seafood stew,seafood stew,seafood stew|海鮮シチュー", church: "바다 신전|sea shrine,sea shrines|海の祠", cross: "삼지창|trident|三叉の矛",
       sns: "목격 편지|Letters|目撃の手紙", 
-      boss_in: "악명 높은 자 난입|a notorious one boards|悪名高き者の乱入", host: "선장|captain|船長", begin: "닻 올리기|raise the anchor|錨を上げる", quick: "지금 할 일|what to do now|今すること", teleport: "소용돌이 이동|whirl,whirls,whirling,whirled|渦潮移動", game: "항해",
+      host: "선장|captain|船長", begin: "닻 올리기|raise the anchor|錨を上げる", quick: "지금 할 일|what to do now|今すること", teleport: "소용돌이 이동|whirl,whirls,whirling,whirled|渦潮移動", game: "항해",
       dongs: ["해골섬|Skull Isle|ドクロ島", "앵무새 만|Parrot Bay|オウム湾", "럼주섬|Rum Isle|ラム酒島", "보물섬|Treasure Isle|宝島", "화산섬|Volcano Isle|火山島", "안개섬|Fog Isle|霧の島", "고래섬|Whale Isle|クジラ島", "산호섬|Coral Isle|サンゴ島", "야자섬|Palm Isle|ヤシの島", "난파섬|Wreck Isle|難破島", "거북섬|Turtle Isle|カメの島", "폭풍섬|Storm Isle|嵐の島", "닻 바위|Anchor Rock|いかり岩", "조개섬|Shell Isle|貝の島"],
     },
     space: {
@@ -113,7 +112,7 @@
       power: "동력실|reactor room|動力室", energy: "동력||動力", water: "급수실|water bay,water bay|給水室", tap: "급수||給水", restroom: "세척실|wash room,wash rooms|洗浄室",
       garage: "격납고|hangar,hangars|格納庫", tire: "추진기|thruster,thrusters|推進器", wheel: "엔진 자리|engine spot|エンジンの場所", diner: "배식실|mess hall,mess halls|配食室", soup: "우주 수프|space soup,space soup,space soup|宇宙スープ", church: "명상실|calm room,calm rooms|瞑想室", pray: "명상|meditate,meditates,meditating|瞑想する,瞑想し,瞑想でき,瞑想", cross: "수정 구슬|crystal|水晶玉",
       sns: "통신기|Signals|通信機", 
-      boss_in: "미확인 개체 접근|unknown entity approaching|未確認個体接近", lobby: "승강장|docking bay|乗降場", new_room: "함선 띄우기|ready a ship|船を用意する", rooms: "대기 중인 함선", host: "함장|commander|艦長", begin: "발사|liftoff|発射", quit: "탈출정 타기|take the escape pod", quick: "제어판|control panel|制御盤", alerts: "레이더|radar|レーダー", desktop: "계기판|dashboard", map: "항성도|star chart|星図", player: "탑승자|passenger,passengers|搭乗者", chat: "교신|comms|交信", vote: "표결||表決", rules: "수칙|directives|規則", mission: "임무|assignment,assignments|任務", teleport: "워프|warp,warps,warping,warped|ワープ", game: "비행",
+      lobby: "승강장|docking bay|乗降場", new_room: "함선 띄우기|ready a ship|船を用意する", rooms: "대기 중인 함선", host: "함장|commander|艦長", begin: "발사|liftoff|発射", quit: "탈출정 타기|take the escape pod", quick: "제어판|control panel|制御盤", alerts: "레이더|radar|レーダー", desktop: "계기판|dashboard", map: "항성도|star chart|星図", player: "탑승자|passenger,passengers|搭乗者", chat: "교신|comms|交信", vote: "표결||表決", rules: "수칙|directives|規則", mission: "임무|assignment,assignments|任務", teleport: "워프|warp,warps,warping,warped|ワープ", game: "비행",
       dongs: ["붉은 행성|Red Planet|赤い惑星", "얼음 위성|Ice Moon|氷の衛星", "소행성 지대|Asteroid Belt|小惑星帯", "고리 행성|Ring Planet|環の惑星", "수송 정거장|Cargo Station|輸送ステーション", "모래 행성|Sand Planet|砂の惑星", "푸른 성운|Blue Nebula|青い星雲", "쌍둥이 달|Twin Moons|双子の月", "채굴 기지|Mining Base|採掘基地", "검은 별|Black Star|黒い星", "혜성 길|Comet Trail|彗星の道", "유리 행성|Glass Planet|ガラスの惑星", "관측소|Observatory|観測所", "난파 함선|Lost Cruiser|難破した艦"],
     },
     dev: {
@@ -122,7 +121,7 @@
       garage: "빌드 서버|build server,build servers|ビルドサーバー", tire: "모듈|module,modules|モジュール", wheel: "빈 슬롯|empty slot|空きスロット", diner: "구내 매점|snack server,snack servers|売店サーバー", soup: "알파벳 수프|alphabet soup,alphabet soup,alphabet soup|アルファベットスープ", church: "오리 상담소|duck desk,duck desks|アヒル相談所", pray: "디버깅|debug,debugs,debugging|デバッグする,デバッグし,デバッグでき,デバッグ", cross: "고무 오리|rubber duck|ゴムのアヒル",
       sns: "로그|Log|ログ", kill: "강제 종료|terminate,terminates,terminated,terminating,termination,kill,kills,killed,kill,killer|強制終了", stain: "감염 흔적||感染の跡", blood: "오류|error|エラー",
       
-      boss_in: "치명적 예외 발생|fatal exception|致命的例外発生", lobby: "대기 세션|pending session|待機セッション", new_room: "세션 만들기|new session|セッション作成", rooms: "세션 목록", host: "루트|root|ルート", begin: "배포|deploy|デプロイ", quit: "세션 종료|exit session", quick: "명령 목록|command list|コマンド一覧", alerts: "훅|hooks|フック", desktop: "홈 디렉터리|home directory", map: "토폴로지|topology|トポロジー", player: "프로세스|process,processes|プロセス", chat: "콘솔|console|コンソール", vote: "합의||合意", rules: "리드미|readme|README", mission: "이슈|issue,issues|イシュー", teleport: "점프|jump,jumps,jumping,jumped|ジャンプ", game: "세션",
+      lobby: "대기 세션|pending session|待機セッション", new_room: "세션 만들기|new session|セッション作成", rooms: "세션 목록", host: "루트|root|ルート", begin: "배포|deploy|デプロイ", quit: "세션 종료|exit session", quick: "명령 목록|command list|コマンド一覧", alerts: "훅|hooks|フック", desktop: "홈 디렉터리|home directory", map: "토폴로지|topology|トポロジー", player: "프로세스|process,processes|プロセス", chat: "콘솔|console|コンソール", vote: "합의||合意", rules: "리드미|readme|README", mission: "이슈|issue,issues|イシュー", teleport: "점프|jump,jumps,jumping,jumped|ジャンプ", game: "세션",
       dongs: ["로그인 서버|login|ログインサーバー", "캐시 서버|cache|キャッシュサーバー", "메일 서버|mail|メールサーバー", "메인 서버|main|メインサーバー", "데이터 창고|database|データ倉庫", "검색 서버|search|検索サーバー", "커널 영역|kernel|カーネル", "백업 서버|backup|バックアップサーバー", "테스트 서버|staging|テストサーバー", "프록시|proxy|プロキシ", "방화벽|firewall|ファイアウォール", "이미지 창고|cdn|画像倉庫", "대기열|queue|待ち行列", "휴지통|trash|ごみ箱"],
     },
   };

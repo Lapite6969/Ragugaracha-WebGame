@@ -851,7 +851,7 @@ body::before { content: ""; position: fixed; z-index: 0; inset: 0; pointer-event
 .google-linked-card small { color: #74796c; font-size: 11px; }
 .google-linked-avatar { width: 42px; height: 42px; overflow: hidden; display: grid; place-items: center; border-radius: 13px; background: #e7ecdf; color: #436c50; font-weight: 700; }
 .google-disconnect-button { min-height: 38px; margin-top: 6px; padding: 8px 11px; border: 1px solid #e7d6cd; border-radius: 9px; background: #fff7f3; color: #9a5c4e; font-size: 12px; font-weight: 650; cursor: pointer; }
-.post-avatar img, .avatar-block img, .google-linked-avatar img, .profile-avatar img, .large-profile-avatar img { width: 100%; height: 100%; display: block; object-fit: cover; border-radius: inherit; }
+.post-avatar img, .rank-avatar img, .avatar-block img, .google-linked-avatar img, .profile-avatar img, .large-profile-avatar img { width: 100%; height: 100%; display: block; object-fit: cover; border-radius: inherit; }
 .profile-avatar img, .large-profile-avatar img { position: absolute; inset: 0; }
 .profile-avatar, .large-profile-avatar { position: relative; overflow: hidden; }
 .phone-exit-button { min-height: 30px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 5px 10px; border: 1px solid #7c9278; border-radius: 9px; color: #fff; font-size: 11px; font-weight: 700; cursor: pointer; }
@@ -2465,7 +2465,6 @@ body.game-immersive #gameScreen {
 .mafia-count-controls input[type="range"] { width: 100%; min-width: 0; margin: 9px 0 5px; }
 .mafia-count-controls button { min-width: 34px; min-height: 32px; padding: 3px; border: 2px outset #eee; background: #dfdfdf; color: #111; font: 700 18px var(--mono); cursor: pointer; }
 .mafia-count-controls button:disabled { opacity: .45; cursor: not-allowed; }
-.result-score-list { max-height: min(calc(46 * var(--vh, 1vh)), 420px); overflow: auto; }
 .result-score-row { justify-content: space-between; gap: 10px; }
 .result-score-row span { min-width: 0; }
 .result-score-row strong { flex: 0 0 auto; white-space: nowrap; }
@@ -5202,7 +5201,7 @@ body.game-immersive .phone-bottom #gameControlModeToggle.hidden {
 }
 body.game-immersive .phone-bottom #phoneAppName:not(.hidden) {
   display: inline-flex !important;
-  flex: 1.25 1 0 !important;
+  flex: 0 1 336px !important;
   width: auto !important;
   min-width: 150px !important;
   max-width: none !important;
@@ -6238,6 +6237,7 @@ body.game-immersive .map-bus-paused { fill: #b00000 !important; text-anchor: mid
   body.game-immersive:not(.tutorial-active) .phone-bottom .volume-toggle { order: 2; flex: 0 0 38px; width: 38px !important; }
   body.game-immersive:not(.tutorial-active) .phone-bottom .game-taskbar-clock { order: 3; flex: 0 0 68px; display: grid; place-items: center; padding: 0; font-size: 14px; }
   body.game-immersive:not(.tutorial-active) .phone-bottom :is(.phone-exit-button, #toggleQuickActions, #minimizeGameApps) { order: 4; flex: 1 1 0 !important; width: auto !important; max-width: none !important; padding-inline: 2px !important; font-size: clamp(11.5px, calc(3.3 * var(--vw, 1vw)), 13px) !important; white-space: nowrap; }
+  body.game-immersive:not(.tutorial-active) .phone-bottom #phoneAppName:not(.hidden) { order: 5; flex: 1 1 0 !important; min-width: 0 !important; }
   body.game-immersive:not(.tutorial-active) .phone-bottom #gameControlModeToggle:not(.hidden) { order: 5; flex: 1.35 1 0 !important; width: auto !important; min-width: 0 !important; max-width: none !important; padding-inline: 4px !important; }
   body.game-immersive:not(.tutorial-active) :is(.game-action-panel, .game-action-picker) { bottom: 84px; }
   body.game-immersive .volume-panel { --volume-b: 84px; bottom: 84px; }
@@ -6301,7 +6301,7 @@ body.game-immersive #playersApp.is-picking #gamePlayersAppList .player-app-actio
 #socialAdminStatus:empty { display: none; }
 
 /* ---- 스킬 버튼 ---- 어떤 창을 열어도 보이고 다른 것을 가리지 않게, 작업 표시줄에 하나만 둔다. */
-body.game-immersive .phone-bottom #skillButton { display: flex; flex: 0 1 336px; align-items: center; gap: 7px; min-width: 150px; height: 36px; min-height: 36px; padding: 0 8px 0 5px; overflow: hidden; border: 2px outset #fff !important; background: #ffd14d; color: #111; text-align: left; cursor: pointer; }
+body.game-immersive .phone-bottom #skillButton { display: flex; flex: 1.25 1 0; align-items: center; gap: 7px; min-width: 150px; height: 36px; min-height: 36px; padding: 0 8px 0 5px; overflow: hidden; border: 2px outset #fff !important; background: #ffd14d; color: #111; text-align: left; cursor: pointer; }
 body.game-immersive .phone-bottom #skillButton.hidden { display: none; }
 body.game-immersive .phone-bottom #skillButton[aria-pressed="false"]:hover:not(:disabled) { background: #ffdf80; }
 body.game-immersive .phone-bottom #skillButton:active:not(:disabled), body.game-immersive .phone-bottom #skillButton[aria-pressed="true"] { border-style: inset !important; background: #cfe6ff; }
@@ -6689,7 +6689,6 @@ body.game-immersive #phoneParticipantCount#phoneParticipantCount > * { display: 
 /* 봇의 소개: 어느 이야기의 누구이고 어떻게 게임하는지(참가자 상세), 게임이 끝난 뒤의 속마음(결과 창) */
 .player-note { display: grid; gap: 2px; flex: 1 0 100%; margin: 6px 0 0; font-size: 14px; line-height: 1.45; }
 .player-note b { font-size: 13px; opacity: .72; }
-.player-note i { margin-left: 7px; padding: 0 7px; border: 1px solid currentColor; border-radius: 9px; font-style: normal; font-size: 12px; }
 /* 캐릭터 봇이 자기들끼리 나누는 이야기. 단서를 찾는 사람의 눈에 단서가 먼저 들어오게 조금 옅게 보인다. */
 .live-chat-message.is-life .live-chat-message-copy p { opacity: .82; }
 /* 같은 사람의 두 얼굴. 밝은 모습 그림이 아직 없는 사람은 낯빛만 바꾼다. */

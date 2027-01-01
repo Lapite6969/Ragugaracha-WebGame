@@ -101,10 +101,6 @@ html:not([data-fx="off"]) .map-nearby-pin.is-mafia { filter: drop-shadow(0 0 7px
 .game-cutin[data-look="vote"] { --cutin-line: #d9a441; --cutin-text: #f3e8d0; }
 .game-cutin[data-look="voteEnd"] { --cutin-line: #7f8fb5; --cutin-text: #dde4f2; }
 .game-cutin[data-look="win"] { --cutin-line: #3fa27a; --cutin-text: #d3efe2; }
-.cutin-boss { display: block; width: min(260px, calc(34 * var(--vh, 1vh))); height: min(260px, calc(34 * var(--vh, 1vh))); margin: 0 auto 10px; object-fit: contain; }
-.cutin-boss.hidden { display: none; }
-.game-cutin.message-visible:not(.is-still) .cutin-boss { animation: cutin-boss .7s cubic-bezier(.2, .9, .3, 1) both; }
-@keyframes cutin-boss { from { opacity: 0; transform: scale(1.5); } }
 .game-cutin[data-look="boss"] { --cutin-line: #b34a5e; --cutin-text: #f3d8dd; }
 .game-cutin[data-look="lose"] { --cutin-line: #b34a5e; --cutin-text: #f3d8dd; }
 .game-cutin.hidden { display: none; }

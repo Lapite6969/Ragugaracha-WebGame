@@ -17,6 +17,16 @@ test("배포하는 동안 다른 버전의 파일은 저장하지 않는다", ()
   assert.doesNotMatch(cacheRule(page, "/assets/site-icon.svg", null), /immutable/);
 });
 
+// 휴대폰에서는 토스페이먼츠 파일을 결제 화면 안에서 바로 부르고, 컴퓨터에서는 포트원 창 안에서 연다. 하나라도 빠지면 결제창이 뜨지 않는다.
+test("결제 화면의 보안 규칙이 결제사를 막지 않고, 다른 화면에는 열어 두지 않는다", () => {
+  const { securityHeaders } = require("./security-headers.js");
+  const rules = (page) => Object.fromEntries(securityHeaders([], page)["Content-Security-Policy"].split(";").map((rule) => rule.trim().split(" ")).map(([name, ...hosts]) => [name, hosts]));
+  const pay = rules("/pay.html"), home = rules("/index.html");
+  for (const host of ["https://cdn.portone.io", "https://js.tosspayments.com"]) assert.ok(pay["script-src"].includes(host), host);
+  for (const name of ["frame-src", "connect-src", "form-action"]) for (const host of ["https://checkout-service.prod.iamport.co", "https://*.tosspayments.com"]) assert.ok(pay[name].includes(host), `${name} ${host}`);
+  assert.ok(!Object.values(home).flat().some((host) => /tosspayments|kcp/.test(host)));
+});
+
 test("올릴 파일이 최신이고, 화면이 찾는 파일은 모두 공개되어 있다", () => {
   const { build, LATER } = require("./tools/build.js");
   assert.deepEqual(build({ write: false }), [], "node tools/build.js 를 다시 돌려야 한다");
