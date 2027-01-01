@@ -91,7 +91,7 @@ function frameSample(id, stage) {
 const skinPictures = (id) => {
   const parts = SKINS.contains(id), people = parts.filter((part) => ["who", "dress", "boss"].includes(SKINS.kindOf(part)));
   if (people.length) return people.slice(0, 8).map((part) => `<img src="${escapeText(SKINS.fileOf(SKINS.pictureOf(part), "m"))}" alt="" />`).join("");
-  return SKINS.kindOf(id) === "plate" ? `<mark class="name-plate" data-plate="${escapeText(SKINS.worldOf(id))}">${escapeText(SKINS.WORLDS[SKINS.worldOf(id)])}</mark>` : `<img src="./assets/cast/m/${escapeText(SKINS.PEOPLE[SKINS.worldOf(id)]?.[0] || "pink-mochi")}.webp" alt="" />`;
+  return SKINS.kindOf(id) === "plate" ? `<mark class="name-plate" data-plate="${escapeText(SKINS.worldOf(id))}">${escapeText(SKINS.WORLDS[SKINS.worldOf(id)])}</mark>` : `<img src="./assets/cast/m/${escapeText(SKINS.PEOPLE[SKINS.worldOf(id)]?.[0] || "pink-momo")}.webp" alt="" />`;
 };
 // 이 물건으로 열리는 테마. 기본 테마는 처음부터 무료라 뺀다.
 const opensTheme = (id) => Object.keys(SKINS.WORLDS).filter((world) => world !== SKINS.FREE && SKINS.hasTheme(world, SKINS.contains(id)));

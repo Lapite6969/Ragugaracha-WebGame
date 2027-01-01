@@ -32,7 +32,7 @@ test("값은 3,000원에서 100,000원 사이이고, 많이 살수록 따로 살
   const saved = (id) => { const { price, full } = SKINS.quote(id); return 1 - price / full; };
   assert.ok(saved("set-pirate") > 0.15 && saved("all-all") > saved("set-pirate"));
   // 이미 가진 것이 있으면 묶음 값에서 뺀다. 남은 것을 하나씩 사는 것보다 비싸지 않다.
-  const owned = ["who-pirate-marie", "plate-pirate"], part = SKINS.quote("set-pirate", owned);
+  const owned = ["who-pirate-shiori", "plate-pirate"], part = SKINS.quote("set-pirate", owned);
   assert.ok(part.price < SKINS.quote("set-pirate").price && part.price <= part.full);
   assert.equal(SKINS.quote("set-pirate", SKINS.contains("set-pirate")).price, 0);
   assert.deepEqual([SKINS.contains("set-none"), SKINS.contains("who-pirate-none"), SKINS.contains("__proto__"), SKINS.contains("")], [[], [], [], []]);
@@ -60,15 +60,15 @@ test("결제가 확인된 주문만 스킨을 주고, 두 번 불러도 한 번�
   assert.deepEqual((await progress.looks(ME)).owned.sort(), SKINS.contains("set-pirate").sort());
   // 저절로 바뀌지 않는다. 쓰기를 눌러야 다른 사람에게도 보인다.
   assert.equal(progress.look(ME), null);
-  for (const [slot, id] of [["plate", "plate-pirate"], ["who", "who-pirate-marie"], ["fx", "fx-pirate"]]) await shop.use(ME, slot, id);
-  assert.deepEqual(progress.look(ME), { plate: "pirate", who: "pirate-marie", fx: "pirate" });
+  for (const [slot, id] of [["plate", "plate-pirate"], ["who", "who-pirate-shiori"], ["fx", "fx-pirate"]]) await shop.use(ME, slot, id);
+  assert.deepEqual(progress.look(ME), { plate: "pirate", who: "pirate-shiori", fx: "pirate" });
   await assert.rejects(shop.order(ME, "set-pirate", EMAIL), /이미 가지고 있는/);
   assert.equal((await shop.order(ME, "all-all", EMAIL)).payment.totalAmount, SKINS.quote("all-all", SKINS.contains("set-pirate")).price);
 });
 
 test("금액, 통화, 상품 이름, 상점, 테스트 결제가 다르면 주지 않는다", async (t) => {
   for (const [change, code] of [[{ amount: { total: 100 } }, "AMOUNT"], [{ currency: "USD" }, "CURRENCY"], [{ orderName: "다른 것" }, "ORDER_NAME"], [{ storeId: "x" }, "STORE"], [{ channel: { type: "TEST" } }, "TEST_CHANNEL"], [{ id: "x" }, "ID"]]) {
-    const { shop, progress, pay } = await setup(t), order = await shop.order(ME, "who-pink-mochi", EMAIL);
+    const { shop, progress, pay } = await setup(t), order = await shop.order(ME, "who-pink-momo", EMAIL);
     pay(order, change);
     await assert.rejects(shop.complete(ME, order.orderId), (error) => error.diagnostic === `MISMATCH_${code}`);
     assert.deepEqual((await progress.looks(ME)).owned, []);
@@ -118,14 +118,14 @@ test("주문한 서버와 결제를 확인하는 서버가 달라도 스킨을 �
   const other = createProgress({ store, now: () => 1.8e12 });
   await other.refreshLeaders();
   await other.looks(ME);
-  const order = await shop.order(ME, "who-pink-mochi", EMAIL);
+  const order = await shop.order(ME, "who-pink-momo", EMAIL);
   pay(order);
   const second = createSkinShop({ progress: other, durable: true, mode: "live", storeId: "store-1", channelKey: "channel-1", publicOrigin: "https://game.example", portone: { readPayment: async (id) => payments.get(id) }, now: () => 1.8e12 });
   await second.complete(ME, order.orderId);
   // 앞 서버가 그 뒤에 다른 기록을 저장해도 산 스킨은 지워지지 않는다.
   progress.count(ME, "game"); await progress.flush();
-  assert.deepEqual((await progress.looks(ME)).owned, ["who-pink-mochi"]);
-  assert.deepEqual((await other.looks(ME)).owned, ["who-pink-mochi"]);
+  assert.deepEqual((await progress.looks(ME)).owned, ["who-pink-momo"]);
+  assert.deepEqual((await other.looks(ME)).owned, ["who-pink-momo"]);
 });
 
 test("결제 연결이나 저장소가 없으면 팔지 않는다", async (t) => {

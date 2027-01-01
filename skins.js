@@ -6,10 +6,12 @@
   const WORLDS = Object.freeze({ classic: "클래식", horror: "호러", pink: "핑크핑크", cyber: "사이버펑크", dungeon: "던전", pirate: "해적", space: "우주", dev: "개발자" });
   // 스타일마다 고를 수 있는 캐릭터(assets/cast 의 그림 이름)
   const PEOPLE = Object.freeze({
-    classic: ["classic-mio", "classic-yuzu", "classic-shiro", "classic-haru", "classic-aoi", "classic-chika", "classic-kotone", "classic-jinwoo", "classic-hanbyeol", "classic-seoyun", "classic-yuna"], horror: ["horror-sayo", "horror-towa", "horror-shizu", "horror-ren", "horror-kaya", "horror-tsumugi", "horror-chiyo", "horror-lea", "horror-eve", "horror-mori"], pink: ["pink-momo", "pink-sora", "pink-kurumi", "pink-yume", "pink-mochi", "pink-latte", "pink-pudding"],
-    cyber: ["cyber-rei", "cyber-rin", "cyber-mei", "cyber-jin", "cyber-neon", "cyber-arc", "cyber-yuki"], dungeon: ["dungeon-kai", "dungeon-suzu", "dungeon-nemu", "dungeon-saya", "dungeon-ria", "dungeon-serena", "dungeon-miel"], pirate: ["pirate-nagi", "pirate-shiori", "pirate-marie", "pirate-coral", "pirate-isla"],
+    classic: ["classic-mio", "classic-yuzu", "classic-shiro", "classic-haru", "classic-aoi", "classic-chika", "classic-kotone", "classic-jinwoo"], horror: ["horror-sayo", "horror-towa", "horror-shizu", "horror-ren", "horror-kaya", "horror-tsumugi", "horror-chiyo"], pink: ["pink-momo", "pink-sora", "pink-kurumi", "pink-yume"],
+    cyber: ["cyber-rei", "cyber-rin", "cyber-mei", "cyber-jin"], dungeon: ["dungeon-kai", "dungeon-suzu", "dungeon-nemu", "dungeon-saya"], pirate: ["pirate-nagi", "pirate-shiori"],
     space: ["space-nova", "space-luna", "space-stella"], dev: ["dev-pi", "dev-ruby", "dev-lint"],
   });
+  // 따로 팔지 않는 친구. 같은 테마의 캐릭터를 산 사람이 있는 방에 함께 온다.
+  const FRIENDS = Object.freeze(["pirate-hanabi"]);
   // 스킨으로만 볼 수 있는 의상. 그림이 완성된 것만 적는다.
   const DRESSES = Object.freeze({/*의상 시작*//*의상 끝*/});
   // 보스. 한 명마다 모습과 그 보스의 테마곡을 함께 준다. 묶음이나 전체 소장에는 들지 않고 따로만 판다.
@@ -48,7 +50,7 @@
     const [world, hero] = String(person).split("-");
     if (!Object.hasOwn(PEOPLE, world)) return false;
     const mine = peopleOf(world, owned);
-    return PEOPLE[world].includes(person) ? mine.includes(hero) : mine.length > 0;
+    return PEOPLE[world].includes(person) ? mine.includes(hero) : FRIENDS.includes(person) && mine.length > 0;
   }
   const singles = () => Object.keys(WORLDS).flatMap(partsOf);
   // 물건 하나를 사면 받는 낱개들. 없는 물건이면 빈 배열이다.

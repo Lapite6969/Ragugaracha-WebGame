@@ -119,7 +119,7 @@ function renderSkinStore() {
   if (skinStore.world === "mine" && data && !mine.length) skinStore.world = firstWorld();
   // "내 스킨"에는 가진 것만 모으고, 배경은 고른 스킨의 스타일로 보여 준다.
   const isMine = skinStore.world === "mine", parts = isMine ? mine : SKINS.partsOf(skinStore.world);
-  const pick = isMine && !data ? "who-pink-mochi" : skinStore.pick ||= (isMine ? own?.use.who : bossRows(skinStore.world)[0]) || parts.find((id) => SKINS.kindOf(id) === "dress") || parts.find((id) => SKINS.kindOf(id) === "who") || parts[0] || "who-pink-mochi";
+  const pick = isMine && !data ? "who-pink-momo" : skinStore.pick ||= (isMine ? own?.use.who : bossRows(skinStore.world)[0]) || parts.find((id) => SKINS.kindOf(id) === "dress") || parts.find((id) => SKINS.kindOf(id) === "who") || parts[0] || "who-pink-momo";
   const world = SKINS.WORLDS[SKINS.worldOf(pick)] ? SKINS.worldOf(pick) : isMine ? "pink" : skinStore.world, set = `set-${world}`;
   const kind = SKINS.kindOf(pick), people = SKINS.PEOPLE[world], single = !["set", "all"].includes(kind);
   // 이름표나 연출을 고르면 지금 쓰는 캐릭터나 그 스타일의 첫 캐릭터 위에 보여 준다.
