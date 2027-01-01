@@ -47,3 +47,14 @@ test("내 직업 그림은 비지 않는다", () => {
 test("어린이 모드는 남아 있지 않다", () => {
   for (const file of ["index.html", "game.js", "progress-ui.js", "tutorial.js", "server.js", ".assetsignore"]) assert.doesNotMatch(read(file), /kids/i, file);
 });
+
+// 컷씬 표에 적은 장면은 컴퓨터용과 휴대전화용 그림이 모두 있고, 실제 이야기에 나와야 한다.
+test("컷씬마다 그림이 있고 이야기에서 쓰인다", () => {
+  const body = read("story-cuts.js").match(/const CUTS = Object\.freeze\((\{[\s\S]*?\n\})\);/)[1], CUTS = Function(`return ${body}`)(), folder = path.join(__dirname, "assets/cut"), wanted = new Set(), used = new Set();
+  for (const file of fs.readdirSync(path.join(__dirname, "assets/story")).filter((name) => name.endsWith("-ko.json"))) for (const beat of JSON.parse(read(`assets/story/${file}`)).flat()) if ((beat[0] === "b" && beat[2]) || (beat[0] === "c" && beat[1])) used.add(`${file.split("-")[0]}-${beat[1]}`);
+  for (const [name, { shots }] of Object.entries(CUTS)) {
+    assert(used.has(name), `${name} 이야기에 없음`);
+    for (const file of shots.length > 1 ? shots.map((_, index) => `${name}-${index + 1}`) : [name]) for (const size of ["", "m/"]) { assert(fs.statSync(path.join(folder, size, `${file}.webp`)).size > 20_000, size + file); wanted.add(`${size}${file}.webp`); }
+  }
+  for (const size of ["", "m/"]) if (fs.existsSync(path.join(folder, size))) for (const file of fs.readdirSync(path.join(folder, size)).filter((name) => name.endsWith(".webp"))) assert(wanted.has(size + file), `${size}${file} 쓰이지 않음`);
+});

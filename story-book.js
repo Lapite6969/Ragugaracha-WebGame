@@ -1,8 +1,8 @@
 "use strict";
 
-// 이야기책: 스타일마다 형식이 다른 대본을 차례로 읽어 진행한다. 대화, 쪽(일지·편지·명단·대화방 …), 갈림길, 배움, 실전, 무비가 어떤 순서로든 섞인다.
+// 이야기책: 스타일마다 형식이 다른 대본을 차례로 읽어 진행한다. 대화, 쪽(일지·편지·명단·대화방 …), 갈림길, 배움, 실전, 컷씬이 어떤 순서로든 섞인다.
 // 목차는 story-tales.js, 대본은 assets/story/<세계>-<주인공>-<언어>.json 이다. 대본의 한 칸은 [종류, …] 이고 make.py 가 만든다.
-//   k 이름표 바꾸기 · s 말 · p 쪽 · q 갈림길 · a 추리 질문 · l 배움 · f 실전 · m 무비 · b 보스 정하기 · o e 1편의 첫 사건 · x i j 값과 건너뛰기 · z 마지막 인사
+//   k 이름표 바꾸기 · s 말 · p 쪽 · q 갈림길 · a 추리 질문 · l 배움 · f 실전 · b 보스 정하기(1이면 모습을 드러낸다) · c 컷씬(이름이 없으면 끝내기) · o e 1편의 첫 사건 · x i j 값과 건너뛰기 · z 마지막 인사
 
 const bookTexts = new Map();
 // 주인공마다 이야기가 따로 있으면 그 주인공의 것을, 아니면 하나뿐인 것(all)을 연다.
@@ -65,8 +65,8 @@ async function playPart(number, from = 0, skip = false) {
   story.run = run;
   story.enter = 0;
   story.part = story.picked = number;
-  let beats;
-  try { beats = (await bookText(world))[number - 1]; } catch { toast("이야기를 불러오지 못했습니다. 잠시 뒤 다시 눌러 주세요."); return; }
+  let book, beats;
+  try { book = await bookText(world); beats = book[number - 1]; } catch { toast("이야기를 불러오지 못했습니다. 잠시 뒤 다시 눌러 주세요."); return; }
   if (!alive()) return;
   // 실전이 마지막 자리면, 이긴 뒤에는 남은 것이 없다. 그때는 다음 자리로 넘어간다.
   if (from > beats.length) from = 0;
@@ -75,12 +75,18 @@ async function playPart(number, from = 0, skip = false) {
   story.stage = met?.[1] || 0;
   // 이름표는 이야기에서 바뀐다. 어디서 이어 보든 그 자리까지의 이름을 다시 찾는다.
   story.names = {};
-  for (const beat of [...(await bookText(world)).slice(0, number - 1).flat(), ...beats.slice(0, from)]) if (beat[0] === "k") story.names[beat[1]] = beat[2];
+  for (const beat of [...book.slice(0, number - 1).flat(), ...beats.slice(0, from)]) if (beat[0] === "k") story.names[beat[1]] = beat[2];
   await basicRules(alive);
+  if (!alive()) return;
+  const under = cutUnder(beats, from);
+  if (under) { await playCut(under, alive, true); if (!alive()) return; }
+  warmCut(book, number, from);
   for (let at = from; at < beats.length;) {
     if (!alive()) return;
     storyKeep({ mark: at ? [number, at] : null }, world);
     const beat = beats[at], [kind, one, two, three] = beat;
+    // 컷씬의 그림은 그 위의 대화가 이어지는 동안만 남는다.
+    if (story.cut && !"sqxijk".includes(kind) && !(cutOf(beat) && CUTS[cutOf(beat)])) dropCut();
     if (kind === "s" || (kind === "q" && !story.page)) {
       const lines = [];
       while (beats[at]?.[0] === "s") { lines.push(lineOf(beats[at], run)); at += 1; }
@@ -113,8 +119,15 @@ async function playPart(number, from = 0, skip = false) {
     if (kind === "j") { at = one; continue; }
     if (kind === "i") { if (storyOwn(world).flags[one] !== two) at = three; continue; }
     if (kind === "x") { storyKeep({ flags: { ...storyOwn(world).flags, [one]: two } }, world); continue; }
-    // 보스가 모습을 드러내는 자리에서는 보스 그림 한 장만 가운데에 놓고 대화를 시작한다.
-    if (kind === "b") { story.stage = one; story.enter = two ? one : 0; continue; }
+    // 보스가 모습을 드러내는 자리에서는 컷씬을 보인다. 컷씬이 없는 보스는 그림 한 장만 가운데에 놓고 대화를 시작한다.
+    if (kind === "b" || kind === "c") {
+      if (kind === "b") story.stage = one;
+      const seen = CUTS[cutOf(beat)] ? await playCut(cutOf(beat), alive, run.skip) : false;
+      if (!alive()) return;
+      if (kind === "b") story.enter = two && !seen ? one : 0;
+      if (seen) warmCut(book, number, at);
+      continue;
+    }
     if (kind === "t") { await turnTitle(one); continue; }
     if (kind === "k") { story.names[one] = two; continue; }
     closePage();

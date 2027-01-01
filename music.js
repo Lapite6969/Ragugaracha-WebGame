@@ -55,7 +55,9 @@ const MUSIC = (() => {
     if (hearing) return "";
     const picked = choice(here());
     if (!volume.music || picked === "off") return "";
-    // 이야기의 보스전에서는 고른 곡과 상관없이 그 보스의 곡이 나온다.
+    // 이야기의 보스전에서는 고른 곡과 상관없이 그 보스의 곡이 나온다. 보스가 컷씬으로 드러난 때부터 실전까지 끊기지 않는다.
+    const score = typeof story === "object" ? story.score : undefined;
+    if (score !== undefined && (state.screen === "storyScreen" || state.room?.story)) return score ? songOf(story.world, score) : "";
     if (state.room?.story && bossFight()) return bossSong();
     if (picked === "auto" && reading()) return darkNow() || worldNow();
     return titleBy(picked) ? picked : bossFight() ? bossSong() : worldNow();
@@ -73,7 +75,10 @@ const MUSIC = (() => {
   // 이야기를 읽거나 이야기의 실전을 하는 동안에는 화면의 테마가 달라도 그 이야기의 곡이 나온다.
   const worldNow = () => state.room?.story?.world || (document.body.classList.contains("story-talking") && typeof story === "object" && story.world) || uiStyle();
   // 지금 싸우는 보스의 곡. 보스가 없는 실전에서는 테마의 싸움 곡이 나온다.
-  const bossSong = () => { const world = worldNow(), stage = state.room?.boss?.stage || state.room?.story?.stage, id = `${world}-${stage}`; return BOSS_SONGS[id] ? id : RIVAL_SONGS[id] || `${world}-boss`; };
+  const songOf = (world, stage) => { const id = `${world}-${stage}`; return BOSS_SONGS[id] ? id : RIVAL_SONGS[id] || `${world}-boss`; };
+  const bossSong = () => songOf(worldNow(), state.room?.boss?.stage || state.room?.story?.stage);
+  // 컷씬에서 드러나는 순간에 맞추어 나오도록 보스의 곡을 미리 받아 둔다.
+  const warm = (stage) => { if (context && volume.music && choice(here()) !== "off") void load(songOf(story.world, stage)).catch(() => {}); };
   const bossFight = () => state.screen === "gameScreen" && Boolean(state.game && !state.game.ended && !state.tutorialMode && (state.room?.boss || state.room?.story?.phase));
   // 보스전이 시작되거나 끝나면 곡을 바꾼다. 그대로면 아무것도 하지 않는다.
   function follow() { if (hearing && bossFight()) hush(); else if (nameNow() !== wanted) void update(); }
@@ -104,7 +109,7 @@ const MUSIC = (() => {
     const name = nameNow();
     wanted = name;
     if (!context) return;
-    if (!name) { drop(0.6); return; }
+    if (!name) { drop(volume.music && state.screen === "storyScreen" ? 1.6 : 0.6); return; }
     if (playing?.name === name) { fade(playing, level(), 0.3); return; }
     const turn = ++asked;
     let sound;
@@ -198,5 +203,5 @@ const MUSIC = (() => {
   document.addEventListener("visibilitychange", () => { if (document.hidden) hush(); if (context) void (document.hidden ? context.suspend() : context.resume()); });
   document.addEventListener("uistylechange", () => void update());
   document.addEventListener("screenchange", follow);
-  return Object.freeze({ choose, open, close, titleOf, follow, duck, render, update, hear, hush, bossTitle, SONGS, BOSS_SONGS, DARK_SONGS, RIVAL_SONGS, get hearing() { return hearing && { id: hearing.id, since: hearing.since }; }, get name() { return playing?.name || ""; }, get context() { return context; } });
+  return Object.freeze({ warm, choose, open, close, titleOf, follow, duck, render, update, hear, hush, bossTitle, SONGS, BOSS_SONGS, DARK_SONGS, RIVAL_SONGS, get hearing() { return hearing && { id: hearing.id, since: hearing.since }; }, get name() { return playing?.name || ""; }, get context() { return context; } });
 })();

@@ -67,7 +67,7 @@
     </script>
     <link rel="icon" href="./assets/site-icon.svg?v=roach-20261222" type="image/svg+xml" />
     <!-- 필요할 때 받는 파일과 파일마다의 지문. tools/build.js 가 적는다. -->
-    <meta name="files" content="lang-words.js?v=4676530d06 worlds.js?v=ec15f1ae57 world-sounds.js?v=4f06ee9f6d theme-home.js?v=e3d3153755 story-words.js?v=ff553b2710 story-tales.js?v=ec94612868 story-book.js?v=91c3eb9b85 first-case.js?v=7c47484837 first-case.css?v=5b71c58c4f story.css?v=7ae753c9e1 skin-store.js?v=1c9ea7fc9c skin-store.css?v=61025e8226 pay.js?v=7ef5a4188f pay.css?v=00b5e4e0a0 themes-classic.css?v=38133ed23c themes-horror.css?v=de84637dee themes-pink.css?v=86a150cbf8 themes-cyber.css?v=f652bc1a55 themes-dungeon.css?v=91d416d969 themes-pirate.css?v=68d030bf03 themes-space.css?v=ae8ca8680e themes-dev.css?v=de9142447a" />
+    <meta name="files" content="lang-words.js?v=4676530d06 worlds.js?v=ec15f1ae57 world-sounds.js?v=4f06ee9f6d theme-home.js?v=e3d3153755 story-words.js?v=ff553b2710 story-tales.js?v=56036bd7b0 story-book.js?v=ffe32c031c story-cuts.js?v=4c46854087 first-case.js?v=7c47484837 first-case.css?v=5b71c58c4f story.css?v=c4ec420df6 skin-store.js?v=1c9ea7fc9c skin-store.css?v=61025e8226 pay.js?v=7ef5a4188f pay.css?v=00b5e4e0a0 themes-classic.css?v=38133ed23c themes-horror.css?v=de84637dee themes-pink.css?v=86a150cbf8 themes-cyber.css?v=f652bc1a55 themes-dungeon.css?v=91d416d969 themes-pirate.css?v=68d030bf03 themes-space.css?v=ae8ca8680e themes-dev.css?v=de9142447a" />
     <script>
       // 고른 스타일의 꾸밈 파일과 글꼴을 가장 먼저 부탁해 둔다. 입히는 일은 themes.js 가 한다.
       (function () {
@@ -446,6 +446,7 @@
       </div>
     </section>
     <section class="story-talk hidden" id="storyTalk" role="dialog" aria-modal="true" aria-label="이야기">
+      <div class="talk-cut" id="talkCut" aria-hidden="true"></div>
       <div class="talk-person" id="talkLeft" aria-hidden="true"></div>
       <div class="talk-person" id="talkRight" aria-hidden="true"></div>
       <span class="talk-note hidden" id="talkNote" aria-hidden="true"></span>
@@ -522,12 +523,12 @@
     <script src="./tutorial.js?v=936ad06297" defer></script>
     <script src="./cast.js?v=6e6011e405" defer></script>
     <script src="./cast-live.js?v=954b0d89db" defer></script>
-    <script src="./story-mode.js?v=1cb43e1cdb" defer></script>
+    <script src="./story-mode.js?v=6cbc318c30" defer></script>
     <script src="./theme-fx.js?v=acaf2039cf" defer></script>
     <script src="./fx.js?v=68f3b4cd3c" defer></script>
     <script src="./scene-worlds.js?v=aedfda059e" defer></script><script src="./scene-live.js?v=7ed1c003c3" defer></script><script src="./theme-live.js?v=5ecbd43703" defer></script>
     <script src="./skins.js?v=e60acba8cf" defer></script>
-    <script src="./music.js?v=35d7daf5c4" defer></script>
+    <script src="./music.js?v=4665636043" defer></script>
     <script src="./sound.js?v=b54e5d4d64" defer></script>
     <script src="./game-fx.js?v=c9eb181831" defer></script>
     <script src="./job-art.js?v=d747ac0530" defer></script>

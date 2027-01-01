@@ -4,13 +4,13 @@
 // 대화는 서 있는 인물, 아래 대사창, 선택지로 이루어진다. 선택지는 게임에서 이기는 데 필요한 생각만 묻는다.
 // 규칙과 이름은 story-words.js, 이야기의 목차는 story-tales.js, 그림은 cast.js, 배우는 문제는 tutorial.js 를 쓴다. 글과 꾸밈 파일은 처음 열 때만 받는다.
 
-const story = { enter: 0, /* 그림 한 장으로 등장할 보스의 편 */ world: "", /* 읽고 있는 이야기의 세계. 화면의 테마(uiStyle)와는 따로다. */ stage: 0, picked: 0, names: {}, scene: null, page: null, pick: null, run: null, part: 0, auto: false, fighting: false, queued: 0, losses: {} };
+const story = { enter: 0, /* 그림 한 장으로 등장할 보스의 편 */ cut: null, /* 화면에 있는 컷씬(story-cuts.js) */ score: undefined, /* 컷씬부터 실전까지 이어지는 보스의 곡. 0 이면 잠시 조용하다 */ world: "", /* 읽고 있는 이야기의 세계. 화면의 테마(uiStyle)와는 따로다. */ stage: 0, picked: 0, names: {}, scene: null, page: null, pick: null, run: null, part: 0, auto: false, fighting: false, queued: 0, losses: {} };
 let storyReady = null;
 function loadStory() {
   storyReady ||= Promise.all([
     // 기본 테마로도 다른 세계의 이야기를 읽을 수 있도록 그 세계의 이름을 받아 둔다.
     WORLD.ready || loadWorld(["worlds.js"]),
-    ...["story-words.js", "story-tales.js", "first-case.js", "story-book.js"].map((name) => new Promise((done, fail) => { document.head.append(Object.assign(document.createElement("script"), { src: fileUrl(name), onload: done, onerror: fail })); })),
+    ...["story-words.js", "story-tales.js", "first-case.js", "story-cuts.js", "story-book.js"].map((name) => new Promise((done, fail) => { document.head.append(Object.assign(document.createElement("script"), { src: fileUrl(name), onload: done, onerror: fail })); })),
     new Promise((done, fail) => { const sheet = Object.assign(document.createElement("link"), { rel: "stylesheet", href: fileUrl("story.css"), onload: done, onerror: fail }); document.head.append(sheet); }),
   ]).catch((error) => { storyReady = null; throw error; });
   return storyReady;
@@ -92,6 +92,7 @@ async function openStoryMode(world = "") {
   story.fighting = false;
   story.queued = 0;
   if (state.tutorialMode) stopTutorialRun();
+  story.score = undefined;
   closeScene();
   closeGameActionPicker();
   story.run = null;
@@ -237,6 +238,7 @@ async function storyFightEnd(game, number, bossId, world) {
   try { await loadStory(); } catch { void openStoryMode(); return; }
   story.stage = number;
   story.fighting = false;
+  story.score = undefined;
   const stage = storyStage(number), won = game.outcome === (stage.mafia ? "mafia" : "citizen"), [friend] = storyFriends(), lines = [];
   const boss = stage.boss ? storyBoss(number) : null, body = boss && !stage.mafia ? game.players.find((player) => player.id === bossId)?.nickname : "";
   // 새로고침한 뒤에 끝났어도 그 실전이 들어 있던 편의 바로 다음부터 이어 간다.
@@ -320,6 +322,7 @@ function followStory(on) {
 }
 function closeScene() {
   clearSceneTimers();
+  globalThis.dropCut?.();
   $("storyTalk").classList.add("hidden");
   followStory(false);
   if (story.scene) story.scene.stood = "";
@@ -490,6 +493,7 @@ function chooseTalk(index) {
 }
 function talkForward() {
   const scene = story.scene;
+  if (cutForward()) return;
   if ($("storyTalk").classList.contains("is-card") || story.pick) return;
   if (story.page) { pageNext(); return; }
   if (!scene?.done) return;
@@ -501,6 +505,7 @@ function talkSkip() {
   const scene = story.scene;
   if (story.pick) return;
   if (story.run) story.run.skip = true;
+  if (cutForward(true)) return;
   if (story.page) { while (story.page?.rows.length) story.page.show(); pageNext(); return; }
   if (!scene?.done) return;
   clearSceneTimers();
