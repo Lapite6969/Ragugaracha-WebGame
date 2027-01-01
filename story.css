@@ -40,7 +40,7 @@
 .story-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; } .story-actions button { min-width: 150px; min-height: 48px; font-size: 17px; }
 
 /* ---------- 대화 화면 ---------- */
-body.story-talking > :not(#storyTalk, #sceneLive, #movie, script, style, .toast) { visibility: hidden; }
+body.story-talking > :not(#storyTalk, #sceneLive, script, style, .toast) { visibility: hidden; }
 .story-talk { position: fixed; z-index: 400; inset: 0; overflow: hidden; background: transparent; color: #fff; cursor: pointer; animation: talk-in .5s ease both; user-select: none; }
 html:not(.scene-live) .story-talk { background: #0b0f16 var(--scene, none) center / cover no-repeat; }
 .story-talk::after { content: ""; position: absolute; z-index: 3; right: 0; bottom: 0; left: 0; height: 46%; background: linear-gradient(transparent, rgba(6, 9, 16, .62) 42%, rgba(6, 9, 16, .92)); pointer-events: none; }
@@ -53,6 +53,8 @@ html:not(.scene-live) .story-talk { background: #0b0f16 var(--scene, none) cente
 .talk-person.is-right.is-boss { right: 0; bottom: 0; width: calc(68 * var(--vw, 1vw)); height: calc(100 * var(--vh, 1vh)); filter: none; -webkit-mask-image: linear-gradient(90deg, transparent, #000 34%); mask-image: linear-gradient(90deg, transparent, #000 34%); }
 .talk-person.is-boss > img { inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 14%; transform: none; animation: talk-boss 14s ease-in-out infinite alternate; }
 .talk-person.is-boss:not(.is-on) { filter: brightness(.45); }
+/* 보스가 모습을 드러낼 때: 그림 한 장만 가운데에 밝게 */
+.story-talk .talk-person.is-right.is-boss.is-mid { translate: calc(-16 * var(--vw, 1vw)) 0; opacity: 1; filter: none; -webkit-mask-image: linear-gradient(90deg, transparent, #000 20% 80%, transparent); mask-image: linear-gradient(90deg, transparent, #000 20% 80%, transparent); }
 @keyframes talk-boss { from { scale: 1.02; } to { scale: 1.12; } }
 .talk-person.is-right.is-guide { bottom: 0; width: calc(34 * var(--vw, 1vw)); height: calc(74 * var(--vh, 1vh)); }
 .talk-person .cast-mouth-open { display: none; }
@@ -166,7 +168,7 @@ html:not(.scene-live) .story-talk { background: #0b0f16 var(--scene, none) cente
 @media (max-width: 760px) {
   .story-screen { padding: 8px; } .story-cover::before { background: linear-gradient(rgba(var(--veil), 0) 20%, rgba(var(--veil), .84) 42%, rgba(var(--veil), .94) 62%), var(--scene) 50% 0 / cover no-repeat; } .story-cover { grid-template-columns: minmax(0, 1fr); align-items: end; min-height: calc(100 * var(--vh, 1vh) - 120px); } .story-cover-art { inset: 0 0 46% 0; -webkit-mask-image: linear-gradient(#000 74%, transparent); mask-image: linear-gradient(#000 74%, transparent); } .story-cover-art > :is(svg, img, canvas) { bottom: -46%; height: 150%; }
   .story-cover-copy { grid-column: 1; gap: 12px; padding: 0 16px 16px; } .story-lead { font-size: 16px; } .story-pick { grid-template-columns: auto minmax(0, 1fr); } .story-pick .primary-button { grid-column: 1 / -1; } .story-pick .secondary-button { grid-column: 1 / -1; } .story-routes img { width: 42px; height: 42px; } .story-routes button { grid-template-columns: 42px auto; min-height: 50px; font-size: 16px; }
-  .talk-person { --mid: calc(22 * var(--vw, 1vw)); bottom: calc(13 * var(--vh, 1vh)); width: calc(96 * var(--vw, 1vw)); height: calc(76 * var(--vh, 1vh)); } .talk-person.is-left { left: calc(-20 * var(--vw, 1vw)); } .talk-person.is-right { right: calc(-20 * var(--vw, 1vw)); } .talk-person:not(.is-on) { opacity: .55; } .talk-person.is-right.is-boss { width: calc(100 * var(--vw, 1vw)); height: calc(100 * var(--vh, 1vh)); -webkit-mask-image: none; mask-image: none; } .talk-person.is-right.is-guide { width: calc(70 * var(--vw, 1vw)); height: calc(50 * var(--vh, 1vh)); bottom: calc(24 * var(--vh, 1vh)); }
+  .talk-person { --mid: calc(22 * var(--vw, 1vw)); bottom: calc(13 * var(--vh, 1vh)); width: calc(96 * var(--vw, 1vw)); height: calc(76 * var(--vh, 1vh)); } .talk-person.is-left { left: calc(-20 * var(--vw, 1vw)); } .talk-person.is-right { right: calc(-20 * var(--vw, 1vw)); } .talk-person:not(.is-on) { opacity: .55; } .talk-person.is-right.is-boss { width: calc(100 * var(--vw, 1vw)); height: calc(100 * var(--vh, 1vh)); -webkit-mask-image: none; mask-image: none; } .story-talk .talk-person.is-right.is-boss.is-mid { translate: none; -webkit-mask-image: none; mask-image: none; } .talk-person.is-right.is-guide { width: calc(70 * var(--vw, 1vw)); height: calc(50 * var(--vh, 1vh)); bottom: calc(24 * var(--vh, 1vh)); }
   .talk-note { top: calc(17 * var(--vh, 1vh)); width: 60px; height: 54px; font-size: 30px; } .talk-note.is-left { left: calc(58 * var(--vw, 1vw)); } .talk-note.is-right { right: calc(58 * var(--vw, 1vw)); } .talk-note.is-mid { --mid: calc(16 * var(--vw, 1vw)); }
   .talk-box { min-height: calc(30 * var(--vh, 1vh)); padding: 0 20px 26px; } .talk-tools { top: 10px; right: 10px; gap: 5px; } .talk-tools button { min-width: 62px; min-height: 40px; padding: 4px 8px; font-size: 14px; } .talk-choices button { padding: 10px 20px; font-size: 17px; }
   .talk-log { padding: 60px 18px; } .talk-log li { grid-template-columns: minmax(0, 1fr); gap: 3px; font-size: 17px; } .talk-log span { grid-column: 1; }
@@ -267,31 +269,6 @@ html[data-ui-style="cyber"] .tutorial-target:not(g, rect) { animation-timing-fun
 }
 @media (prefers-reduced-motion: reduce) { html:not([data-fx="full"]) :is(.place-card, .tutorial-target) { animation: none !important; transition: none !important; } }
 
-/* ---------- 무비 ---------- */
-/* 가로로 긴 영화 화면. 세로로 든 휴대전화에서는 가운데에 화면을 두고 그 아래에 자막을 놓는다. */
-body.movie-on > :not(#movie, script, style, .toast) { visibility: hidden !important; }
-.movie { position: fixed; z-index: 420; inset: 0; overflow: hidden; background: #000 !important; color: #fff !important; cursor: pointer; user-select: none; opacity: 0; transition: opacity .4s ease; }
-.movie.is-open { opacity: 1; } .movie:focus { outline: none; } .movie.is-leaving { opacity: 0; pointer-events: none; }
-.movie-stage { position: absolute; top: calc(9 * var(--vh, 1vh)); right: 0; bottom: calc(9 * var(--vh, 1vh)); left: 0; overflow: hidden; background: #05070c !important; }
-.movie-back { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; } .movie-fore { position: absolute; z-index: 3; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.movie-line { position: absolute; z-index: 6; right: 0; bottom: 0; left: 0; display: grid; align-content: end; justify-items: center; gap: 4px; min-height: calc(9 * var(--vh, 1vh)) !important; margin: 0; padding: 90px calc(8 * var(--vw, 1vw)) calc(4.600 * var(--vh, 1vh)) !important; background: linear-gradient(transparent, rgba(0, 0, 0, .62) 40%, #000 82%) !important; text-align: center; opacity: 0; transition: opacity .25s ease; pointer-events: none; }
-.movie-line.is-on { opacity: 1; } .movie-line > b { color: var(--rim) !important; font: 700 clamp(17px, calc(1.500 * var(--vw, 1vw)), 24px)/1.3 var(--st-face, var(--font-display)) !important; } .movie-line > b:empty { display: none; }
-.movie-line > span { max-width: 24em; color: #fff !important; font: 700 clamp(21px, calc(2.100 * var(--vw, 1vw)), 36px)/1.42 var(--st-face, var(--font-display)) !important; text-shadow: 0 2px 6px #000, 0 0 2px #000 !important; word-break: keep-all; text-wrap: balance; } .movie-line > span b { color: inherit !important; font: inherit !important; }
-.movie-line.is-told > span { color: #e6e9ee !important; font-weight: 400 !important; }
-/* 보스의 이름판과 제목은 그 스타일의 큰 글자로 */
-.movie-plate { position: absolute; z-index: 6; top: 12%; left: calc(6 * var(--vw, 1vw)); opacity: 0; translate: -30px 0; transition: opacity .12s, translate 0s .12s; pointer-events: none; } .movie-plate.is-on { opacity: 1; translate: 0 0; transition: opacity .5s ease .25s, translate .7s cubic-bezier(.2, .8, .2, 1) .25s; }
-.movie-plate b { display: block; padding-bottom: 8px; border-bottom: 3px solid var(--rim) !important; color: #fff !important; font: 700 clamp(30px, calc(4.200 * var(--vw, 1vw)), 76px)/1.15 var(--st-logo-face, var(--font-display)) !important; text-shadow: 0 3px 16px #000, 0 0 3px #000 !important; }
-.movie-title { position: absolute; z-index: 7; inset: 0; display: grid; place-items: center; padding: 0 calc(6 * var(--vw, 1vw)) !important; text-align: center; opacity: 0; transition: opacity .7s ease; pointer-events: none; }
-.movie-title b { color: #fff !important; font: 700 clamp(36px, calc(6 * var(--vw, 1vw)), 108px)/1.2 var(--st-logo-face, var(--font-display)) !important; letter-spacing: .04em; text-shadow: 0 4px 26px #000, 0 0 4px #000 !important; word-break: keep-all; } .movie-title.is-on { animation: movie-title 3.200s ease both; }
-@keyframes movie-title { 0% { opacity: 0; } 26%, 68% { opacity: 1; } 100% { opacity: 0; } }
-.movie-skip { position: absolute; z-index: 8; top: max(calc(1.600 * var(--vh, 1vh)), env(safe-area-inset-top)); right: 20px; min-width: 96px; min-height: 40px !important; padding: 6px 16px !important; border: 1px solid rgba(255, 255, 255, .45) !important; border-radius: 4px !important; background: rgba(0, 0, 0, .55) !important; color: #fff !important; font: 700 17px/1.2 var(--st-face, var(--font-display)) !important; cursor: pointer; }
-.movie-skip:hover { border-color: #fff !important; background: rgba(40, 44, 54, .85) !important; } .movie-skip:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
-@media (orientation: portrait) and (max-width: 760px) {
-  .movie-stage { top: calc(11 * var(--vh, 1vh)); bottom: calc(25 * var(--vh, 1vh)); } .movie-line { top: calc(75 * var(--vh, 1vh)); align-content: start; padding: 18px calc(6 * var(--vw, 1vw)) 0 !important; background: none !important; } .movie-line > span { font-size: 23px !important; } .movie-plate { top: auto; bottom: 5%; } .movie-title { bottom: calc(20 * var(--vh, 1vh)); }
-  .movie-skip { top: max(calc(3 * var(--vh, 1vh)), env(safe-area-inset-top)); min-height: 44px !important; }
-}
-@media (max-height: 480px) { .movie-stage { top: 0; bottom: 0; } }
-
 /* ---------- 낮은 화면의 스토리 ---------- */
 /* 휴대폰은 주소창 때문에 보이는 높이가 640~700 뿐이다. 주인공 그림과 [시작하기]가 스크롤 없이 한눈에 보여야 한다. */
 @media (max-width: 760px) and (max-height: 800px) {
@@ -326,6 +303,12 @@ body.movie-on > :not(#movie, script, style, .toast) { visibility: hidden !import
 @media (max-width: 700px) { .boss-art { grid-template-columns: 76px minmax(0, 1fr); } .boss-art img { width: 76px; } .boss-art > div { padding: 8px 12px 10px; } .boss-art b { font-size: 20px; } .boss-art p { font-size: 14px; } }
 @media (prefers-reduced-motion: reduce) { .boss-art { transition: none; } }
 .story-versus dd > b { color: var(--v-name); }
+/* 안내 글은 늘 끝까지 읽을 수 있어야 한다. 휴대폰에서는 그림을 낮추고 줄 사이를 좁혀 한 화면에 담고, 그래도 넘치면 글 칸만 움직인다. */
+.story-versus { grid-template-rows: auto; min-height: 0; } .story-versus > div { min-height: 0; overflow-y: auto; }
+@media (max-width: 760px) {
+  .story-versus.is-boss { grid-template-rows: auto minmax(0, 1fr); } .story-versus.is-boss > img { height: calc(18 * var(--vh, 1vh)); object-position: 50% 8%; animation: none; } .story-versus > div { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: start; align-items: center; column-gap: 14px; padding: 8px 18px 12px; } .story-versus :is(small, dl) { grid-column: 1 / -1; }
+  .story-versus h2 { margin: 0 0 4px; font-size: 24px; } .story-versus .story-tier { justify-self: end; margin: 0 0 4px; font-size: 14.5px; } .story-versus .story-tier img { width: 30px; height: 30px; } .story-versus dl { gap: 0; } .story-versus dt { font-size: 14px; } .story-versus dd { margin: 0 0 6px; font-size: 15.5px; line-height: 1.42; }
+}
 /* 세로 휴대폰의 표지: 그림은 글 위 칸에만 놓는다. 화면이 짧거나 소개가 길어도 제목을 덮지 않는다. */
 @media (max-width: 760px) and (min-height: 481px) {
   .story-cover { grid-template-rows: minmax(120px, 1fr) auto; }

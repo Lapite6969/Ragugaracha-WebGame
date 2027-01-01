@@ -4,7 +4,7 @@ WORKDIR /app
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=8080
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --no-audit --no-fund
-COPY server.js security-headers.js online-multiplayer.js accounts.js shop.js skins.js skin-shop.js progress.js reports.js ai-commander.js ai-model.json bot-engine.js bot-brain.js bot-mind.js bot-words.js bot-life.js bot-life-words.js bot-life-cast.js bot-life-clues.js cast.js boss-arts.js story-words.js lang.js lang-words.js page-language.js ./
+COPY server.js security-headers.js online-multiplayer.js accounts.js shop.js skins.js skin-shop.js progress.js reports.js ai-commander.js ai-model.json bot-engine.js bot-brain.js bot-mind.js bot-words.js bot-life.js bot-life-words.js bot-life-cast.js bot-life-clues.js cast.js boss-arts.js story-words.js story-tales.js lang.js lang-words.js page-language.js ./
 COPY assets/story ./assets/story
 EXPOSE 8080
 CMD ["node", "server.js"]

@@ -10,7 +10,7 @@ const ROOT = path.join(__dirname, "..");
 const STYLES = ["classic", "horror", "pink", "cyber", "dungeon", "pirate", "space", "dev"];
 const PAGES = ["index.html", "pay.html", "about.html", "privacy.html"];
 // 화면이 뜬 뒤 필요할 때 받는 파일. index.html 의 <meta name="files"> 에 지문을 적어 둔다(lang.js 의 fileUrl 이 읽는다).
-const LATER = ["lang-words.js", "worlds.js", "world-sounds.js", "theme-home.js", "story-words.js", "story-tales.js", "story-book.js", "first-case.js", "first-case.css", "story.css", "movie.js", "film.js", "movie-words.js", "skin-store.js", "skin-store.css", "pay.js", "pay.css", ...STYLES.map((style) => `themes-${style}.css`)];
+const LATER = ["lang-words.js", "worlds.js", "world-sounds.js", "theme-home.js", "story-words.js", "story-tales.js", "story-book.js", "first-case.js", "first-case.css", "story.css", "skin-store.js", "skin-store.css", "pay.js", "pay.css", ...STYLES.map((style) => `themes-${style}.css`)];
 
 /* ---------- themes.css 나누기 ---------- */
 

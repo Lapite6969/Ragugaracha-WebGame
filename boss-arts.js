@@ -1,14 +1,15 @@
 "use strict";
-// 보스 49명의 고유 기술. 이름과 설명은 story-words.js 의 ARTS, 빈틈은 HOLES 에 있다.
-// 49명의 원리는 모두 다르다. 한 세계 안에서는 보스를 찾는 방법도 모두 다르다.
-// 여기 적힌 거리와 시간은 빈틈의 글과 늘 맞아야 한다. bot-engine.test.js 가 하나씩 맞춰 본다.
+// 보스 49명의 고유 기술. 이름과 설명은 story-words.js 의 ARTS 에 있다. 49명의 원리는 모두 다르다.
+// 브론즈와 실버 보스(4편, 8편)의 기술에는 배우는 사람을 위한 빈틈이 있다. 글은 HOLES 에 있고, 거리와 시간이 늘 맞아야 한다.
+// 골드 보스부터는 빈틈이 없다. 기술은 되풀이할수록 세지고, 피하지 못하면 붙잡힌다. 누가 썼는지는 기록으로 드러나지 않는다.
+// bot-engine.test.js 가 빈틈의 글과 실제가 맞는지, 그리고 빈틈 없는 기술에서 보스가 도드라지지 않는지를 잰다.
 //
 // 기술은 { spots, names, link, zones, later } 를 돌려준다. 지금 쓸 수 없으면 null 을 돌려주고, 조금 뒤에 다시 해 본다.
 // spots: 화면에 적고 지도에 표시할 자리, names: 화면에 적을 이름(배열 안의 배열은 한 묶음), link: 이름 사이에 넣을 글자,
 // zones: 지도에 칠할 네모 { x, y, w, h }, later: [[몇 ms 뒤, (그때, show) => 할 일], …]. show 로 화면의 자리와 이름을 바꾼다.
 module.exports = function makeBossArts(engine) {
   const { WORLD_SIZE, distanceBetween: far, livingPlayers, isHidden, isJailed, inStation, worldRegion, pointInRegion, pointInCells, cellCenter, clampToWorld, randomPointAround: around, randomInt, shuffle, relocate, stopTransit,
-    sealGround, shiftTiles, storyDark, stopBuildings, lastScene, tellPlayer, sight, watch, say, post, calledIn, snapshotIntervalMs, makeId, TILE_SHUFFLE_MS } = engine;
+    sealGround, shiftTiles, storyDark, stopBuildings, lastScene, tellPlayer, sight, say, post, calledIn, snapshotIntervalMs, makeId, TILE_SHUFFLE_MS } = engine;
   const SAFE_MS = 12_000, CELLS = WORLD_SIZE / 500;
 
   const pick = (people) => shuffle(people)[0] || null;
@@ -39,6 +40,30 @@ module.exports = function makeBossArts(engine) {
   }
   const every = (step, until, run) => Array.from({ length: Math.floor(until / step) }, (_, index) => [step * (index + 1), run]);
   const blow = (player) => around(player.position, 800, 1_300);
+  // ----- 골드 보스부터 쓰는 기술의 도구. 이 기술들은 보스가 누구인지 드러내지 않는다. 보스도 모두와 똑같이 겪고, 기록은 함께 바뀌거나 함께 끊긴다. -----
+  // power 는 이번이 몇 번째 쓰는 기술인지(1~3)다. 되풀이할수록 세진다.
+  const again = (power, step, run, most = 3) => Array.from({ length: Math.min(most, power + 1) - 1 }, (_, index) => [step * (index + 1), run]);
+  const inZone = (point, zone) => point.x >= zone.x && point.x < zone.x + zone.w && point.y >= zone.y && point.y < zone.y + zone.h;
+  function square(center, half) { const x = Math.max(0, center.x - half), y = Math.max(0, center.y - half); return { x, y, w: Math.min(WORLD_SIZE, center.x + half) - x, h: Math.min(WORLD_SIZE, center.y + half) - y }; }
+  // 봇은 셋 가운데 둘쯤이 스스로 피한다. 사람은 피하지 않으면 반드시 걸린다.
+  const struck = (people, hero, hit) => people.filter((player) => player.alive && hit(player) && (player === hero || Math.random() < 0.35));
+  const shove = (boss, player, point, now, text = "") => player === boss ? relocate(boss, point, now) : send(player, point, now, text, 5_000);
+  // 한동안 아무의 기록도 남지 않는다.
+  function hush(game, now, lasts) { game.recordsOffUntil = Math.max(Number(game.recordsOffUntil || 0), now + lasts); }
+  // 사람들이 흩어진 직후에는 새 자리가 기록에 남지 않는다. 옮겨진 자리를 바로 알려 주면 흩어 놓은 뜻이 없다.
+  const blur = (game, now) => hush(game, now, 20_000);
+  // 마피아인 보스는 쉬지 않고 바로 다시 암살할 수 있다.
+  function strike(boss, now) { if (boss.role === "mafia") for (const key of ["assassinationReadyAt", "botNextAssassinationAt"]) boss[key] = Math.min(Number(boss[key] || 0), now); }
+  // 터진 사람은 멀리 날아간다. 주인공은 잠깐 움직이지도 못한다.
+  function burst(game, boss, hero, people, now, text, lasts) {
+    for (const player of people) if (player.alive) { shove(boss, player, blow(player), now, text); if (player === hero) hold(game, hero, now + lasts, now); }
+    if (people.length) blur(game, now);
+  }
+  const LIES = ["범인을 봤어요! 여기예요!|I saw the killer! Over here!|犯人を見ました！ここです！", "여기 사람이 쓰러져 있어요!|Someone is down over here!|ここに人が倒れています！", "방금 누가 칼을 들고 뛰어갔어요!|Someone just ran past with a knife!|今、誰かがナイフを持って走っていきました！", "도망쳐요! 바로 뒤에 있어요!|Run! They're right behind you!|逃げて！すぐ後ろにいます！"];
+  const REPLIES = [
+    "편지 받았어. 나 여기 있어.|Got your letter. I'm here.|手紙、受け取ったよ。ここにいるよ。", "답장이야. 잘 지내?|Here's my reply. How are you?|返事だよ。元気？", "읽었어. 고마워.|I read it. Thank you.|読んだよ。ありがとう。", "늦어서 미안. 답장할게.|Sorry I'm late. Here's my reply.|遅くなってごめん。返事するね。",
+    "예쁜 편지네.|What a pretty letter.|きれいな手紙だね。", "답장 쓰는 거 오랜만이다.|It's been a while since I wrote back.|返事を書くの、久しぶり。", "나도 답장 보내.|Sending mine too.|私も返事を送るね。", "편지라니, 반갑다.|A letter! How nice.|手紙だなんて、うれしい。", "나한테도 왔어. 답장!|I got one too. Reply!|私にも届いた。返事！", "글씨가 예뻐서 세 번 읽었어.|The writing is so pretty I read it three times.|字がきれいで三回読んだ。", "이런 거 처음 받아 봐.|First time I've gotten one of these.|こういうの、初めてもらった。",
+  ];
 
   const ARTS = {
     // ===== 클래식 =====
@@ -64,48 +89,67 @@ module.exports = function makeBossArts(engine) {
         show({ spots: [spot] });
       }]] };
     },
-    // 잼 냄새가 나는 사람에게, 냄새가 없으면 마지막 사건 자리로 달려온다.
-    scent({ game, boss, hero, now }) {
-      const point = Number(hero.bloodRisk || 0) > 0 ? hero.position : lastScene(game);
-      if (!point) return null;
-      const spot = { ...point };
-      relocate(boss, around(spot, 60, 220), now);
-      return { spots: [spot] };
+    // 냄새가 나는 사람에게, 냄새가 없으면 마지막 사건 자리로 달려온다. 쓸 때마다 더 여러 번 달려온다.
+    scent({ game, boss, hero, now, power }) {
+      const rush = (at, show = null) => {
+        const point = Number(hero.bloodRisk || 0) > 0 ? hero.position : lastScene(game);
+        if (!point || !hero.alive) return null;
+        const spot = { ...point };
+        relocate(boss, around(spot, 60, 220), at);
+        if (far(hero.position, spot) <= 500) { recordOne(game, hero, at); sight(boss, hero, at); tellPlayer(hero, "보스가 내 냄새를 맡았습니다. 지금 위치가 기록되었습니다.", at, true); }
+        show?.({ spots: [spot] });
+        return spot;
+      };
+      const spot = rush(now);
+      return spot && { spots: [spot], later: again(power, 15_000, rush) };
     },
-    swap({ game, boss, hero, others, now }) {
-      const other = nearest(bots(others, hero).length ? bots(others, hero) : others, boss.position)[0], [mine, theirs] = [{ ...boss.position }, { ...other.position }];
-      record(game, now - 1_000);
-      send(other, mine, now);
-      relocate(boss, theirs, now);
-      record(game, now);
-      return { spots: [mine, theirs] };
+    // 살아 있는 모두의 자리가 한꺼번에 뒤섞인다. 쓸 때마다 더 여러 번 섞는다.
+    swap({ game, boss, now, power }) {
+      const mix = (at) => {
+        const people = shuffle(livingPlayers(game).filter((player) => !isJailed(player, at) && !inStation(player, at))), spots = people.map((player) => ({ ...player.position }));
+        if (people.length < 2) return null;
+        people.forEach((player, index) => shove(boss, player, spots[(index + 1) % spots.length], at, "자리가 뒤섞여 다른 사람이 있던 곳으로 옮겨졌습니다."));
+        blur(game, at);
+        return {};
+      };
+      return mix(now) && { later: again(power, 12_000, mix) };
     },
-    // 잔칫집은 보스가 서 있는 곳이다. 초대장이 오기 전부터 거기 있던 사람 가운데 보스가 있다.
-    party({ game, boss, hero, others, now }) {
-      const place = around(boss.position, 200, 420), guest = pick(bots(others, hero));
-      if (guest && others.every((player) => far(player.position, place) > 500)) send(guest, around(place, 100, 420), now);
-      record(game, now);
-      hold(game, boss, now + 25_000, now);
-      return { spots: [place], later: [[25_000, (at) => {
-        for (const player of others) if (player.alive && far(player.position, place) > 600) send(player, around(place, 0, 180), at, "초대장에 이끌려 잔칫집에 왔습니다.", 40_000);
-        record(game, at);
+    // 25초 안에 잔치에 오지 않으면 끌려가 붙잡힌다. 잔치에 온 사람은 촛불이 터지기 전에 나가야 한다.
+    party({ game, boss, hero, others, now, power }) {
+      const place = around(hero.position, 500, 950), zone = square(place, 400), people = [boss, ...others];
+      tellPlayer(hero, "생일잔치에 초대받았습니다. 25초 안에 표시된 곳으로 가세요.", now, true);
+      blur(game, now);
+      return { spots: [place], later: [[25_000, (at, show) => {
+        for (const player of people) if (player.alive && far(player.position, place) > 500) {
+          if (player === hero) hold(game, hero, at + 6_000 + power * 2_000, at, "초대를 거절해 잔치에 끌려왔습니다. 잠시 움직일 수 없습니다.");
+          shove(boss, player, around(place, 0, 300), at);
+        }
+        if (hero.alive) tellPlayer(hero, "케이크의 촛불이 곧 터집니다. 15초 안에 표시된 칸에서 나가세요.", at, true);
+        show({ zones: [zone] });
+      }], [40_000, (at) => {
+        for (const player of people) if (player.alive && inZone(player.position, zone)) { shove(boss, player, blow(player), at, "촛불이 터져 멀리 날아갔습니다."); if (player === hero) hold(game, hero, at + 8_000, at, "촛불에 놀라 8초 동안 움직일 수 없습니다."); }
+        blur(game, at);
       }]] };
     },
-    triple({ game, boss, hero, others, now }) {
-      const pair = shuffle(bots(others, hero)).slice(0, 2);
-      if (!pair.length) return null;
-      const point = around(boss.position, 800, 2_000);
-      record(game, now, new Map([boss, ...pair].map((player) => [player.id, point])));
-      return { spots: [point] };
+    // 모두의 기록이 같은 우산 아래에 남는다. 그 사이에 우산 쓴 사람은 암살을 바로 다시 할 수 있다.
+    triple({ game, boss, hero, others, now, power }) {
+      const umbrella = around(pick([boss, ...others]).position, 200, 1_500), places = () => new Map(livingPlayers(game).map((player) => [player.id, umbrella]));
+      const rain = (at) => record(game, at, places());
+      rain(now);
+      strike(boss, now);
+      tellPlayer(hero, "모두의 기록이 같은 우산 아래로 바뀝니다. 사람들 곁으로 가세요.", now, true);
+      return { spots: [umbrella], later: every(9_000, 27_000 + power * 9_000, rain) };
     },
-    // 큰 거짓말에 모두가 달아난다. 제자리에 남는 사람은 거짓말한 보스와, 속지 않은 한 사람뿐이다.
-    panic({ game, hero, others, now }) {
-      const calm = pick(bots(others, hero));
-      if (!calm) return null;
-      record(game, now - 1_000);
-      for (const player of others) if (player !== calm) send(player, blow(player), now, "거짓말에 놀라 멀리 달아났습니다.");
-      record(game, now);
-      return {};
+    // 한마디에 모두가 달아나고, 거짓 신고가 쏟아진다. 말한 사람도 함께 놀란 척한다.
+    panic({ room, game, boss, others, now, power }) {
+      const scare = (at) => {
+        for (const player of [boss, ...others]) if (player.alive) shove(boss, player, blow(player), at, "“범인이 바로 옆에 있다!” 거짓말에 놀라 멀리 달아났습니다.");
+        for (let count = 0; count < 2; count += 1) post(room, pick(LIES), { x: randomInt(200, WORLD_SIZE - 200), y: randomInt(200, WORLD_SIZE - 200) }, at);
+        hush(game, at, 35_000);
+      };
+      scare(now);
+      strike(boss, now);
+      return { later: again(power, 15_000, scare) };
     },
 
     // ===== 호러 =====
@@ -137,59 +181,62 @@ module.exports = function makeBossArts(engine) {
       record(game, now);
       return { spots: [place], names: [place.name] };
     },
-    // 종이 울리고 20초 뒤, 건물 가까이에 있는 사람의 발목에 족쇄를 채운다.
-    curfew({ game, hero, others, now }) {
-      const places = Object.values(game.facilities), beside = (player) => places.some((place) => far(player.position, place) <= 400);
-      tellPlayer(hero, beside(hero) ? "종이 울립니다. 20초 안에 이 건물에서 400m 넘게 떨어지세요." : "종이 울립니다. 20초 동안 건물 가까이 가지 마세요.", now, true);
-      return { spots: nearest(places.map((place) => ({ position: place })), hero.position).slice(0, 1).map((item) => item.position), later: [[20_000, (at) => {
-        for (const player of others) if (player.alive && beside(player)) { hold(game, player, at + 15_000, at, "족쇄가 채워졌습니다. 15초 동안 움직일 수 없습니다."); recordOne(game, player, at); }
-      }]] };
+    // 종이 울릴 때마다 더 넓은 곳이 막힌다. 20초마다 건물에서 더 멀리 떨어져야 한다.
+    curfew({ game, boss, hero, others, now, power }) {
+      const places = Object.values(game.facilities), gap = (player) => Math.min(...places.map((place) => far(player.position, place))), reach = [400, 600, 800].slice(0, power + 1);
+      const ring = (index, at) => tellPlayer(hero, `종이 울립니다. 20초 안에 모든 건물에서 ${reach[index]}m 넘게 떨어지세요.`, at, true);
+      ring(0, now);
+      return { spots: nearest(places.map((place) => ({ position: place })), hero.position).slice(0, 1).map((item) => item.position), later: reach.map((limit, index) => [20_000 * (index + 1), (at) => {
+        for (const player of struck(others, hero, (item) => gap(item) <= limit)) { hold(game, player, at + 12_000, at, "족쇄가 채워졌습니다. 12초 동안 움직일 수 없습니다."); recordOne(game, player, at); sight(boss, player, at); }
+        if (reach[index + 1] && hero.alive) ring(index + 1, at);
+      }]) };
     },
-    vanish({ game, boss, hero, others, now }) {
-      const pair = shuffle(bots(others, hero).filter((player) => !isJailed(player, now))).slice(0, 2);
-      if (!pair.length) return null;
-      for (const player of [boss, ...pair]) player.hiddenUntil = now + 25_000;
+    // 나만 빼고 모두가 안개 속으로 사라진다. 쓸 때마다 안개가 길어진다.
+    vanish({ game, boss, hero, others, now, power }) {
+      const lasts = 15_000 + power * 5_000, gone = [boss, ...bots(others, hero)].filter((player) => !isJailed(player, now));
+      for (const player of gone) player.hiddenUntil = now + lasts;
       record(game, now);
-      return {};
+      tellPlayer(hero, "안개가 나만 남기고 모두를 지웠습니다. 걷힐 때까지 멈추지 말고 움직이세요.", now, true);
+      return { later: [[lasts, (at) => { for (const player of gone) if (Number(player.hiddenUntil) <= at) player.hiddenUntil = 0; }]] };
     },
-    // 보스 둘레의 네 칸을 카드처럼 섞는다. 보스가 선 칸만은 섞지 않는다.
-    cards({ game, boss, others, now }) {
+    // 내 둘레의 칸을 카드처럼 섞는다. 쓸 때마다 더 많은 칸이 섞인다.
+    cards({ game, hero, now, power }) {
       if (game.tileShuffle) return null;
-      const own = worldRegion(boss.position), sealed = game.groundSeal?.cells || [];
-      const near = Array.from({ length: CELLS * CELLS }, (_, index) => ({ x: index % CELLS, y: Math.floor(index / CELLS) }))
-        .filter((cell) => !(cell.x === own.x && cell.y === own.y) && far(cellCenter(cell), boss.position) <= 1_500 && !pointInCells(cellCenter(cell), sealed));
-      if (near.length < 4) return null;
-      const sets = Array.from({ length: 60 }, () => shuffle(near).slice(0, 4));
-      const watched = (cells) => others.filter((player) => !pointInCells(player.position, cells) && cells.every((cell) => far(cellCenter(cell), player.position) <= 1_500)).length;
-      const cells = sets.find((set) => watched(set)) || sets[0], moves = cells.map((from, index) => ({ from, to: cells[(index + 1) % 4] }));
-      record(game, now - 1_000);
+      const sealed = game.groundSeal?.cells || [], count = Math.min(9, 3 + power * 2);
+      const cells = shuffle(nearest(Array.from({ length: CELLS * CELLS }, (_, index) => ({ x: index % CELLS, y: Math.floor(index / CELLS) })).filter((cell) => !pointInCells(cellCenter(cell), sealed)).map((cell) => ({ cell, position: cellCenter(cell) })), hero.position).slice(0, count).map((item) => item.cell));
+      if (cells.length < 4) return null;
+      const moves = cells.map((from, index) => ({ from, to: cells[(index + 1) % cells.length] }));
       game.tileShuffle = { cells, moves, until: now + TILE_SHUFFLE_MS };
       shiftTiles(game, moves, now, "내가 있던 칸이 카드처럼 섞여 다른 곳으로 옮겨졌습니다.");
-      record(game, now);
+      blur(game, now);
       return { spots: cells.map(cellCenter) };
     },
-    // 두 사람의 얼굴에 가면을 씌운다. 채팅에 이름을 불러 주면 벗겨지고, 가면을 준 보스가 있던 곳을 알려 준다.
-    masks({ game, boss, hero, others, now }) {
-      const lost = shuffle(bots(others, hero)).slice(0, 2);
+    // 가면은 보스도 쓸 수 있다. 쓰지 않은 사람을 빼 나가면 누구인지 알 수 있기 때문이다.
+    // 가면 쓴 사람들이 30초 뒤 나를 둘러싼다. 채팅에 이름을 불러 주면 그 사람은 벗어난다. 둘러싸이면 보스가 내 자리를 안다.
+    masks({ game, boss, hero, others, now, power }) {
+      const lost = shuffle([boss, ...bots(others, hero)]).slice(0, 1 + power), heard = new Set(game.messages.map((message) => message.id));
       if (!lost.length) return null;
-      const waiting = new Set(lost), saved = [], heard = new Set(game.messages.map((message) => message.id));
-      const reveal = (player, at, show) => { const spot = around(boss.position, 60, 300); waiting.delete(player); saved.push(player); recordOne(game, player, at); recordOne(game, boss, at); show({ spots: [spot], names: called([...waiting].length ? [...waiting] : saved) }); };
+      const waiting = new Set(lost);
       const listen = (at, show) => {
         for (const message of game.messages) {
           if (heard.has(message.id)) continue;
           heard.add(message.id);
           if (message.controllerId === hero.id) for (const player of calledIn(message.text, [...waiting].filter((item) => item.alive))) {
-            reveal(player, at, show);
-            say(game, player, "…내 이름이다. 가면 준 사람, 표시된 곳에 있었어.|...That's my name. The one with the masks was at the marked spot.|…私の名前だ。仮面をくれた人は、印の場所にいたよ。", at);
+            waiting.delete(player);
+            say(game, player, "…내 이름이다. 이제 괜찮아.|...That's my name. I'm all right now.|…私の名前だ。もう大丈夫。", at);
+            show({ names: called([...waiting]) });
           }
         }
       };
-      return { names: called(lost), later: [...every(1_500, 28_500, listen), [30_000, (at, show) => {
+      tellPlayer(hero, "가면 쓴 사람들이 나를 찾습니다. 30초 안에 채팅에 이름을 불러 주세요.", now, true);
+      return { names: called(lost), later: [...every(1_500, 28_500, listen), [30_000, (at) => {
         const left = [...waiting].filter((player) => player.alive);
-        if (!left.length) return;
-        for (const player of left) send(player, around(boss.position, 60, 280), at);
-        record(game, at);
-        show({ spots: [left[0].position], names: called(left) });
+        if (!left.length || !hero.alive) return;
+        hush(game, at, 30_000);
+        for (const player of left) shove(boss, player, around(hero.position, 120, 240), at);
+        sight(boss, hero, at);
+        strike(boss, at);
+        hold(game, hero, at + 4_000 + power * 2_000, at, "가면 쓴 사람들에게 둘러싸였습니다. 잠시 움직일 수 없습니다.");
       }]] };
     },
 
@@ -209,72 +256,74 @@ module.exports = function makeBossArts(engine) {
       for (const player of sleepers) hold(game, player, now + 12_000, now, "잠이 들었습니다. 12초 뒤에 깨어납니다.");
       return { names: called(sleepers), link: "→" };
     },
-    // 혼자 있는 사람만 돋보기에 잡힌다.
-    magnify({ game, boss, hero, others, now }) {
-      const people = livingPlayers(game), lonely = others.filter((player) => !isHidden(player, now) && people.every((other) => other === player || far(other.position, player.position) > 1_000));
-      for (const player of lonely) { recordOne(game, player, now); sight(boss, player, now); }
-      if (lonely.includes(hero)) tellPlayer(hero, "혼자 있다가 돋보기에 잡혔습니다. 지금 있는 곳이 모두에게 기록되었습니다.", now, true);
-      return { spots: lonely.map((player) => ({ ...player.position })) };
-    },
-    // 세 곳에 한 명씩 숨는다. 주인공이 다가가면 들키고, 보스만 멀리 달아난다.
-    seek({ game, boss, hero, others, now }) {
-      const hiders = shuffle([boss, ...shuffle(bots(others, hero).filter((player) => !isJailed(player, now))).slice(0, 2)]), spots = [];
-      for (let tries = 0; tries < 400 && spots.length < hiders.length; tries += 1) {
-        const spot = around(hero.position, 700, 1_500);
-        if (spots.every((other) => far(other, spot) >= 800)) spots.push(spot);
-      }
-      if (hiders.length < 2 || spots.length < hiders.length) return null;
-      record(game, now);
-      hiders.forEach((player, index) => { send(player, spots[index], now); hold(game, player, now + 60_000, now); player.hiddenUntil = now + 60_000; });
-      const free = (player) => { player.hiddenUntil = 0; player.rootedUntil = 0; };
-      let over = false;
-      const look = (at, show) => {
-        if (over || !hero.alive) return;
-        hiders.forEach((player, index) => {
-          if (over || !player.alive || !player.hiddenUntil || far(hero.position, spots[index]) > 350) return;
-          free(player);
-          recordOne(game, player, at);
-          over = player === boss;
-          if (over) { relocate(boss, around(spots[index], 1_500, 3_000), at); recordOne(game, boss, at + 1); hiders.forEach(free); }
-          tellPlayer(hero, over ? "찾았습니다! 숨어 있던 사람이 멀리 달아났습니다. 보스입니다." : "숨어 있던 사람을 찾았습니다. 달아나지 않았으니 보스가 아닙니다.", at, true);
-          show({ spots: over ? [spots[index]] : spots.filter((_, order) => hiders[order].hiddenUntil), names: called([player]) });
-        });
+    // 돋보기가 세 번까지 훑는다. 훑을 때마다 사람에게 더 바짝 붙어 있어야 한다.
+    magnify({ game, boss, hero, others, now, power }) {
+      const look = (reach) => (at, show = null) => {
+        const people = livingPlayers(game), lonely = others.filter((player) => player.alive && !isHidden(player, at) && people.every((other) => other === player || far(other.position, player.position) > reach));
+        for (const player of lonely) { recordOne(game, player, at); sight(boss, player, at); }
+        if (lonely.includes(hero)) tellPlayer(hero, "혼자 있다가 돋보기에 잡혔습니다. 지금 있는 곳이 모두에게 기록되었습니다.", at, true);
+        show?.({ spots: lonely.map((player) => ({ ...player.position })) });
+        return lonely;
       };
-      return { spots, later: [...every(1_000, 59_000, look), [60_000, () => hiders.forEach(free)]] };
+      const lonely = look(1_000)(now);
+      tellPlayer(hero, "돋보기가 15초마다 다시 훑습니다. 누군가의 곁에 바짝 붙어 있으세요.", now, true);
+      return { spots: lonely.map((player) => ({ ...player.position })), later: [[15_000, look(700)], [30_000, look(450)]].slice(0, power) };
     },
-    // 선물 상자는 보스에게서 먼 곳에만 놓인다. 제때 열면 코인이 나오고, 늦으면 터진다.
-    gift({ game, boss, hero, others, now }) {
-      const boxes = [];
-      for (let tries = 0; tries < 300 && boxes.length < 2; tries += 1) {
-        const by = !boxes.length && tries < 60 && far(hero.position, boss.position) > 1_700 ? hero : pick(others), spot = tries < 200 ? around(by.position, 300, 850) : around(boss.position, 1_250, 4_000);
-        if (far(spot, boss.position) > 1_200 && boxes.every((box) => far(box, spot) >= 900)) boxes.push(spot);
+    // 술래는 보스다. 모두가 숨는 25초 안에 처음 자리에서 멀리 달아나지 못하면 들킨다.
+    seek({ game, boss, hero, others, now, power }) {
+      const hiders = [boss, ...bots(others, hero)].filter((player) => !isJailed(player, now));
+      const count = (at, show = null) => {
+        const start = { ...hero.position }, zone = square(start, 700);
+        for (const player of hiders) if (player.alive) player.hiddenUntil = at + 24_500;
+        tellPlayer(hero, "술래가 숫자를 셉니다. 25초 안에 표시된 칸 밖으로 달아나세요.", at, true);
+        show?.({ zones: [zone] });
+        return zone;
+      };
+      let zone = count(now);
+      const catchHero = (at) => {
+        if (!hero.alive) return;
+        if (!inZone(hero.position, zone)) { tellPlayer(hero, "술래가 나를 찾지 못했습니다.", at); return; }
+        hold(game, hero, at + 12_000, at, "술래에게 들켰습니다. 12초 동안 움직일 수 없습니다.");
+        recordOne(game, hero, at);
+        sight(boss, hero, at);
+        strike(boss, at);
+      };
+      return { zones: [zone], later: [[25_000, catchHero], ...(power > 1 ? [[30_000, (at, show) => { zone = count(at, show); }], [55_000, catchHero]] : [])] };
+    },
+    // 내 둘레에 선물 상자가 떨어진다. 제때 열지 못한 상자는 터진다. 쓸 때마다 상자가 늘어난다.
+    gift({ game, boss, hero, others, now, power }) {
+      const boxes = [], most = 2 + power;
+      for (let tries = 0; tries < 400 && boxes.length < most; tries += 1) {
+        const spot = around(hero.position, 200, 1_100);
+        if (boxes.every((box) => far(box, spot) >= 400)) boxes.push(spot);
       }
       if (boxes.length < 2) return null;
-      record(game, now);
+      blur(game, now);
       const golds = boxes.map((spot) => ({ id: makeId("gold"), ownerId: boss.id, shared: true, art: true, ...spot }));
       (game.golds ||= []).push(...golds);
-      return { spots: boxes, later: [[18_000, (at) => {
-        const left = golds.filter((gold) => game.golds.includes(gold));
+      tellPlayer(hero, "선물 상자가 곧 터집니다. 24초 안에 가서 열거나, 500m 넘게 떨어지세요.", now, true);
+      return { spots: boxes, later: [[24_000, (at) => {
+        const left = golds.filter((gold) => game.golds.includes(gold)), near = (player) => left.some((gold) => far(player.position, gold) <= 500);
         game.golds = game.golds.filter((gold) => !left.includes(gold));
-        for (const player of others) if (player.alive && left.some((gold) => far(player.position, gold) <= 500)) send(player, blow(player), at, "선물 상자가 터져 멀리 날아갔습니다.");
-        if (left.length) record(game, at);
+        if (left.length) burst(game, boss, hero, [boss, ...others].filter((player) => player.alive && near(player)), at, "선물 상자가 터져 멀리 날아갔습니다.", 8_000);
       }]] };
     },
-    // 모두에게 편지를 보낸다. 답장하지 않은 사람 가운데 보스가 있다.
-    letter({ game, boss, hero, others, now }) {
-      const people = shuffle(bots(others, hero)), shy = people[0], lines = shuffle([
-        "편지 받았어. 나 여기 있어.|Got your letter. I'm here.|手紙、受け取ったよ。ここにいるよ。", "답장이야. 잘 지내?|Here's my reply. How are you?|返事だよ。元気？", "읽었어. 고마워.|I read it. Thank you.|読んだよ。ありがとう。", "늦어서 미안. 답장할게.|Sorry I'm late. Here's my reply.|遅くなってごめん。返事するね。",
-        "예쁜 편지네.|What a pretty letter.|きれいな手紙だね。", "답장 쓰는 거 오랜만이다.|It's been a while since I wrote back.|返事を書くの、久しぶり。", "나도 답장 보내.|Sending mine too.|私も返事を送るね。", "편지라니, 반갑다.|A letter! How nice.|手紙だなんて、うれしい。", "나한테도 왔어. 답장!|I got one too. Reply!|私にも届いた。返事！",
-      ]);
-      if (!shy) return null;
-      record(game, now);
-      const heard = new Set(game.messages.map((message) => message.id));
-      people.slice(1).forEach((player, index) => say(game, player, lines[index % lines.length], now, randomInt(3_000, 26_000)));
-      tellPlayer(hero, "편지가 왔습니다. 40초 안에 채팅으로 답장하세요.", now, true);
-      return { later: [[40_000, (at, show) => {
-        if (hero.alive && !game.messages.some((message) => message.controllerId === hero.id && !heard.has(message.id))) hold(game, hero, at + 15_000, at, "답장하지 않아 솜사탕 실에 묶였습니다. 15초 뒤에 풀립니다.");
-        show({ names: called(shuffle([boss, shy].filter((player) => player.alive))) });
-      }]] };
+    // 첫 편지에는 답장해야 하고, 다음 편지에는 입을 다물어야 한다. 쓸 때마다 편지가 늘어난다.
+    letter({ game, boss, hero, others, now, power }) {
+      const people = shuffle([boss, ...bots(others, hero)]), lines = shuffle(REPLIES), mine = () => game.messages.filter((message) => message.controllerId === hero.id).length;
+      let wrote = mine();
+      const open = (text) => (at) => { wrote = mine(); if (hero.alive) tellPlayer(hero, text, at, true); };
+      const judge = (reply) => (at) => {
+        if (!hero.alive || (mine() > wrote) === reply) return;
+        hold(game, hero, at + 12_000, at, reply ? "답장하지 않아 솜사탕 실에 묶였습니다. 12초 뒤에 풀립니다." : "조용히 하라는 편지를 어겨 실에 묶였습니다. 12초 뒤에 풀립니다.");
+        recordOne(game, hero, at);
+        sight(boss, hero, at);
+        strike(boss, at);
+      };
+      const ask = open("편지가 왔습니다. 20초 안에 채팅으로 답장하세요."), quiet = open("두 번째 편지입니다. 지금부터 15초 동안 채팅을 보내지 마세요."), hurry = open("마지막 편지입니다. 10초 안에 채팅으로 답장하세요.");
+      ask(now);
+      people.forEach((player, index) => say(game, player, lines[index % lines.length], now, randomInt(3_000, 17_000)));
+      return { later: [[20_000, judge(true)], [22_000, quiet], [37_000, judge(false)], ...(power > 1 ? [[39_000, hurry], [49_000, judge(true)]] : [])] };
     },
 
     // ===== 사이버펑크 =====
@@ -299,44 +348,63 @@ module.exports = function makeBossArts(engine) {
       record(game, now);
       return { later: [[44_000, (at) => { if (far(boss.position, spot) > 1) relocate(boss, spot, at); record(game, at); }]] };
     },
-    eyes({ hero, now, room, boss }) {
-      const first = worldRegion(hero.position), second = worldRegion(around(cellCenter(first), 500, 900)), set = [first, second].filter((cell) => watch(room, boss, cell, now));
-      return set.length ? { spots: [first, second].map(cellCenter) } : null;
+    // 드론이 나를 따라온다. 15초마다 내가 있는 칸을 새로 비춘다. 먼저 비추던 칸은 꺼진다.
+    eyes({ game, hero, now, power }) {
+      const light = (at, show = null) => {
+        const first = worldRegion(hero.position), second = worldRegion(around(cellCenter(first), 600, 900)), cells = [first, second];
+        game.watchedCells = [...game.watchedCells.filter((cell) => !cell.art), ...cells.map((cell) => ({ ...cell, hides: false, art: true }))];
+        if (hero.alive) tellPlayer(hero, "드론이 내가 있는 칸을 비춥니다. 어서 나가세요.", at, true);
+        show?.({ spots: cells.map(cellCenter) });
+        return cells;
+      };
+      return { spots: light(now).map(cellCenter), later: [...again(power, 15_000, light, 4), [15_000 * (power + 2), (at, show) => { game.watchedCells = game.watchedCells.filter((cell) => !cell.art); show({ spots: [] }); }]] };
     },
-    mark({ game, boss, hero, others, now }) {
-      const other = pick(bots(others, hero)), doors = shuffle([around(boss.position, 900, 2_200), around(boss.position, 900, 2_200)]);
-      if (!other || far(...doors) < 800) return null;
-      record(game, now);
-      return { spots: doors, later: [[30_000, (at) => {
-        [boss, other].forEach((player, index) => { if (player.alive) relocate(player, around(doors[index], 0, 180), at); });
-        record(game, at);
-      }]] };
+    // 내 둘레 네 곳에 잔상이 남는다. 20초 뒤 모두 터지며 사람들을 끌어오고, 보스는 그 가운데 한 곳에 나타난다.
+    mark({ game, boss, hero, others, now, power }) {
+      let doors = [];
+      const place = (at, show = null) => {
+        doors = [];
+        for (let tries = 0; tries < 400 && doors.length < 4; tries += 1) { const spot = around(hero.position, 150, 1_000); if (doors.every((other) => far(other, spot) >= 500)) doors.push(spot); }
+        tellPlayer(hero, "잔상이 20초 뒤에 터집니다. 표시된 곳에서 모두 350m 넘게 떨어지세요.", at, true);
+        show?.({ spots: doors });
+      };
+      const pop = (at) => {
+        hush(game, at, 30_000);
+        for (const player of struck(others, hero, (item) => doors.some((door) => far(item.position, door) <= 350))) { hold(game, player, at + 10_000, at, "잔상이 터져 10초 동안 움직일 수 없습니다."); sight(boss, player, at); }
+        // 모두가 잔상에 끌려온다. 보스만 잔상이 있던 자리에 선다.
+        for (const player of bots(others, hero)) if (player.alive) send(player, around(hero.position, 350, 1_200), at, "잔상에 끌려 다른 곳으로 옮겨졌습니다.", 5_000);
+        relocate(boss, around(pick(doors), 0, 180), at);
+        strike(boss, at);
+      };
+      place(now);
+      if (doors.length < 2) return null;
+      return { spots: doors, later: [[20_000, pop], ...(power > 1 ? [[24_000, place], [44_000, pop]] : [])] };
     },
-    // 시한장치는 늘 가장 가까운 사람에게 넘어간다. 보스만은 건너뛴다.
-    potato({ game, boss, hero, others, now }) {
-      const after = (first) => nearest(others.filter((player) => player !== first), first.position)[0];
-      const line = shuffle(bots(others, hero)).map((first) => ({ first, second: after(first) })).filter(({ second }) => second).map((item) => ({ ...item, gap: far(item.first.position, item.second.position) }));
-      let pass = line.find(({ first, gap }) => far(boss.position, first.position) < gap - 60);
-      if (!pass) {
-        pass = line.filter(({ gap }) => gap > 100).sort((a, b) => b.gap - a.gap)[0];
-        if (!pass) return null;
-        relocate(boss, around(pass.first.position, Math.min(120, pass.gap * 0.3), Math.min(pass.gap > 500 ? pass.gap - 150 : pass.gap * 0.6, 900)), now);
-      }
-      const { first, second } = pass;
-      record(game, now);
-      tellPlayer(first, "시한장치가 발밑에 놓였습니다. 곧 가까운 사람에게 넘어갑니다.", now, true);
-      return { names: called([first, second]), link: "→", later: [
-        [15_000, (at) => { if (second.alive) tellPlayer(second, "시한장치가 나에게 넘어왔습니다. 15초 뒤에 터집니다.", at, true); }],
-        [30_000, (at) => { if (!second.alive) return; send(second, blow(second), at, "시한장치가 터져 멀리 날아갔습니다."); record(game, at); }],
-      ] };
+    // 시한장치가 나에게서 시작한다. 다른 사람의 250m 안에 가면 넘어간다. 마지막에 쥔 사람이 터진다.
+    potato({ game, boss, hero, others, now, power }) {
+      const lasts = 35_000 - power * 5_000, people = [boss, ...others];
+      let holder = hero, before = null, since = now;
+      tellPlayer(hero, `시한장치가 나에게 왔습니다. ${lasts / 1000}초 안에 다른 사람의 250m 안으로 가서 넘기세요.`, now, true);
+      blur(game, now);
+      const pass = (at, show) => {
+        if (at - since < 4_000) return;
+        const next = nearest(people.filter((player) => player.alive && player !== holder && player !== before && !isHidden(player, at)), holder.position)[0];
+        if (!next || far(next.position, holder.position) > 250) return;
+        [before, holder, since] = [holder, next, at];
+        if (holder === hero) tellPlayer(hero, "시한장치가 다시 나에게 왔습니다. 어서 다른 사람에게 넘기세요.", at, true);
+        else if (before === hero) tellPlayer(hero, "시한장치를 넘겼습니다. 이제 사람들에게서 떨어지세요.", at, true);
+        show({ names: called([holder]) });
+      };
+      return { names: called([hero]), later: [...every(1_000, lasts - 1_000, pass), [lasts, (at) => burst(game, boss, hero, [holder], at, "시한장치가 터져 멀리 날아갔습니다.", 12_000)]] };
     },
-    // 옛 기록을 지운다. 보스와 한 사람의 기록만 그대로 남는다.
-    wipe({ game, boss, hero, others, now }) {
-      const long = (player) => (player.positionHistory || []).length, kept = shuffle(bots(others, hero).filter((player) => long(player) >= 4))[0];
-      if (!kept || long(boss) < 4) return null;
-      record(game, now);
-      for (const player of others) if (player !== kept) player.positionHistory = player.positionHistory.slice(-2);
-      return {};
+    // 모두의 옛 기록을 지우고, 새 기록도 한동안 남지 않게 한다.
+    wipe({ game, boss, hero, now, power }) {
+      const lasts = 20_000 + power * 10_000;
+      for (const player of livingPlayers(game)) player.positionHistory = (player.positionHistory || []).slice(-1);
+      game.recordsOffUntil = now + lasts;
+      strike(boss, now);
+      tellPlayer(hero, `모두의 기록이 지워졌습니다. ${lasts / 1000}초 동안 새 기록도 남지 않습니다.`, now, true);
+      return { later: [[lasts, (at) => record(game, at)]] };
     },
 
     // ===== 던전 =====
@@ -357,43 +425,54 @@ module.exports = function makeBossArts(engine) {
       asked.forEach((player, index) => say(game, player, deaf(player) ? no[index % no.length] : yes[index % yes.length], now, 1_500 + index * 2_200));
       return { spots: [stage], later: [[14_000, (at, show) => show({ spots: [stage], names: called(denied.filter((player) => player.alive)) })]] };
     },
-    // 세로 두 줄에 빛기둥이 선다. 15초 안에 나가지 않으면 드러난다.
-    pillar({ game, boss, hero, others, now }) {
-      const at = worldRegion(hero.position), left = Math.max(0, Math.min(CELLS - 2, at.x - randomInt(0, 1))), zone = { x: left * 500, y: 0, w: 1_000, h: WORLD_SIZE };
-      tellPlayer(hero, "빛기둥이 내려옵니다. 15초 안에 표시된 두 줄에서 나가세요.", now, true);
-      return { spots: [left, left + 1].map((x) => cellCenter({ x, y: at.y })), zones: [zone], later: [[15_000, (later) => {
-        for (const player of others) if (player.alive && player.position.x >= zone.x && player.position.x < zone.x + zone.w) {
-          recordOne(game, player, later); sight(boss, player, later);
-          hold(game, player, later + 10_000, later, "빛기둥에 드러났습니다. 10초 동안 움직일 수 없습니다.");
-        }
-      }]] };
+    // 세로 두 줄, 가로 두 줄, 마지막에는 십자로 빛기둥이 선다. 그때마다 내가 있는 줄을 노린다.
+    pillar({ game, boss, hero, others, now, power }) {
+      const beams = { column: () => { const left = Math.max(0, Math.min(CELLS - 2, worldRegion(hero.position).x - randomInt(0, 1))); return { x: left * 500, y: 0, w: 1_000, h: WORLD_SIZE }; }, row: () => { const top = Math.max(0, Math.min(CELLS - 2, worldRegion(hero.position).y - randomInt(0, 1))); return { x: 0, y: top * 500, w: WORLD_SIZE, h: 1_000 }; } };
+      const waves = [["column"], ["row"], ["column", "row"]].slice(0, power + 1);
+      let zones = [];
+      const raise = (kinds, at, show = null) => { zones = kinds.map((kind) => beams[kind]()); if (hero.alive) tellPlayer(hero, "빛기둥이 내려옵니다. 15초 안에 표시된 줄에서 나가세요.", at, true); show?.({ zones }); };
+      raise(waves[0], now);
+      return { zones, later: waves.map((_, index) => [15_000 * (index + 1) + index * 1_000, (at, show) => {
+        for (const player of struck(others, hero, (item) => zones.some((zone) => inZone(item.position, zone)))) { recordOne(game, player, at); sight(boss, player, at); hold(game, player, at + 10_000, at, "빛기둥에 드러났습니다. 10초 동안 움직일 수 없습니다."); }
+        if (waves[index + 1]) raise(waves[index + 1], at, show);
+      }]) };
     },
-    // 보스가 한 사람의 그림자를 입는다. 세 번 잇따라 기록이 똑같다.
-    shadow({ game, boss, hero, others, now }) {
-      const worn = nearest(bots(others, hero), boss.position).reverse()[0];
-      if (!worn) return null;
-      const copy = (at) => record(game, at, worn.alive ? new Map([[boss.id, worn.position]]) : new Map());
-      copy(now);
-      return { later: [[12_000, copy], [24_000, copy]] };
+    // 모두의 그림자가 서로 바뀐다. 내 기록은 다른 사람의 자리에, 다른 사람의 기록은 또 다른 사람의 자리에 남는다.
+    shadow({ game, hero, now, power }) {
+      const change = (at) => { const people = shuffle(livingPlayers(game)); record(game, at, new Map(people.map((player, index) => [player.id, people[(index + 1) % people.length].position]))); };
+      if (livingPlayers(game).length < 3) return null;
+      change(now);
+      tellPlayer(hero, "모두의 그림자가 뒤바뀌었습니다. 지금부터 남는 기록은 다른 사람의 자리입니다.", now, true);
+      return { later: every(10_000, 20_000 + power * 10_000, change) };
     },
-    // 보스 둘레의 여덟 칸이 차례로 불탄다. 끝까지 타지 않는 가운데 칸에 보스가 있다.
-    lava({ game, boss, others, now }) {
-      const own = worldRegion(boss.position), ring = shuffle([-1, 0, 1].flatMap((x) => [-1, 0, 1].map((y) => ({ x: own.x + x, y: own.y + y }))).filter((cell) => (cell.x !== own.x || cell.y !== own.y) && cell.x >= 0 && cell.y >= 0 && cell.x < CELLS && cell.y < CELLS));
-      const zone = (count) => ring.slice(0, Math.ceil(ring.length * count)).map((cell) => ({ x: cell.x * 500, y: cell.y * 500, w: 500, h: 500 })), grow = (count) => (at, show) => show({ zones: zone(count) });
-      record(game, now);
-      hold(game, boss, now + 30_000, now);
-      for (const player of others) if (pointInCells(player.position, ring)) tellPlayer(player, "발밑에서 용암이 끓습니다. 30초 안에 표시된 칸에서 나가세요.", now, true);
-      return { zones: zone(1 / 3), later: [[10_000, grow(2 / 3)], [20_000, grow(1)], [30_000, (at) => {
-        if (!pointInRegion(boss.position, own)) relocate(boss, cellCenter(own), at);
-        for (const player of others) if (player.alive && pointInCells(player.position, ring)) send(player, around(boss.position, 1_300, 2_200), at, "용암이 솟아 멀리 날아갔습니다.");
-        record(game, at);
-      }]] };
+    // 내 발밑부터 끓어올라 둘레로 번진다. 쓸 때마다 더 여러 번 솟는다.
+    lava({ game, boss, hero, others, now, power }) {
+      let center = null, ring = [], count = 0;
+      const zones = () => (count ? ring : [center]).map((cell) => ({ x: cell.x * 500, y: cell.y * 500, w: 500, h: 500 }));
+      const boil = (at, show = null) => {
+        center = worldRegion(hero.position); count = 0;
+        ring = [-1, 0, 1].flatMap((x) => [-1, 0, 1].map((y) => ({ x: center.x + x, y: center.y + y }))).filter((cell) => cell.x >= 0 && cell.y >= 0 && cell.x < CELLS && cell.y < CELLS);
+        tellPlayer(hero, "발밑에서 용암이 끓습니다. 12초 안에 이 칸에서 나가고, 멈추지 말고 더 멀리 가세요.", at, true);
+        show?.({ zones: zones() });
+      };
+      const erupt = (at, show) => {
+        const hot = zones();
+        burst(game, boss, hero, struck([boss, ...others], hero, (player) => hot.some((zone) => inZone(player.position, zone))), at, "용암이 솟아 멀리 날아갔습니다.", 6_000);
+        count += 1;
+        if (count === 1) show({ zones: zones() });
+      };
+      boil(now);
+      return { zones: zones(), later: [[12_000, erupt], [24_000, erupt], ...(power > 1 ? [[28_000, boil], [40_000, erupt], [52_000, erupt]] : [])] };
     },
-    // 모두의 기록이 거울처럼 좌우로 뒤집힌다. 거울을 든 보스만 그대로다.
-    mirror({ game, others, now }) {
-      record(game, now - 1_000);
-      record(game, now, new Map(others.map((player) => [player.id, { x: Math.min(WORLD_SIZE - 1, WORLD_SIZE - player.position.x), y: player.position.y }])));
-      return {};
+    // 기록이 좌우로, 다음에는 위아래로 뒤집힌다. 두 번째부터는 사람까지 거울 속으로 옮긴다.
+    mirror({ game, boss, hero, now, power }) {
+      const flip = (point, x, y) => ({ x: x ? Math.min(WORLD_SIZE - 1, WORLD_SIZE - point.x) : point.x, y: y ? Math.min(WORLD_SIZE - 1, WORLD_SIZE - point.y) : point.y });
+      const reflect = (x, y) => (at) => record(game, at, new Map(livingPlayers(game).map((player) => [player.id, flip(player.position, x, y)])));
+      if (power > 1) for (const player of livingPlayers(game)) if (!isJailed(player, now) && !inStation(player, now)) shove(boss, player, flip(player.position, true, false), now, "거울에 비친 자리로 옮겨졌습니다.");
+      reflect(true, false)(now);
+      strike(boss, now);
+      tellPlayer(hero, "모두의 기록이 거울처럼 뒤집힙니다. 처음에는 좌우, 다음에는 위아래가 바뀝니다.", now, true);
+      return { later: [[12_000, reflect(false, true)], [24_000, reflect(true, true)], [40_000, (at) => record(game, at)]] };
     },
 
     // ===== 해적 =====
@@ -417,55 +496,67 @@ module.exports = function makeBossArts(engine) {
       record(game, now);
       return { spots: lights, later: [[45_000, () => { game.golds = game.golds.filter((gold) => !golds.includes(gold)); }]] };
     },
-    shell({ game, boss, now }) {
+    // 마지막 사건 자리를 포격한 다음, 내가 있는 칸을 차례로 쏜다.
+    shell({ game, boss, hero, others, now, power }) {
       const scene = lastScene(game);
       if (!scene) return null;
-      const spot = { ...scene }, cell = worldRegion(spot);
-      return { spots: [spot], zones: [{ x: cell.x * 500, y: cell.y * 500, w: 500, h: 500 }], later: [[20_000, (at) => { if (!game.groundSeal) sealGround(game, boss, [cell], 15_000, "포격에 휘말렸습니다. 15초 동안 움직일 수 없습니다.", at); }]] };
-    },
-    // 노래가 세 번 들린다. 그때마다 가까운 사람들이 노래하는 보스 쪽으로 걸어간다.
-    siren({ game, boss, others, now }) {
-      const pull = (at) => {
-        for (const player of nearest(others.filter((item) => item.alive), boss.position).filter((item, index) => index < 2 || far(item.position, boss.position) <= 2_000)) {
-          const gap = far(player.position, boss.position), step = Math.min(400, gap - 150);
-          if (step > 0) send(player, { x: Math.round(player.position.x + (boss.position.x - player.position.x) * step / gap), y: Math.round(player.position.y + (boss.position.y - player.position.y) * step / gap) }, at, "노래에 이끌려 걸어갑니다.");
-        }
-        record(game, at);
+      const aim = (point) => { const cell = worldRegion(point); return { x: cell.x * 500, y: cell.y * 500, w: 500, h: 500 }; };
+      let zone = aim(scene);
+      const fire = (next) => (at, show) => {
+        for (const player of struck(others, hero, (item) => inZone(item.position, zone))) { hold(game, player, at + 12_000, at, "포격에 휘말렸습니다. 12초 동안 움직일 수 없습니다."); recordOne(game, player, at); sight(boss, player, at); }
+        if (!next || !hero.alive) return;
+        zone = aim(hero.position);
+        tellPlayer(hero, "대포가 내가 있는 칸을 겨눕니다. 12초 안에 표시된 칸에서 나가세요.", at, true);
+        show({ zones: [zone] });
       };
-      record(game, now - 1_000);
-      hold(game, boss, now + 18_000, now);
-      pull(now);
-      return { later: [[8_000, pull], [16_000, pull]] };
+      const shots = Math.min(4, power + 2);
+      return { spots: [{ ...scene }], zones: [zone], later: Array.from({ length: shots }, (_, index) => [15_000 + index * 13_000, fire(index + 1 < shots)]) };
     },
-    // 25초 뒤, 혼자 있는 사람은 모두 불꽃에 날아간다. 불꽃을 쏘는 보스만 혼자 있어도 남는다.
-    fireworks({ game, boss, hero, others, now }) {
-      const alone = (player) => livingPlayers(game).every((other) => other === player || far(other.position, player.position) > 700);
-      record(game, now);
-      tellPlayer(hero, "불꽃이 올라갑니다. 25초 안에 누군가의 700m 안으로 가세요.", now, true);
-      return { later: [[25_000, (at) => {
-        for (let tries = 0; tries < 200 && !alone(boss); tries += 1) relocate(boss, { x: randomInt(100, WORLD_SIZE - 100), y: randomInt(100, WORLD_SIZE - 100) }, at);
-        const lonely = others.filter((player) => player.alive && alone(player));
-        record(game, at - 1_000);
-        for (const player of lonely) {
-          let spot = blow(player);
-          for (let tries = 0; tries < 60 && far(spot, boss.position) <= 750; tries += 1) spot = blow(player);
-          send(player, spot, at, "혼자 있다가 불꽃에 날아갔습니다.");
+    // 노래가 모두를 소용돌이로 끌어당긴다. 계속 달아나지 않으면 빨려 든다. 쓸 때마다 더 세게 당긴다.
+    siren({ game, boss, hero, others, now, power }) {
+      const rock = around(hero.position, 900, 1_500), people = [boss, ...others], pull = 250 + power * 50;
+      const sing = (at) => {
+        for (const player of people) if (player.alive) {
+          const gap = far(player.position, rock), step = Math.min(pull, gap - 60), { transit } = player;
+          if (gap > 2_600 || step <= 0) continue;
+          relocate(player, { x: Math.round(player.position.x + (rock.x - player.position.x) * step / gap), y: Math.round(player.position.y + (rock.y - player.position.y) * step / gap) }, at);
+          // 이동하던 사람은 끌려가도 가던 길을 계속 간다.
+          if (transit && player === hero) player.transit = { ...transit, lastProgressAt: at };
         }
-        record(game, at);
+        blur(game, at);
+      };
+      tellPlayer(hero, "노래가 모두를 소용돌이로 끌어당깁니다. 표시된 곳의 반대쪽으로 계속 달아나세요.", now, true);
+      sing(now);
+      return { spots: [rock], later: [[7_000, sing], [14_000, sing], [21_000, sing], [26_000, (at) => {
+        for (const player of struck(others, hero, (item) => far(item.position, rock) <= 600)) { hold(game, player, at + 12_000, at, "소용돌이에 빨려 들어 12초 동안 움직일 수 없습니다."); sight(boss, player, at); }
+        strike(boss, at);
       }]] };
     },
-    // 명부에 적힌 사람들이 유령선으로 걸어간다. 가지 않은 두 사람 가운데 하나가 보스다.
-    roster({ game, boss, hero, others, now }) {
-      const listed = shuffle(bots(others, hero)).slice(0, 3);
-      if (listed.length < 2) return null;
-      record(game, now);
-      return { names: called(shuffle([boss, ...listed])), later: [[30_000, (at, show) => {
-        // 배는 이때의 보스에게서 떨어진 곳에 나타나고, 배에서 가장 먼 사람이 남는다. 남은 사람이 우연히 배 곁에 있으면 단서가 어긋난다.
-        const ship = around(boss.position, 1_200, 2_600), away = (player) => far(player.position, ship);
-        const [stay, ...walkers] = listed.filter((player) => player.alive).sort((one, two) => away(two) - away(one));
-        for (const player of walkers) send(player, around(ship, 0, 180), at);
-        record(game, at);
-        show({ spots: [ship], names: called(shuffle([boss, stay])) });
+    // 첫 불꽃은 혼자 있는 사람을, 다음 불꽃은 모여 있는 사람을 날린다. 번갈아 터진다.
+    fireworks({ game, boss, hero, others, now, power }) {
+      const people = [boss, ...others], beside = (player, reach) => livingPlayers(game).some((other) => other !== player && far(other.position, player.position) <= reach);
+      const shots = [false, true, false, true].slice(0, power + 1), notice = (crowd) => crowd ? "다음 불꽃은 모여 있는 사람을 노립니다. 20초 안에 모두에게서 400m 넘게 떨어지세요." : "불꽃은 혼자 있는 사람을 노립니다. 20초 안에 누군가의 700m 안으로 가세요.";
+      blur(game, now);
+      tellPlayer(hero, notice(shots[0]), now, true);
+      return { later: shots.map((crowd, index) => [20_000 * (index + 1), (at) => {
+        burst(game, boss, hero, struck(people, hero, (player) => crowd ? beside(player, 400) : !beside(player, 700)), at, crowd ? "모여 있다가 불꽃에 날아갔습니다." : "혼자 있다가 불꽃에 날아갔습니다.", 8_000);
+        if (index + 1 < shots.length && hero.alive) tellPlayer(hero, notice(shots[index + 1]), at, true);
+      }]) };
+    },
+    // 명부에 내 이름이 적힌다. 등불로 가서 지우지 못하면 30초 뒤 유령선에 끌려간다.
+    roster({ game, boss, hero, others, now, power }) {
+      const listed = shuffle([boss, ...bots(others, hero)]).slice(0, 2), lamps = [], most = Math.max(1, 4 - power);
+      for (let tries = 0; tries < 300 && lamps.length < most; tries += 1) { const spot = around(hero.position, 500, 1_000); if (lamps.every((other) => far(other, spot) >= 500)) lamps.push(spot); }
+      if (!lamps.length) return null;
+      let free = false;
+      blur(game, now);
+      tellPlayer(hero, "명부에 내 이름이 적혔습니다. 30초 안에 표시된 등불로 가서 이름을 지우세요.", now, true);
+      const look = (at, show) => { if (free || !hero.alive || lamps.every((lamp) => far(hero.position, lamp) > 120)) return; free = true; tellPlayer(hero, "등불로 내 이름을 지웠습니다.", at, true); show({ names: called(listed) }); };
+      return { spots: lamps, names: called(shuffle([hero, ...listed])), later: [...every(1_000, 29_000, look), [30_000, (at) => {
+        const ship = around(hero.position, 900, 1_800), taken = [...struck(listed, hero, () => true), ...(free ? [] : [hero])].filter((player) => player.alive);
+        hush(game, at, 30_000);
+        for (const player of taken) { shove(boss, player, around(ship, 0, 180), at, "유령선에 끌려왔습니다."); if (player !== boss) hold(game, player, at + 12_000, at, "유령선에 묶였습니다. 12초 동안 움직일 수 없습니다."); sight(boss, player, at); }
+        strike(boss, at);
       }]] };
     },
 
@@ -498,48 +589,53 @@ module.exports = function makeBossArts(engine) {
       if (others.filter((player) => player !== hero).length < 1) return null;
       return { zones: [zone], names: called(shuffle(livingPlayers(game).filter((player) => past.left.includes(player.id)))) };
     },
-    // 올가미가 15초 동안 돈다. 그동안 움직인 사람이 걸린다.
-    lasso({ game, hero, now }) {
-      let from = null, caught = false;
-      tellPlayer(hero, "올가미가 돕니다. 15초 동안 움직이지 마세요.", now, true);
-      const check = (at) => {
-        if (!from || caught || !hero.alive || far(hero.position, from) <= 25) return;
-        caught = true;
-        hold(game, hero, at + 15_000, at, "움직이다가 올가미에 걸렸습니다. 15초 동안 움직일 수 없습니다.");
-        recordOne(game, hero, at);
-      };
-      return { later: [[4_000, () => { from = { ...hero.position }; }], ...every(1_000, 15_000, check).slice(4)] };
+    // 올가미가 돌면 멈춰야 하고, 올가미가 날아오면 달려야 한다. 번갈아 되풀이한다.
+    lasso({ game, boss, hero, now, power }) {
+      let from = null;
+      const turns = ["stay", "run", "stay", "run"].slice(0, power + 1), call = (kind, at) => { from = null; if (hero.alive) tellPlayer(hero, kind === "stay" ? "올가미가 돕니다. 지금부터 12초 동안 움직이지 마세요." : "올가미가 날아옵니다. 12초 안에 300m 넘게 달아나세요.", at, true); };
+      call(turns[0], now);
+      return { later: turns.flatMap((kind, index) => [[index * 14_000 + 3_000, () => { from = { ...hero.position }; }], [index * 14_000 + 13_000, (at) => {
+        const moved = from ? far(hero.position, from) : 0;
+        if (hero.alive && (kind === "stay" ? moved > 25 : moved < 300)) { hold(game, hero, at + 8_000, at, kind === "stay" ? "움직이다가 올가미에 걸렸습니다. 8초 동안 움직일 수 없습니다." : "달아나지 못해 올가미에 걸렸습니다. 8초 동안 움직일 수 없습니다."); recordOne(game, hero, at); sight(boss, hero, at); }
+        if (turns[index + 1]) call(turns[index + 1], at);
+      }]]) };
     },
-    // 승객 명단에서 두 사람이 빠진다.
-    headcount({ game, boss, hero, others, now }) {
-      const missed = pick(bots(others, hero));
-      if (!missed) return null;
-      record(game, now);
-      for (const player of others) hold(game, player, now + 10_000, now, "인원을 세는 중입니다. 10초 동안 움직일 수 없습니다.");
-      return { names: called(shuffle(others.filter((player) => player !== missed))) };
+    // 인원을 세는 동안 모두 멈추고 보스만 걷는다. 그동안의 기록은 남지 않아서 누가 움직였는지 알 수 없다.
+    headcount({ game, boss, hero, others, now, power }) {
+      const lasts = 8_000 + power * 2_000;
+      hush(game, now, 30_000);
+      for (const player of others) hold(game, player, now + lasts, now, `인원을 세는 중입니다. ${lasts / 1000}초 동안 움직일 수 없습니다.`);
+      return { later: [[lasts, (at) => { strike(boss, at); if (hero.alive) tellPlayer(hero, "인원 점검이 끝났습니다. 어서 사람들 곁으로 가세요.", at, true); }], [30_000, (at) => record(game, at)]] };
     },
-    // 주인공이 보스에게 얼마나 가까운지 온도로 세 번 알려 준다. 마지막에 가까이 있으면 열기에 묶인다.
-    heat({ game, boss, hero, now }) {
-      const felt = [], feel = (at, show = null) => {
+    // 멈춰 있으면 뜨거워진다. 세 번 달아오르면 불에 덴다. 쓸 때마다 더 빨리 움직여야 한다.
+    heat({ game, boss, hero, now, power }) {
+      const need = 90 + power * 40, names = ["차갑다", "따뜻하다", "뜨겁다"];
+      let from = { ...hero.position }, level = 1;
+      tellPlayer(hero, "별이 달아오릅니다. 30초 동안 멈추지 말고 움직이세요.", now, true);
+      blur(game, now);
+      return { names: [names[1]], later: every(5_000, 30_000, (at, show) => {
         if (!hero.alive) return;
-        const gap = far(hero.position, boss.position), level = gap <= 700 ? 0 : gap <= 1_500 ? 1 : 2;
-        felt.push(["뜨겁다", "따뜻하다", "차갑다"][level]);
-        tellPlayer(hero, ["지금 뜨겁습니다. 보스가 700m 안에 있습니다.", "지금 따뜻합니다. 보스가 1,500m 안에 있습니다.", "지금 차갑습니다. 보스는 1,500m 밖에 있습니다."][level], at);
-        record(game, at);
-        show?.({ names: [...felt] });
-        if (felt.length === 3 && !level) hold(game, hero, at + 10_000, at, "열기에 붙잡혔습니다. 10초 동안 움직일 수 없습니다.");
-      };
-      feel(now);
-      return { names: [...felt], link: "→", later: [[15_000, feel], [30_000, feel]] };
+        level = far(hero.position, from) < need ? level + 1 : Math.max(0, level - 1);
+        from = { ...hero.position };
+        if (level > 2) { level = 1; hold(game, hero, at + 9_000, at, "불에 데어 9초 동안 움직일 수 없습니다."); recordOne(game, hero, at); sight(boss, hero, at); strike(boss, at); }
+        show({ names: [names[level]] });
+      }) };
     },
-    rewind({ game, hero, others, now }) {
-      const back = others.map((player) => ({ player, spot: (player.positionHistory || []).filter((item) => now - item.at >= 20_000).at(-1)?.position })).filter(({ spot }) => spot);
-      const stays = pick(back.filter(({ player }) => player !== hero));
-      if (back.length < 2) return null;
-      record(game, now - 1_000);
-      for (const { player, spot } of back) if (player !== stays?.player) send(player, spot, now, "보스의 기술로 조금 전의 자리로 되돌아왔습니다.");
-      record(game, now);
-      return {};
+    // 보스까지 모두가 조금 전의 자리로 돌아가고, 그 사이의 기록은 없던 일이 된다.
+    rewind({ game, boss, hero, now, power }) {
+      const back = (at) => {
+        for (const player of livingPlayers(game)) {
+          if (isJailed(player, at) || inStation(player, at)) continue;
+          const old = (player.positionHistory || []).filter((item) => at - item.at >= 25_000);
+          shove(boss, player, old.at(-1)?.position || blow(player), at, "시간이 되감겨 조금 전의 자리로 돌아왔습니다.");
+          player.positionHistory = old.slice(0, -1);
+        }
+        blur(game, at);
+        strike(boss, at);
+      };
+      back(now);
+      tellPlayer(hero, "시간이 되감겼습니다. 방금 본 기록은 사라졌으니 처음부터 다시 견주세요.", now, true);
+      return { later: again(power, 20_000, back) };
     },
 
     // ===== 개발자 =====
@@ -564,47 +660,55 @@ module.exports = function makeBossArts(engine) {
       record(game, now);
       return { spots: [place], names: [place.name, `${Math.round(far(place, boss.position) / 10) * 10}m`] };
     },
-    // 마지막 사건 자리에서 가장 가까운 화장실 두 곳을 지켜본다.
-    breakpoint({ game, boss, hero, now }) {
-      const from = lastScene(game) || hero.position, rooms = [...game.restrooms].sort((a, b) => far(a, from) - far(b, from)).slice(0, 2).map(({ x, y }) => ({ x, y }));
-      let caught = false;
-      return { spots: rooms, later: every(2_000, 60_000, (at) => {
-        if (caught || !hero.alive || rooms.every((spot) => far(hero.position, spot) > 60)) return;
-        caught = true;
+    // 사건 자리와 내 둘레의 화장실을 번갈아 지켜본다.
+    breakpoint({ game, boss, hero, now, power }) {
+      const near = (from, count) => [...game.restrooms].sort((a, b) => far(a, from) - far(b, from)).slice(0, count).map(({ x, y }) => ({ x, y }));
+      let rooms = near(lastScene(game) || hero.position, 1 + power), restAt = 0;
+      const look = (at) => {
+        if (at < restAt || !hero.alive || rooms.every((spot) => far(hero.position, spot) > 60)) return;
+        restAt = at + 20_000;
         hold(game, hero, at + 10_000, at, "지켜보던 화장실에서 걸렸습니다. 10초 동안 움직일 수 없습니다.");
         recordOne(game, hero, at);
         sight(boss, hero, at);
-      }) };
+      };
+      return { spots: rooms, later: [...every(2_000, 28_000, look), [30_000, (at, show) => { rooms = near(hero.position, 1 + power); tellPlayer(hero, "지켜보는 화장실이 바뀌었습니다. 표시되지 않은 곳에서 씻으세요.", at, true); show({ spots: rooms }); }], ...every(2_000, 28_000, look).map(([wait, run]) => [wait + 30_000, run])] };
     },
-    // 두 사람의 이름이 40초 동안 '복사본'으로 바뀐다. 투표하는 동안에는 본래 이름이 보인다.
-    guise({ game, boss, hero, others, now }) {
-      const other = pick(bots(others, hero));
-      if (!other) return null;
-      game.guises = { ids: [boss.id, other.id], until: now + 40_000 };
-      record(game, now);
-      return { later: [[40_000, () => { game.guises = null; }]] };
+    // 나를 뺀 모두의 이름이 '복사본'이 된다. 투표하는 동안에는 본래 이름이 보인다. 쓸 때마다 길어진다.
+    guise({ game, boss, hero, others, now, power }) {
+      const lasts = 30_000 + power * 10_000;
+      game.guises = { ids: [boss, ...bots(others, hero)].map((player) => player.id), until: now + lasts };
+      hush(game, now, 30_000);
+      tellPlayer(hero, `모두가 ‘복사본’이 되었습니다. ${lasts / 1000}초 동안 누가 누구인지 알 수 없습니다.`, now, true);
+      return { later: [[lasts, () => { game.guises = null; }]] };
     },
-    steal({ game, boss, others, now }) {
-      const target = nearest(others, boss.position)[0];
-      for (const key of ["jobReadyAt", "agitatorReadyAt", "socialDeleteReadyAt", "powerWorkerHackReadyAt", "transitStopReadyAt", "collectReadyAt", "summonReadyAt"]) target[key] = Math.max(Number(target[key] || 0), now) + 60_000;
-      tellPlayer(target, "보스가 내 직업 능력을 60초 동안 빼앗았습니다. 보스는 그때 나와 가장 가까운 곳에 있었습니다.", now, true);
-      record(game, now);
-      return { spots: [{ ...target.position }], names: called([target]) };
+    // 모두의 능력과 건물이 함께 멈춘다. 쓸 때마다 길어진다.
+    steal({ game, boss, hero, others, now, power }) {
+      const lasts = 30_000 + power * 15_000;
+      for (const target of [boss, ...others]) for (const key of ["jobReadyAt", "agitatorReadyAt", "socialDeleteReadyAt", "powerWorkerHackReadyAt", "transitStopReadyAt", "collectReadyAt", "summonReadyAt"]) target[key] = Math.max(Number(target[key] || 0), now) + lasts;
+      stopBuildings(game, now + lasts);
+      blur(game, now);
+      strike(boss, now);
+      tellPlayer(hero, `모두의 직업 능력과 건물이 ${lasts / 1000}초 동안 멈춥니다.`, now, true);
+      return {};
     },
-    // 건물 하나를 자기 곁으로 옮긴다.
-    admin({ game, boss, now }) {
-      const places = Object.values(game.facilities), place = [...places].sort((a, b) => far(b, boss.position) - far(a, boss.position))[0], others = places.filter((item) => item !== place);
-      let spot = null;
-      for (let tries = 0; tries < 200 && !spot; tries += 1) { const point = around(boss.position, 150, 600); if (others.every((item) => far(item, point) >= 260)) spot = point; }
-      if (!spot || far(place, boss.position) < 800) return null;
-      Object.assign(place, spot);
-      record(game, now);
-      return { spots: [spot], names: [place.name] };
+    // 모든 건물의 자리를 서로 바꾸고 잠근다. 쓸 때마다 오래 잠긴다.
+    admin({ game, boss, hero, now, power }) {
+      const places = shuffle(Object.values(game.facilities)), spots = places.map(({ x, y }) => ({ x, y }));
+      places.forEach((place, index) => Object.assign(place, spots[(index + 1) % spots.length]));
+      game.mapPointsSentTo?.clear();
+      stopBuildings(game, now + 20_000 + power * 10_000);
+      hero.jobReadyAt = Math.max(Number(hero.jobReadyAt || 0), now + 20_000 + power * 10_000);
+      hush(game, now, 30_000);
+      strike(boss, now);
+      tellPlayer(hero, "모든 건물의 자리가 바뀌고 잠겼습니다. 지도를 다시 확인하세요.", now, true);
+      return { spots };
     },
   };
   // 보스가 쓰러지거나 판이 끝나면 남은 흔적을 치운다.
   function clear(game) {
     game.guises = null;
+    game.recordsOffUntil = 0;
+    game.watchedCells = (game.watchedCells || []).filter((cell) => !cell.art);
     game.golds = (game.golds || []).filter((gold) => !gold.art);
   }
   return { ARTS, clear };

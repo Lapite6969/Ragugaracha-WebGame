@@ -4,7 +4,7 @@
 // 대화는 서 있는 인물, 아래 대사창, 선택지로 이루어진다. 선택지는 게임에서 이기는 데 필요한 생각만 묻는다.
 // 규칙과 이름은 story-words.js, 이야기의 목차는 story-tales.js, 그림은 cast.js, 배우는 문제는 tutorial.js 를 쓴다. 글과 꾸밈 파일은 처음 열 때만 받는다.
 
-const story = { movie: false, world: "", /* 읽고 있는 이야기의 세계. 화면의 테마(uiStyle)와는 따로다. */ stage: 0, picked: 0, names: {}, scene: null, page: null, pick: null, run: null, part: 0, auto: false, fighting: false, queued: 0, losses: {} };
+const story = { enter: 0, /* 그림 한 장으로 등장할 보스의 편 */ world: "", /* 읽고 있는 이야기의 세계. 화면의 테마(uiStyle)와는 따로다. */ stage: 0, picked: 0, names: {}, scene: null, page: null, pick: null, run: null, part: 0, auto: false, fighting: false, queued: 0, losses: {} };
 let storyReady = null;
 function loadStory() {
   storyReady ||= Promise.all([
@@ -14,55 +14,6 @@ function loadStory() {
     new Promise((done, fail) => { const sheet = Object.assign(document.createElement("link"), { rel: "stylesheet", href: fileUrl("story.css"), onload: done, onerror: fail }); document.head.append(sheet); }),
   ]).catch((error) => { storyReady = null; throw error; });
   return storyReady;
-}
-
-/* ---------- 무비 ---------- */
-
-let movieReady = null, oldMovieReady = null;
-// 새 이야기 가운데 무비 그림이 있는 세계
-const FILMED = ["pirate"];
-function loadMovie() {
-  const add = (name) => new Promise((done, fail) => { document.head.append(Object.assign(document.createElement("script"), { src: fileUrl(name), onload: done, onerror: fail })); });
-  // 새 이야기의 무비는 원화를 잇는 film.js, 아직 옛 이야기인 스타일은 movie.js 를 쓴다.
-  movieReady ||= Promise.all([add("film.js"), add("movie-words.js")]).catch((error) => { movieReady = null; throw error; });
-  return movieReady.then(() => bookKey(story.world) === "all" && (oldMovieReady ||= add("movie.js").catch((error) => { oldMovieReady = null; throw error; })));
-}
-const LETTER_SECONDS = { ko: 0.085, en: 0.05, ja: 0.095 };
-const wait = (time) => new Promise((done) => setTimeout(done, time));
-// 끝까지 보았으면 true, 건너뛰었거나 보여 줄 수 없으면 false, 아직 그림이 없는 무비면 null
-// 벌하지 않고 보내 주는 보스: 친구의 언니인 미라, 그리고 함선의 또 다른 목소리였던 제로
-const MERCY = { pirate: 14, space: 20 };
-// judge: 보스를 투표로 내보낸 뒤의 심판 장면. { name: 보스였던 사람, text: 정체를 밝히는 말 }
-// number 는 무비의 이름, stage 는 그 무비에 나오는 보스의 편이다. 21 은 마지막 싸움을 이긴 다음의 맺음 장면이다.
-async function playMovie(number, stage = 0, judge = null) {
-  if (story.movie) return false;
-  story.movie = true;
-  try {
-    await Promise.race([loadMovie(), wait(6_000).then(() => { throw new Error("늦음"); })]);
-    const world = story.world, lines = judge ? [["n", MOVIE_WORDS[world].judge], ["n", judge.text], ["b", storyBoss(stage)[2]]] : MOVIE_WORDS[world]?.[number], hero = storyHero();
-    const film = !judge && FILM.has(world, number);
-    if (!lines) return false;
-    if (!film && (bookKey(world) !== "all" || !globalThis.MOVIE_SET)) return null;
-    const say = (text) => STORY.at(text, LANG.code), name = storyName, boss = storyBoss(stage)?.[0] || "", guide = storyTale().guide;
-    const friend = storyMate(), other = storyFriends().find((person) => person !== friend);
-    if (!film) await Promise.race([Promise.all([hero, friend, other].map((person) => CAST.live(world, person)).filter(Boolean).map((art) => LIVE.picture(art.url).catch(() => {}))), wait(2_500)]);
-    document.body.classList.add("movie-on");
-    MUSIC.setScene([11, 21].includes(number) ? `${world}-love` : number === 1 || number === 14 ? world : `${world}-act`);
-    const ids = { h: hero.id, f: friend.id, a: other.id };
-    return await (film ? FILM : MOVIE_SET).play({
-      world, number: judge ? (MERCY[world] === stage ? "mercy" : "judge") : number, stage: stage || Number(number) || 1, lines, still: FX.still, label: LANG.t("스토리 무비"), skip: LANG.t("건너뛰기"),
-      title: number === 1 ? say(MOVIE_WORDS[world].title) : "", end: number === 21 ? ["끝", "The End", "おわり"][storyLang()] : "",
-      people: { h: hero, f: friend, a: other, s: judge && (CAST.painting(judge.name) || CAST.byName(judge.name, world) || CAST.extra(judge.name, world)) }, pictures: { b: boss && storyPicture(stage), g: number === 20 && storyPicture("guide") },
-      names: { h: name(hero), f: name(friend), a: name(other), b: say(boss), g: say(guide) },
-      text: ([who, text]) => petTalk(ids[who], taleText(text)), say, lang: storyLang(),
-      long: ([, text]) => Math.max(2, 1 + say(text).length * LETTER_SECONDS[LANG.code]),
-      sound: (kind) => playSfx(kind), volume: gameSoundVolume("made"), hush: (on) => MUSIC.rest(on),
-    });
-  } catch { return false; } finally {
-    story.movie = false;
-    document.body.classList.remove("movie-on");
-    MUSIC.setScene("");
-  }
 }
 
 /* ---------- 저장 ---------- */
@@ -151,7 +102,6 @@ async function openStoryMode(world = "") {
   showScreen("storyScreen");
   renderStory();
   void askRules();
-  void loadMovie().catch(() => {});
 }
 function closeStoryMode() {
   showScreen("homeScreen");
@@ -174,10 +124,10 @@ function storyMapMarkup() {
   // 인물은 테마별로 모아 둔다. 위에서 테마를, 그 아래에서 이야기의 주인공을 고른다.
   const worlds = Object.entries(SKINS.WORLDS).map(([id, name]) => `<button type="button" data-story-world="${id}" aria-pressed="${id === world}">${name}</button>`).join("");
   const people = Object.keys(CAST.ROUTES[world]).map((id) => { const person = CAST.heroOf(world, id); return `<button type="button" data-story-hero="${id}"${SKINS.hasStory(world, id, myThings()) ? "" : ' class="is-locked"'} aria-pressed="${id === route}"><img src="${CAST.portrait(person.name[0], world)}" alt="" width="52" height="52" /><b data-raw>${esc((person.alias || person.name)[storyLang()])}</b></button>`; }).join("");
-  const mine = SKINS.hasStory(world, route, myThings()), movie = done.includes(picked) && part.m && (bookKey(world) === "all" || FILMED.includes(world));
+  const mine = SKINS.hasStory(world, route, myThings());
   const pick = mine
     ? `<article class="story-pick">${boss ? `<img class="story-boss-face" src="${storyPicture(boss, true)}" alt="" width="72" height="72" />` : ""}<div><small>${fresh ? "첫 장면" : done.includes(picked) ? "지난 장면" : "지금 장면"}</small><h3 data-raw>${taleText(part.t)}</h3></div>
-          ${movie ? '<button type="button" class="secondary-button" data-story-go="movie">무비 보기</button>' : ""}<button type="button" class="primary-button" data-story-go="play"${open ? "" : " disabled"}>${fresh ? "시작하기" : going || !done.includes(picked) ? "이어서 보기" : "다시 보기"}</button></article>
+          <button type="button" class="primary-button" data-story-go="play"${open ? "" : " disabled"}>${fresh ? "시작하기" : going || !done.includes(picked) ? "이어서 보기" : "다시 보기"}</button></article>
         ${seek}`
     : '<article class="story-pick"><div><h3>캐릭터를 사면 이야기가 열립니다</h3></div><button type="button" class="primary-button" data-story-go="shop">상점에서 보기</button></article>';
   return `<div class="story-cover" data-world="${world}">
@@ -195,7 +145,6 @@ function storyClick(event) {
   else if (who) { storyChoose(who); show(`[data-story-hero="${who}"]`); }
   else if (go === "shop") shop(storyRoute());
   else if (go === "play") void playStory(story.picked);
-  else if (go === "movie") void (async () => { for (const [name, stage] of partOf(story.picked).m) if (await playMovie(name, stage) === false) return; })();
 }
 
 // 막대를 끌면 고른 장면이 바로 바뀐다. 아직 못 본 장면으로는 넘어가지 않는다.
@@ -220,7 +169,7 @@ function placeCard(id) {
 /* ---------- 한 편의 흐름 ---------- */
 
 function playStory(number) {
-  if (!storyOpen(number) || story.movie) return;
+  if (!storyOpen(number)) return;
   const { mark } = storyOwn();
   countStep("story_start", { number });
   void playPart(number, mark?.[0] === number ? mark[1] : 0);
@@ -297,10 +246,9 @@ async function storyFightEnd(game, number, bossId, world) {
   resetToRoomList();
   showScreen("storyScreen");
   renderStory();
-  // 이기면 투표로 정체가 드러나고 심판을 받는 장면이 나온다. 건너뛰면 정체만 글로 알려 준다.
-  const judged = body && won && await playMovie("judge", number, { name: body, text: storyReveal(body, boss[0]) });
-  if (body && !judged) lines.push({ who: "boss", text: storyReveal(body, boss[0]), aside: true, note: "!" });
-  if (boss && won && !judged) lines.push({ who: "boss", text: boss[2] });
+  // 보스의 그림 앞에서 정체를 밝히고, 이겼으면 보스가 마지막 말을 남긴다.
+  if (body) lines.push({ who: "boss", text: storyReveal(body, boss[0]), aside: true, note: "!" });
+  if (boss && won) lines.push({ who: "boss", text: boss[2] });
   if (!won) lines.push({ who: friend.id, mood: friend.type === "kind" ? "worry" : "firm", text: STORY.AFTER.lose[friend.type] });
   story.losses[number] = won ? 0 : (story.losses[number] || 0) + 1;
   if (lines.length) await sceneOf(lines);
@@ -340,7 +288,7 @@ function playScene(lines, done) {
   // 실전을 시작할 때의 카드가 남아 있으면 끝난 뒤의 대화를 가린다.
   hideStoryCard();
   closePage();
-  const hero = storyHero(), layer = $("storyTalk"), going = !layer.classList.contains("hidden") && story.scene?.stood === hero.id ? story.scene : null;
+  const hero = storyHero(), layer = $("storyTalk"), going = !story.enter && !layer.classList.contains("hidden") && story.scene?.stood === hero.id ? story.scene : null;
   story.scene = { lines: [...lines], index: -1, done, said: story.scene?.said || [], gained: story.scene?.gained || 0, shown: false, right: going?.right || "", stood: hero.id, timer: 0, wait: 0 };
   dressTalk();
   layer.classList.remove("hidden", "has-card", "is-asking", "is-logging");
@@ -351,7 +299,9 @@ function playScene(lines, done) {
     $("talkLeft").className = "talk-person is-left is-away";
     $("talkRight").innerHTML = "";
     $("talkRight").className = "talk-person is-right is-away";
+    if (story.enter) standBoss(story.enter);
   }
+  story.enter = 0;
   $("talkCard").innerHTML = $("talkChoices").innerHTML = "";
   followStory(true);
   sceneNext();
@@ -383,6 +333,20 @@ function talkName(who) {
   const person = CAST.heroOf(story.world, who);
   return person ? `${esc(storyName(person))}${who === storyHero().id ? ` <small>${["나", "Me", "わたし"][storyLang()]}</small>` : ""}` : "";
 }
+function putPicture(element, stage) {
+  talkers.get(element.id)?.stop();
+  talkers.delete(element.id);
+  element.innerHTML = `<img src="${storyPicture(stage || "guide")}" alt="" />`;
+  if (stage) element.firstChild.style.objectPosition = `50% ${CAST.BOSS_LOW[`${story.world}-${stage}`] || 14}%`;
+}
+// 보스가 모습을 드러낼 때는 보스 그림 한 장만 가운데에 서 있다가, 다른 사람이 말하면 제자리로 간다.
+function standBoss(stage) {
+  putPicture($("talkRight"), stage);
+  $("talkRight").className = "talk-person is-right is-boss is-mid";
+  $("storyTalk").classList.add("is-solo");
+  story.scene.right = "boss";
+  story.scene.alone = true;
+}
 // 완성된 그림이 있으면 살아 움직이게 세우고, 없으면 도형 그림을 놓는다.
 const talkers = new Map();
 // 남에게 말할 때는 첫인상의 얼굴, 속마음에서는 아무도 모르는 얼굴. 그 격차는 플레이어만 본다.
@@ -413,7 +377,7 @@ function sceneNext() {
     scene.right = line.who;
     if (person) showTalker(right, person, talkMood(person, line));
     else if (other && !stage) { talkers.get(right.id)?.stop(); talkers.delete(right.id); right.innerHTML = ""; }
-    else { talkers.get(right.id)?.stop(); talkers.delete(right.id); right.innerHTML = `<img src="${storyPicture(stage || "guide")}" alt="" />`; if (stage) right.firstChild.style.objectPosition = `50% ${CAST.BOSS_LOW[`${story.world}-${stage}`] || 14}%`; }
+    else putPicture(right, stage);
     right.className = `talk-person is-right is-${person ? "person" : stage ? "boss" : other ? "unseen" : line.who}`;
     void right.offsetWidth;
   }
@@ -424,7 +388,8 @@ function sceneNext() {
   // 화면에 한 사람뿐이거나 혼자 생각할 때는 그 사람만 가운데에 세운다. 이어지는 해설 동안에는 자리를 옮기지 않는다.
   const beside = !right.classList.contains("is-away") && !right.classList.contains("is-unseen");
   if (!tale || !beside) {
-    const solo = Boolean(line.think) || !beside;
+    if (line.who !== "boss") scene.alone = false;
+    const solo = Boolean(line.think) || !beside || Boolean(scene.alone);
     $("storyTalk").classList.toggle("is-solo", solo);
     left.classList.toggle("is-mid", solo && (mine || !beside));
     right.classList.toggle("is-mid", solo && !mine && beside);
@@ -556,20 +521,22 @@ const hideStoryCard = () => { $("storyTalk").classList.remove("is-card"); $("tal
 
 /* ---------- 게임 안 ---------- */
 
-// 보스마다 하나뿐인 기술과 그 빈틈
+// 보스마다 하나뿐인 기술. 빈틈은 브론즈와 실버 보스에게만 있다.
 function bossArtRow(number, stage) {
   const art = STORY.ARTS[story.world][number], title = stage.mafia ? "추적자의 기술" : "보스의 기술";
   if (!art) return `<dt>${title}</dt><dd data-raw>${storyText(stage.trait)}</dd>`;
-  return `<dt>${title}</dt><dd><b data-raw>${storyText(art[1])}</b> · ${storyText(art[2])}</dd><dt>${stage.mafia ? "피하는 법" : "빈틈"}</dt><dd>${storyText(STORY.HOLES[art[0]])}</dd>`;
+  const hole = STORY.HOLES[art[0]];
+  return `<dt>${title}</dt><dd><b data-raw>${storyText(art[1])}</b> · ${storyText(art[2])}</dd>${hole ? `<dt>빈틈</dt><dd>${storyText(hole)}</dd>` : ""}`;
 }
-const BOSS_ART_MS = 9_000, BOSS_HOLE_MS = 80_000;
+const BOSS_ART_MS = 9_000, BOSS_HOLE_MS = 80_000, BOSS_ORDER_MS = 25_000;
 let bossArtSeen = "", bossArtTurn = 0, bossArtAt = 0, bossArtTimer = 0;
-// 기술을 쓴 순간에는 보스의 그림과 기술 이름이 위쪽에 잠깐 나온다. 돌려주는 글은 목표 줄에 남는 빈틈이다.
+// 기술을 쓴 순간에는 보스의 그림과 기술 이름이 위쪽에 잠깐 나온다. 돌려주는 글은 목표 줄에 남는다.
+// 브론즈와 실버 보스는 빈틈을, 그보다 센 보스는 지금 당장 할 일만 알려 준다.
 // 칸 이름은 지도와 기록에 나오는 그 세계의 이름이어야 찾을 수 있으므로, 이름만 빼고 세계의 말로 바꾸게 둔다.
 function showBossArt(tale) {
   const art = STORY.ARTS[tale.world]?.[tale.stage], { id, at, spots, names = [], link = "·", turn = 0 } = tale.art;
   if (!art) return null;
-  const mafia = Boolean(storyStage(tale.stage).mafia), hole = storyText(STORY.HOLES[art[0]]), called = (list) => list.map((name) => LANG.t(name)).join(` ${link} `), pairs = Array.isArray(names[0]);
+  const mafia = Boolean(storyStage(tale.stage).mafia), hole = STORY.HOLES[art[0]] ? storyText(STORY.HOLES[art[0]]) : "", called = (list) => list.map((name) => LANG.t(name)).join(` ${link} `), pairs = Array.isArray(names[0]);
   const where = [...(mafia ? [] : [clockLabel(at)]), ...spots.map((spot) => plainPlace(LANG.t(spot.location))), ...(pairs ? names.map(called) : names.length ? [called(names)] : [])].map(esc).join(" · ");
   if (id !== bossArtSeen) {
     const first = !bossArtSeen && Date.now() - at > BOSS_ART_MS;
@@ -577,7 +544,7 @@ function showBossArt(tale) {
     if (!first) {
       if (!$("bossArt")) document.body.insertAdjacentHTML("beforeend", '<aside id="bossArt" class="boss-art" role="status"></aside>');
       story.world = tale.world;
-      $("bossArt").innerHTML = `<img src="${storyPicture(tale.stage, true)}" alt="" /><div><small data-raw>${taleText(STORY.WORLDS[tale.world].boss[tale.stage][0])}</small><b data-raw>${storyText(art[1])}</b><p>${storyText(art[2])}</p><p class="boss-art-hole"><i>${mafia ? "피하는 법" : "빈틈"}</i><span>${hole}</span></p></div>`;
+      $("bossArt").innerHTML = `<img src="${storyPicture(tale.stage, true)}" alt="" /><div><small data-raw>${taleText(STORY.WORLDS[tale.world].boss[tale.stage][0])}</small><b data-raw>${storyText(art[1])}</b><p>${storyText(art[2])}</p>${hole ? `<p class="boss-art-hole"><i>빈틈</i><span>${hole}</span></p>` : ""}</div>`;
       $("bossArt").dataset.world = tale.world;
       $("bossArt").classList.add("is-shown");
       clearTimeout(bossArtTimer);
@@ -587,7 +554,11 @@ function showBossArt(tale) {
   }
   // 기술이 이어지며 이름이나 자리가 바뀌면, 바뀐 때부터 다시 보여 준다.
   if (turn !== bossArtTurn) [bossArtTurn, bossArtAt] = [turn, Date.now()];
-  return Date.now() - bossArtAt < BOSS_HOLE_MS ? `<b>${mafia ? "피하는 법" : "빈틈"}</b><span>${where ? `${where} · ` : ""}${hole}</span>` : null;
+  if (!hole) {
+    const order = (state.game?.privateNotices || []).findLast((notice) => notice.urgent && notice.at >= tale.art.from);
+    return order && Date.now() - order.at < BOSS_ORDER_MS ? `<b>지금 할 일</b><span>${esc(order.text)}</span>` : null;
+  }
+  return Date.now() - bossArtAt < BOSS_HOLE_MS ? `<b>빈틈</b><span>${where ? `${where} · ` : ""}${hole}</span>` : null;
 }
 // 빈틈이 보이는 동안에는 기술이 닿은 자리도 지도에 표시한다.
 function bossArtMarks(point) {

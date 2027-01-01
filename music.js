@@ -2,7 +2,7 @@
 
 // 브금. 화면 스타일과 상관없이 고를 수 있고, 고르지 않으면 스타일에 맞는 곡이 나온다.
 // 고른 곡의 파일만 받는다. 곡은 끝이 처음과 이어지게 만들어 두어 되풀이해도 끊기지 않는다.
-// 무비에서는 잠깐 그 장면의 곡으로, 보스전에서는 그 스타일의 보스 테마로 바뀌었다가 돌아온다.
+// 보스전에서는 그 보스의 테마로 바뀌었다가 돌아온다.
 const MUSIC = (() => {
   // 메인 화면의 곡과 게임(온라인 대전·랭킹전)의 곡을 따로 고른다.
   const KEYS = Object.freeze({ home: "blockout_music", game: "blockout_music_game" });
@@ -31,9 +31,9 @@ const MUSIC = (() => {
     "dungeon-dark": "거울 앞의 가면", "pirate-dark": "안개 속의 노", "space-dark": "남은 별 하나", "dev-dark": "읽지 않은 승인",
     "classic-mio-dark": "젖은 계단", "cyber-rei-dark": "오전 네 시, 오후 네 시", "dungeon-kai-dark": "끝없는 첫 층", "pirate-nagi-dark": "폭풍 한가운데", "space-toki-dark": "다시, 첫 번째", "dev-shin-dark": "모른다는 말",
   });
-  const LONG = Object.freeze({ "classic-boss": 100.4651, "horror-boss": 109.7143, "pink-boss": 102.4, "cyber-boss": 104.7273, "dungeon-boss": 102.8571, "pirate-boss": 101.0526, "space-boss": 102.8571, "dev-boss": 103.2258, "classic": 49.2308, "classic-love": 58.1818, "classic-act": 29.0909, "horror": 49.6552, "horror-love": 64.0, "horror-act": 30.9677, "pink": 33.1034, "pink-love": 45.7143, "pink-act": 25.2632, "cyber": 36.9231, "cyber-love": 48.0, "cyber-act": 27.4286, "dungeon": 32.7273, "dungeon-love": 50.5263, "dungeon-act": 28.2353, "pirate": 20.8696, "pirate-love": 53.3333, "pirate-act": 27.4286, "space": 43.6364, "space-love": 61.9355, "space-act": 30.0, "dev": 43.6364, "dev-love": 51.8919, "dev-act": 26.6667, "classic-4": 95.228, "classic-8": 119.008, "classic-12": 83.08, "classic-14": 89.321, "classic-18": 88.083, "classic-20": 105.979, "horror-4": 102.904, "horror-8": 114.696, "horror-12": 103.161, "horror-14": 89.745, "horror-18": 87.773, "horror-20": 106.497, "pink-4": 115.955, "pink-8": 115.564, "pink-12": 103.778, "pink-14": 89.933, "pink-18": 81.256, "pink-20": 103.955, "cyber-4": 86.26, "cyber-8": 95.696, "cyber-12": 92.36, "cyber-14": 99.339, "cyber-18": 91.676, "cyber-20": 105.942, "dungeon-4": 103.094, "dungeon-8": 101.941, "dungeon-12": 105.283, "dungeon-14": 83.479, "dungeon-18": 82.412, "dungeon-20": 97.013, "pirate-4": 95.161, "pirate-8": 113.228, "pirate-12": 94.617, "pirate-14": 101.655, "pirate-18": 84.485, "pirate-20": 110.249, "space-4": 89.685, "space-8": 132.701, "space-12": 106.183, "space-14": 115.843, "space-18": 120.367, "space-20": 108.62, "dev-4": 98.347, "dev-8": 109.904, "dev-12": 100.433, "dev-14": 118.34, "dev-18": 95.796, "dev-20": 114.094, "classic-26": 103.122, "classic-dark": 137.169, "horror-dark": 152.901, "pink-dark": 103.217, "cyber-dark": 130.674, "dungeon-dark": 152.443, "pirate-dark": 188.049, "space-dark": 145.24, "dev-dark": 109.384, "classic-mio-dark": 167.134, "cyber-rei-dark": 147.207, "dungeon-kai-dark": 171.453, "pirate-nagi-dark": 106.883, "space-toki-dark": 122.413, "dev-shin-dark": 111.16 });
+  const LONG = Object.freeze({ "classic-boss": 100.4651, "horror-boss": 109.7143, "pink-boss": 102.4, "cyber-boss": 104.7273, "dungeon-boss": 102.8571, "pirate-boss": 101.0526, "space-boss": 102.8571, "dev-boss": 103.2258, "classic": 49.2308, "horror": 49.6552, "pink": 33.1034, "cyber": 36.9231, "dungeon": 32.7273, "pirate": 20.8696, "space": 43.6364, "dev": 43.6364, "classic-4": 95.228, "classic-8": 119.008, "classic-12": 83.08, "classic-14": 89.321, "classic-18": 88.083, "classic-20": 105.979, "horror-4": 102.904, "horror-8": 114.696, "horror-12": 103.161, "horror-14": 89.745, "horror-18": 87.773, "horror-20": 106.497, "pink-4": 115.955, "pink-8": 115.564, "pink-12": 103.778, "pink-14": 89.933, "pink-18": 81.256, "pink-20": 103.955, "cyber-4": 86.26, "cyber-8": 95.696, "cyber-12": 92.36, "cyber-14": 99.339, "cyber-18": 91.676, "cyber-20": 105.942, "dungeon-4": 103.094, "dungeon-8": 101.941, "dungeon-12": 105.283, "dungeon-14": 83.479, "dungeon-18": 82.412, "dungeon-20": 97.013, "pirate-4": 95.161, "pirate-8": 113.228, "pirate-12": 94.617, "pirate-14": 101.655, "pirate-18": 84.485, "pirate-20": 110.249, "space-4": 89.685, "space-8": 132.701, "space-12": 106.183, "space-14": 115.843, "space-18": 120.367, "space-20": 108.62, "dev-4": 98.347, "dev-8": 109.904, "dev-12": 100.433, "dev-14": 118.34, "dev-18": 95.796, "dev-20": 114.094, "classic-26": 103.122, "classic-dark": 137.169, "horror-dark": 152.901, "pink-dark": 103.217, "cyber-dark": 130.674, "dungeon-dark": 152.443, "pirate-dark": 188.049, "space-dark": 145.24, "dev-dark": 109.384, "classic-mio-dark": 167.134, "cyber-rei-dark": 147.207, "dungeon-kai-dark": 171.453, "pirate-nagi-dark": 106.883, "space-toki-dark": 122.413, "dev-shin-dark": 111.16 });
   const SKIP = 0.12;
-  let context = null, out = null, playing = null, scene = "", wanted = "", asked = 0, hearing = null;
+  let context = null, out = null, playing = null, wanted = "", asked = 0, hearing = null;
   const files = new Map();
   // 테마의 곡은 그 테마의 캐릭터나 보스를, 보스의 곡은 그 보스를 산 사람만 배경음악으로 고를 수 있다. 보스전에서는 누구에게나 나온다.
   // 24번 보스는 다른 이야기에서 쫓아오는 주인공이다. 그 사람의 어두운 곡이 곧 보스의 곡이다.
@@ -53,7 +53,6 @@ const MUSIC = (() => {
   const level = () => Math.max(0, Math.min(1, volume.music / 100)) ** 1.6 * (window.VoiceChat?.live ? 0.35 : 1);
   function nameNow() {
     if (hearing) return "";
-    if (scene) return volume.music ? scene : "";
     const picked = choice(here());
     if (!volume.music || picked === "off") return "";
     // 이야기의 보스전에서는 고른 곡과 상관없이 그 보스의 곡이 나온다.
@@ -77,7 +76,7 @@ const MUSIC = (() => {
   const bossSong = () => { const world = worldNow(), stage = state.room?.boss?.stage || state.room?.story?.stage, id = `${world}-${stage}`; return BOSS_SONGS[id] ? id : RIVAL_SONGS[id] || `${world}-boss`; };
   const bossFight = () => state.screen === "gameScreen" && Boolean(state.game && !state.game.ended && !state.tutorialMode && (state.room?.boss || state.room?.story?.phase));
   // 보스전이 시작되거나 끝나면 곡을 바꾼다. 그대로면 아무것도 하지 않는다.
-  function follow() { if (hearing && (scene || bossFight())) hush(); else if (nameNow() !== wanted) void update(); }
+  function follow() { if (hearing && bossFight()) hush(); else if (nameNow() !== wanted) void update(); }
   function load(name) {
     if (!files.has(name)) {
       const job = fetch(`./assets/music/${name}.mp3?v=15`).then((response) => { if (!response.ok) throw new Error(String(response.status)); return response.arrayBuffer(); }).then((data) => context.decodeAudioData(data));
@@ -177,12 +176,8 @@ const MUSIC = (() => {
     render();
     if (id !== "off" && placeNow() !== here()) toast(here() === "home" ? "게임을 시작하면 이 음악이 나옵니다." : "메인 화면으로 가면 이 음악이 나옵니다.");
   }
-  // 무비와 보스전이 잠깐 다른 곡을 쓴다. 빈 이름이면 고른 곡으로 돌아간다.
-  function setScene(name, seconds) { if (scene === name) return; scene = name; void update(seconds); }
   // 음성 안내가 나오는 동안에는 잠깐 작게 한다.
   function duck(on) { if (playing) fade(playing, level() * (on ? 0.45 : 1), on ? 0.15 : 0.8); }
-  // 무비의 영상에는 소리가 들어 있다. 그동안 곡은 멎었다가 돌아온다.
-  function rest(on) { if (playing) fade(playing, on ? 0 : level(), on ? 0.08 : 0.5); }
   // 곡 고르는 창을 열거나(place 를 비우면 지금 있는 곳) 닫는다.
   function open(place = "") { tab = KEYS[place] ? place : here(); render(); }
   function close() { if (!tab) return; tab = ""; if (state.screen === "settingsScreen") paintPlaces(); }
@@ -203,5 +198,5 @@ const MUSIC = (() => {
   document.addEventListener("visibilitychange", () => { if (document.hidden) hush(); if (context) void (document.hidden ? context.suspend() : context.resume()); });
   document.addEventListener("uistylechange", () => void update());
   document.addEventListener("screenchange", follow);
-  return Object.freeze({ choose, open, close, titleOf, setScene, follow, duck, rest, render, update, hear, hush, bossTitle, SONGS, BOSS_SONGS, DARK_SONGS, RIVAL_SONGS, get hearing() { return hearing && { id: hearing.id, since: hearing.since }; }, get name() { return playing?.name || ""; }, get context() { return context; } });
+  return Object.freeze({ choose, open, close, titleOf, follow, duck, render, update, hear, hush, bossTitle, SONGS, BOSS_SONGS, DARK_SONGS, RIVAL_SONGS, get hearing() { return hearing && { id: hearing.id, since: hearing.since }; }, get name() { return playing?.name || ""; }, get context() { return context; } });
 })();

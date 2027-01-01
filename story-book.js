@@ -61,10 +61,9 @@ async function basicRules(alive) {
 
 // 한 자리를 다 읽으면 쉬지 않고 다음 자리로 이어진다. 자리는 이어 보기를 위한 책갈피일 뿐이다.
 async function playPart(number, from = 0, skip = false) {
-  // 이 장면에 나올 무비의 영상은 읽는 동안 미리 받아 둔다.
-  if (partOf(number)?.m) void loadMovie().then(() => { for (const [name] of partOf(number).m) FILM.ready(story.world, name); }).catch(() => {});
   const run = { skip, places: new Set() }, world = story.world, alive = () => story.run === run && story.world === world;
   story.run = run;
+  story.enter = 0;
   story.part = story.picked = number;
   let beats;
   try { beats = (await bookText(world))[number - 1]; } catch { toast("이야기를 불러오지 못했습니다. 잠시 뒤 다시 눌러 주세요."); return; }
@@ -72,8 +71,8 @@ async function playPart(number, from = 0, skip = false) {
   // 실전이 마지막 자리면, 이긴 뒤에는 남은 것이 없다. 그때는 다음 자리로 넘어간다.
   if (from > beats.length) from = 0;
   // 이어서 할 때도 그때의 보스와 쪽의 제목을 기억한다.
-  const met = beats.slice(0, from).findLast((beat) => ["b", "f"].includes(beat[0]) || (beat[0] === "m" && beat[2]));
-  story.stage = (met?.[0] === "m" ? met[2] : met?.[1]) || 0;
+  const met = beats.slice(0, from).findLast((beat) => ["b", "f"].includes(beat[0]));
+  story.stage = met?.[1] || 0;
   // 이름표는 이야기에서 바뀐다. 어디서 이어 보든 그 자리까지의 이름을 다시 찾는다.
   story.names = {};
   for (const beat of [...(await bookText(world)).slice(0, number - 1).flat(), ...beats.slice(0, from)]) if (beat[0] === "k") story.names[beat[1]] = beat[2];
@@ -114,20 +113,13 @@ async function playPart(number, from = 0, skip = false) {
     if (kind === "j") { at = one; continue; }
     if (kind === "i") { if (storyOwn(world).flags[one] !== two) at = three; continue; }
     if (kind === "x") { storyKeep({ flags: { ...storyOwn(world).flags, [one]: two } }, world); continue; }
-    if (kind === "b") { story.stage = one; continue; }
+    // 보스가 모습을 드러내는 자리에서는 보스 그림 한 장만 가운데에 놓고 대화를 시작한다.
+    if (kind === "b") { story.stage = one; story.enter = two ? one : 0; continue; }
     if (kind === "t") { await turnTitle(one); continue; }
     if (kind === "k") { story.names[one] = two; continue; }
     closePage();
     run.skip = false;
-    if (kind === "m") {
-      closeScene();
-      // 무비를 건너뛰거나 못 보여 주어도, 뒤에 이어지는 보스의 말에 이름과 그림이 붙게 한다.
-      if (two) story.stage = two;
-      const shown = await playMovie(one, two);
-      if (!alive()) return;
-      if (shown === null) { await movieTalk(one, run); if (!alive()) return; }
-    }
-    else if (kind === "a") { if (!knownElsewhere(one)) { await sceneOf(storyAsks(one, storyFriends()[1])); if (!alive()) return; } }
+    if (kind === "a") { if (!knownElsewhere(one)) { await sceneOf(storyAsks(one, storyFriends()[1])); if (!alive()) return; } }
     else if (kind === "l") {
       const lessons = storyStage(one).lessons || [], jobs = lessons.some(([course]) => course === "job");
       if (jobs || !knownElsewhere(one)) {
@@ -165,13 +157,6 @@ async function playPart(number, from = 0, skip = false) {
   closeScene();
   renderStory();
   showStoryEnd();
-}
-// 그림이 아직 없는 무비는 같은 장면을 대화로 이어 준다. 무비의 말은 첫 번째 주인공의 눈으로 쓰여 있어서 그 사람의 이야기에서만 쓴다.
-async function movieTalk(number, run) {
-  const world = story.world, lines = MOVIE_WORDS[world]?.[number];
-  if (!lines || storyRoute(world) !== Object.keys(CAST.ROUTES[world])[0]) return;
-  const moodOf = (text) => /\?!|!\?/.test(text) ? "surprise" : /!/.test(text) ? "firm" : /^…/.test(text) ? "worry" : "normal";
-  await sceneOf(lines.map(([who, text]) => lineOf(["s", who, moodOf(text.split("|")[0]), STORY.at(text, LANG.code)], run)));
 }
 const personOf = (code) => ({ n: "story", g: "guide", b: "boss", h: storyHero().id, f: storyMate().id, a: storyFriends().find((one) => one.id !== storyMate().id).id })[code] || code;
 // 대본의 말 한 줄을 대화창의 줄로 바꾼다. 처음 나오는 시설에는 그 시설의 그림을 함께 보인다.

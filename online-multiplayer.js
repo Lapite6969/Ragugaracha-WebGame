@@ -11,6 +11,7 @@ const BotWords = require("./bot-words.js");
 const BotLife = require("./bot-life.js");
 const CAST = require("./cast.js");
 const STORY = require("./story-words.js");
+const STORY_BOOKS = require("./story-tales.js");
 const SKINS = require("./skins.js");
 const makeBossArts = require("./boss-arts.js");
 
@@ -51,21 +52,21 @@ const ROOM_BOT_LEVEL = 1;
 // 내 직업과 봇의 직업은 스타일마다 정해져 있다(story-words.js 의 JOBS).
 // 값은 tools/story-odds.js 로 실버 티어 봇이 대신 뒀을 때의 승률을 재서 정했다.
 const STORY_STAGES = Object.freeze({
-  2: { role: "citizen", bots: 4, mafias: 1, minutes: 10, rival: 0, ally: 1, friends: 1 },
-  4: { role: "citizen", bots: 4, mafias: 1, minutes: 10, rival: 0, ally: 0, boss: { level: 0, job: "bus_union" } },
-  6: { role: "citizen", bots: 5, mafias: 1, minutes: 10, rival: 1, ally: 1, friends: 1, jobs: 2 },
-  8: { role: "citizen", bots: 5, mafias: 1, minutes: 12, rival: 1, ally: 0, jobs: 2, boss: { level: 1, job: "power_worker" } },
-  10: { role: "mafia", bots: 3, mafias: 1, minutes: 12, rival: 1, ally: 0 },
-  12: { role: "mafia", bots: 3, mafias: 1, minutes: 15, rival: 0, ally: 0, jobs: 1, boss: { level: 2, job: "civilian" } },
-  14: { role: "citizen", bots: 6, mafias: 1, minutes: 12, rival: 3, ally: 0, jobs: 3, boss: { level: 3, job: "civilian" } },
-  16: { role: "citizen", bots: 10, mafias: 2, minutes: 15, rival: 3, ally: 0, friends: 2, jobs: 5 },
-  18: { role: "citizen", bots: 5, mafias: 1, minutes: 12, rival: 4, ally: 0, jobs: 3, boss: { level: 4, job: "civilian" } },
-  20: { role: "citizen", bots: 10, mafias: 2, minutes: 15, rival: 4, ally: 1, friends: 2, jobs: 5, boss: { level: 4, job: "civilian" } },
+  2: { role: "citizen", bots: 4, mafias: 1, minutes: 10, friends: 1 },
+  4: { role: "citizen", bots: 4, mafias: 1, minutes: 10, boss: 0 },
+  6: { role: "citizen", bots: 5, mafias: 1, minutes: 10, friends: 1 },
+  8: { role: "citizen", bots: 5, mafias: 1, minutes: 12, boss: 1 },
+  10: { role: "mafia", bots: 3, mafias: 1, minutes: 12 },
+  12: { role: "mafia", bots: 3, mafias: 1, minutes: 15, boss: 2 },
+  14: { role: "citizen", bots: 6, mafias: 1, minutes: 12, boss: 3 },
+  16: { role: "citizen", bots: 10, mafias: 2, minutes: 15, friends: 2 },
+  18: { role: "citizen", bots: 5, mafias: 1, minutes: 12, boss: 4 },
+  20: { role: "citizen", bots: 10, mafias: 2, minutes: 15, friends: 2, boss: 4 },
   // 속이는 쪽이 주인공인 이야기의 실전. 24편의 추적자는 다른 이야기의 주인공이다.
-  22: { role: "mafia", bots: 3, mafias: 1, minutes: 12, rival: 0, ally: 0 },
-  24: { role: "mafia", bots: 4, mafias: 1, minutes: 15, rival: 2, ally: 0, jobs: 1, boss: { level: 3, job: "watcher" } },
+  22: { role: "mafia", bots: 3, mafias: 1, minutes: 12 },
+  24: { role: "mafia", bots: 4, mafias: 1, minutes: 15, boss: 3 },
   // 시민 편에서 만나는 인물 보스
-  26: { role: "citizen", bots: 5, mafias: 1, minutes: 12, rival: 4, ally: 0, friends: 2, jobs: 3, boss: { level: 4, job: "civilian" } },
+  26: { role: "citizen", bots: 5, mafias: 1, minutes: 12, friends: 2, boss: 4 },
 });
 // 주인공이 쓰러졌을 때 친구가 일으켜 주는 횟수
 const STORY_RAISES = 2;
@@ -5040,6 +5041,8 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       if (!player.nextLocationSnapshotAt) player.nextLocationSnapshotAt = now + interval;
       else player.nextLocationSnapshotAt = Math.min(Number(player.nextLocationSnapshotAt), now + interval);
       if (now < player.nextLocationSnapshotAt) continue;
+      // 보스의 기술로 기록이 끊긴 동안에는 아무의 기록도 남지 않는다.
+      if (now < Number(game.recordsOffUntil || 0)) continue;
       // 닌자가 숨은 동안과 마피아 감시자가 가린 칸에 있는 동안의 위치는 기록에도 남지 않는다.
       if (isHidden(player, now) || isCloaked(game, player, now)) { player.nextLocationSnapshotAt = now + interval; continue; }
       player.positionHistory ||= [];
@@ -5208,7 +5211,8 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
   }
   // ===== 보스의 고유 기술 =====
   // 49명의 기술은 boss-arts.js 에 있다. 여기서는 언제 쓰는지와, 쓴 뒤에 차례로 일어나는 일만 맡는다.
-  const ART_REST_MS = Object.freeze({ 2: 95_000, 3: 70_000 });
+  // 빈틈이 있는 브론즈·실버 보스는 천천히, 골드 보스부터는 더 자주 쓴다.
+  const ART_REST_MS = Object.freeze({ easy: { 2: 95_000, 3: 70_000 }, hard: { 2: 75_000, 3: 50_000 } });
   const lastScene = (game) => game.players.filter((player) => !player.alive && player.assassinatedAt).sort((a, b) => b.assassinatedAt - a.assassinatedAt)[0]?.position || null;
   function storyDark(game, lasts, now) {
     if (game.powerActiveUntil > now) return;
@@ -5225,8 +5229,6 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
   const { ARTS: BOSS_ARTS, clear: clearBossArt } = makeBossArts({
     WORLD_SIZE, TILE_SHUFFLE_MS, distanceBetween, livingPlayers, isHidden, isJailed, inStation, worldRegion, pointInRegion, pointInCells, cellCenter, clampToWorld, randomPointAround, randomInt, shuffle, relocate,
     stopTransit: stopTransitAtCurrentPosition, sealGround, shiftTiles, storyDark, stopBuildings, lastScene, tellPlayer, sight, makeId, snapshotIntervalMs: locationSnapshotIntervalMs, calledIn: (text, people) => BotBrain.mentionedPlayers(String(text || ""), people),
-    // 이미 지켜보거나 봉쇄된 칸이면 넘어간다.
-    watch: (room, boss, cell, now) => { try { JOB_ABILITIES.watcher(room, boss, { regions: [cell] }, now); return true; } catch { return false; } },
     say: (game, bot, words, now, readMs = null) => { const [ko, en, ja] = words.split("|"); return bot.isBot && botSay(game, bot, botWords(game, { ko, en, ja }), { now, readMs, haste: 0.6 }); },
     post: (room, words, point, now) => queueSocialPost(room.game, { text: STORY.at(words, room.storyLang), ...point, kind: "skill" }, now),
   });
@@ -5257,21 +5259,27 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     if (!art || !others.length || !hero?.alive || isJailed(boss, now)) return ran;
     // 4편과 8편은 바로 앞에서 배운 일(멈춘 버스, 정전)을 함께 일으킨다.
     const first = !room.storyArt;
-    if (first && boss.jobId === "bus_union") pauseTransit(game, boss, now);
-    const made = BOSS_ARTS[art[0]]({ room, game, boss, hero, others, now });
+    if (first && room.story === 4) pauseTransit(game, boss, now);
+    const made = BOSS_ARTS[art[0]]({ room, game, boss, hero, others, now, power: Math.min(3, Number(room.storyArtCount || 0) + 1) });
     if (!made) { room.storyArtAt = now + 6_000; return ran; }
-    if (first && boss.jobId === "power_worker") storyDark(game, 60_000, now);
-    room.storyArtAt = now + ART_REST_MS[room.storyPhase === 3 ? 3 : 2];
+    if (first && room.story === 8) storyDark(game, 60_000, now);
+    room.storyArtCount = Number(room.storyArtCount || 0) + 1;
+    room.storyArtAt = now + ART_REST_MS[STORY.HOLES[art[0]] ? "easy" : "hard"][room.storyPhase === 3 ? 3 : 2];
     room.storySteps = (made.later || []).map(([wait, run]) => ({ at: now + wait, run }));
-    room.storyArt = { id: makeId("art"), at: now, turn: 0, spots: [], names: [], zones: [], link: "·" };
+    room.storyArt = { id: makeId("art"), at: now, from: now, turn: 0, spots: [], names: [], zones: [], link: "·" };
     showBossArt(room, made);
     queueSocialPost(game, { author: STORY.at(STORY.WORLDS[room.storyWorld].boss[room.story][0], room.storyLang), text: `${STORY.at(art[1], room.storyLang)}. ${STORY.at(art[2], room.storyLang)}`, ...(made.spots?.[0] ? { x: made.spots[0].x, y: made.spots[0].y } : cellCenter({ x: 5, y: 5 })), kind: "skill" }, now);
     return true;
   }
+  // 그 주인공의 이야기에서 이 실전 앞까지 나온 직업
+  function storyJobs(style, route, number) {
+    const books = STORY_BOOKS[style] || STORY_BOOKS.classic, order = (books[route] || books.all || Object.values(books)[0]).list.flatMap((part) => part.s || []), at = order.indexOf(number);
+    return [...new Set((at < 0 ? [] : order.slice(0, at)).map((stage) => STORY.jobAt(style, stage)).filter((jobId) => jobId !== "civilian"))];
+  }
   function openStory(session, number, { style = "", hero: route = "", lang = "ko", tries = 0 } = {}) {
     // 진 판을 다시 하면 상대가 한 단계씩 약해지고, 다시 일어날 기회가 한 번씩 늘어난다.
     const easier = Math.max(0, Math.min(3, Math.floor(tries)));
-    const stage = STORY_STAGES[number], world = Object.hasOwn(CAST.CREW, style) ? style : "classic";
+    const stage = STORY_STAGES[number], boss = stage.boss !== undefined, world = Object.hasOwn(CAST.CREW, style) ? style : "classic";
     const chosen = CAST.crewOf(world, "h", route), called = (person) => (person.alias || person.name)[Math.max(0, ["ko", "en", "ja"].indexOf(lang))];
     // 한 명만 들어올 때는 늘 곁에 있는 사람이 들어온다(story-mode.js 의 storyFriends 와 같은 순서).
     const partners = ["f", "a"].map((role) => CAST.crewOf(world, role, route)), friends = partners.slice(0, stage.friends || 0);
@@ -5286,16 +5294,16 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     const crew = Array.from({ length: stage.bots }, () => seatBot(room, false, [chosen, ...partners].map((person) => `${world}-${person.id}`)));
     room.mafiaCount = stage.mafias;
     const rivals = stage.role === "mafia" ? crew : crew.slice(0, stage.mafias);
-    for (const bot of crew) Object.assign(bot, { storyLevel: rivals.includes(bot) ? Math.max(0, stage.rival - easier) : stage.ally, storyMafia: stage.role === "citizen" && rivals.includes(bot) });
+    for (const bot of crew) Object.assign(bot, { storyLevel: 0, storyMafia: stage.role === "citizen" && rivals.includes(bot) });
     crew.slice(-friends.length || crew.length).forEach((bot, index) => {
       const botPersonality = STORY_FRIEND_STYLE[friends[index].type];
       Object.assign(bot, { nickname: called(friends[index]), castId: `${world}-${friends[index].id}`, storyFriend: true, botPersonality, botStyle: BotEngine.CHARACTERS[`${world}-${friends[index].id}`]?.label || BotEngine.personalities[botPersonality].label });
     });
-    if (stage.boss && stage.role === "mafia") rivals[0].nickname = STORY.at((STORY.WORLDS[style] || STORY.WORLDS.classic).boss[number][0], lang);
-    if (stage.boss) Object.assign(rivals[0], { storyLevel: Math.max(0, stage.boss.level - easier), jobId: stage.boss.job, storyBoss: true });
-    // 나머지 봇의 직업도 스타일마다 정해져 있다. 누가 맡는지만 섞는다. 직업으로 정체가 드러나지 않게 양쪽 편에서 고른다.
-    const jobs = (STORY.JOBS[style] || STORY.JOBS.classic).filter((jobId) => jobId !== hero.jobId && jobId !== stage.boss?.job).slice(0, stage.jobs || 0);
-    shuffle(crew.filter((bot) => !bot.storyBoss)).slice(0, jobs.length).forEach((bot, index) => { bot.jobId = jobs[index]; });
+    if (boss && stage.role === "mafia") rivals[0].nickname = STORY.at((STORY.WORLDS[style] || STORY.WORLDS.classic).boss[number][0], lang);
+    if (boss) Object.assign(rivals[0], { storyLevel: Math.max(0, stage.boss - easier), storyBoss: true });
+    // 나머지 사람의 직업은 이 이야기에서 지금까지 나온 직업만 쓴다. 누가 맡는지는 섞고, 남는 사람은 일반인이다.
+    const jobs = storyJobs(style, route, number).filter((jobId) => jobId !== hero.jobId), seats = shuffle([...crew]);
+    seats.forEach((bot, index) => { bot.jobId = jobs[index] || "civilian"; });
     // 자리 순서로 정체를 알 수 없게 섞는다.
     room.members = new Map([[hero.id, hero], ...shuffle(crew).map((bot) => [bot.id, bot])]);
     rooms.set(id, room);
