@@ -87,7 +87,7 @@
       })();
     </script>
     <script src="./lang.js?v=b346907696"></script>
-    <link rel="stylesheet" href="./styles.css?v=1e4738cf91" />
+    <link rel="stylesheet" href="./styles.css?v=3c5277b76e" />
     <link rel="stylesheet" href="./frames.css?v=53041697e1" />
     <link rel="stylesheet" href="./progress.css?v=62a77e4325" />
     <link rel="stylesheet" href="./fx.css?v=34e0bed4cb" />
@@ -387,16 +387,11 @@
         </section>
       </main>
     </div>
-    <!-- 첫 화면을 끝까지 굴려야 나오는 한 줄 안내. 누르면 내용이 창으로 뜬다. -->
+    <!-- 첫 화면을 끝까지 굴려야 나오는 작은 한 줄. 사업자정보는 맨 끝에 두고, 환불·교환 같은 나머지 안내는 그 창 안에 접어 둔다. 결제를 받는 사이트라 이 링크는 없앨 수 없다(전자상거래법 제10조). -->
     <nav class="site-links" id="siteLinks" aria-label="사업자정보와 이용 안내">
-      <a href="#businessInfoDialog" data-business-topic="company">사업자정보</a>
-      <a href="./privacy.html" target="_blank" rel="noopener" data-policy>개인정보 처리방침</a>
-      <a href="#businessInfoDialog" data-business-topic="period">서비스 제공기간</a>
-      <a href="#businessInfoDialog" data-business-topic="exchange">교환</a>
-      <a href="#businessInfoDialog" data-business-topic="refund">환불정책</a>
-      <a href="#businessInfoDialog" data-business-topic="cancel">취소규정</a>
       <a href="./about.html" data-about>게임 소개</a>
-      <a href="#credits" id="creditsButton">에셋 출처</a>
+      <a href="./privacy.html" target="_blank" rel="noopener" data-policy>개인정보 처리방침</a>
+      <a href="#businessInfoDialog" id="businessInfoOpen">사업자정보</a>
     </nav>
     <template id="businessTopic-company">
       <dl class="business-info-list">
@@ -418,7 +413,14 @@
         <h2 id="businessInfoDialogTitle">사업자 정보</h2>
         <button type="button" id="businessInfoDialogClose" aria-label="창 닫기">×</button>
       </div>
-      <div class="business-info-dialog-body" id="businessInfoDialogBody"></div>
+      <div class="business-info-dialog-body">
+        <div id="businessInfoDialogBody"></div>
+        <details><summary>서비스 제공기간</summary><div data-business-topic="period"></div></details>
+        <details><summary>교환</summary><div data-business-topic="exchange"></div></details>
+        <details><summary>환불정책</summary><div data-business-topic="refund"></div></details>
+        <details><summary>취소규정</summary><div data-business-topic="cancel"></div></details>
+        <a href="#credits" id="creditsButton">에셋 출처</a>
+      </div>
     </dialog>
 
     <div class="game-cutin hidden" id="gameCutin" role="status" aria-live="assertive" aria-atomic="true"><canvas class="cutin-curtain" id="cutinCurtain" aria-hidden="true"></canvas><div class="cutin-crew" id="cutinCrew" aria-hidden="true"></div><div class="cutin-stage"><h2 id="cutinTitle">게임 시작!</h2><p id="cutinSubtitle">게임이 시작되었습니다.</p></div></div>
@@ -532,6 +534,6 @@
     <script src="./progress-ui.js?v=c893cdf8f2" defer></script>
     <script src="./ranked-prep.js?v=c0214c09a9" defer></script>
     <script src="./game.js?v=d222bf3735" defer></script>
-    <script src="./business-info.js?v=a9e3080f0d" defer></script>
+    <script src="./business-info.js?v=2bb4629b6a" defer></script>
   </body>
 </html>

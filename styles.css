@@ -6578,13 +6578,18 @@ body.game-immersive #gamePlayersAppList .player-location-history li.is-near-inci
 .player-location-history li i { margin-left: auto; color: #a3161f; font-style: normal; white-space: nowrap; }
 body.game-immersive #gamePlayersAppList > .game-player-app-row:not(.player-detail-card) { cursor: pointer; }
 
-/* 첫 화면을 끝까지 굴려야 나오는 한 줄 안내: 사업자정보 | 개인정보 처리방침 | … */
-.site-links { display: none; position: relative; z-index: 60; flex-wrap: wrap; justify-content: center; padding: 8px 14px 52px; background: var(--st-panel, #dfe9ee); color: var(--st-text, #193a52); font: 13px/2 var(--sans); }
+/* 첫 화면을 끝까지 굴려야 나오는 작은 한 줄: 게임 소개 | 개인정보 처리방침 | 사업자정보 */
+.site-links { display: none; position: relative; z-index: 60; flex-wrap: wrap; justify-content: center; padding: 2px 14px 48px; color: #fff; font: 11px/2 var(--sans); }
+.site-links a { opacity: .62; -webkit-text-fill-color: #fff; filter: drop-shadow(0 0 2px rgba(0, 0, 0, .9)); }
+.site-links a:is(:hover, :focus-visible) { opacity: 1; }
+.business-info-dialog-body details { margin: 10px 0 0; border-top: 1px solid color-mix(in srgb, currentColor 22%, transparent); padding: 10px 0 0; }
+.business-info-dialog-body summary { cursor: pointer; font-weight: 700; }
+.business-info-dialog-body #creditsButton { display: inline-block; margin: 14px 0 0; }
 body.home-active:is([data-screen="homeScreen"], :not([data-screen])) .site-links { display: flex; }
 .site-links a, .site-links a:visited { padding: 0 9px; border: 0; background: none; box-shadow: none; color: inherit; font: inherit; text-decoration: none; white-space: nowrap; cursor: pointer; }
 .site-links a:hover { text-decoration: underline; }
 .site-links a:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
-.site-links a:not(:last-child)::after { content: ""; display: inline-block; width: 1px; height: 11px; margin: 0 -9px 0 9px; background: currentColor; opacity: .4; vertical-align: -1px; }
+.site-links a:not(:last-child)::after { content: ""; display: inline-block; width: 1px; height: 11px; margin: 0 -9px 0 9px; background: #fff; opacity: .4; vertical-align: -1px; }
 .business-info-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px 18px; margin: 0; }
 .business-info-list > div { display: grid; grid-template-columns: 118px minmax(0, 1fr); gap: 8px; }
 .business-info-list dt { opacity: .8; }
