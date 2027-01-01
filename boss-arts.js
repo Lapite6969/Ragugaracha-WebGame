@@ -608,7 +608,7 @@ module.exports = function makeBossArts(engine) {
       tellPlayer(hero, "의자가 하나씩 찹니다. 다 차기 전에 표시된 빈 의자에 앉으세요.", now, true);
       return { spots: empty, later: every(1_000, [28_000, 52_000, 71_000][Math.min(power, 3) - 1], (at, show) => {
         if (over) return;
-        const passed = Math.round((at - start) / 1_000), mine = hero.alive ? empty.find((spot) => far(hero.position, spot) <= 120) : null;
+        const passed = Math.round((at - start) / 1_000), mine = hero.alive ? empty.filter((spot) => far(hero.position, spot) <= 120).sort((one, two) => far(hero.position, one) - far(hero.position, two))[0] : null;
         if (mine && !sat) tellPlayer(hero, "의자에 앉았습니다. 모두 앉을 때까지 일어나지 마세요.", at, true);
         if (!mine && sat) tellPlayer(hero, "의자에서 일어났습니다. 다시 빈 의자에 앉으세요.", at, true);
         sat = Boolean(mine);
