@@ -139,6 +139,6 @@ Secret key는 서버에서만 쓰며 브라우저나 GitHub 파일에 넣지 않
 
 ## 3. 배포하고 확인하기
 
-Render에서 최신 GitHub 커밋을 배포합니다. Supabase가 연결된 상태로 참여 안내에 동의하면 해시 값이 테이블에 저장되고, 같은 IP 또는 Google 계정으로 다시 접속했을 때 안내를 건너뜁니다.
+Render에서 최신 GitHub 커밋을 배포합니다. Supabase가 연결된 상태로 스토리모드를 시작하면 Google 계정(로그인하지 않았으면 접속 IP)을 바꾼 해시 값이 `participation_consents` 테이블에 저장되고, 같은 계정이나 IP는 기본 규칙 안내를 다시 보지 않습니다.
 
 Supabase Free 프로젝트는 일정 기간 활동이 적으면 일시 중지될 수 있습니다. 데이터는 보존되지만, 멈춘 프로젝트는 Supabase 대시보드에서 다시 시작해야 합니다. 사용량이나 조건은 바뀔 수 있으므로 [Supabase Free 요금제](https://supabase.com/pricing)와 [프로젝트 일시 중지 안내](https://supabase.com/docs/guides/platform/free-project-pausing)를 확인하세요.

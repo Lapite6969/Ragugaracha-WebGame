@@ -150,6 +150,7 @@ async function openStoryMode(world = "") {
   story.stage = story.part = 0;
   showScreen("storyScreen");
   renderStory();
+  void askRules();
   void loadMovie().catch(() => {});
 }
 function closeStoryMode() {

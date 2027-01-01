@@ -5247,58 +5247,6 @@ function continueToMatchmaking() {
   audit("session.join", null);
 }
 
-async function saveParticipationConsent() {
-  try {
-    const response = await fetch("/api/consent", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ accepted: true }) });
-    if (!response.ok) throw new Error("consent endpoint unavailable");
-    storeWrite("blockout_participation_consent_v1", "true");
-    const result = await response.json();
-    if (result.storage !== "supabase") toast("저장했습니다. 서버가 다시 켜지면 지워질 수 있습니다.");
-    return result.storage === "supabase";
-  } catch {
-    storeWrite("blockout_participation_consent_v1", "true");
-    toast("저장 서버에 연결하지 못해 이 브라우저에서만 기억합니다.");
-    return false;
-  }
-}
-
-// 참여 기록 안내에 동의한 사람만 next로 넘어간다.
-async function enterMatchmaking(next = continueToMatchmaking) {
-  if (state.matchmakingPending) return;
-  state.matchmakingPending = true;
-  try {
-    let status = null;
-    try {
-      const response = await fetch("/api/consent/status", { cache: "no-store", credentials: "same-origin" });
-      if (response.ok) status = await response.json();
-    } catch { /* static preview fallback */ }
-    if (status?.consented) {
-      if (state.googleProfile && !status.matches?.google) await saveParticipationConsent();
-      else if (!status.matches?.ip && status.matches?.google) await saveParticipationConsent();
-      next();
-      return;
-    }
-    if (storeRead("blockout_participation_consent_v1", "false") === "true") {
-      await saveParticipationConsent();
-      next();
-      return;
-    }
-    openModal({
-      title: "참여 기록 안내",
-      kicker: "ONLINE PLAY / PARTICIPATION LOG",
-      body: `<p>온라인 대전 운영과 사후 분쟁 확인을 위해 참여 시각·방 코드·닉네임·접속 IP를 기록합니다. 참여 기록은 기본 30일 뒤 삭제됩니다. 채팅은 신고된 말만 90일 보관합니다.</p><p>동의 여부는 접속 IP와 연결된 Google 계정 기준으로 기억해 같은 IP 또는 같은 Google 계정에서는 다시 묻지 않습니다. 식별 값은 서버에서 해시해 저장합니다.</p><p>Google 계정을 연결하면 닉네임, 게임 포인트, 티어, 미션과 얻은 직업, 프로필 테두리를 계정별로 저장합니다.</p><p>방문 통계를 보려고 Google 태그(쿠키)를 사용합니다.</p><p><a href="./privacy.html#${LANG.code}" target="_blank" rel="noopener">개인정보 처리방침</a></p><label class="modal-choice"><input id="auditNoticeCheck" type="checkbox" /> 내용을 확인했습니다.</label>`,
-      confirmText: "확인하고 계속",
-      onConfirm: async () => {
-        if (!$('auditNoticeCheck')?.checked) { toast("‘내용을 확인했습니다’에 체크해 주세요."); return; }
-        await saveParticipationConsent();
-        next();
-      },
-    });
-  } finally {
-    state.matchmakingPending = false;
-  }
-}
-
 // 규칙은 핵심 네 단계만 먼저 보여 주고, 나머지는 궁금한 질문을 눌러 펼쳐 본다.
 const RULE_QUESTIONS = [
   ["사건이 나면 무엇부터 하나요?", ["[SNS]를 엽니다. 행인이 쓴 글에 사건이 난 시각과 장소가 있습니다.", "[참가자]에서 그때 그곳에 있던 사람을 찾습니다. 위치는 저절로 기록됩니다.", "250m 안에 있는 사람은 지도에 지금 위치가 보입니다. 누구인지는 나오지 않습니다.", "지도에는 2분 안에 일어난 가장 최근 사건 하나가 표시됩니다. 멀리 있는 사람의 기록은 최대 3분마다 새로 남고, 탈락한 사람의 기록도 볼 수 있습니다."], "alarm"],
@@ -6227,7 +6175,7 @@ function setupEvents() {
     if (Object.hasOwn(DESK_WINDOWS, state.screen)) showScreen(state.screen);
     else { showScreen("homeScreen"); $("startMenuWindow").classList.remove("hidden"); }
   });
-  $("onlineMatchButton").addEventListener("click", () => enterMatchmaking());
+  $("onlineMatchButton").addEventListener("click", () => continueToMatchmaking());
   setupProgress();
   $("rulesButton").addEventListener("click", showRules);
   $("creditsButton").addEventListener("click", (event) => { event.preventDefault(); showCredits(); });

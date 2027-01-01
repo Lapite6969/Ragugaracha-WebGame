@@ -300,6 +300,9 @@ body.movie-on > :not(#movie, script, style, .toast) { visibility: hidden !import
 @media (min-width: 761px) and (max-height: 740px) {
   .story-screen { padding: 6px 18px; } .story-cover-copy { gap: 11px; padding-top: 16px; padding-bottom: 16px; } .story-pick { min-height: 84px; padding: 8px 16px; }
 }
+/* 기본 규칙을 알려 줄 때 보이는 작은 지도와 표. 나는 파랑, 마피아는 빨강이다. */
+.rule-map { display: block; width: min(460px, 84vw); height: auto; border-radius: 14px; background: #f2efe6; box-shadow: 0 14px 34px rgba(0, 0, 0, .5); } .rule-map path { fill: none; stroke: #cfc8b6; stroke-width: 9; } .rule-map .is-near { fill: rgba(47, 124, 224, .16); stroke: #2f7ce0; stroke-width: 2; stroke-dasharray: 6 5; } .rule-map .is-me { fill: #2f7ce0; stroke: #fff; stroke-width: 3; } .rule-map .is-friend, .rule-map .is-alone { fill: #3a9a5b; stroke: #fff; stroke-width: 3; } .rule-map .is-alone { fill: #8a8f99; } .rule-map .is-mafia { fill: #d5263b; stroke: #fff; stroke-width: 3; } .rule-map path.is-hunt { stroke: #d5263b; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; } .talk-card:has(.rule-map) { top: 30%; }
+.rule-votes { display: flex; align-items: center; gap: 10px; } .rule-votes b { margin-right: auto; } .rule-votes i { width: 22px; height: 22px; border-radius: 4px; background: #d5263b; }
 /* 말과 기록을 나란히 놓은 카드 */
 .say-card { display: grid; gap: 10px; width: min(420px, 86vw); margin: 0; padding: 18px 20px; box-sizing: border-box; border-radius: 14px; background: #fbfaf5; color: #1d2230; box-shadow: 0 14px 34px rgba(0, 0, 0, .5); font: 400 18px/1.45 var(--s-face); text-shadow: none; } .say-card dt { font-weight: 700; font-size: 20px; } .say-card dd { margin: 0; padding: 10px 12px; border-radius: 8px; background: #e6edf8; } .say-card dd.is-record { background: #fff0c2; } .say-card small { display: block; color: #4a5266; font-size: 14px; } .talk-card:has(.say-card) { top: 30%; }
 

@@ -27,6 +27,36 @@ function knownElsewhere(stage) {
   return !here.includes(stage) && knownStages().has(stage);
 }
 
+/* ---------- 기본 규칙 ---------- */
+
+// 맨 처음 스토리모드를 시작하는 사람에게만 기본 규칙을 알려 준다. 처음인지는 이야기마다가 아니라 구글 계정으로, 로그인하지 않았으면 접속 IP로 본다(server.js 의 /api/story-rules).
+const RULES_KEY = "blockout_story_rules";
+let rulesSeen = null;
+function askRules() {
+  const played = Object.values(storySaves()).some((saved) => saved?.done?.length || Object.values(saved?.ways || {}).some((way) => way?.done?.length));
+  if (played || storeRead(RULES_KEY, "")) return Promise.resolve(true);
+  return rulesSeen ||= fetch("/api/story-rules", { cache: "no-store", credentials: "same-origin" }).then((answer) => answer.ok ? answer.json() : null).then((answer) => answer?.seen === true).catch(() => false);
+}
+// 안내역의 말마다 함께 보일 그림. 지도, 사건 글과 위치 기록, 말과 기록, 표를 게임 화면과 같은 차례로 보여 준다.
+function rulesCards() {
+  const place = taleText("역삼동|Yeoksam|ヨクサム洞"), name = taleText("메이벨|Mabel|メイベル"), row = (title, html, kind = "") => `<dt>${taleText(title)}</dt><dd${kind}>${html}</dd>`, when = `<time>21:00</time> <b>${place}</b>`;
+  return [
+    storySides("citizen"),
+    '<svg class="rule-map" viewBox="0 0 320 190" aria-hidden="true"><path d="M0 62H320M0 128H320M84 0V190M206 0V190"/><circle class="is-near" cx="122" cy="98" r="62"/><circle class="is-friend" cx="158" cy="72" r="10"/><circle class="is-friend" cx="98" cy="134" r="10"/><circle class="is-me" cx="122" cy="98" r="13"/><circle class="is-alone" cx="272" cy="36" r="10"/><path class="is-hunt" d="M262 106L268 60M258 68L268 58L276 70"/><circle class="is-mafia" cx="260" cy="122" r="13"/></svg>',
+    `<dl class="say-card" data-raw>${row("SNS|Feed|SNS", when, ' class="is-record"')}${row("참가자|Players|参加者", `${name} · ${when}`, ' class="is-record"')}</dl>`,
+    sayCard("메이벨|Mabel|メイベル", "저는 대치동에 있었어요.|I was in Daechi.|テチ洞にいました。", "역삼동|Yeoksam|ヨクサム洞"),
+    `<dl class="say-card" data-raw>${row("투표|Vote|投票", `<span class="rule-votes"><b>${name}</b><i></i><i></i><i></i></span>`)}</dl>`,
+  ];
+}
+async function basicRules(alive) {
+  if (await askRules() || !alive()) return;
+  const cards = rulesCards();
+  await sceneOf(STORY.RULES[story.world].map((text, index) => ({ who: "guide", text, card: cards[index] })));
+  if (!alive()) return;
+  storeWrite(RULES_KEY, "1");
+  fetch("/api/story-rules", { method: "POST", credentials: "same-origin" }).catch(() => {});
+}
+
 /* ---------- 한 편을 읽어 나가기 ---------- */
 
 // 한 자리를 다 읽으면 쉬지 않고 다음 자리로 이어진다. 자리는 이어 보기를 위한 책갈피일 뿐이다.
@@ -47,6 +77,7 @@ async function playPart(number, from = 0, skip = false) {
   // 이름표는 이야기에서 바뀐다. 어디서 이어 보든 그 자리까지의 이름을 다시 찾는다.
   story.names = {};
   for (const beat of [...(await bookText(world)).slice(0, number - 1).flat(), ...beats.slice(0, from)]) if (beat[0] === "k") story.names[beat[1]] = beat[2];
+  await basicRules(alive);
   for (let at = from; at < beats.length;) {
     if (!alive()) return;
     storyKeep({ mark: at ? [number, at] : null }, world);

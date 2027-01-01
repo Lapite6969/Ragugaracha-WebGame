@@ -49,7 +49,7 @@ node tools/build.js
 
 - 새로 배포하면 서버가 다시 켜지므로 진행 중인 게임이 끝납니다.
 - 웹에 공개할 파일은 `.assetsignore`, 컨테이너에 넣을 파일은 `.dockerignore`와 `cloudflare/Dockerfile`에 적은 것뿐입니다. 서버가 새 파일을 쓰게 되면 뒤의 두 곳에 추가합니다.
-- 참여 기록 파일은 컨테이너가 쉬거나 다시 켜지면 사라집니다. 참여 동의는 Supabase에 남습니다.
+- 참여 기록 파일은 컨테이너가 쉬거나 다시 켜지면 사라집니다. 첫 규칙 안내를 본 기록은 Supabase에 남습니다.
 - 빌드가 권한 오류로 실패하면 **Settings → Builds**에서 API token을 새로 만들어 선택합니다.
 
 참고: [Cloudflare Containers](https://developers.cloudflare.com/containers/), [요금](https://developers.cloudflare.com/containers/platform/pricing/)

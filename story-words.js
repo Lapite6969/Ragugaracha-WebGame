@@ -680,6 +680,65 @@
       3: { bold: "거의 다 왔어! 투표에서 의심이 다른 데로 가게 해!|Almost there! Turn the suspicion elsewhere in the vote!|あと少し！投票で疑いをよそへ向けて！", kind: "마지막이에요. 눈에 띄지 않게 끝까지 가요.|Last stretch. Stay out of sight until the end.|最後です。目立たないように行きましょう。" },
     },
   };
+  // 맨 처음 스토리모드를 시작하는 사람에게 안내역이 알려 주는 기본 규칙. 구글 계정이나 접속 IP마다 한 번만 나온다(story-book.js 의 basicRules).
+  const RULES = {
+    classic: [
+      "기본 규칙부터 알려 드리겠습니다. 이 가운데 마피아가 숨어 있습니다. 마피아를 찾아 투표로 모두 내보내면 시민이 이깁니다.|First, the basic rules. The Mafia is hiding among you. Find them all and vote them out, and the citizens win.|まず基本のルールをご案内します。この中にマフィアが隠れています。マフィアを見つけて投票で全員追い出せば、市民の勝ちです。",
+      "지도에서 가고 싶은 곳을 누르면 움직입니다. 마피아는 혼자 있는 사람을 노리니, 사람들 곁에 있으십시오.|Tap a place on the map to go there. The Mafia goes after people who are alone, so stay near others.|地図で行きたい場所を押すと移動します。マフィアは一人でいる人を狙うので、みんなのそばにいてください。",
+      "사건이 나면 [SNS]에 시각과 장소가 올라옵니다. [참가자]에서 그때 그곳에 있던 사람을 찾으십시오.|When something happens, the time and place appear on the [Feed]. Open [Players] and find who was there at that time.|事件が起きると[SNS]に時刻と場所が出ます。[参加者]で、その時そこにいた人を探してください。",
+      "채팅에서 한 말과 위치 기록이 다르면, 그 사람을 의심하십시오.|If what someone says in chat does not match their location record, suspect them.|チャットの話と位置記録が違っていたら、その人を疑ってください。",
+      "의심되는 사람을 [투표]에 올려 내보내면 됩니다. 그럼 이야기를 시작하겠습니다.|Put your suspect to a [vote] to send them out. Now, let the story begin.|怪しい人を[投票]にかけて追い出せばいいのです。では、物語を始めます。",
+    ],
+    horror: [
+      "규칙부터 들어라. 너희 가운데 마피아가 숨어 있다. 마피아를 찾아 투표로 모두 내보내면 시민이 이긴다.|First, the basic rules. The Mafia is hiding among you. Find them all and vote them out, and the citizens win.|まず掟を聞け。お前たちの中にマフィアが隠れている。見つけ出し、投票で全員追い出せば市民の勝ちだ。",
+      "지도에서 가고 싶은 곳을 누르면 움직인다. 마피아는 혼자 있는 자를 노린다. 사람들 곁을 떠나지 마라.|Tap a place on the map to go there. The Mafia goes after people who are alone, so stay near others.|地図で行きたい場所を押せば動く。マフィアは一人でいる者を狙う。人のそばを離れるな。",
+      "사건이 나면 [SNS]에 시각과 장소가 적힌다. [참가자]에서 그때 그곳에 있던 자를 찾아라.|When something happens, the time and place appear on the [Feed]. Open [Players] and find who was there at that time.|事件が起きれば[SNS]に時刻と場所が記される。[参加者]で、その時そこにいた者を探せ。",
+      "채팅에서 한 말과 위치 기록이 다르면, 그 자를 의심해라.|If what someone says in chat does not match their location record, suspect them.|チャットの話と位置記録が違えば、その者を疑え。",
+      "의심되는 자를 [투표]에 올려 내보내라. 이제 이야기가 시작된다.|Put your suspect to a [vote] to send them out. Now, let the story begin.|怪しい者を[投票]にかけて追い出せ。さあ、物語が始まる。",
+    ],
+    pink: [
+      "규칙부터 알려 준다냥! 이 중에 마피아가 숨어 있다냥. 마피아를 찾아서 투표로 모두 내보내면 시민이 이긴다냥!|First, the basic rules. The Mafia is hiding among you. Find them all and vote them out, and the citizens win, meow!|まずルールを教えるにゃ！この中にマフィアが隠れてるにゃ。見つけて投票で全員追い出せば、市民の勝ちだにゃ！",
+      "지도에서 가고 싶은 곳을 누르면 움직인다냥. 마피아는 혼자 있는 사람을 노린다냥. 꼭 같이 다녀라냥!|Tap a place on the map to go there. The Mafia goes after people who are alone, so stay near others, meow!|地図で行きたい場所を押すと動くにゃ。マフィアは一人でいる人を狙うにゃ。みんなと一緒にいるにゃ！",
+      "사건이 나면 [SNS]에 시각과 장소가 올라온다냥. [참가자]에서 그때 그곳에 있던 사람을 찾아라냥!|When something happens, the time and place appear on the [Feed]. Open [Players] and find who was there at that time, meow!|事件が起きると[SNS]に時刻と場所が出るにゃ。[参加者]で、その時そこにいた人を探すにゃ！",
+      "채팅에서 한 말과 위치 기록이 다르면 수상하다냥!|If what someone says in chat does not match their location record, suspect them, meow!|チャットの話と位置記録が違ったら、怪しいにゃ！",
+      "수상한 사람을 [투표]에 올려서 내보내면 된다냥. 그럼 이야기 시작이다냥!|Put your suspect to a [vote] to send them out. Now, let the story begin, meow!|怪しい人を[投票]にかけて追い出せばいいにゃ。じゃあ、お話の始まりだにゃ！",
+    ],
+    cyber: [
+      "규칙부터 알려 줄게. 이 중에 마피아가 숨어 있어. 마피아를 찾아 투표로 모두 내보내면 시민이 이겨.|First, the basic rules. The Mafia is hiding among you. Find them all and vote them out, and the citizens win.|まずルールを教える。この中にマフィアが隠れてる。見つけて投票で全員追い出せば、市民の勝ち。",
+      "지도에서 가고 싶은 곳을 누르면 움직여. 마피아는 혼자 있는 사람을 노려. 사람들 곁에 있어.|Tap a place on the map to go there. The Mafia goes after people who are alone, so stay near others.|地図で行きたい場所を押すと動く。マフィアは一人でいる人を狙う。みんなのそばにいて。",
+      "사건이 나면 [SNS]에 시각과 장소가 올라와. [참가자]에서 그때 그곳에 있던 사람을 찾아.|When something happens, the time and place appear on the [Feed]. Open [Players] and find who was there at that time.|事件が起きると[SNS]に時刻と場所が出る。[参加者]で、その時そこにいた人を探して。",
+      "채팅에서 한 말과 위치 기록이 다르면, 의심해.|If what someone says in chat does not match their location record, suspect them.|チャットの話と位置記録が違ったら、疑って。",
+      "수상한 사람을 [투표]에 올려서 내보내. 그럼 시작할게.|Put your suspect to a [vote] to send them out. Now, let the story begin.|怪しい人を[投票]にかけて追い出して。じゃあ、始めよう。",
+    ],
+    dungeon: [
+      "규칙부터 알려 드리겠소. 그대들 가운데 마피아가 숨어 있소. 마피아를 찾아 투표로 모두 내보내면 시민이 이기오.|First, the basic rules. The Mafia is hiding among you. Find them all and vote them out, and the citizens win.|まず掟を教えよう。そなたらの中にマフィアが隠れておる。見つけて投票で全員追い出せば、市民の勝ちじゃ。",
+      "지도에서 가고 싶은 곳을 누르면 움직이오. 마피아는 혼자 있는 자를 노리니, 사람들 곁에 있으시오.|Tap a place on the map to go there. The Mafia goes after people who are alone, so stay near others.|地図で行きたい場所を押せば動くぞ。マフィアは一人でいる者を狙う。皆のそばにおるのじゃ。",
+      "사건이 나면 [SNS]에 시각과 장소가 올라오오. [참가자]에서 그때 그곳에 있던 자를 찾으시오.|When something happens, the time and place appear on the [Feed]. Open [Players] and find who was there at that time.|事件が起きれば[SNS]に時刻と場所が出る。[参加者]で、その時そこにいた者を探すのじゃ。",
+      "채팅에서 한 말과 위치 기록이 다르면, 그자를 의심하시오.|If what someone says in chat does not match their location record, suspect them.|チャットの話と位置記録が違えば、その者を疑うのじゃ。",
+      "의심되는 자를 [투표]에 올려 내보내시오. 그럼 이야기를 시작하겠소.|Put your suspect to a [vote] to send them out. Now, let the story begin.|怪しい者を[投票]にかけて追い出すのじゃ。では、物語を始めよう。",
+    ],
+    pirate: [
+      "규칙부터 알려 주겠네. 이 가운데 마피아가 숨어 있네. 마피아를 찾아 투표로 모두 내보내면 시민이 이기네.|First, the basic rules. The Mafia is hiding among you. Find them all and vote them out, and the citizens win.|まず掟を教えてやろう。この中にマフィアが隠れている。見つけて投票で全員追い出せば、市民の勝ちだ。",
+      "지도에서 가고 싶은 곳을 누르면 움직이네. 마피아는 혼자 있는 사람을 노리니, 사람들 곁에 있게.|Tap a place on the map to go there. The Mafia goes after people who are alone, so stay near others.|地図で行きたい場所を押せば動く。マフィアは一人でいるやつを狙う。みんなのそばにいな。",
+      "사건이 나면 [SNS]에 시각과 장소가 올라오네. [참가자]에서 그때 그곳에 있던 사람을 찾게.|When something happens, the time and place appear on the [Feed]. Open [Players] and find who was there at that time.|事件が起きると[SNS]に時刻と場所が出る。[参加者]で、その時そこにいたやつを探しな。",
+      "채팅에서 한 말과 위치 기록이 다르면, 그 사람을 의심하게.|If what someone says in chat does not match their location record, suspect them.|チャットの話と位置記録が違ったら、そいつを疑いな。",
+      "의심되는 사람을 [투표]에 올려 내보내면 되네. 그럼 이야기를 시작하지.|Put your suspect to a [vote] to send them out. Now, let the story begin.|怪しいやつを[投票]にかけて追い出すんだ。じゃあ、物語を始めるぞ。",
+    ],
+    space: [
+      "기본 규칙을 안내합니다. 이 가운데 마피아가 숨어 있습니다. 마피아를 찾아 투표로 모두 내보내면 시민이 이깁니다.|First, the basic rules. The Mafia is hiding among you. Find them all and vote them out, and the citizens win.|基本のルールをご案内します。この中にマフィアが隠れています。見つけて投票で全員追い出せば、市民の勝ちです。",
+      "지도에서 가고 싶은 곳을 누르면 움직입니다. 마피아는 혼자 있는 사람을 노립니다. 사람들 곁에 있으십시오.|Tap a place on the map to go there. The Mafia goes after people who are alone, so stay near others.|地図で行きたい場所を押すと移動します。マフィアは一人でいる人を狙うので、みんなのそばにいてください。",
+      "사건이 나면 [SNS]에 시각과 장소가 올라옵니다. [참가자]에서 그때 그곳에 있던 사람을 찾으십시오.|When something happens, the time and place appear on the [Feed]. Open [Players] and find who was there at that time.|事件が起きると[SNS]に時刻と場所が出ます。[参加者]で、その時そこにいた人を探してください。",
+      "채팅에서 한 말과 위치 기록이 다르면 의심하십시오.|If what someone says in chat does not match their location record, suspect them.|チャットの話と位置記録が違っていたら、その人を疑ってください。",
+      "의심되는 사람을 [투표]에 올려 내보내십시오. 이야기를 시작합니다.|Put your suspect to a [vote] to send them out. Now, let the story begin.|怪しい人を[投票]にかけて追い出してください。物語を開始します。",
+    ],
+    dev: [
+      "규칙부터 알려 줌. 이 중에 마피아가 숨어 있음. 마피아를 찾아 투표로 모두 내보내면 시민이 이김.|First, the basic rules. The Mafia is hiding among you. Find them all and vote them out, and the citizens win.|まずルールの説明です。この中にマフィアが隠れています。見つけて投票で全員追い出せば、市民の勝ちです。",
+      "지도에서 가고 싶은 곳을 누르면 움직임. 마피아는 혼자 있는 사람을 노림. 사람들 곁에 있으면 안전함.|Tap a place on the map to go there. The Mafia goes after people who are alone, so stay near others.|地図で行きたい場所を押すと移動します。マフィアは一人でいる人を狙うので、みんなのそばにいてください。",
+      "사건이 나면 [SNS]에 시각과 장소가 올라옴. [참가자]에서 그때 그곳에 있던 사람을 찾으면 됨.|When something happens, the time and place appear on the [Feed]. Open [Players] and find who was there at that time.|事件が起きると[SNS]に時刻と場所が出ます。[参加者]で、その時そこにいた人を探してください。",
+      "채팅에서 한 말과 위치 기록이 다르면 의심하면 됨.|If what someone says in chat does not match their location record, suspect them.|チャットの話と位置記録が違っていたら、その人を疑ってください。",
+      "수상한 사람을 [투표]에 올려 내보내면 됨. 그럼 이야기 시작함.|Put your suspect to a [vote] to send them out. Now, let the story begin.|怪しい人を[投票]にかけて追い出せばOKです。では、物語を開始します。",
+    ],
+  };
   // 시설은 세계마다 다르다. 둘러볼 때(7편) 안내역이 자기 말투로 소개한다. 이름은 원래 이름으로 적으면 그 세계의 이름으로 바뀐다.
   const PLACES = {
     classic: {
@@ -743,7 +802,7 @@
   const SITES = { 4: "garage", 8: "power", 12: "water", 14: "church", 18: "restaurant" };
   const CHAPTERS = {citizen: [["단서", 2], ["기록", 1], ["대화", 2], ["피하기", 1], ["투표", 2]], mafia: [["암살", 2], ["목격자", 1], ["피 씻기", 1], ["대답", 1], ["투표", 1]]};
   const at = (text, lang = "ko") => { const values = String(text || "").split("|"); return values[Math.max(0, ["ko", "en", "ja"].indexOf(lang))] || values[0]; };
-  const api = { STAGES, ASKS, AFTER, TYPES, HELLO, DONE, WORLDS, JOBS, jobAt, JOB_TALES, PHASES, ARTS, WANTS, HOLES, ADVICE, CHAPTERS, PLACES, SITES, PETS, at };
+  const api = { STAGES, ASKS, AFTER, TYPES, HELLO, DONE, WORLDS, JOBS, jobAt, JOB_TALES, PHASES, ARTS, WANTS, HOLES, ADVICE, RULES, CHAPTERS, PLACES, SITES, PETS, at };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.STORY = api;
 }(typeof globalThis === "undefined" ? this : globalThis));

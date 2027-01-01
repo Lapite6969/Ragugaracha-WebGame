@@ -574,8 +574,7 @@ function handleJobPickerClick(event) {
 /* ---------- 연결 ---------- */
 
 function setupProgress() {
-  // 온라인 대전과 같이, 처음이면 참여 기록 안내에 먼저 동의를 받는다.
-  $("rankButton").addEventListener("click", () => rankNeedsGoogle() ? openRankScreen() : enterMatchmaking(openRankScreen));
+  $("rankButton").addEventListener("click", () => openRankScreen());
   $("settingsButton").addEventListener("click", openSettingsScreen);
   $("settingsScreen").addEventListener("click", (event) => {
     const button = event.target.closest("button");

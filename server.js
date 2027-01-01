@@ -123,11 +123,10 @@ async function loadConsentStore() {
   }
 }
 
-function consentIdentityHashes(req) {
-  const address = remoteIp(req);
-  const ipHash = net.isIP(address) ? consentHash("ip", address) : "";
-  const googleHash = consentHash("google", currentGoogleSession(req)?.subject || "");
-  return { ipHash, googleHash };
+// 기본 규칙을 본 적이 있는지는 구글 계정으로 기억하고, 로그인하지 않았으면 접속 IP로 기억한다. 둘 다 되돌릴 수 없는 값으로만 남긴다.
+function rulesHash(req) {
+  const subject = currentGoogleSession(req)?.subject, address = remoteIp(req);
+  return subject ? consentHash("rules", subject) : net.isIP(address) ? consentHash("rules-ip", address) : "";
 }
 
 function supabaseHeaders(prefer = "") {
@@ -151,12 +150,6 @@ async function findHashes(hashes) {
   }
   return new Set(hashes.filter((hash) => acceptedConsentHashes.has(hash)));
 }
-async function consentMatches(req) {
-  const { ipHash, googleHash } = consentIdentityHashes(req);
-  const found = await findHashes([ipHash, googleHash].filter(Boolean));
-  return { ip: found.has(ipHash), google: found.has(googleHash) };
-}
-
 async function recordHashes(hashes) {
   if (SUPABASE_CONSENT_ENABLED) {
     if (!hashes.length) throw new Error("no consent identity available");
@@ -517,25 +510,16 @@ const server = http.createServer(async (req, res) => {
 
   if (req.method === "GET" && url.pathname.startsWith("/api/story/")) { await serveStory(req, res, url.pathname.slice(11)); return; }
 
-  if (req.method === "GET" && url.pathname === "/api/consent/status") {
+  // 이 구글 계정이나 IP가 스토리모드를 시작한 적이 있는가. 기본 규칙을 한 번만 알려 주려고 쓴다.
+  if (url.pathname === "/api/story-rules" && ["GET", "POST"].includes(req.method)) {
+    if (req.method === "POST" && !validOrigin(req)) { sendJson(res, 403, { error: "origin rejected" }); return; }
+    if (req.method === "POST" && !auditLimited(remoteIp(req))) { sendJson(res, 429, { error: "too many requests" }); return; }
     try {
-      const matches = await consentMatches(req);
-      sendJson(res, 200, { consented: Object.values(matches).some(Boolean), matches, storage: SUPABASE_CONSENT_ENABLED ? "supabase" : "local" });
-    } catch {
-      sendJson(res, 503, { error: "consent store unavailable" });
-    }
-    return;
-  }
-  if (req.method === "POST" && url.pathname === "/api/consent") {
-    if (!validOrigin(req)) { sendJson(res, 403, { error: "origin rejected" }); return; }
-    if (!auditLimited(remoteIp(req))) { sendJson(res, 429, { error: "too many requests" }); return; }
-    if (!String(req.headers["content-type"] || "").toLowerCase().startsWith("application/json")) { sendJson(res, 415, { error: "JSON required" }); return; }
-    try {
-      const payload = await readJson(req);
-      if (payload?.accepted !== true) { sendJson(res, 400, { error: "consent acceptance required" }); return; }
-      await recordHashes(Object.values(consentIdentityHashes(req)).filter(Boolean));
-      sendJson(res, 200, { ok: true, storage: SUPABASE_CONSENT_ENABLED ? "supabase" : "local" });
-    } catch (error) { sendJson(res, error.status || 503, { error: error.status ? error.message : "consent store unavailable" }); }
+      const hash = rulesHash(req);
+      if (req.method === "GET") { sendJson(res, 200, { seen: Boolean(hash) && (await findHashes([hash])).has(hash) }); return; }
+      if (hash) await recordHashes([hash]);
+      sendJson(res, 200, { ok: true });
+    } catch { sendJson(res, 503, { error: "rules store unavailable" }); }
     return;
   }
   if (Object.hasOwn(SKIN_ACTIONS, url.pathname)) { await handleShop(req, res, SKIN_ACTIONS[url.pathname], url); return; }
