@@ -2788,7 +2788,7 @@ const LANG_WORDS = [
   ["지금은 결제할 수 없습니다","Payment is unavailable now","今は決済できません"],
   ["다시 불러오기","Reload","再読み込み"],
   ["뽑기 5,000원 · 나올 확률은 모두 같습니다","Draw ₩5,000 · all odds are equal","ガチャ 5,000ウォン・確率はすべて同じ"],
-  ["산 캐릭터는 온라인 대전과 랭킹전에 봇으로도 찾아옵니다.","Characters you own also join your online and ranked matches as bots.","買ったキャラクターは、オンライン対戦とランク戦にボットとしても来ます。"],
+  ["캐릭터를 입으면 게임 안내가 그 목소리로 나오고, 온라인 대전과 랭킹전에 봇으로도 찾아옵니다.","Characters you own also join your online and ranked matches as bots.","買ったキャラクターは、オンライン対戦とランク戦にボットとしても来ます。"],
   ["모습만 바뀌고 능력은 그대로입니다.","Looks only. Abilities stay the same.","見た目だけで、能力は変わりません。"],
   ["스킨을 바꾸지 못했습니다.","Could not change the skin.","スキンを変更できませんでした。"],
   ["곧 나옵니다","Coming soon","近日登場"],

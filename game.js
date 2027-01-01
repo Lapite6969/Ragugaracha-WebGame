@@ -92,12 +92,28 @@ const STYLE_VOICE_OF = Object.freeze({
   gameStarted: "start", voteStarted: "vote", voteEnded: "voteEnd", assassinated: "kill", mafiaVictory: "mafiaWin", citizenVictory: "citizenWin",
   "마피아가 접근하고 있습니다.": "near",
 });
+// 상점에서 산 캐릭터를 입고 있으면 게임 안내를 그 사람이 말한다(assets/voice/who/<스타일-이름>/ko-<이름>.mp3). 이야기에서는 쓰지 않는다.
+const WHO_VOICES = Object.freeze([
+  "classic-aoi", "classic-chika", "classic-haru", "classic-jinwoo", "classic-kotone", "classic-mio", "classic-shiro", "classic-yuzu",
+  "cyber-jin", "cyber-mei", "cyber-rei", "cyber-rin",
+  "dev-aya", "dev-nene", "dev-sae", "dev-shin",
+  "dungeon-kai", "dungeon-nemu", "dungeon-saya", "dungeon-suzu",
+  "horror-chiyo", "horror-kaya", "horror-ren", "horror-sayo", "horror-shizu", "horror-towa", "horror-tsumugi",
+  "pink-kurumi", "pink-momo", "pink-sora", "pink-yume",
+  "pirate-nagi", "pirate-shiori",
+  "space-kyo", "space-nana", "space-toki", "space-yuri",
+]);
+function wornVoice(clip) {
+  if (state.room?.story || !STYLE_VOICES.includes(clip)) return "";
+  const who = /^[a-z]+-[a-z]+/.exec(myLook()?.who || "")?.[0];
+  return WHO_VOICES.includes(who) ? `./assets/voice/who/${who}/ko-${clip}.mp3?v=1` : "";
+}
 function playStyleVoice(name) {
   const clip = STYLE_VOICE_OF[name];
   // 녹음은 한국어뿐이다. 다른 언어로 볼 때는 글자로만 알린다.
   if (LANG.code !== "ko" || !STYLE_VOICES.includes(clip)) return Promise.resolve();
-  const job = newAnnouncement();
-  const playback = voiceQueueTail.then(() => announcementIsCurrent(job) ? playAudioToEnd(`./assets/voice/${uiStyle()}/ko-${clip}.mp3?v=4`, `voice/${uiStyle()}/${clip}`, true) : undefined);
+  const worn = wornVoice(clip), url = worn || `./assets/voice/${uiStyle()}/ko-${clip}.mp3?v=4`, level = worn ? "who" : `voice/${uiStyle()}/${clip}`, job = newAnnouncement();
+  const playback = voiceQueueTail.then(() => announcementIsCurrent(job) ? playAudioToEnd(url, level, true) : undefined);
   voiceQueueTail = playback.catch(() => {});
   return playback;
 }
@@ -433,7 +449,7 @@ function shuffle(items) {
   return result;
 }
 // 사람 귀에 들리는 크기를 재서 맞춘 값이다. 처음 설정에서 음성 -18, 컷인 소리 -22, 브금 -27, 단추 소리 -38 (LUFS).
-const SOUND_LEVEL = Object.freeze({ start: 0.35, win: 0.34, lose: 0.36, click: 0.37, key: 0.32, made: 1, assassinated: 1.15, speech: .6 });
+const SOUND_LEVEL = Object.freeze({ start: 0.35, win: 0.34, lose: 0.36, click: 0.37, key: 0.32, made: 1, assassinated: 1.15, speech: .6, who: .66 });
 // 녹음한 음성은 파일마다 크기가 달라 하나씩 맞춘다.
 const VOICE_LEVEL = Object.freeze({
   classic: { start: .71, vote: .44, voteEnd: .61, mafiaWin: .83, citizenWin: .41 },
@@ -560,7 +576,7 @@ function stopAnnouncements() {
 }
 
 function playVoice(name) {
-  if (uiStyle() !== "classic") return playStyleVoice(name);
+  if (uiStyle() !== "classic" || (LANG.code === "ko" && wornVoice(STYLE_VOICE_OF[name]))) return playStyleVoice(name);
   const url = VOICE[name];
   if (!url) return Promise.resolve();
   // 녹음된 음성은 한국어뿐이라, 다른 언어로 볼 때는 브라우저 음성으로 읽는다.
@@ -652,7 +668,7 @@ function speechToast(message, voiceName, useBrowserSpeech = false, shown = true)
   if (notice) notice.textContent = message;
   clearTimeout(state.toastTimer);
   state.toastTimer = setTimeout(() => element.classList.remove("visible"), 4000);
-  if (uiStyle() !== "classic") { if (voiceName || useBrowserSpeech) void playStyleVoice(voiceName || message); }
+  if (uiStyle() !== "classic" || (LANG.code === "ko" && wornVoice(STYLE_VOICE_OF[voiceName]))) { if (voiceName || useBrowserSpeech) void playStyleVoice(voiceName || message); }
   else if (LANG.code !== "ko" && (voiceName || useBrowserSpeech)) void speakSystemText(message);
   else if (voiceName && VOICE[voiceName]) void playVoice(voiceName);
   else if (useBrowserSpeech) void speakSystemText(message);

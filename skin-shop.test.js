@@ -38,6 +38,13 @@ test("값은 3,000원에서 100,000원 사이이고, 많이 살수록 따로 살
   assert.deepEqual([SKINS.contains("set-none"), SKINS.contains("who-pirate-none"), SKINS.contains("__proto__"), SKINS.contains("")], [[], [], [], []]);
 });
 
+test("파는 캐릭터는 모두 자기 목소리가 있고, 그 목소리는 이야기에서 나오지 않는다", () => {
+  const game = fs.readFileSync(path.join(__dirname, "game.js"), "utf8"), [, ids] = game.match(/const WHO_VOICES = Object\.freeze\(\[([^\]]*)\]\)/), voiced = ids.match(/[a-z]+-[a-z]+/g) || [], sold = SKINS.contains("all-all").filter((one) => SKINS.kindOf(one) === "who").map(SKINS.pictureOf);
+  for (const id of sold.filter((one) => !/^(space|dev)-(nova|luna|stella|pi|ruby|lint)$/.test(one))) assert.ok(voiced.includes(id), `${id} 목소리 없음`);
+  for (const id of voiced) for (const clip of ["start", "vote", "voteEnd", "mafiaWin", "citizenWin"]) assert.ok(fs.statSync(path.join(__dirname, "assets/voice/who", id, `ko-${clip}.mp3`)).size > 4_000, `${id} ${clip}`);
+  assert.match(game, /function wornVoice\(clip\) \{\s+if \(state\.room\?\.story/);
+});
+
 test("파는 캐릭터는 모두 그림이 있다", () => {
   for (const id of SKINS.contains("all-all")) {
     if (!["who", "dress"].includes(SKINS.kindOf(id))) continue;

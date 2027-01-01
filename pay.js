@@ -111,7 +111,7 @@ function renderSkin(shop, message = "") {
     <div class="pay-price"><span>${escapeText(product.title)}</span><span>${has ? "가지고 있음" : `${product.full > product.price ? `<s>${won(product.full)}</s> ` : ""}${won(product.price)}`}</span></div>
     ${has ? "" : `<p>받는 것: ${skinInside(shop)}. 결제하면 바로 받고, 서비스가 이어지는 동안 계속 씁니다.</p>`}
     ${has || !opensTheme(skinItem).length ? "" : `<p>${opensTheme(skinItem).length > 1 ? "일곱 테마의" : `${product.story ? `${escapeText(product.story)}의 이야기와 ` : ""}${escapeText(SKINS.WORLDS[opensTheme(skinItem)[0]])} 테마의`} ${product.story ? "" : "이야기, "}화면, 음악이 함께 열립니다.</p>`}
-    <p>${["who", "set", "all"].includes(SKINS.kindOf(skinItem)) ? "산 캐릭터는 온라인 대전과 랭킹전에 봇으로도 찾아옵니다. " : ""}모습만 바뀌고 능력에는 영향이 없습니다.</p>${note}
+    <p>${["who", "set", "all"].includes(SKINS.kindOf(skinItem)) ? "캐릭터를 입으면 게임 안내가 그 목소리로 나오고, 온라인 대전과 랭킹전에 봇으로도 찾아옵니다. " : ""}모습만 바뀌고 능력에는 영향이 없습니다.</p>${note}
     <button type="button" class="is-main" id="drawFrame" ${has || !shop.open ? "disabled" : ""}>${has ? "이미 가지고 있습니다" : shop.open ? `${won(product.price)} 결제하기` : "지금은 결제할 수 없습니다"}</button>${back}`;
   document.getElementById("drawFrame").addEventListener("click", beginDraw);
 }
