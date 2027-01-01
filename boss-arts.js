@@ -815,8 +815,9 @@ module.exports = function makeBossArts(engine) {
     // 노래가 난 자리는 지도에 나오지 않는다. 신호가 세지는지 약해지는지만 듣고 찾아가야 기록이 돌아온다. 쓸수록 노래가 자리를 옮긴다.
     signal({ game, boss, hero, now, power }) {
       const until = 45_000 + power * 25_000, ways = ["그대로입니다. 움직여 보세요.", "세지고 있습니다. 이쪽으로 계속 가세요.", "약해지고 있습니다. 다른 쪽으로 가세요."];
-      let moves = power - 1, was = 0, said = "", told = now, over = false;
-      const place = (from, to) => { game.songAt = around(hero.position, from, to); was = far(hero.position, game.songAt); };
+      const sides = ["오른쪽", "오른쪽 아래", "아래쪽", "왼쪽 아래", "왼쪽", "왼쪽 위", "위쪽", "오른쪽 위"];
+      let moves = power - 1, was = 0, said = "", told = now, over = false, hidden = now;
+      const place = (from, to, at = now) => { game.songAt = around(hero.position, from, to); was = far(hero.position, game.songAt); hidden = at; };
       const found = (text, at) => { over = true; game.recordsOffUntil = Math.min(Number(game.recordsOffUntil || 0), at); record(game, at); tellPlayer(hero, text, at, true); };
       place(700, 1_000);
       hush(game, now, until);
@@ -824,12 +825,14 @@ module.exports = function makeBossArts(engine) {
       return { later: every(1_000, until, (at, show) => {
         if (over || !hero.alive) return;
         const away = far(hero.position, game.songAt);
-        if (away <= 200 && moves > 0) { moves -= 1; place(500, 700); said = ""; told = at; return tellPlayer(hero, "노래가 다른 곳으로 옮겨 갔습니다. 다시 찾으세요.", at, true); }
+        if (away <= 200 && moves > 0) { moves -= 1; place(500, 700, at); said = ""; told = at; return tellPlayer(hero, "노래가 다른 곳으로 옮겨 갔습니다. 다시 찾으세요.", at, true); }
         if (away <= 200) { found("노래를 찾았습니다. 잡음이 걷히고 모두의 위치가 기록되었습니다.", at); return show({ spots: [game.songAt] }); }
         if (at - now >= until) { over = true; caught(game, boss, hero, at, power, "노래를 찾지 못했습니다. 잡음에 갇혀 잠시 움직일 수 없습니다."); return show({ spots: [game.songAt] }); }
         // 3초마다 견주고, 달라졌을 때와 오래 그대로일 때만 말한다.
         if (Math.round((at - now) / 1_000) % 3) return;
-        const words = `신호 ${[1_000, 800, 600, 400, 250].filter((reach) => away <= reach).length}칸, ${ways[Math.abs(away - was) < 10 ? 0 : away < was ? 1 : 2]}`;
+        // 한참 헤매면 지도에서 어느 쪽인지도 알려 준다.
+        const way = Math.round(Math.atan2(game.songAt.y - hero.position.y, game.songAt.x - hero.position.x) / (Math.PI / 4)) & 7;
+        const words = `신호 ${[1_000, 800, 600, 400, 250].filter((reach) => away <= reach).length}칸, ${at - hidden >= 20_000 ? `노래는 지도에서 ${sides[way]}에 있습니다.` : ways[Math.abs(away - was) < 10 ? 0 : away < was ? 1 : 2]}`;
         was = away;
         if (words !== said || at - told >= 15_000) { said = words; told = at; tellPlayer(hero, words, at, true); }
       }) };

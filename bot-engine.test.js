@@ -1056,6 +1056,8 @@ test("마피아 게임 마스터는 시민과 틱택토를 두고, 지는 사람
 
 test("건축가는 거리와 관계없이 고른 시설 한 곳만 두 번 옮긴다", () => {
   const { game, use } = makeJobGame("architect");
+  // 식당과 교회는 자리가 그때그때 달라, 옮길 자리에 우연히 겹치지 않게 떨어뜨려 둔다.
+  Object.assign(game.facilities.restaurant, { x: 1_500, y: 4_500 }); Object.assign(game.facilities.church, { x: 3_000, y: 3_000 });
   const places = () => Object.fromEntries(Object.entries(game.facilities).map(([id, { x, y }]) => [id, [x, y]]));
   const before = places();
   for (const bad of [{}, { facilityId: "" }, { facilityId: "constructor" }, { facilityId: "restroom" }]) assert.throws(() => use({ ...bad, x: 100, y: 100 }), /시설을 골라/);
@@ -1918,6 +1920,8 @@ test("보스의 고유 기술은 모두 쓸 수 있고, 빈틈의 설명과 피�
       const song = { ...game.songAt }, side = song.x > 3_000 ? -1 : 1, told = () => hero.privateNotices.at(-1).text; assert.equal(art.spots.length, 0);
       for (const [away, when, bars, way] of [[1_500, 3_500, 0, "약해"], [700, 6_500, 2, "세지고"], [300, 9_500, 4, "세지고"], [500, 12_500, 3, "약해"]]) { hero.position = { x: song.x + side * away, y: song.y }; run(when); assert.ok(told().startsWith(`신호 ${bars}칸`) && told().includes(way), told()); }
       if (round % 2) { hero.position = song; run(14_500); assert.ok(game.recordsOffUntil <= at + 14_500); }
+      // 헤맨 지 20초가 지나면 지도에서 어느 쪽인지 말해 준다.
+      else { run(24_500); assert.ok(told().endsWith(`지도에서 ${side > 0 ? "왼쪽" : "오른쪽"}에 있습니다.`), told()); }
       const now = run(70_500); assert.equal(rooted(hero, now), round % 2 === 0); assert.equal(room.storyArt.spots.length, 1);
     },
     // 선은 1초마다 나아가고, 뚫린 곳에 서 있으면 걸리지 않는다.
