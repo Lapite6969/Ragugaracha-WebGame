@@ -361,12 +361,13 @@
         end: "훈련 종료. 함선의 주인이 바뀌었습니다.|Drill over. The ship has a new owner.|訓練終了。艦の主が替わりました。",
       },
       boss: {
-        4: ["볼트|Bolt|ボルト", "셔틀은 전부 묶었다. 우주에서 걸어갈 텐가?|Every shuttle is locked. Will you walk through space?|シャトルは全部止めた。宇宙を歩いて行くか？", "엔진이… 꺼졌어.|The engine… died.|エンジンが…止まった。"],
-        8: ["이클립스|Eclipse|エクリプス", "산소도, 빛도 내가 끈다. 조용히 잠들어라.|Oxygen and light, I cut both. Sleep quietly.|酸素も光も私が切る。静かに眠れ。", "비상등이… 켜졌다.|The emergency lights… are on.|非常灯が…点いた。"],
-        12: ["오리온|Orion|オリオン", "도망은 불가능하다. 이 별 전체가 내 관할이다.|Escape is impossible. This whole star is under my watch.|逃走は不可能だ。この星すべてが私の管轄だ。", "기록상으로는… 이상 없음.|According to records… nothing wrong.|記録上は…異常なし。"],
-        14: ["팬텀|Phantom|ファントム", "네 산소통 뒤에서, 계속 숨 쉬고 있었어.|I have been breathing right behind your oxygen tank.|お前の酸素ボンベの後ろで、ずっと息をしていた。", "포착… 됐군.|Detected… am I.|捕捉…されたか。"],
-        18: ["헬리오스|Helios|ヘリオス", "별은 죽을 때 가장 아름답다. 너희도 그럴 것이다.|Stars are most beautiful when they die. So will you be.|星は死ぬ時が一番美しい。お前たちもそうなる。", "점화… 실패.|Ignition… failed.|点火…失敗。"],
-        20: ["제로|Zero|ゼロ", "네 화면에 보이는 나는 내가 아니다. 너도 네가 아닐지 모른다.|The me on your screen is not me. You may not be you, either.|画面に映る私は私ではない。お前も、お前ではないかもしれない。", "신호… 소실.|Signal… lost.|信号…消失。"],
+        4: ["볼트|Bolt|ボルト", "17분! 17분만 빨랐으면! 비켜, 이번엔 안 늦어!|Seventeen minutes! If only I'd been seventeen minutes faster! Move, I won't be late this time!|十七分！十七分だけ早けりゃ！どけ、今度は遅れねえ！", "…신호 없이도, 출발해도 되는 거였어?|...I could have left without a signal, all along?|…信号なしで、出発してもよかったのか？"],
+        8: ["이클립스|Eclipse|エクリプス", "보지 마. 보면 세게 돼. 내가 다 가려 줄게.|Don't look. If you look, you'll count. I'll cover them all for you.|見ないで。見たら数えちゃう。全部隠してあげる。", "…하나, 남았네. 저건 아직 안 꺼졌어.|...There's one left. That one hasn't gone out yet.|…一つ、残ってる。あれはまだ消えてない。"],
+        12: ["오리온|Orion|オリオン", "도망자에게 고한다. 이번에는, 놓아주지 않는다.|Hear me, fugitive. This time, I will not let you go.|逃亡者に告ぐ。今度は、見逃さない。", "…또 놓쳤군. 이번에는, 일부러가 아니다.|...Got away again. This time, it was not on purpose.|…また逃げられたな。今度は、わざとではない。"],
+        14: ["팬텀|Phantom|ファントム", "나 여기 있어. 아무도 안 물어봤지만.|I'm right here. Not that anyone asked.|私、ここにいるよ。誰も聞かなかったけど。", "…셌어? 지금, 나까지 셌어?|...Did you count? Did you count me, too, just now?|…数えた？今、私まで数えた？"],
+        18: ["헬리오스|Helios|ヘリオス", "추워. 이리 와. 다 같이 있으면, 안 추워.|It's cold. Come here. If we're all together, it won't be cold.|寒いの。こっちに来て。みんなでいれば、寒くない。", "…아직, 따뜻하네. 이상하다.|...Still warm. How strange.|…まだ、あったかい。変なの。"],
+        20: ["제로|Zero|ゼロ", "한 번 더, 하시겠습니까? 값은 별 하나입니다.|Once more? The price is a single star.|もう一度、いかがですか？お代は星ひとつです。", "…폐점, 하겠습니다.|...We are closed.|…閉店、いたします。"],
+        24: ["열일곱 분의 추적자|Hunter of the Seventeen Minutes|十七分の追跡者", "이번에는 찾는다. 네가 지나는 길, 이백 번 봤어.|This time I'll find you. I've watched your path two hundred times.|今度は見つける。あなたの通る道、二百回見た。", "…손이, 떨리고 있네.|...Your hands are shaking.|…手が、震えてる。"],
       },
     },
     dev: {
@@ -397,12 +398,13 @@
         end: "테스트 전부 실패. 아무도 원인을 못 찾았음.|All tests failed. Nobody found the cause.|テスト全滅。誰も原因を見つけられませんでした。",
       },
       boss: {
-        4: ["데드락|Deadlock|デッドロック", "전부 멈췄음. 영원히 서로를 기다리면 됨.|Everything halted. Wait for each other. Forever.|全部止めた。永遠に互いを待てばいい。", "락이… 해제됨.|Lock… released.|ロックが…解除された。"],
-        8: ["블루스크린|Bluescreen|ブルースクリーン", "저장했음? 안 했으면, 이제 끝임.|Did you save? If not, it is over.|保存した？してないなら、もう終わり。", "재부팅… 됨.|Rebooting… done.|再起動…した。"],
-        12: ["디버거|Debugger|デバッガー", "네 실수는 전부 기록해 뒀음. 312건.|I logged all your mistakes. 312 of them.|君のミスは全部記録してある。312件。", "재현이… 안 됨.|Cannot… reproduce.|再現…できない。"],
-        14: ["글리치|Glitch|グリッチ", "보는 순간, 나는 거기 없음.|The moment you look, I am not there.|見た瞬間、私はそこにいない。", "스택에… 잡힘.|Caught… on the stack.|スタックに…捕まった。"],
-        18: ["리크|Leak|リーク", "계속, 계속 커지는 중. 곧… 다 삼킴.|Growing, still growing. Soon… I swallow it all.|どんどん、どんどん大きくなる。もうすぐ…全部のみ込む。", "회수… 됨…|Reclaimed…|回収…された…。"],
-        20: ["루트|Root|ルート", "관리자는 나임. 너는 이제 손님임.|I am the admin. You are a guest now.|管理者は私。君はもうゲストだ。", "권한… 박탈됨.|Privileges… revoked.|権限…はく奪された。"],
+        4: ["데드락|Deadlock|デッドロック", "움직이지 마. 먼저 움직이는 쪽이, 지는 거임.|Don't move. Whoever moves first loses.|動かないで。先に動いたほうが、負けです。", "…미안했음. 십 년 전부터, 그 말이 하고 싶었음.|...I'm sorry. I've wanted to say that for ten years.|…ごめんなさい。十年前から、それが言いたかった。"],
+        8: ["블루스크린|Bluescreen|ブルースクリーン", "저장했음? 안 했으면, 어제는 없었던 거임.|Did you save? If not, yesterday never happened.|保存しましたか？してないなら、昨日はなかったことです。", "…누가 화 좀 내 줬으면. 조용한 건, 이제 싫음.|...I wish someone would yell at me. I'm tired of the silence.|…誰か、怒ってください。静かなのは、もう嫌です。"],
+        12: ["디버거|Debugger|デバッガー", "틀린 곳에는 빨간 줄. 너도 예외 없음.|Every mistake gets a red line. You are no exception.|間違いには赤線。あなたも例外なしです。", "…한 줄, 놓쳤음. 그런데 왜, 아무도 안 없어짐?|...I missed a line. So why is no one gone?|…一行、見落とした。なのになぜ、誰もいなくならない？"],
+        14: ["글리치|Glitch|グリッチ", "셋 중에 누가 나인지, 맞혀 봐.|Guess which of the three is me.|三人のうち誰が私か、当ててみて。", "…찾았음? 나도, 못 찾았는데.|...You found me? Even I couldn't.|…見つけた？私も、見つけられなかったのに。"],
+        18: ["리크|Leak|リーク", "그거 줘. 그것도. 내가 할게. 전부 할게.|Give me that. That, too. I'll do it. I'll do it all.|それ、ください。それも。私がやります。全部やります。", "…오늘은, 못 하겠음. 와. 말했음.|...I can't do it today. Wow. I said it.|…今日は、できません。わあ。言えた。"],
+        20: ["루트|Root|ルート", "전부 저에게 맡기고, ‘승인’만 눌러 주세요.|Leave everything to me, and just press “Approve.”|全部私に任せて、「承認」だけ押してください。", "…승인이, 취소되었습니다.|...Your approval has been withdrawn.|…承認が、取り消されました。"],
+        24: ["전설의 신입|The Legendary Rookie|伝説の新人", "저, 저기요! 거기 계신 분! 죄송한데, 잡혀 주시면 안 될까요?!|U-Um! Whoever is in there! Sorry, but could you please let me catch you?!|あ、あの！そこにいる方！すみませんが、捕まってもらえませんか？！", "…어라. 이 참치 냄새, 알아요.|...Huh. I know that smell. Tuna.|…あれ。このツナの匂い、知ってます。"],
       },
     },
   };
@@ -525,7 +527,7 @@
       12: "달아나는 것이 없는 하늘.|A sky where nothing runs away.|何も逃げていかない空。",
       14: "누가 내 숨소리를 알아채 주는 것.|For someone to notice my breathing.|誰かが、私の息の音に気づいてくれること。",
       18: "아무도 식지 않게, 다 함께 빛이 되는 것.|To become light together, so no one ever goes cold.|誰も冷えないように、みんなで光になること。",
-      20: "한 번만 더. 모두가 살아 있는 아침.|Once more. A morning when everyone is alive.|もう一度だけ。みんなが生きている朝。",
+      20: "하늘에 남은 마지막 별까지, 전부 파는 것.|To sell every star, down to the last one in the sky.|空に残った最後の星まで、全部売ること。",
     },
     dev: {
       4: "상대가 먼저 놓아주는 것.|For the other one to let go first.|相手が先に手を離すこと。",
@@ -533,7 +535,7 @@
       12: "틀린 것이 하나도 없는 세상.|A world with nothing wrong in it.|間違いがひとつもない世界。",
       14: "“네가 진짜야.” 그 말.|The words “You are the real one.”|「君が本物だよ」という言葉。",
       18: "맡은 일을 내려놓을 곳.|A place to put all this work down.|抱えた仕事を、下ろせる場所。",
-      20: "내가 응원하는 사람이 영원히 빛나는 것.|For the one I cheer for to shine forever.|私の推しが、永遠に輝くこと。",
+      20: "모두가 읽지 않고 누르는 ‘승인’.|Everyone pressing “Approve” without reading.|みんなが、読まずに押す「承認」。",
     },
   };
   // 보스마다 하나뿐인 기술: [원리, 이름, 하는 일]. 49명의 원리는 모두 다르고, boss-arts.js 가 맡는다.

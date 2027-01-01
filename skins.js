@@ -8,7 +8,7 @@
   const PEOPLE = Object.freeze({
     classic: ["classic-mio", "classic-yuzu", "classic-shiro", "classic-haru", "classic-aoi", "classic-chika", "classic-kotone", "classic-jinwoo"], horror: ["horror-sayo", "horror-towa", "horror-shizu", "horror-ren", "horror-kaya", "horror-tsumugi", "horror-chiyo"], pink: ["pink-momo", "pink-sora", "pink-kurumi", "pink-yume"],
     cyber: ["cyber-rei", "cyber-rin", "cyber-mei", "cyber-jin"], dungeon: ["dungeon-kai", "dungeon-suzu", "dungeon-nemu", "dungeon-saya"], pirate: ["pirate-nagi", "pirate-shiori"],
-    space: ["space-nova", "space-luna", "space-stella"], dev: ["dev-pi", "dev-ruby", "dev-lint"],
+    space: ["space-toki", "space-nana", "space-yuri", "space-kyo"], dev: ["dev-shin", "dev-nene", "dev-aya", "dev-sae"],
   });
   // 따로 팔지 않는 친구. 같은 테마의 캐릭터를 산 사람이 있는 방에 함께 온다.
   const FRIENDS = Object.freeze(["pirate-hanabi"]);
@@ -31,7 +31,7 @@
   const isPerson = (id) => Number(id.split("-")[2]) > 20;
   const bossSale = () => BOSS_OPEN;
   // 자기 이야기가 따로 있는 주인공. 첫 번째 사람의 이야기가 그 테마의 기본 이야기다. 여기 없는 테마는 이야기 하나를 모두가 함께 쓴다.
-  const STORIES = Object.freeze({ classic: ["mio", "haru", "aoi"], horror: ["sayo", "ren", "kaya"], pink: ["momo", "yume"], cyber: ["rei", "jin"], dungeon: ["kai", "saya"], pirate: ["nagi", "shiori"] });
+  const STORIES = Object.freeze({ classic: ["mio", "haru", "aoi"], horror: ["sayo", "ren", "kaya"], pink: ["momo", "yume"], cyber: ["rei", "jin"], dungeon: ["kai", "saya"], pirate: ["nagi", "shiori"], space: ["toki", "kyo"], dev: ["shin", "sae"] });
   const FREE = "classic"; // 처음부터 누구나 쓰는 테마. 첫 이야기에서 게임을 배우므로 이야기도 무료다.
   const FREE_STORY = `${FREE}-${STORIES[FREE][0]}`; // 누구나 보는 이야기. 같은 테마라도 다른 주인공의 이야기는 그 캐릭터를 사야 열린다.
   // 캐릭터를 사면 그 테마의 화면, 이야기, 음악이 함께 열린다. 의상과 보스를 산 사람도 같다.

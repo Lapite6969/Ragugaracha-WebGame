@@ -38,8 +38,10 @@ const STORY_TITLES = Object.freeze({
   "cyber-jin": "식은 커피|Cold Coffee|冷めたコーヒー",
   "dungeon-kai": "꼴찌의 지도|The Map of Last Place|最下位の地図",
   "dungeon-saya": "1위의 얼굴|The Face of Number One|一位の顔",
-  space: "산소가 5분 남았다|Five minutes of air left|酸素はあと5分",
-  dev: "로그에 남은 내 이름|My name is in the log|ログに残った私の名前",
+  "space-toki": "열일곱 분|Seventeen Minutes|十七分",
+  "space-kyo": "5분만 더|Five More Minutes|あと五分だけ",
+  "dev-shin": "전설의 신입|The Legendary Rookie|伝説の新人",
+  "dev-sae": "기록에 없음|Not on Record|記録になし",
 });
 // 이 물건을 사면 열리는 이야기의 주인공. 기본 테마의 이야기는 처음부터 무료라 없다.
 function storyOfItem(id) {

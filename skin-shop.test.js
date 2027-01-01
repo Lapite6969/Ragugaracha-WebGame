@@ -40,7 +40,7 @@ test("값은 3,000원에서 100,000원 사이이고, 많이 살수록 따로 살
 
 test("파는 캐릭터는 모두 자기 목소리가 있고, 그 목소리는 이야기에서 나오지 않는다", () => {
   const game = fs.readFileSync(path.join(__dirname, "game.js"), "utf8"), [, ids] = game.match(/const WHO_VOICES = Object\.freeze\(\[([^\]]*)\]\)/), voiced = ids.match(/[a-z]+-[a-z]+/g) || [], sold = SKINS.contains("all-all").filter((one) => SKINS.kindOf(one) === "who").map(SKINS.pictureOf);
-  for (const id of sold.filter((one) => !/^(space|dev)-(nova|luna|stella|pi|ruby|lint)$/.test(one))) assert.ok(voiced.includes(id), `${id} 목소리 없음`);
+  for (const id of sold) assert.ok(voiced.includes(id), `${id} 목소리 없음`);
   for (const id of voiced) for (const clip of ["start", "vote", "voteEnd", "mafiaWin", "citizenWin"]) assert.ok(fs.statSync(path.join(__dirname, "assets/voice/who", id, `ko-${clip}.mp3`)).size > 4_000, `${id} ${clip}`);
   assert.match(game, /function wornVoice\(clip\) \{\s+if \(state\.room\?\.story/);
 });
@@ -109,15 +109,15 @@ test("같은 물건을 다시 누르면 앞의 주문을 이어 쓰고, 저장�
 });
 
 test("가진 스킨만, 맞는 자리에만 쓸 수 있고 빼기도 된다", async (t) => {
-  const { shop, progress, pay } = await setup(t), order = await shop.order(ME, "who-dev-pi", EMAIL);
+  const { shop, progress, pay } = await setup(t), order = await shop.order(ME, "who-dev-shin", EMAIL);
   pay(order); await shop.complete(ME, order.orderId);
-  await assert.rejects(shop.use(ME, "who", "who-dev-ruby"), /가지고 있지 않은/);
-  await assert.rejects(shop.use(ME, "plate", "who-dev-pi"), /가지고 있지 않은/);
-  await assert.rejects(shop.use(ME, "level", "who-dev-pi"), /요청/);
+  await assert.rejects(shop.use(ME, "who", "who-dev-nene"), /가지고 있지 않은/);
+  await assert.rejects(shop.use(ME, "plate", "who-dev-shin"), /가지고 있지 않은/);
+  await assert.rejects(shop.use(ME, "level", "who-dev-shin"), /요청/);
   await shop.use(ME, "who", null);
   assert.equal(progress.look(ME), null);
-  assert.deepEqual((await shop.use(ME, "who", "who-dev-pi")).use, { plate: null, who: "who-dev-pi", fx: null });
-  assert.equal(progress.view(ME).looks.use.who, "who-dev-pi");
+  assert.deepEqual((await shop.use(ME, "who", "who-dev-shin")).use, { plate: null, who: "who-dev-shin", fx: null });
+  assert.equal(progress.view(ME).looks.use.who, "who-dev-shin");
 });
 
 test("주문한 서버와 결제를 확인하는 서버가 달라도 스킨을 받는다", async (t) => {
