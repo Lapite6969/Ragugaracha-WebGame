@@ -1842,7 +1842,7 @@ test("보스의 고유 기술은 모두 쓸 수 있고, 빈틈의 설명과 피�
   const last = (player) => player.positionHistory.at(-1), near = (people, point) => [...people].sort((one, two) => far(one.position, point) - far(two.position, point));
   const inZone = (point, zone) => point.x >= zone.x && point.x < zone.x + zone.w && point.y >= zone.y && point.y < zone.y + zone.h, rooted = (player, now) => Number(player.rootedUntil || 0) > now;
   // 기록을 일부러 끊거나 늦게 남기는 기술
-  const LATE = ["photo", "shade", "coach", "scent", "swap", "party", "panic", "curfew", "vanish", "cards", "masks", "magnify", "seek", "gift", "letter", "eyes", "mark", "potato", "wipe", "pillar", "lava", "shell", "siren", "fireworks", "roster", "lasso", "headcount", "heat", "rewind", "breakpoint", "guise", "steal", "admin", "ring", "overtime"];
+  const LATE = ["photo", "shade", "coach", "scent", "swap", "party", "panic", "curfew", "vanish", "cards", "masks", "magnify", "seek", "gift", "letter", "eyes", "mark", "potato", "wipe", "pillar", "lava", "shell", "siren", "fireworks", "roster", "lasso", "headcount", "heat", "rewind", "breakpoint", "guise", "steal", "admin", "ring", "overtime", "closing", "balance", "chairs", "ink", "signal", "scanline"];
   // 빈틈의 글이 말하는 그대로인지 하나씩 본다.
   const checks = {
     redlight({ boss, hero, living, before, run }) { const now = run(14_500), moved = [boss, ...living].filter((player) => far(last(player).position, before.get(player.id)) > 300); assert.ok(moved.includes(boss) && moved.length === 2 && !moved.includes(hero)); assert.ok(last(boss).at >= now - 500); },
@@ -1887,6 +1887,45 @@ test("보스의 고유 기술은 모두 쓸 수 있고, 빈틈의 설명과 피�
       friend.position = { x: zone.x > 3_000 ? zone.x - 40 : zone.x + zone.w + 40, y: friend.position.y }; run(1_000); assert.ok(inZone(friend.position, zone));
       if (round % 2) { hero.position = { x: clock.x, y: clock.y }; run(2_500); hero.position = { x: zone.x > 3_000 ? zone.x - 200 : zone.x + zone.w + 200, y: hero.position.y }; run(5_000); assert.ok(!inZone(hero.position, zone)); }
       const now = run(30_500); assert.equal(rooted(hero, now), round % 2 === 0);
+    },
+    // 문이 닫힐 때마다 칸이 좁아지고, 끝까지 안에 있어야 벗어난다.
+    closing({ room, boss, hero, bots, art, run }, round) {
+      assert.ok(!inZone(hero.position, art.zones[0])); let wide = Infinity, now = 0;
+      for (const at of [20_500, 33_500, 46_500]) { const [zone] = room.storyArt.zones || []; if (round % 2) { assert.ok(zone.w < wide); wide = zone.w; hero.position = { ...room.storyArt.spots[0] }; } now = run(at); if (at === 20_500) assert.ok([boss, ...bots].some((player) => inZone(player.position, zone))); if (round % 2 === 0) break; }
+      assert.equal(rooted(hero, now), round % 2 === 0); assert.equal(room.storyArt.zones.length, 0);
+    },
+    // 안내에 적힌 수가 실제와 맞고, 딱 맞추면 모두의 위치가 기록된다.
+    balance({ boss, hero, living, bots, art, at, run }, round) {
+      const [zone] = art.zones, told = hero.privateNotices.at(-1).text.match(/\d+/g).map(Number), count = () => [boss, ...bots].filter((player) => player.alive && inZone(player.position, zone)).length;
+      assert.equal(count(), told[1]); assert.notEqual(count() + Number(inZone(hero.position, zone)), told[0]);
+      if (round % 2) hero.position = told[0] > told[1] ? { ...art.spots[0] } : { x: zone.x > 3_000 ? zone.x - 100 : zone.x + zone.w + 100, y: hero.position.y };
+      const now = run(24_500); assert.equal(rooted(hero, now), round % 2 === 0); if (round % 2) assert.ok([boss, ...living].every((player) => last(player).at > at));
+    },
+    // 빈 의자는 하나씩 줄고, 남이 앉은 의자는 지도에서 사라진다.
+    chairs({ room, hero, art, run }, round) {
+      assert.equal(art.spots.length, 4); if (round % 2) hero.position = { ...art.spots[round % 4] };
+      run(8_500); assert.equal(room.storyArt.spots.length, 3); if (round % 2) assert.ok(room.storyArt.spots.some((spot) => far(spot, hero.position) <= 1));
+      const now = run(28_500); assert.equal(rooted(hero, now), round % 2 === 0); assert.equal(room.storyArt.spots.length, 0);
+    },
+    // 표시는 10초 뒤에 사라지고, 외운 자리에 가면 기록이 돌아온다.
+    ink({ room, game, hero, boss, living, art, at, run }, round) {
+      const [mark] = art.spots; assert.ok(far(mark, hero.position) >= 440 && game.recordsOffUntil > at + 30_000);
+      run(10_500); assert.equal(room.storyArt.spots.length, 0); if (round % 2) { hero.position = { x: mark.x, y: mark.y }; run(12_500); assert.ok(game.recordsOffUntil <= at + 12_500 && [boss, ...living].every((player) => last(player).at > at)); }
+      const now = run(35_500); assert.equal(rooted(hero, now), round % 2 === 0); assert.ok(far(room.storyArt.spots[0], mark) <= 1);
+    },
+    // 숨은 자리는 화면에 나오지 않고, 다가가면 세지고 멀어지면 약해진다고 알려 준다.
+    signal({ room, game, hero, art, at, run }, round) {
+      const song = { ...game.songAt }, side = song.x > 3_000 ? -1 : 1, told = () => hero.privateNotices.at(-1).text; assert.equal(art.spots.length, 0);
+      for (const [away, when, bars, way] of [[1_500, 3_500, 0, "약해"], [700, 6_500, 2, "세지고"], [300, 9_500, 4, "세지고"], [500, 12_500, 3, "약해"]]) { hero.position = { x: song.x + side * away, y: song.y }; run(when); assert.ok(told().startsWith(`신호 ${bars}칸`) && told().includes(way), told()); }
+      if (round % 2) { hero.position = song; run(14_500); assert.ok(game.recordsOffUntil <= at + 14_500); }
+      const now = run(70_500); assert.equal(rooted(hero, now), round % 2 === 0); assert.equal(room.storyArt.spots.length, 1);
+    },
+    // 선은 1초마다 나아가고, 뚫린 곳에 서 있으면 걸리지 않는다.
+    scanline({ room, hero, art, run }, round) {
+      assert.equal(art.zones.length, 2); let ever = false; const [one, two] = art.zones, down = one.x === 0 && two.x + two.w === 6_000;
+      if (round % 2) hero.position = down ? { x: (one.w + two.x) / 2, y: hero.position.y } : { x: hero.position.x, y: (one.h + two.y) / 2 };
+      for (let step = 1; step <= 24; step += 1) { const now = run(step * 1_000 + 100); ever ||= rooted(hero, now); }
+      assert.equal(ever, round % 2 === 0); run(25_500); assert.equal((room.storyArt.zones || []).length, 0);
     },
     curfew({ game, hero, run }, round) { const now = run(20_500); assert.equal(rooted(hero, now), round % 2 === 1); assert.ok(Object.values(game.facilities).some((place) => far(place, hero.position) <= 400) === (round % 2 === 1)); },
     vanish({ hero, boss, living, at }) { assert.ok([boss, ...living].every((player) => (player.hiddenUntil > at) === (player !== hero))); assert.ok(last(hero).at >= at); },

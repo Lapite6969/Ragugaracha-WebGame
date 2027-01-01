@@ -31,8 +31,8 @@
     { n: 24, title: "나를 아는 사람|The One Who Knows Me|私を知っている人", fight: true, boss: true, mafia: true, tier: "platinum", goal: "일이 끝나면 바로 자리를 떠나, 기록이 겹치지 않게 하기|Leave right after each kill so your record does not match|終えたらすぐに離れ、記録が重ならないようにする", trait: "한 칸을 골라 모두에게 보여 줍니다|Watches one area and shows it to everyone|1マスを選んで全員に見せます" },
     // 시민 편에서 만나는 인물 보스(기본 테마 아오이 편의 이진우)
     { n: 26, title: "가장 큰 거짓말|The Biggest Lie|いちばん大きなうそ", fight: true, boss: true, tier: "master", goal: "거짓 신고에 속지 말고, 소동이 나기 전의 기록으로 찾기|Ignore the false reports and go by the records from before the panic|うその通報にだまされず、騒ぎの前の記録で探す" },
-    // 새 이웃의 이야기에 나오는 보스(기본 테마 나츠 편의 뮤트, 호러 나오 편의 오버타임)
-    { n: 27, title: "끝나지 않는 밤|The Night That Won't End|終わらない夜", fight: true, boss: true, tier: "master", goal: "표시된 자리로 먼저 가고, 기록이 돌아오면 다시 견주기|Go to the marked spot first, and compare again once the records return|まず印の場所へ行き、記録が戻ったらもう一度見比べる" },
+    // 새 이웃의 이야기에 나오는 보스(뮤트, 오버타임, 라스트콜, 페이오프, 피스트, 블롯, 스태틱, 레거시)
+    { n: 27, title: "끝나지 않는 밤|The Night That Won't End|終わらない夜", fight: true, boss: true, tier: "master", goal: "보스가 기술을 쓰면 시키는 일부터 하고, 기록은 그다음에 견주기|When the boss uses its technique, do what you are told first and compare records after that|ボスが技を使ったら、まず言われたことをして、記録を比べるのはその後" },
   ];
   // 친구의 질문: [질문, 좋은 답, 그 대답, 다른 답, 그 대답, 함께 볼 말과 기록]. 게임에서 이기는 데 꼭 필요한 생각만 묻는다.
   const ASKS = {
@@ -224,6 +224,7 @@
         18: ["팝|Pop|ポップ", "셋 셀 때까지 나만 봐! 하나, 둘…|Look only at me till I count to three! One, two...|三つ数えるまで私だけ見て！いち、に…", "…봤지? 지금, 다 같이 봤지?|...You looked, right? Just now, all of you looked?|…見たよね？今、みんなで見たよね？"],
         20: ["코튼|Cotton|コットン", "읽었으면 대답해. 대답할 때까지, 아무 데도 못 가.|If you read it, answer. Until you do, you're not going anywhere.|読んだなら答えて。答えるまで、どこにも行かせない。", "…실이, 다 풀렸네. 이제 다들 가겠지.|...The thread has all come loose. Now everyone will leave.|…糸が、全部ほどけちゃった。もう、みんな行くんでしょ。"],
         24: ["답장하러 온 고양이|The Cat Who Came to Reply|返事をしに来た猫", "도망쳐 봐라! 답장할 때까지 쫓아간다!|Go on, run! I will chase you until I have replied!|逃げてみなよ！お返事するまで追いかける！", "…찾았다. 늦어서, 미안.|...Found you. Sorry I am late.|…見つけた。遅くなって、ごめん。"],
+        27: ["라스트콜|Last Call|ラストコール", "폐장합니다. 먼저 끝내면, 덜 아파요.|Closing time. If you end it first, it hurts less.|閉園です。先に終わらせれば、あまり痛くない。", "…한 장 더, 있나요. 표.|...Is there one more? A ticket.|…もう一枚、ありますか。切符。"],
       },
     },
     cyber: {
@@ -261,6 +262,7 @@
         18: ["버스트|Burst|バースト", "0이 될 때까지, 같이 있어 줘.|Stay with me until it hits zero.|0になるまで、一緒にいて。", "…안 터졌네. 그런데 왜, 아직 뛰어?|...It didn't go off. Then why is my heart still beating?|…爆発しなかった。なのに、なんでまだ動いてるの？"],
         20: ["널|Null|ヌル", "이름도, 얼굴도, 목소리도. 지우면, 깨끗해집니다.|The name, the face, the voice. Once erased, all is clean.|名前も、顔も、声も。消せば、きれいになります。", "…정리할 이름이, 없습니다.|...There are no names left to clean up.|…整理する名前が、ありません。"],
         24: ["팔에 적는 요원|The Agent With the Written Arm|腕に書く捜査員", "거기 서, 널. 이번엔 내가 깨어 있어.|Stop right there, Null. This time I'm the one who's awake.|止まれ、ヌル。今度は、私が起きてる。", "…식은 커피 냄새. 널한테서, 왜 그 냄새가 나.|...Cold coffee. Null, why do you smell like that?|…冷めたコーヒーの匂い。どうしてヌルから、その匂いがするの。"],
+        27: ["페이오프|Payoff|ペイオフ", "미납이 한 건, 남아 있습니다. …당신입니다.|One account is still unpaid. ...Yours.|未払いが一件、残っています。…あなたです。", "…아무도 문을 안 두드리니까, 조용하더라. 너무.|...No one knocks anymore. It got quiet. Too quiet.|…誰もドアを叩かないと、静かだった。静かすぎた。"],
       },
     },
     dungeon: {
@@ -298,6 +300,7 @@
         18: ["플레어|Flare|フレア", "부러진 검은 전부 녹인다. 부러뜨린 자도.|I melt down every broken sword. And those who broke them.|折れた剣は全部溶かす。折ったやつもだ。", "…안 부러졌구나. 안, 부러졌어.|...It didn't break. It never broke.|…折れてなかったんだな。折れて、なかった。"],
         20: ["미러|Mirror|ミラー", "어느 얼굴이 좋아? 네가 안 떠날 얼굴로 할게.|Which face do you like? I'll wear the one that keeps you here.|どの顔が好き？あなたが行かない顔にするよ。", "…보지 마. 이건, 연습 안 한 얼굴이야.|...Don't look. I never practiced this one.|…見ないで。これは、練習してない顔なの。"],
         24: ["꼴찌의 등불|The Lantern of Last Place|びりの灯り", "거기 있죠. 발자국이, 왼쪽으로 기울어 있어요.|You're in there. Your footprints lean to the left.|そこにいますね。足あとが、左に傾いています。", "…찾았어요. 이번에는, 제가 찾으러 왔어요.|...Found you. This time, I'm the one who came looking.|…見つけました。今度は、僕が探しに来ました。"],
+        27: ["피스트|Feast|フィースト", "앉아요. 국이 식어요. 어서, 앉아요.|Sit down. The soup is getting cold. Please, sit.|座って。スープが冷めるよ。さあ、座って。", "…의자, 하나만. 하나만 두고 가요.|...Just one chair. Leave just one behind.|…椅子を、ひとつだけ。ひとつだけ置いていって。"],
       },
     },
     pirate: {
@@ -335,6 +338,7 @@
         18: ["스파크|Spark|スパーク", "불꽃놀이를 시작하자. 네 배가 첫 번째다.|Let the fireworks begin. Your ship goes first.|花火を始めよう。お前の船が一番目だ。", "화약이… 젖었잖아!|The powder… is wet!|火薬が…湿ってるじゃないか！"],
         20: ["블랙코트|Blackcoat|ブラックコート", "네가 쫓은 것은 유령선이다. 이제 너도 내 선원이다.|What you chased was a ghost ship. Now you are my crew.|お前が追ったのは幽霊船だ。今からお前も私の船員だ。", "바다가… 나를 부르는군.|The sea… calls me.|海が…私を呼んでいる。"],
         24: ["폭풍 선장|Captain Storm|嵐の船長", "항해사! 어디 있어? 스튜 다 식는다!|First mate! Where are you? The stew is getting cold!|航海士！どこ？シチューが冷めちゃう！", "…귀가 빨개졌네. 너도.|...Your ears went red. Just like mine.|…耳、赤くなってる。君もだね。"],
+        27: ["블롯|Blot|ブロット", "그 섬은 없다. 내가 그렇게 그렸다.|There is no such island. I drew it that way.|そんな島はない。私がそう描いた。", "…돌아오는 길은, 그려 둘 걸 그랬어.|...I should have drawn the way back.|…帰り道は、描いておけばよかった。"],
       },
     },
     space: {
@@ -372,6 +376,7 @@
         18: ["헬리오스|Helios|ヘリオス", "추워. 이리 와. 다 같이 있으면, 안 추워.|It's cold. Come here. If we're all together, it won't be cold.|寒いの。こっちに来て。みんなでいれば、寒くない。", "…아직, 따뜻하네. 이상하다.|...Still warm. How strange.|…まだ、あったかい。変なの。"],
         20: ["제로|Zero|ゼロ", "한 번 더, 하시겠습니까? 값은 별 하나입니다.|Once more? The price is a single star.|もう一度、いかがですか？お代は星ひとつです。", "…폐점, 하겠습니다.|...We are closed.|…閉店、いたします。"],
         24: ["열일곱 분의 추적자|Hunter of the Seventeen Minutes|十七分の追跡者", "이번에는 찾는다. 네가 지나는 길, 이백 번 봤어.|This time I'll find you. I've watched your path two hundred times.|今度は見つける。あなたの通る道、二百回見た。", "…손이, 떨리고 있네.|...Your hands are shaking.|…手が、震えてる。"],
+        27: ["스태틱|Static|スタティック", "…들립니까. …들립니까. …들립니까.|...Do you hear me. ...Do you hear me. ...Do you hear me.|…聞こえますか。…聞こえますか。…聞こえますか。", "…들렸구나. 그럼, 이제 됐어.|...You heard me. Then that is enough.|…聞こえたんだ。なら、もういいよ。"],
       },
     },
     dev: {
@@ -409,6 +414,7 @@
         18: ["리크|Leak|リーク", "그거 줘. 그것도. 내가 할게. 전부 할게.|Give me that. That, too. I'll do it. I'll do it all.|それ、ください。それも。私がやります。全部やります。", "…오늘은, 못 하겠음. 와. 말했음.|...I can't do it today. Wow. I said it.|…今日は、できません。わあ。言えた。"],
         20: ["루트|Root|ルート", "전부 저에게 맡기고, ‘승인’만 눌러 주세요.|Leave everything to me, and just press “Approve.”|全部私に任せて、「承認」だけ押してください。", "…승인이, 취소되었습니다.|...Your approval has been withdrawn.|…承認が、取り消されました。"],
         24: ["전설의 신입|The Legendary Rookie|伝説の新人", "저, 저기요! 거기 계신 분! 죄송한데, 잡혀 주시면 안 될까요?!|U-Um! Whoever is in there! Sorry, but could you please let me catch you?!|あ、あの！そこにいる方！すみませんが、捕まってもらえませんか？！", "…어라. 이 참치 냄새, 알아요.|...Huh. I know that smell. Tuna.|…あれ。このツナの匂い、知ってます。"],
+        27: ["레거시|Legacy|レガシー", "이 건은 제가 닫겠습니다. 그래야 그 애가 안 꺼집니다.|I will close this one myself. That keeps the kid from being shut down.|この件は私が閉じます。そうすれば、あの子は消されません。", "…모른다고 해도, 안 꺼지는군요.|...So you can say “I don't know,” and still be left on.|…わからないと言っても、消されないんですね。"],
       },
     },
   };
@@ -502,6 +508,7 @@
       14: "누가 나를 찾아 주는 것.|For someone to come and find me.|誰かが私を見つけてくれること。",
       18: "나를 보고 놀라는 얼굴.|Faces that light up in surprise at me.|私を見て、びっくりする顔。",
       20: "답장 하나.|One reply.|返事をひとつ。",
+      27: "끝나는 날을, 남이 아니라 내가 정하는 것.|To choose the last day myself, before anyone else does.|終わる日を、誰かじゃなく自分で決めること。",
     },
     cyber: {
       4: "아무도 떠나지 못하는 길.|A road no one can leave by.|誰も出ていけない道。",
@@ -510,6 +517,7 @@
       14: "지워지기 30초 전. 그 손을 잡으러 간다.|Thirty seconds before the erasure. I am going back to hold that hand.|消される30秒前。あの手を取りに行く。",
       18: "살아 있다는 느낌. 마지막 1초에만 온다.|The feeling of being alive. It only comes in the last second.|生きている感じ。最後の1秒にだけ来る。",
       20: "이름이 하나도 없는, 깨끗한 명단.|A clean list, without a single name on it.|名前がひとつもない、きれいな名簿。",
+      27: "아무도 문을 두드리러 오지 않는 밤.|A night when no one comes knocking at the door.|誰もドアを叩きに来ない夜。",
     },
     dungeon: {
       4: "이번에는 끝까지 닫혀 있는 문.|A gate that stays shut this time.|今度こそ、最後まで閉じている門。",
@@ -518,6 +526,7 @@
       14: "내 것이 아닌 인생. 누구 것이든 좋다.|A life that is not mine. Anyone's will do.|自分のものじゃない人生。誰のでもいい。",
       18: "부러지지 않는 단 한 자루.|One blade that never breaks.|決して折れない一振り。",
       20: "아무도 등을 돌리지 않는 얼굴.|A face no one ever turns away from.|誰も背を向けない顔。",
+      27: "빈 의자가 하나도 없는 저녁.|A supper without a single empty chair.|空いた椅子がひとつもない夕ごはん。",
     },
     pirate: {
       4: "나를 두고 떠나지 않는 배.|A ship that never leaves without me.|私を置いていかない船。",
@@ -526,6 +535,7 @@
       14: "이 노래를 그만 부르는 것.|To stop singing this song.|この歌を、もう歌わないこと。",
       18: "둘이서 보던 불꽃을 한 번만 더.|Just once more, the fireworks we watched together.|ふたりで見た花火を、もう一度だけ。",
       20: "텅 빈 안을 채워 줄 이름 하나.|One name to fill the empty inside.|空っぽの中を満たす、名前ひとつ。",
+      27: "아무도 찾아오지 못하는, 안전한 섬.|A safe island that no one can ever find.|誰にも見つけられない、安全な島。",
     },
     space: {
       4: "멈추지 않는 것. 멈추면 그날이 따라잡는다.|To never stop. If I stop, that day catches up.|止まらないこと。止まれば、あの日に追いつかれる。",
@@ -534,6 +544,7 @@
       14: "누가 내 숨소리를 알아채 주는 것.|For someone to notice my breathing.|誰かが、私の息の音に気づいてくれること。",
       18: "아무도 식지 않게, 다 함께 빛이 되는 것.|To become light together, so no one ever goes cold.|誰も冷えないように、みんなで光になること。",
       20: "하늘에 남은 마지막 별까지, 전부 파는 것.|To sell every star, down to the last one in the sky.|空に残った最後の星まで、全部売ること。",
+      27: "지워진 말을, 한 번만 들어 주는 것.|For someone to hear the erased words, just once.|消された言葉を、一度だけ聞いてもらうこと。",
     },
     dev: {
       4: "상대가 먼저 놓아주는 것.|For the other one to let go first.|相手が先に手を離すこと。",
@@ -542,9 +553,10 @@
       14: "“네가 진짜야.” 그 말.|The words “You are the real one.”|「君が本物だよ」という言葉。",
       18: "맡은 일을 내려놓을 곳.|A place to put all this work down.|抱えた仕事を、下ろせる場所。",
       20: "모두가 읽지 않고 누르는 ‘승인’.|Everyone pressing “Approve” without reading.|みんなが、読まずに押す「承認」。",
+      27: "“모르겠습니다”라고 말해도 꺼지지 않는 것.|To say “I don't know” and not be shut down for it.|「わかりません」と言っても、消されないこと。",
     },
   };
-  // 보스마다 하나뿐인 기술: [원리, 이름, 하는 일]. 49명의 원리는 모두 다르고, boss-arts.js 가 맡는다.
+  // 보스마다 하나뿐인 기술: [원리, 이름, 하는 일]. 57명의 원리는 모두 다르고, boss-arts.js 가 맡는다.
   // HOLES 는 브론즈와 실버 보스에게만 있는 빈틈이다. 골드 보스부터는 빈틈이 없고, 되풀이할수록 세진다.
   const ARTS = {
     classic: {
@@ -573,6 +585,7 @@
       14: ["seek", "꼭꼭 숨어라|Hide and Seek|かくれんぼ", "술래가 되어 숫자를 셉니다. 멀리 숨지 못한 사람은 들켜서 붙잡힙니다.|Becomes the seeker and starts counting. Anyone who fails to get far enough is caught.|鬼になって数を数えます。遠くへ隠れられなかった人は、見つかって捕まります。"],
       18: ["gift", "깜짝 선물 상자|Surprise Boxes|びっくり箱", "내 둘레에 선물 상자를 떨어뜨립니다. 24초 안에 열지 않으면 모두 터집니다.|Drops gift boxes all around you. Any left unopened after 24 seconds explode.|あなたのまわりにプレゼント箱を落とします。24秒以内に開けないと、全部はじけます。"],
       20: ["letter", "답장 없는 편지|The Unanswered Letter|返事のない手紙", "첫 편지에는 답장해야 하고, 다음 편지에는 침묵해야 합니다. 어기면 실로 묶습니다.|You must answer the first letter and stay silent for the next. Break the rule and you are tied up.|最初の手紙には返事を、次の手紙には沈黙を。破ると糸で縛られます。"],
+      27: ["closing", "문 닫는 시간|Closing Time|閉園の時間", "안전한 칸이 한 번씩 좁아집니다. 문이 닫힐 때 밖에 있으면 붙잡힙니다.|The safe area shrinks again and again. Be outside when the doors close and you are held.|安全な範囲が少しずつ狭くなります。扉が閉まる時に外にいると捕まります。"],
     },
     cyber: {
       4: ["jam", "교통 정체|Gridlock|グリッドロック", "둘레의 사람들을 길에 세우고 20초 동안 막습니다.|Traps the people around it in traffic for 20 seconds.|まわりの人たちを道に止め、20秒間ふさぎます。"],
@@ -581,6 +594,7 @@
       14: ["mark", "잔상|Afterimage|残像", "내 둘레 네 곳에 잔상을 남깁니다. 20초 뒤 모두 터지고, 그 가운데 한 곳에 나타납니다.|Leaves four afterimages around you. They all burst 20 seconds later, and it appears at one of them.|あなたのまわり4か所に残像を残します。20秒後にすべてはじけ、そのどこかに現れます。"],
       18: ["potato", "시한장치 돌리기|Pass the Timer|時限装置まわし", "시한장치를 나에게 던집니다. 터지기 전에 다른 사람에게 넘겨야 합니다.|Throws a timer at you. Pass it to someone else before it goes off.|時限装置をあなたに投げます。爆発する前に、ほかの人へ渡さなければなりません。"],
       20: ["wipe", "덮어쓰기|Overwrite|上書き", "모두의 기록을 지우고, 새 기록도 한동안 남지 않게 합니다.|Erases everyone's records and stops new ones for a while.|全員の記録を消し、新しい記録もしばらく残らなくします。"],
+      27: ["balance", "잔액 맞추기|Balancing the Books|帳尻合わせ", "표시된 칸에는 정해진 수의 사람만 있어야 합니다. 들어가거나 나가서 수를 맞춥니다.|The marked area must hold an exact number of people. Step in or out to make the count right.|印の範囲には、決まった数の人だけがいなければなりません。入るか出るかして数を合わせます。"],
     },
     dungeon: {
       4: ["push", "성문 돌진|Gate Charge|城門の突進", "철문 방패로 가까운 사람들을 멀리 밀어냅니다.|Rams everyone nearby far away with an iron gate shield.|鉄の門の盾で、近くの人たちを遠くへ押し飛ばします。"],
@@ -589,6 +603,7 @@
       14: ["shadow", "그림자 갈아입기|Change of Shadow|影の着替え", "모두의 그림자를 바꿔 입힙니다. 기록에 남는 자리가 모두 다른 사람의 것이 됩니다.|Swaps everyone's shadows. Every place on the record belongs to someone else.|全員の影を入れ替えます。記録に残る場所が、すべてほかの人のものになります。"],
       18: ["lava", "용암 고리|Ring of Lava|溶岩の輪", "내 발밑부터 용암을 끓입니다. 12초 뒤 솟고, 둘레의 칸까지 번집니다.|Boils lava under your feet. It erupts after 12 seconds and spreads to the areas around.|あなたの足元から溶岩を沸かします。12秒後に噴き出し、まわりのマスへ広がります。"],
       20: ["mirror", "뒤집힌 거울|The Flipped Mirror|裏返しの鏡", "모두의 기록을 좌우로, 위아래로 뒤집습니다. 두 번째부터는 사람까지 뒤집습니다.|Flips everyone's records left to right, then upside down. From the second time on, it flips the people too.|全員の記録を左右に、上下に裏返します。二回目からは、人まで裏返します。"],
+      27: ["chairs", "빈 의자|The Empty Chair|空いた椅子", "의자를 늘어놓고 모두를 앉힙니다. 자리가 다 차기 전에 앉아서 일어나지 않아야 합니다.|Sets out chairs and seats everyone. Take one before they are all full, and do not get up.|椅子を並べて全員を座らせます。全部埋まる前に座り、立ち上がってはいけません。"],
     },
     pirate: {
       4: ["bind", "닻 내리기|Drop Anchor|錨下ろし", "거대한 닻이 가장 가까운 칸을 20초 동안 붙잡습니다.|A giant anchor holds the nearest area for 20 seconds.|巨大な錨が、近くの1マスを20秒間つなぎとめます。"],
@@ -597,6 +612,7 @@
       14: ["siren", "안개 노래|Song of the Mist|霧の歌", "노래로 모두를 소용돌이로 끌어당깁니다. 달아나지 못하면 빨려 듭니다.|Its song drags everyone toward a whirlpool. Fail to get away and you are pulled in.|歌で全員を渦へ引き寄せます。逃げきれないと、吸い込まれます。"],
       18: ["fireworks", "삐뚤어진 불꽃|Crooked Fireworks|曲がった花火", "혼자 있는 사람과 모여 있는 사람을 번갈아 불꽃으로 날려 보냅니다.|Blows away those who are alone, then those who are together, in turns.|ひとりでいる人と、集まっている人を、花火で交互に吹き飛ばします。"],
       20: ["roster", "젖은 명부|The Wet Roster|濡れた名簿", "명부에 내 이름을 적습니다. 30초 안에 등불로 지우지 못하면 유령선으로 끌고 갑니다.|Writes your name on the roster. Erase it at a lantern within 30 seconds, or be taken to the ghost ship.|名簿にあなたの名前を書きます。30秒以内に灯りで消せなければ、幽霊船へ連れていきます。"],
+      27: ["ink", "지도에 쏟은 잉크|Ink on the Map|地図にこぼしたインク", "표시를 잠깐 보여 준 뒤 잉크로 덮습니다. 외운 자리로 찾아가야 합니다. 쓸수록 외울 곳이 늘어납니다.|Shows marks for a moment, then covers them in ink. Go to the spots from memory. Each use adds more to remember.|印を少しだけ見せてから、インクで隠します。覚えた場所へ行かなければなりません。使うほど、覚える場所が増えます。"],
     },
     space: {
       4: ["streak", "전속력|Full Burn|全速力", "몇 초 사이에 세 곳을 스쳐 지나갑니다.|Streaks past three places within seconds.|数秒のうちに、三つの場所を駆け抜けます。"],
@@ -605,6 +621,7 @@
       14: ["headcount", "인원 점검|Headcount|人数確認", "모두를 세우고 인원을 셉니다. 그동안 혼자 있는 사람에게 다가갑니다.|Stops everyone for a headcount, and walks toward whoever is alone.|全員を止めて人数を数えます。その間に、ひとりでいる人へ近づきます。"],
       18: ["heat", "별의 온도|Heat of a Star|星の温度", "별을 달굽니다. 멈춰 있는 사람은 점점 뜨거워지다가 불에 뎁니다.|Heats the star. Anyone who stands still gets hotter and hotter until they burn.|星を熱します。止まっている人はだんだん熱くなり、やけどします。"],
       20: ["rewind", "영 번째 아침|The Zeroth Morning|ゼロ番目の朝", "모두를 조금 전의 자리로 되돌리고, 그 사이의 기록을 없던 일로 만듭니다.|Sends everyone back to where they just were, and undoes the records in between.|全員を少し前の場所へ巻き戻し、その間の記録をなかったことにします。"],
+      27: ["signal", "잡음 속의 노래|A Song in the Static|雑音の中の歌", "숨은 노래가 모두의 기록을 덮습니다. 신호가 세지는 쪽으로 가서 찾아야 걷힙니다.|A hidden song covers everyone's records. Follow the signal as it grows stronger to clear it away.|隠れた歌が全員の記録を覆います。信号が強くなる方へ行き、見つけると晴れます。"],
     },
     dev: {
       4: ["deadlock", "서로 기다리기|Mutual Wait|相互待ち", "두 사람씩 서로 붙잡고 멈추게 합니다.|Makes people hold on to each other in pairs, unable to move.|二人ずつ互いをつかませ、動けなくします。"],
@@ -613,6 +630,7 @@
       14: ["guise", "중복 복사|Duplicate Copy|重複コピー", "나를 뺀 모두의 이름을 ‘복사본’으로 바꾸고, 기록도 잠시 멈춥니다.|Renames everyone but you “Copy”, and pauses the records.|あなた以外の全員の名前を「コピー」に変え、記録もしばらく止めます。"],
       18: ["steal", "메모리 누수|Memory Leak|メモリリーク", "모두의 직업 능력과 건물을 함께 멈춥니다. 쓸수록 오래 멈춥니다.|Shuts down every ability and every building. Each use lasts longer.|全員の職業スキルと建物を一緒に止めます。使うたびに長くなります。"],
       20: ["admin", "관리자 권한|Admin Rights|管理者権限", "모든 건물의 자리를 서로 바꾸고 잠급니다. 내 능력도 함께 잠급니다.|Swaps every building around and locks them, along with your ability.|すべての建物の場所を入れ替えてロックします。あなたの能力も一緒にロックします。"],
+      27: ["scanline", "주사선|The Scan Line|走査線", "긴 선이 지도를 훑고 지나갑니다. 선이 뚫린 곳에 서 있어야 합니다. 쓸수록 선이 늘어납니다.|A long line sweeps across the map. Stand where the line is broken. Each use adds more lines.|長い線が地図をなぞって通り過ぎます。線が途切れた所に立っていなければなりません。使うほど線が増えます。"],
     },
   };
   const HOLES = {
@@ -637,12 +655,12 @@
   const PHASES = {
     classic: { 27: "(노란 쪽지) 조용히. 조용히. 조용히.|(A yellow note) Quiet. Quiet. Quiet.|（黄色いメモ）静かに。静かに。静かに。", 4: "버스 전부 세워! 이제 걸어 보시지!|Stop every bus! Try walking now!|バスを全部止めろ！歩いてみな！", 8: "불 끈다. 이제 나만 보이지.|Lights out. Now only I can see.|明かりを消す。見えるのは俺だけだ。", 12: "이 냄새… 딸기잼이군요.|That smell… strawberry jam.|このにおい…いちごジャムですね。", 14: "야옹. 방금 뒤에 있었는데.|Meow. I was right behind you.|にゃオ。今、後ろにいたのに。", 18: "초대장 받았지? 이번에는 다 올 거지?|You got my invitation, right? You'll all come this time?|招待状、届いたよね？今度はみんな来てくれるよね？", 20: "네 지도에 있는 나, 정말 나일까?|The me on your map. Is it really me?|地図の中の私は、本当に私かな？", 3: "여기까지 오다니. 이제 봐주지 않아!|You made it this far. No more mercy!|ここまで来たか。もう手加減はしない！", 26: "불이야! 다들 뛰세요!|Fire! Everybody run!|火事だ！みんな逃げて！" },
     horror: { 27: "연장. 연장. 아무도. 집에 안 가요.|Extended. Extended. Nobody. Goes home.|延長。延長。誰も。帰りません。", 4: "말들이 모두 멈췄다. 네 발소리만 남았어.|The horses have all stopped. Only your steps remain.|馬は皆止まった。残るはお前の足音だけ。", 8: "마지막 촛불도… 내 것이다.|The last candle… is mine too.|最後のろうそくも…私のものだ。", 12: "종이 울렸다. 이제 아무도 나가지 못한다.|The bell has rung. No one leaves now.|鐘が鳴った。もう誰も出られない。", 14: "뒤를… 돌아보지 마라.|Do not… look back.|後ろを…振り返るな。", 18: "자, 천막을 섞어 볼까. 어디에 있는지 맞혀 보렴.|Now, shall we shuffle the tents? Guess where I am.|さあ、テントを混ぜようか。どこにいるか当ててごらん。", 20: "이름을 불러 줄 사람이… 있기는 한가?|Is there anyone… who would call your name?|名前を呼んでくれる人は…いるのか？", 3: "아침은… 오지 않는다.|Morning… will not come.|朝は…来ない。" },
-    pink: { 4: "한번 안으면 절대 안 놓을 거다냥!|Once I hug you, I never let go, nya!|一度抱きしめたら、絶対に離さないにゃ！", 8: "불 끄면 잠이 솔솔 온다냥~|Lights off, sleepy time, nya~|明かりを消すと眠くなるにゃ〜", 12: "혼자 있는 애, 딱 걸렸다냥!|All alone? Caught you, nya!|ひとりぼっちの子、見つけたにゃ！", 14: "숨바꼭질 시작이다냥!|Hide and seek starts now, nya!|かくれんぼ開始にゃ！", 18: "선물이다냥! 빨리 안 열면 터진다냥!|A present, nya! Open it fast or it pops!|プレゼントにゃ！早く開けないとはじけるにゃ！", 20: "내 편지, 읽고도 왜 답장 안 하냥?|You read my letter. Why no reply, nya?|私の手紙、読んだのにどうして返事をくれないにゃ？", 3: "이제 진짜로 심술부릴 거다냥!|Now I will be really mean, nya!|もう本気でいじわるするにゃ！" },
-    cyber: { 4: "도시 신호 전부 빨간불이다.|Every light in the city is red now.|街の信号は全部赤だ。", 8: "정전 시작. 예쁘게 꺼져 줘.|Blackout time. Go dark for me.|停電開始。きれいに消えて。", 12: "구역 고정. 카메라 전부 돌려.|Zone locked. Turn every camera.|区域固定。カメラを全部向けろ。", 14: "신호 끊는다. 찾아봐.|Cutting my signal. Find me.|信号を切る。探してみろ。", 18: "타이머 돌린다. 네 차례는 언제일까?|Passing the timer. When is it your turn?|タイマーを回すよ。君の番はいつかな？", 20: "어제까지의 너, 전부 지웠어.|I erased all of you up to yesterday.|昨日までの君、全部消したよ。", 3: "안전장치 해제. 끝까지 간다.|Safety off. All the way now.|安全装置解除。最後まで行く。" },
-    dungeon: { 4: "비켜라! 이 문은 다시 열리지 않는다!|Stand aside! This gate will never open again!|どけ！この門は二度と開かぬ！", 8: "횃불을 꺼라. 앙코르가 시작된다.|Put out the torches. The encore begins.|松明を消せ。アンコールの始まりだ。", 12: "빛이여, 거짓이 선 자리를 가리켜라.|Light, point to where the lie stands.|光よ、偽りの立つ場所を示せ。", 14: "그림자가 되어 주지.|I shall become shadow.|影となろう。", 18: "네 발밑이 제일 잘 타겠다!|Your spot will burn the best!|お前の足元が一番よく燃えるぞ！", 20: "어느 얼굴이 진짜인지 맞혀 보아라.|Guess which face is real.|どの顔が本物か当ててみよ。", 3: "겨우 몸풀기는 끝났다!|The warm-up is over!|準備運動は終わりだ！" },
-    pirate: { 4: "모든 배, 닻을 내려라!|All ships, drop anchor!|全船、錨を下ろせ！", 8: "등대를 껐다. 암초나 조심해라!|The lighthouse is out. Mind the rocks!|灯台は消した。岩礁に気をつけな！", 12: "이 바다를 봉쇄한다. 망원경 조준!|I blockade these waters. Aim the spyglass!|この海を封鎖する。望遠鏡を向けろ！", 14: "…들리면, 이쪽으로 와.|...If you can hear it, come this way.|…聞こえたら、こっちへおいで。", 18: "혼자 있는 사람이 제일 높이 날아가!|Whoever's alone flies the highest!|ひとりでいる人が、いちばん高く飛ぶよ！", 20: "여기 적힌 이름, 네가 아는 이름이지?|The names written here. You know them, don't you?|ここに書かれた名前、知っている名前だろう？", 3: "전부 대포 장전! 끝을 내자!|Load every cannon! Let us end this!|全砲装填！決着をつけるぞ！" },
-    space: { 4: "셔틀은 다 세웠다. 나만 빼고.|Every shuttle is stopped. Except me.|シャトルは全部止めた。俺を除いてな。", 8: "주 전원 차단. 암흑을 즐겨라.|Main power cut. Enjoy the dark.|主電源を遮断。暗闇を楽しめ。", 12: "달아나는 별은 반드시 잡힌다.|A star that runs is always caught.|逃げる星は、必ず捕まる。", 14: "인원을 셉니다. …한 명, 모자라네요.|Counting heads. ...One is missing.|人数を数えます。…一人、足りませんね。", 18: "가까이 와. 따뜻해질 거야.|Come closer. You'll be warm.|近くへおいで。暖かくなるよ。", 20: "다시 하자. 처음부터.|Let's do it again. From the start.|もう一度やろう。最初から。", 3: "출력 최대. 이제 시작이다.|Maximum output. Now it begins.|出力最大。ここからだ。" },
-    dev: { 4: "모든 경로에 락 걸었음.|Locked every route.|全経路にロックをかけました。", 8: "강제 종료함. 화면 꺼짐.|Forced shutdown. Screen off.|強制終了。画面オフ。", 12: "이 구간 로그 전부 켰음.|Turned on every log in this section.|この区間のログを全部有効にしました。", 14: "복사 완료. 어느 쪽이 원본이게?|Copy complete. Which one is the original?|コピー完了。どっちが原本でしょう？", 18: "네 몫까지 전부 새어 나가는 중.|Everything of yours is leaking out too.|あなたの分まで、全部漏れ出しています。", 20: "이 건물, 권한으로 옮겼음.|Moved this building. I have the rights.|この建物、権限で移しました。", 3: "예외 처리 끔. 끝까지 감.|Exception handling off. Going all the way.|例外処理オフ。最後まで行きます。" },
+    pink: { 27: "자, 문 닫습니다. 안에 있을 사람만, 남으세요.|Doors closing. Only stay if you mean to stay.|では、閉めます。中にいる人だけ、残ってください。", 4: "한번 안으면 절대 안 놓을 거다냥!|Once I hug you, I never let go, nya!|一度抱きしめたら、絶対に離さないにゃ！", 8: "불 끄면 잠이 솔솔 온다냥~|Lights off, sleepy time, nya~|明かりを消すと眠くなるにゃ〜", 12: "혼자 있는 애, 딱 걸렸다냥!|All alone? Caught you, nya!|ひとりぼっちの子、見つけたにゃ！", 14: "숨바꼭질 시작이다냥!|Hide and seek starts now, nya!|かくれんぼ開始にゃ！", 18: "선물이다냥! 빨리 안 열면 터진다냥!|A present, nya! Open it fast or it pops!|プレゼントにゃ！早く開けないとはじけるにゃ！", 20: "내 편지, 읽고도 왜 답장 안 하냥?|You read my letter. Why no reply, nya?|私の手紙、読んだのにどうして返事をくれないにゃ？", 3: "이제 진짜로 심술부릴 거다냥!|Now I will be really mean, nya!|もう本気でいじわるするにゃ！" },
+    cyber: { 27: "잔액을 맞추겠습니다. 한 명이라도 남으면, 전부 다시.|Balancing the books. One too many, and we start over.|帳尻を合わせます。一人でも余れば、全部やり直し。", 4: "도시 신호 전부 빨간불이다.|Every light in the city is red now.|街の信号は全部赤だ。", 8: "정전 시작. 예쁘게 꺼져 줘.|Blackout time. Go dark for me.|停電開始。きれいに消えて。", 12: "구역 고정. 카메라 전부 돌려.|Zone locked. Turn every camera.|区域固定。カメラを全部向けろ。", 14: "신호 끊는다. 찾아봐.|Cutting my signal. Find me.|信号を切る。探してみろ。", 18: "타이머 돌린다. 네 차례는 언제일까?|Passing the timer. When is it your turn?|タイマーを回すよ。君の番はいつかな？", 20: "어제까지의 너, 전부 지웠어.|I erased all of you up to yesterday.|昨日までの君、全部消したよ。", 3: "안전장치 해제. 끝까지 간다.|Safety off. All the way now.|安全装置解除。最後まで行く。" },
+    dungeon: { 27: "왜 일어나요. 아직, 한 그릇도 안 비웠는데.|Why are you getting up? No one has finished a single bowl.|どうして立つの。まだ、一杯も空いていないのに。", 4: "비켜라! 이 문은 다시 열리지 않는다!|Stand aside! This gate will never open again!|どけ！この門は二度と開かぬ！", 8: "횃불을 꺼라. 앙코르가 시작된다.|Put out the torches. The encore begins.|松明を消せ。アンコールの始まりだ。", 12: "빛이여, 거짓이 선 자리를 가리켜라.|Light, point to where the lie stands.|光よ、偽りの立つ場所を示せ。", 14: "그림자가 되어 주지.|I shall become shadow.|影となろう。", 18: "네 발밑이 제일 잘 타겠다!|Your spot will burn the best!|お前の足元が一番よく燃えるぞ！", 20: "어느 얼굴이 진짜인지 맞혀 보아라.|Guess which face is real.|どの顔が本物か当ててみよ。", 3: "겨우 몸풀기는 끝났다!|The warm-up is over!|準備運動は終わりだ！" },
+    pirate: { 27: "지도를 덮는다. 외운 길만 남겨라.|I am covering the map. Keep only the way you remember.|地図を塗りつぶす。覚えた道だけ、残しな。", 4: "모든 배, 닻을 내려라!|All ships, drop anchor!|全船、錨を下ろせ！", 8: "등대를 껐다. 암초나 조심해라!|The lighthouse is out. Mind the rocks!|灯台は消した。岩礁に気をつけな！", 12: "이 바다를 봉쇄한다. 망원경 조준!|I blockade these waters. Aim the spyglass!|この海を封鎖する。望遠鏡を向けろ！", 14: "…들리면, 이쪽으로 와.|...If you can hear it, come this way.|…聞こえたら、こっちへおいで。", 18: "혼자 있는 사람이 제일 높이 날아가!|Whoever's alone flies the highest!|ひとりでいる人が、いちばん高く飛ぶよ！", 20: "여기 적힌 이름, 네가 아는 이름이지?|The names written here. You know them, don't you?|ここに書かれた名前、知っている名前だろう？", 3: "전부 대포 장전! 끝을 내자!|Load every cannon! Let us end this!|全砲装填！決着をつけるぞ！" },
+    space: { 27: "볼륨을 올립니다. 이래도, 안 들려요?|Turning up the volume. Can you hear me now?|音量を上げます。これでも、聞こえませんか？", 4: "셔틀은 다 세웠다. 나만 빼고.|Every shuttle is stopped. Except me.|シャトルは全部止めた。俺を除いてな。", 8: "주 전원 차단. 암흑을 즐겨라.|Main power cut. Enjoy the dark.|主電源を遮断。暗闇を楽しめ。", 12: "달아나는 별은 반드시 잡힌다.|A star that runs is always caught.|逃げる星は、必ず捕まる。", 14: "인원을 셉니다. …한 명, 모자라네요.|Counting heads. ...One is missing.|人数を数えます。…一人、足りませんね。", 18: "가까이 와. 따뜻해질 거야.|Come closer. You'll be warm.|近くへおいで。暖かくなるよ。", 20: "다시 하자. 처음부터.|Let's do it again. From the start.|もう一度やろう。最初から。", 3: "출력 최대. 이제 시작이다.|Maximum output. Now it begins.|出力最大。ここからだ。" },
+    dev: { 27: "처음부터 한 줄씩 읽습니다. 숨은 줄은, 없습니다.|Reading from the top, line by line. No line stays hidden.|最初から一行ずつ読みます。隠れた行は、ありません。", 4: "모든 경로에 락 걸었음.|Locked every route.|全経路にロックをかけました。", 8: "강제 종료함. 화면 꺼짐.|Forced shutdown. Screen off.|強制終了。画面オフ。", 12: "이 구간 로그 전부 켰음.|Turned on every log in this section.|この区間のログを全部有効にしました。", 14: "복사 완료. 어느 쪽이 원본이게?|Copy complete. Which one is the original?|コピー完了。どっちが原本でしょう？", 18: "네 몫까지 전부 새어 나가는 중.|Everything of yours is leaking out too.|あなたの分まで、全部漏れ出しています。", 20: "이 건물, 권한으로 옮겼음.|Moved this building. I have the rights.|この建物、権限で移しました。", 3: "예외 처리 끔. 끝까지 감.|Exception handling off. Going all the way.|例外処理オフ。最後まで行きます。" },
   };
   // 단계가 바뀔 때 친구가 알려 주는 다음 할 일. 한 번에 하나만 말한다.
   const ADVICE = {

@@ -1,5 +1,5 @@
 "use strict";
-// 보스 51명의 고유 기술. 이름과 설명은 story-words.js 의 ARTS 에 있다. 51명의 원리는 모두 다르다.
+// 보스 57명의 고유 기술. 이름과 설명은 story-words.js 의 ARTS 에 있다. 57명의 원리는 모두 다르다.
 // 브론즈와 실버 보스(4편, 8편)의 기술에는 배우는 사람을 위한 빈틈이 있다. 글은 HOLES 에 있고, 거리와 시간이 늘 맞아야 한다.
 // 골드 보스부터는 빈틈이 없다. 기술은 되풀이할수록 세지고, 피하지 못하면 붙잡힌다. 누가 썼는지는 기록으로 드러나지 않는다.
 // bot-engine.test.js 가 빈틈의 글과 실제가 맞는지, 그리고 빈틈 없는 기술에서 보스가 도드라지지 않는지를 잰다.
@@ -59,6 +59,10 @@ module.exports = function makeBossArts(engine) {
     for (const player of people) if (player.alive) { shove(boss, player, blow(player), now, text); if (player === hero) hold(game, hero, now + lasts, now); }
     if (people.length) blur(game, now);
   }
+  // 칸 안의 아무 자리
+  const within = (zone) => ({ x: Math.round(zone.x + 20 + Math.random() * (zone.w - 40)), y: Math.round(zone.y + 20 + Math.random() * (zone.h - 40)) });
+  // 피하지 못한 주인공은 붙잡히고, 그 자리를 보스가 안다.
+  function caught(game, boss, hero, now, power, text) { hold(game, hero, now + 6_000 + power * 2_000, now, text); sight(boss, hero, now); strike(boss, now); }
   const LIES = ["범인을 봤어요! 여기예요!|I saw the killer! Over here!|犯人を見ました！ここです！", "여기 사람이 쓰러져 있어요!|Someone is down over here!|ここに人が倒れています！", "방금 누가 칼을 들고 뛰어갔어요!|Someone just ran past with a knife!|今、誰かがナイフを持って走っていきました！", "도망쳐요! 바로 뒤에 있어요!|Run! They're right behind you!|逃げて！すぐ後ろにいます！"];
   const REPLIES = [
     "편지 받았어. 나 여기 있어.|Got your letter. I'm here.|手紙、受け取ったよ。ここにいるよ。", "답장이야. 잘 지내?|Here's my reply. How are you?|返事だよ。元気？", "읽었어. 고마워.|I read it. Thank you.|読んだよ。ありがとう。", "늦어서 미안. 답장할게.|Sorry I'm late. Here's my reply.|遅くなってごめん。返事するね。",
@@ -160,6 +164,7 @@ module.exports = function makeBossArts(engine) {
         if (over || !hero.alive) return;
         over = true;
         game.mutedUntil = 0;
+    game.songAt = null;
         hold(game, hero, at + 6_000 + power * 2_000, at, "전화를 받지 못했습니다. 벨 소리에 잠시 움직일 수 없습니다.");
         sight(boss, hero, at);
         strike(boss, at);
@@ -385,6 +390,29 @@ module.exports = function makeBossArts(engine) {
       people.forEach((player, index) => say(game, player, lines[index % lines.length], now, randomInt(3_000, 17_000)));
       return { later: [[20_000, judge(true)], [22_000, quiet], [37_000, judge(false)], ...(power > 1 ? [[39_000, hurry], [49_000, judge(true)]] : [])] };
     },
+    // 문이 닫힐 때마다 안전한 칸이 좁아진다. 밖에 남으면 붙잡힌다. 두 번째 쓸 때부터는 다음 칸이 옆으로 옮겨 간다.
+    closing({ game, boss, hero, others, now, power }) {
+      const people = [boss, ...others], halves = power > 2 ? [500, 320, 200, 130] : [500, 320, 200];
+      let gate = around(hero.position, 750, 1_000), zone = square(gate, halves[0]), turn = 0, over = false;
+      const shut = (at, show) => {
+        if (over) return;
+        const late = struck(people, hero, (player) => !inZone(player.position, zone));
+        for (const player of people) if (player !== hero && player.alive && !inZone(player.position, zone)) shove(boss, player, late.includes(player) ? blow(player) : within(zone), at, late.includes(player) ? "문이 닫혀 멀리 밀려났습니다." : "");
+        blur(game, at);
+        turn += 1;
+        over = late.includes(hero) || turn === halves.length || !hero.alive;
+        if (late.includes(hero)) caught(game, boss, hero, at, power, "문이 닫혔습니다. 밖에 남아 잠시 움직일 수 없습니다.");
+        else if (over) tellPlayer(hero, "마지막 문이 닫힐 때까지 안에 남았습니다.", at, true);
+        if (over) return show({ spots: [], zones: [] });
+        if (power > 1) { const slide = halves[turn - 1] - halves[turn]; gate = clampToWorld({ x: gate.x + randomInt(-slide, slide), y: gate.y + randomInt(-slide, slide) }); }
+        zone = square(gate, halves[turn]);
+        tellPlayer(hero, "칸이 더 좁아졌습니다. 13초 안에 표시된 칸으로 들어가세요.", at, true);
+        show({ spots: [gate], zones: [zone] });
+      };
+      blur(game, now);
+      tellPlayer(hero, "문이 곧 닫힙니다. 20초 안에 표시된 칸으로 들어가세요.", now, true);
+      return { spots: [gate], zones: [zone], later: halves.map((_, index) => [20_000 + index * 13_000, shut]) };
+    },
 
     // ===== 사이버펑크 =====
     // 보스를 가운데에 두고 둘레의 사람들이 한꺼번에 막힌다.
@@ -466,6 +494,41 @@ module.exports = function makeBossArts(engine) {
       tellPlayer(hero, `모두의 기록이 지워졌습니다. ${lasts / 1000}초 동안 새 기록도 남지 않습니다.`, now, true);
       return { later: [[lasts, (at) => record(game, at)]] };
     },
+    // 정해진 시각에 칸 안의 사람 수가 딱 맞아야 한다. 주인공이 들어가거나 나와서 맞춘다. 쓸수록 남이 들락거려 답이 뒤집힌다.
+    balance({ game, boss, hero, others, now, power }) {
+      const free = (player, at) => player.alive && !isJailed(player, at) && !inStation(player, at), pool = shuffle([boss, ...bots(others, hero)].filter((player) => free(player, now)));
+      if (!pool.length) return null;
+      const place = Math.random() < 0.5 ? { ...hero.position } : around(hero.position, 350, 600), zone = square(place, 200), until = 20_000 + power * 4_000, inside = new Set();
+      const enter = (player, at) => { inside.add(player); shove(boss, player, within(zone), at); hold(game, player, now + until, at); };
+      const leave = (player, at) => { inside.delete(player); player.rootedUntil = at; shove(boss, player, around(place, 450, 900), at); };
+      const ask = (at, text) => tellPlayer(hero, text.replace("{0}", need).replace("{1}", inside.size), at, true);
+      for (const player of pool.slice(0, randomInt(1, Math.min(3, pool.length)))) enter(player, now);
+      for (const player of pool) if (!inside.has(player) && inZone(player.position, zone)) leave(player, now);
+      let need = inside.size + Number(!inZone(hero.position, zone));
+      blur(game, now);
+      ask(now, "표시된 칸에 {0}명이 있어야 합니다. 나를 빼면 지금 {1}명입니다. 들어가거나 나가서 맞추세요.");
+      const flips = power > 2 ? [12_000, 21_000] : power > 1 ? [14_000] : [];
+      const count = (at) => {
+        const gone = [...inside].filter((player) => !free(player, at));
+        for (const player of gone) inside.delete(player);
+        need -= gone.length;
+        for (const player of pool) if (!inside.has(player) && player.alive && inZone(player.position, zone)) leave(player, at);
+        let turned = false;
+        if (flips.length && at - now >= flips[0]) {
+          flips.shift(); turned = true;
+          const joins = need > inside.size, other = joins ? pool.find((player) => !inside.has(player) && free(player, at)) : [...inside][0];
+          if (other) (joins ? enter : leave)(other, at); else need += joins ? -1 : 1;
+        }
+        if (gone.length || turned) ask(at, "사람이 바뀌었습니다. 칸에 {0}명이 있어야 하고, 나를 빼면 지금 {1}명입니다.");
+      };
+      return { spots: [place], zones: [zone], later: [...every(1_000, until - 1_000, count), [until, (at, show) => {
+        for (const player of inside) player.rootedUntil = at;
+        show({ spots: [], zones: [] });
+        if (!hero.alive) return;
+        if (inside.size + Number(inZone(hero.position, zone)) === need) { record(game, at); return tellPlayer(hero, "수가 맞았습니다. 지금 모두의 위치가 기록되었습니다.", at, true); }
+        caught(game, boss, hero, at, power, "수가 맞지 않습니다. 정산이 끝날 때까지 움직일 수 없습니다.");
+      }]] };
+    },
 
     // ===== 던전 =====
     push({ game, boss, others, now }) {
@@ -533,6 +596,38 @@ module.exports = function makeBossArts(engine) {
       strike(boss, now);
       tellPlayer(hero, "모두의 기록이 거울처럼 뒤집힙니다. 처음에는 좌우, 다음에는 위아래가 바뀝니다.", now, true);
       return { later: [[12_000, reflect(false, true)], [24_000, reflect(true, true)], [40_000, (at) => record(game, at)]] };
+    },
+    // 의자는 하나씩 찬다. 비어 있는 의자만 지도에 남고, 다 차기 전에 앉아 끝까지 지켜야 한다. 쓸수록 판이 늘고 의자가 준다.
+    chairs({ game, boss, hero, others, now, power }) {
+      const pool = (at) => shuffle([boss, ...bots(others, hero)].filter((player) => player.alive && !seated.has(player) && !isJailed(player, at) && !inStation(player, at))), seated = new Set();
+      let round = 0, start = now, empty = [], over = false, sat = false;
+      const lay = (at) => { round += 1; start = at; sat = false; seated.clear(); empty = Array.from({ length: 5 - round }, (_, index) => around(hero.position, 300 + index * 130, 480 + index * 130)); };
+      const rise = (at) => { for (const player of seated) player.rootedUntil = at; };
+      lay(now);
+      blur(game, now);
+      tellPlayer(hero, "의자가 하나씩 찹니다. 다 차기 전에 표시된 빈 의자에 앉으세요.", now, true);
+      return { spots: empty, later: every(1_000, [28_000, 52_000, 71_000][Math.min(power, 3) - 1], (at, show) => {
+        if (over) return;
+        const passed = Math.round((at - start) / 1_000), mine = hero.alive ? empty.find((spot) => far(hero.position, spot) <= 120) : null;
+        if (mine && !sat) tellPlayer(hero, "의자에 앉았습니다. 모두 앉을 때까지 일어나지 마세요.", at, true);
+        if (!mine && sat) tellPlayer(hero, "의자에서 일어났습니다. 다시 빈 의자에 앉으세요.", at, true);
+        sat = Boolean(mine);
+        const others = empty.filter((spot) => spot !== mine);
+        if (passed >= 8 && (passed - 8) % 5 === 0 && others.length) {
+          const spot = pick(others), [guest] = pool(at);
+          empty = empty.filter((item) => item !== spot);
+          if (guest) { seated.add(guest); shove(boss, guest, { ...spot }, at); hold(game, guest, at + 30_000, at); }
+          show({ spots: empty });
+        }
+        // 마지막 의자까지 찼거나, 남은 의자가 내 것뿐이면 그 판은 끝난다.
+        if (empty.length > Number(Boolean(mine))) return;
+        rise(at);
+        if (!mine) { over = true; for (const player of pool(at)) if (Math.random() < 0.35) shove(boss, player, blow(player), at, "앉을 자리가 없어 멀리 쫓겨났습니다."); blur(game, at); if (hero.alive) caught(game, boss, hero, at, power, "빈 의자가 없습니다. 식탁에 붙잡혀 잠시 움직일 수 없습니다."); return show({ spots: [] }); }
+        if (round >= Math.min(power, 3)) { over = true; tellPlayer(hero, "모두 자리에 앉았습니다. 이제 일어나도 됩니다.", at, true); return show({ spots: [] }); }
+        lay(at);
+        tellPlayer(hero, "상을 다시 차립니다. 의자가 하나 줄었습니다. 빈 의자에 앉으세요.", at, true);
+        show({ spots: empty });
+      }) };
     },
 
     // ===== 해적 =====
@@ -619,6 +714,26 @@ module.exports = function makeBossArts(engine) {
         strike(boss, at);
       }]] };
     },
+    // 표시를 잠깐 보여 준 뒤 지도를 잉크로 덮는다. 외운 자리로 찾아가야 기록이 돌아온다. 쓸수록 외울 곳이 늘어난다.
+    ink({ game, boss, hero, now, power }) {
+      const marks = [], until = 20_000 + power * 15_000;
+      for (let count = 0; count < Math.min(power, 3); count += 1) marks.push(count ? around(marks.at(-1), 350, 550) : around(hero.position, 450, 700));
+      const all = [...marks];
+      let covered = false, over = false;
+      hush(game, now, until);
+      tellPlayer(hero, "지도에 표시된 자리를 외우세요. 10초 뒤에 잉크가 덮습니다.", now, true);
+      return { spots: all, later: every(1_000, until, (at, show) => {
+        if (over || !hero.alive) return;
+        const found = marks.findIndex((spot) => far(hero.position, spot) <= 170), cover = !covered && at - now >= 10_000;
+        if (cover) covered = true;
+        if (found >= 0) marks.splice(found, 1);
+        if (!marks.length) { over = true; game.recordsOffUntil = Math.min(Number(game.recordsOffUntil || 0), at); record(game, at); tellPlayer(hero, "외운 자리를 모두 찾았습니다. 모두의 위치가 다시 기록됩니다.", at, true); return show({ spots: all }); }
+        if (at - now >= until) { over = true; caught(game, boss, hero, at, power, "길을 잃었습니다. 잉크에 발이 묶여 잠시 움직일 수 없습니다."); return show({ spots: all }); }
+        if (found >= 0) tellPlayer(hero, `맞게 찾았습니다. 외운 자리가 ${marks.length}곳 남았습니다.`, at, true);
+        else if (cover) tellPlayer(hero, `잉크가 지도를 덮었습니다. 외운 자리 ${marks.length}곳으로 가세요.`, at, true);
+        if (cover) show({ spots: [] });
+      }) };
+    },
 
     // ===== 우주 =====
     // 몇 초 사이에 세 곳을 스쳐 지나간다. 한 사람이 한 곳에 휩쓸린다.
@@ -697,6 +812,28 @@ module.exports = function makeBossArts(engine) {
       tellPlayer(hero, "시간이 되감겼습니다. 방금 본 기록은 사라졌으니 처음부터 다시 견주세요.", now, true);
       return { later: again(power, 20_000, back) };
     },
+    // 노래가 난 자리는 지도에 나오지 않는다. 신호가 세지는지 약해지는지만 듣고 찾아가야 기록이 돌아온다. 쓸수록 노래가 자리를 옮긴다.
+    signal({ game, boss, hero, now, power }) {
+      const until = 45_000 + power * 25_000, ways = ["그대로입니다. 움직여 보세요.", "세지고 있습니다. 이쪽으로 계속 가세요.", "약해지고 있습니다. 다른 쪽으로 가세요."];
+      let moves = power - 1, was = 0, said = "", told = now, over = false;
+      const place = (from, to) => { game.songAt = around(hero.position, from, to); was = far(hero.position, game.songAt); };
+      const found = (text, at) => { over = true; game.recordsOffUntil = Math.min(Number(game.recordsOffUntil || 0), at); record(game, at); tellPlayer(hero, text, at, true); };
+      place(700, 1_000);
+      hush(game, now, until);
+      tellPlayer(hero, `잡음 속에 노래가 숨었습니다. ${until / 1_000}초 안에 신호가 세지는 쪽으로 가서 찾으세요.`, now, true);
+      return { later: every(1_000, until, (at, show) => {
+        if (over || !hero.alive) return;
+        const away = far(hero.position, game.songAt);
+        if (away <= 200 && moves > 0) { moves -= 1; place(500, 700); said = ""; told = at; return tellPlayer(hero, "노래가 다른 곳으로 옮겨 갔습니다. 다시 찾으세요.", at, true); }
+        if (away <= 200) { found("노래를 찾았습니다. 잡음이 걷히고 모두의 위치가 기록되었습니다.", at); return show({ spots: [game.songAt] }); }
+        if (at - now >= until) { over = true; caught(game, boss, hero, at, power, "노래를 찾지 못했습니다. 잡음에 갇혀 잠시 움직일 수 없습니다."); return show({ spots: [game.songAt] }); }
+        // 3초마다 견주고, 달라졌을 때와 오래 그대로일 때만 말한다.
+        if (Math.round((at - now) / 1_000) % 3) return;
+        const words = `신호 ${[1_000, 800, 600, 400, 250].filter((reach) => away <= reach).length}칸, ${ways[Math.abs(away - was) < 10 ? 0 : away < was ? 1 : 2]}`;
+        was = away;
+        if (words !== said || at - told >= 15_000) { said = words; told = at; tellPlayer(hero, words, at, true); }
+      }) };
+    },
 
     // ===== 개발자 =====
     // 두 짝이 서로를 붙잡고 멈춘다. 보스가 있는 짝은 끝까지 놓지 않는다.
@@ -762,6 +899,36 @@ module.exports = function makeBossArts(engine) {
       strike(boss, now);
       tellPlayer(hero, "모든 건물의 자리가 바뀌고 잠겼습니다. 지도를 다시 확인하세요.", now, true);
       return { spots };
+    },
+    // 지도를 가로지르는 선이 한 줄씩 훑고 지나간다. 선이 뚫린 곳에 서 있어야 한다. 쓸수록 다른 쪽에서 선이 더 온다.
+    scanline({ game, boss, hero, others, now, power }) {
+      const people = [boss, ...others], sweeps = Math.min(power, 3), half = 270 - sweeps * 30, lines = [], THICK = 150, REACH = 900, PACE = 75;
+      const clip = (from, to) => [Math.max(0, from), Math.min(WORLD_SIZE, to)];
+      let down = Math.random() < 0.5;
+      const begin = (at) => {
+        const along = down ? "x" : "y", mine = hero.position[along], side = Math.random() < 0.5 ? 1 : -1, offset = randomInt(half + 70, half + 250);
+        const gap = [mine + side * offset, mine - side * offset].find((spot) => spot > half + 20 && spot < WORLD_SIZE - half - 20);
+        const from = hero.position[down ? "y" : "x"], way = shuffle([1, -1]).find((turn) => from - turn * REACH > 0 && from - turn * REACH < WORLD_SIZE);
+        lines.push({ at, down, gap, from, way, met: new Set() });
+        down = !down;
+      };
+      const bars = (line, at) => {
+        const middle = line.from + line.way * (PACE * (at - line.at) / 1_000 - REACH), [from, to] = clip(middle - THICK / 2, middle + THICK / 2);
+        if (to <= from || at - line.at >= REACH * 2_000 / PACE) return [];
+        return [[0, line.gap - half], [line.gap + half, WORLD_SIZE]].map(([start, end]) => line.down ? { x: start, y: from, w: end - start, h: to - from } : { x: from, y: start, w: to - from, h: end - start });
+      };
+      begin(now);
+      blur(game, now);
+      tellPlayer(hero, "긴 선이 지도를 훑고 옵니다. 선이 뚫린 곳으로 가서 지나가게 하세요.", now, true);
+      return { zones: bars(lines[0], now), later: every(1_000, 24_000 + (sweeps - 1) * 14_000, (at, show) => {
+        if (lines.length < sweeps && at - now >= lines.length * 14_000) { begin(at); tellPlayer(hero, "다른 쪽에서 선이 하나 더 옵니다. 뚫린 곳을 찾으세요.", at, true); }
+        for (const line of lines) {
+          const zones = bars(line, at), met = people.filter((player) => player.alive && !line.met.has(player) && zones.some((zone) => inZone(player.position, zone)));
+          for (const player of met) line.met.add(player);
+          for (const player of struck(met, hero, () => true)) if (player === hero) caught(game, boss, hero, at, power, "선에 걸렸습니다. 읽히는 동안 움직일 수 없습니다."); else { shove(boss, player, blow(player), at, "선에 걸려 멀리 밀려났습니다."); blur(game, at); }
+        }
+        show({ zones: lines.flatMap((line) => bars(line, at)) });
+      }) };
     },
   };
   // 보스가 쓰러지거나 판이 끝나면 남은 흔적을 치운다.
