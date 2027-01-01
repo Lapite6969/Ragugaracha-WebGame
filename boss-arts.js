@@ -43,7 +43,9 @@ module.exports = function makeBossArts(engine) {
   // ----- 골드 보스부터 쓰는 기술의 도구. 이 기술들은 보스가 누구인지 드러내지 않는다. 보스도 모두와 똑같이 겪고, 기록은 함께 바뀌거나 함께 끊긴다. -----
   // power 는 이번이 몇 번째 쓰는 기술인지(1~3)다. 되풀이할수록 세진다.
   const again = (power, step, run, most = 3) => Array.from({ length: Math.min(most, power + 1) - 1 }, (_, index) => [step * (index + 1), run]);
-  const inZone = (point, zone) => point.x >= zone.x && point.x < zone.x + zone.w && point.y >= zone.y && point.y < zone.y + zone.h;
+  // 지도 맨 끝에 선 사람도 그 끝에 닿은 칸 안에 있는 것이다.
+  const edge = (value) => Math.min(value, WORLD_SIZE - 1);
+  const inZone = (point, zone) => point.x >= zone.x && edge(point.x) < zone.x + zone.w && point.y >= zone.y && edge(point.y) < zone.y + zone.h;
   function square(center, half) { const x = Math.max(0, center.x - half), y = Math.max(0, center.y - half); return { x, y, w: Math.min(WORLD_SIZE, center.x + half) - x, h: Math.min(WORLD_SIZE, center.y + half) - y }; }
   // 봇은 셋 가운데 둘쯤이 스스로 피한다. 사람은 피하지 않으면 반드시 걸린다.
   const struck = (people, hero, hit) => people.filter((player) => player.alive && hit(player) && (player === hero || Math.random() < 0.35));

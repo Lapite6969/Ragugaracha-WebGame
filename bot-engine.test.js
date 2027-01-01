@@ -1842,7 +1842,7 @@ test("보스의 고유 기술은 모두 쓸 수 있고, 빈틈의 설명과 피�
   const STORY = require("./story-words.js"), { internals } = makeHarness();
   const far = (one, two) => Math.hypot(one.x - two.x, one.y - two.y), cell = (point) => `${Math.floor(point.x / 500)}:${Math.floor(point.y / 500)}`;
   const last = (player) => player.positionHistory.at(-1), near = (people, point) => [...people].sort((one, two) => far(one.position, point) - far(two.position, point));
-  const inZone = (point, zone) => point.x >= zone.x && point.x < zone.x + zone.w && point.y >= zone.y && point.y < zone.y + zone.h, rooted = (player, now) => Number(player.rootedUntil || 0) > now;
+  const inZone = (point, zone) => point.x >= zone.x && Math.min(point.x, 5_999) < zone.x + zone.w && point.y >= zone.y && Math.min(point.y, 5_999) < zone.y + zone.h, rooted = (player, now) => Number(player.rootedUntil || 0) > now;
   // 기록을 일부러 끊거나 늦게 남기는 기술
   const LATE = ["photo", "shade", "coach", "scent", "swap", "party", "panic", "curfew", "vanish", "cards", "masks", "magnify", "seek", "gift", "letter", "eyes", "mark", "potato", "wipe", "pillar", "lava", "shell", "siren", "fireworks", "roster", "lasso", "headcount", "heat", "rewind", "breakpoint", "guise", "steal", "admin", "ring", "overtime", "closing", "balance", "chairs", "ink", "signal", "scanline"];
   // 빈틈의 글이 말하는 그대로인지 하나씩 본다.
@@ -1893,7 +1893,7 @@ test("보스의 고유 기술은 모두 쓸 수 있고, 빈틈의 설명과 피�
     // 문이 닫힐 때마다 칸이 좁아지고, 끝까지 안에 있어야 벗어난다.
     closing({ room, boss, hero, bots, art, run }, round) {
       assert.ok(!inZone(hero.position, art.zones[0])); let wide = Infinity, now = 0;
-      for (const at of [20_500, 33_500, 46_500]) { const [zone] = room.storyArt.zones || []; if (round % 2) { assert.ok(zone.w < wide); wide = zone.w; hero.position = { ...room.storyArt.spots[0] }; } now = run(at); if (at === 20_500) assert.ok([boss, ...bots].some((player) => inZone(player.position, zone))); if (round % 2 === 0) break; }
+      for (const at of [20_500, 33_500, 46_500]) { const [zone] = room.storyArt.zones || []; if (round % 2) { assert.ok(zone.w < wide); wide = zone.w; hero.position = { ...room.storyArt.spots[0] }; } const was = [boss, ...bots].map((player) => ({ ...player.position })); now = run(at); [boss, ...bots].forEach((player, index) => assert.ok(!player.alive || inZone(player.position, zone) || far(player.position, was[index]) > 100)); if (round % 2 === 0) break; }
       assert.equal(rooted(hero, now), round % 2 === 0); assert.equal(room.storyArt.zones.length, 0);
     },
     // 안내에 적힌 수가 실제와 맞고, 딱 맞추면 모두의 위치가 기록된다.
