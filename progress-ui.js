@@ -74,10 +74,8 @@ async function loadWallpaper(file) {
 
 // 설정은 목록만 먼저 보이고, 고른 것 하나만 연다.
 const SETTINGS_PAGES = Object.freeze({
-  sound: ["소리와 효과", () => soundSettings(musicPlaces())], language: ["언어 설정", languageSettings], style: ["테마", styleSettings], wallpaper: ["배경화면 설정", wallpaperSettings], bag: ["보관함", skinBag], auto: ["AUTO 모드 설정", autoSettings], mission: ["미션과 패스"],
+  sound: ["소리와 효과", () => soundSettings()], language: ["언어 설정", languageSettings], style: ["테마", styleSettings], wallpaper: ["배경화면 설정", wallpaperSettings], bag: ["보관함", skinBag], auto: ["AUTO 모드 설정", autoSettings], mission: ["미션과 패스"],
 });
-// 메인 화면과 게임의 음악. 누르면 곡을 고르는 창이 그쪽으로 열린다.
-const musicPlaces = () => `<div class="settings-choices music-places">${[["home", "메인 화면 음악"], ["game", "게임 음악 (온라인 대전·랭킹전)"]].map(([place, name]) => `<button type="button" data-music-open="${place}"><b>${name}</b><small>${MUSIC.titleOf(place)}</small></button>`).join("")}</div>`;
 // 언어 이름은 어느 화면에서나 그 언어로 적는다.
 const LANGUAGE_NAMES = Object.freeze({ ko: "한국어", en: "English", ja: "日本語" });
 function openSettingsScreen() {
@@ -328,7 +326,7 @@ function applyProgress(data) {
   if (Object.hasOwn(SKINS.WORLDS, world || "") && state.screen === "homeScreen") { history.replaceState(null, "", location.pathname); if (hasTheme(world)) void openStoryMode(world); else pickTheme(world); }
   if (location.hash === "#skins" && state.screen === "homeScreen") { history.replaceState(null, "", location.pathname); void showSkinStore("mine"); }
   if (data.skin !== document.documentElement.dataset.skin) applySkin(data.skin);
-  if (JSON.stringify(before?.looks) !== JSON.stringify(data.looks)) { updateProfileUI(); MUSIC.follow(); }
+  if (JSON.stringify(before?.looks) !== JSON.stringify(data.looks)) { updateProfileUI(); MUSIC.paint(); MUSIC.follow(); }
   // 다음에 열 때 서버의 답을 기다리지 않고 홍보 그림을 고르도록, 산 것을 적어 둔다. 지금 보이는 그림이 이미 산 것이면 다시 고른다.
   storeWrite("blockout_owned", boughtThings().join(","));
   if (promo.slides.some((slide) => boughtThings().includes(slide.id))) promo.shown = "";

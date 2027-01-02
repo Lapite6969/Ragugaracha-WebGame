@@ -168,6 +168,13 @@ const SOUND = (() => {
     lastAt.set(name, now);
     recipe({ audio: context, out, echo, hiss, start: context.currentTime + .005, level: level * trim });
   }
+  // <audio> 의 소리를 이 길로 내보낸다. 돌려받은 것의 gain 으로 크기를 바꾼다. 아직 소리를 낼 수 없으면 null.
+  function route(audio) {
+    if (!ready() || context.state !== "running") return null;
+    const gate = context.createGain();
+    context.createMediaElementSource(audio).connect(gate).connect(context.destination);
+    return gate;
+  }
   // 크기를 재는 시험에서 쓴다.
   async function render(name, level = 1, seconds = 2.4, world = "") {
     const audio = new OfflineAudioContext(2, 44_100 * seconds, 44_100), { recipe, trim } = recipeOf(name, world);
@@ -176,5 +183,5 @@ const SOUND = (() => {
   }
   // 휴대폰은 손을 뗄 때 깨워야 소리가 난다. 전화가 와서 멈춘 뒤에도 다시 깨운다.
   for (const type of ["pointerup", "touchend", "keydown"]) document.addEventListener(type, () => { if (context?.state !== "running") ready(); }, { passive: true, capture: true });
-  return Object.freeze({ play, render, has: (name) => Boolean(recipeOf(name, globalThis.WORLD?.id)), names: Object.freeze(Object.keys(RECIPES)) });
+  return Object.freeze({ play, route, render, has: (name) => Boolean(recipeOf(name, globalThis.WORLD?.id)), names: Object.freeze(Object.keys(RECIPES)) });
 })();

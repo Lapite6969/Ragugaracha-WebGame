@@ -94,8 +94,8 @@ const LINES = Object.freeze({
       p: ["It's quiet", "Where is everyone?", "It's too quiet", "Say something, anyone", "I'm bored", "I'm alone right now", "I wonder what the Mafia is doing", "This is a little scary", "The quiet ones are more suspicious", "The bus is slow"],
     },
     early: {
-      c: ["nothing yet", "when does it start", "when's the first post", "let's not split up", "is it safer in a group?", "maybe change tires first"],
-      p: ["Nothing has happened yet", "I wonder when the first post comes", "Shall we stay together?", "Shall we visit the places first?", "Don't walk around alone"],
+      c: ["nothing yet", "when does it start", "when's the first post", "let's not bunch up", "is it safer in a group?", "maybe change tires first"],
+      p: ["Nothing has happened yet", "I wonder when the first post comes", "Let's not bunch up too much", "Shall we visit the places first?", "If you see a red pin, get away at once"],
     },
     recap: {
       c: ["going over the logs again", "click on people and check their logs", "let's match the post time with the logs", "gotta save our votes", "vote when we're sure", "we're all gonna die like this"],
@@ -221,8 +221,8 @@ const LINES = Object.freeze({
       p: ["静かですね", "みなさんどこですか？", "静かすぎますね", "何か話しましょうよ", "ひまですね", "今ひとりです", "マフィアは何をしてるんでしょう", "なんだかこわいですね", "しゃべらない人のほうがあやしいです", "バスがおそいですね"],
     },
     early: {
-      c: ["まだ何もないね", "いつ始まるんだ", "最初の情報いつくる", "とりあえず離れないでおこう", "固まってれば安全？", "先にタイヤ替えるか"],
-      p: ["まだ何もないですね", "最初の情報はいつ来るでしょう", "とりあえず一緒にいましょうか", "先に施設に寄りましょうか", "ひとりで歩かないでくださいね"],
+      c: ["まだ何もないね", "いつ始まるんだ", "最初の情報いつくる", "固まりすぎないようにしよう", "固まってれば安全？", "先にタイヤ替えるか"],
+      p: ["まだ何もないですね", "最初の情報はいつ来るでしょう", "固まりすぎないようにしましょうか", "先に施設に寄りましょうか", "赤いピンが見えたらすぐ逃げてくださいね"],
     },
     recap: {
       c: ["記録もう一回見てる", "みんなの記録押して見てみて", "投稿の時間と記録を合わせてみよう", "投票は大事にしないと", "確実なときに入れよう", "このままだと全滅だ"],

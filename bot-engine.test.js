@@ -1751,14 +1751,51 @@ test("연결이 끊긴 채 돌아오지 않으면 나간 것으로 보고, 판�
   assert.ok(room.members.has("human_host"));
 });
 
+test("셋 이상 모이면 마피아가 와도 빨간 핀과 알림이 없고, 암살한 마피아는 기다리지 않는다", () => {
+  const { room, internals } = makeHarness();
+  const { game } = room, [mafia, first, second, far] = game.players;
+  game.players.forEach((player) => { player.role = "citizen"; player.position = { x: 5_500, y: 5_500 }; player.transit = null; });
+  makeMafia(game, mafia);
+  const view = (player) => internals.snapshotFor(room, player.id).game;
+  const kill = (targetId) => internals.handleGameAction(actAs(mafia), room, { action: "mafia.assassinate", data: { targetId } }, { broadcast: false });
+  mafia.position = { x: 1_000, y: 1_000 };
+  first.position = { x: 1_010, y: 1_000 };
+  // 단둘이면 빨간 핀이 보인다.
+  assert.deepEqual(view(first).nearbyPings.map((ping) => ping.kind), ["mafia"]);
+  // 한 명이 더 오면 누가 마피아인지 알 수 없다. 버스를 타고 지나가도 다른 사람처럼 버스로만 보인다.
+  second.position = { x: 1_000, y: 1_015 };
+  assert.deepEqual(view(first).nearbyPings.map((ping) => ping.kind), ["player", "player"]);
+  assert.equal(view(first).mafiaNearUnseen, false);
+  mafia.transit = { id: "bus", startedAt: Date.now(), nextMoveAt: Date.now() + 9e5, destination: { x: 1_000, y: 1_000 }, direction: 0 };
+  assert.equal(view(first).nearbyPings.length, 1);
+  assert.ok(view(first).world.vehicles.some((vehicle) => vehicle.id === "bus" && vehicle.driverId === null));
+  mafia.transit = null;
+  // 숨은 사람은 세지 않는다. 그러지 않으면 누가 숨어 있는지 드러난다.
+  second.hiddenUntil = Date.now() + 60_000;
+  assert.deepEqual(view(first).nearbyPings.map((ping) => ping.kind), ["mafia"]);
+  second.hiddenUntil = 0;
+  // 곁에 시민이 더 있으면 바로 또 암살할 수 있고, 아무도 남지 않으면 1분을 기다린다.
+  kill(first.id);
+  assert.ok(mafia.assassinationReadyAt <= Date.now());
+  kill(second.id);
+  assert.equal(second.alive, false);
+  assert.ok(mafia.assassinationReadyAt > Date.now() + 55_000);
+  far.position = { ...mafia.position };
+  assert.throws(() => kill(far.id), /암살 대기 시간/);
+});
+
 test("사람을 암살하면 1분을 기다리고, 목격한 행인은 그동안에도 막을 수 있다", () => {
   const { room, internals } = makeHarness();
   const { game } = room, [mafia, first, second] = game.players;
   game.players.forEach((player) => { player.role = "citizen"; });
   makeMafia(game, mafia);
   const kill = (targetId) => internals.handleGameAction(actAs(mafia), room, { action: "mafia.assassinate", data: { targetId } }, { broadcast: false });
-  for (const player of [first, second]) player.position = { ...mafia.position };
+  // 나머지는 멀리 둔다. 곁에 다른 시민이 있으면 기다리지 않기 때문이다.
+  for (const player of game.players) player.position = { x: 5_500, y: 5_500 };
+  mafia.position = { x: 500, y: 500 };
+  first.position = { ...mafia.position };
   kill(first.id);
+  second.position = { ...mafia.position };
   assert.equal(first.alive, false);
   const readyAt = mafia.assassinationReadyAt;
   assert.ok(Math.abs(readyAt - Date.now() - 60_000) < 1_000);

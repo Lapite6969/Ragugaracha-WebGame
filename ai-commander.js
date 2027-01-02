@@ -635,6 +635,8 @@ function createCommander(world, model, { study = 0 } = {}) {
     const strike = () => {
       if (!world.applyAssassination(room, bot, plan.target, bot.activePersonaId || bot.id, now)) return false;
       mind.nextKillAt = now + want.pace * 1000 * (.8 + Math.random() * .4);
+      // 기다릴 필요가 없고 바로 옆에 또 있으면 이어서 노린다.
+      if (now >= Number(bot.assassinationReadyAt || 0) && citizens.some((player) => player.alive && !world.isHidden(player, now) && distance(bot.position, player.position) <= 60)) mind.nextKillAt = now + 4_000 + Math.random() * 4_000;
       bot.botNextAssassinationAt = mind.nextKillAt;
       mind.targetId = null;
       mind.waitUntil = 0;

@@ -35,6 +35,8 @@ const MAFIA_TRANSIT_BONUS_MS = 4_000;
 const TRANSIT_PAUSE_MS = 60_000;
 const LOCATION_SAMPLE_INTERVAL_MS = 90_000;
 const LOCATION_LIVE_RANGE = 250;
+// 나를 포함해 이만큼 모이면 마피아가 다가와도 알림이 없고 핀도 모두 같은 색이다. 처음부터 모여서 빨간 핀만 기다리는 것을 막는다.
+const GATHER_SIZE = 3;
 const LOCATION_MIN_SAMPLE_INTERVAL_MS = 30_000;
 const LOCATION_MAX_SAMPLE_INTERVAL_MS = 180_000;
 // 사건은 일어난 뒤 2분 동안 가장 최근 것 하나만 알린다.
@@ -370,6 +372,11 @@ function frozenUntil(game, player, now = Date.now()) {
 // 우주정거장에 있는 사람은 지도에 없다. 아무도 볼 수도, 건드릴 수도 없고, 본인도 채팅과 투표만 할 수 있다.
 function inStation(player, now = Date.now()) { return Number(player?.stationUntil || 0) > now; }
 // 스트리머가 방송하는 동안에는 모두가 스트리머와 그 주위를 실시간으로 본다. 정전이면 방송도 안 보인다.
+// 이 사람의 실시간 범위 안에 있는 다른 사람들. 숨은 사람과 갇힌 사람은 세지 않는다.
+function peopleAround(game, player, now = Date.now()) {
+  return game.players.filter((other) => other.alive && other.id !== player.id && !isHidden(other, now) && !isJailed(other, now) && distanceBetween(player.position, other.position) <= LOCATION_LIVE_RANGE);
+}
+function isGathered(game, player, now = Date.now()) { return player.alive && peopleAround(game, player, now).length >= GATHER_SIZE - 1; }
 function isBroadcasting(player, now = Date.now()) { return Boolean(player?.alive) && Number(player.broadcastUntil || 0) > now && !isHidden(player, now); }
 function isJailed(player, now = Date.now()) { return Number(player?.jailedUntil || 0) > now; }
 // 닌자가 숨은 동안에는 지도·접근 표시·알림 어디에도 나오지 않는다. 갇힌 사람은 모두에게 보이므로 숨을 수 없다.
@@ -948,6 +955,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     // 탈락한 사람은 주변을 느끼지 못한다. 그렇지 않으면 죽은 자리에서 마피아를 실시간으로 볼 수 있다.
     const isNearViewer = (player) => Boolean(own?.alive) && distanceBetween(viewerPosition, player.position) <= LOCATION_LIVE_RANGE;
     // 갇힌 사람과 감시하는 칸에 있는 사람은 모두에게 실시간으로 보인다. 감시 중이라도 250m 안은 이름 없는 핀으로 남긴다.
+    const gathered = Boolean(own?.role === "citizen" && isGathered(game, own));
     const isShownLive = (player) => player.alive && !game.ended && (isJailed(player)
       || (!inBlackout && (isWatched(game, player) || isBroadcasting(player)) && !isNearViewer(player)));
     const isUnseen = (player) => player.id !== viewerId && !game.ended && (isHidden(player) || (own?.role !== "mafia" && isCloaked(game, player)));
@@ -1080,7 +1088,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       lastTransitArrival: own?.lastTransitArrival || null,
       transitStepMs: transitInterval(own),
       vehicles: game.players.filter((player) => player.alive && player.transit && !isUnseen(player) && (ended || !own || seenPosition(own, player) === player.position) && (
-        player.id === viewerId || seesEveryone || (player.role !== "mafia" && isNearViewer(player))
+        player.id === viewerId || seesEveryone || ((player.role !== "mafia" || gathered) && isNearViewer(player))
       )).map((player) => {
         const canSeeRoute = own?.role === "mafia" || player.id === viewerId;
         return {
@@ -1160,17 +1168,18 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     }).filter(Boolean);
     // 실시간 범위 안의 살아 있는 사람. 누구인지는 알리지 않고 마피아인지만 구분한다. 버스를 탄 시민은 버스로 보인다.
     const nearbyPings = seesEveryone || !own ? [] : game.players
-      .filter((player) => player.alive && player.id !== viewerId && isNearViewer(player) && !isUnseen(player) && !isJailed(player, now) && (player.role === "mafia" || !player.transit))
+      .filter((player) => player.alive && player.id !== viewerId && isNearViewer(player) && !isUnseen(player) && !isJailed(player, now) && ((player.role === "mafia" && !gathered) || !player.transit))
       .map((player) => ({
-        kind: player.role === "mafia" ? "mafia" : "player", x: Math.round(player.position.x), y: Math.round(player.position.y),
+        kind: player.role === "mafia" && !gathered ? "mafia" : "player", x: Math.round(player.position.x), y: Math.round(player.position.y),
         distance: Math.round(distanceBetween(viewerPosition, player.position)),
       })).sort((first, second) => first.distance - second.distance);
     // 방송하는 스트리머의 눈에 보이는 핀. 내 곁의 핀과 겹치는 것은 뺀다. 스트리머가 마피아여도 본인은 이름만 나온다.
     const casters = game.players.filter((player) => player.id !== viewerId && isBroadcasting(player, now));
+    const showsRed = (player) => player.role === "mafia" && casters.some((caster) => distanceBetween(caster.position, player.position) <= LOCATION_LIVE_RANGE && !isGathered(game, caster, now));
     const streamPings = seesEveryone || !own || inBlackout || !casters.length ? [] : game.players
       .filter((player) => player.alive && player.id !== viewerId && !casters.includes(player) && !(own.alive && isNearViewer(player)) && !isUnseen(player) && !isJailed(player, now)
         && casters.some((caster) => distanceBetween(caster.position, player.position) <= LOCATION_LIVE_RANGE))
-      .map((player) => ({ kind: player.role === "mafia" ? "mafia" : "player", x: Math.round(player.position.x), y: Math.round(player.position.y) }));
+      .map((player) => ({ kind: showsRed(player) ? "mafia" : "player", x: Math.round(player.position.x), y: Math.round(player.position.y) }));
     // 가려진 칸의 마피아는 핀이 뜨지 않는다. 위치만 가리는 것이므로 다가왔다는 알림은 그대로 보낸다.
     const mafiaNearUnseen = Boolean(!ended && own?.alive && own.role === "citizen" && unseenMafiaSpot(game, own));
     const mafiaBystanders = own?.role === "mafia"
@@ -2062,11 +2071,15 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     eliminate(game, target);
     tally(game, mafia, "kill");
     holdEscape(mafia, now);
-    mafia.assassinationReadyAt = now + ASSASSINATION_COOLDOWN_MS;
+    // 곁에 다른 시민이 더 있으면 기다리지 않고 바로 또 암살할 수 있다. 모여 있는 편이 안전해지지 않게 한다.
+    const more = peopleAround(game, mafia, now).filter((player) => player.role === "citizen");
+    mafia.assassinationReadyAt = more.length ? now : now + ASSASSINATION_COOLDOWN_MS;
     if (mafia.isBot || mafia.controlMode === "beginner") {
       const nextAttack = now + botKillPace(game, now, mafia);
       mafia.botNextAssassinationAt = nextAttack;
       if (!mafia.isBot) mafia.assistantNextAssassinationAt = nextAttack;
+      // 잘하는 봇은 바로 옆에 남은 사람도 노린다.
+      else if (Number(mafia.skill || 0) >= 0.5 && Math.random() < mafia.skill * 0.6 && more.some((player) => distanceBetween(mafia.position, player.position) <= 60)) mafia.botNextAssassinationAt = now + randomInt(4_000, 12_000);
     }
     recordDeath(game, target.position, now, { targetId: target.id });
     const constraints = game.profileChatConstraints.get(personaId) || [];
@@ -4393,10 +4406,12 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
   }
   // 가려진 칸의 마피아는 다가왔다는 것만 알 수 있다. 사람처럼 가려진 칸 어딘가에 있다고만 짐작한다.
   function unseenMafiaSpot(game, player) {
+    if (isGathered(game, player)) return null;
     const other = livingPlayers(game).find((item) => item.role === "mafia" && !isHidden(item) && isCloaked(game, item) && distanceBetween(player.position, item.position) <= LOCATION_LIVE_RANGE);
     return other ? cellCenter(worldRegion(other.position)) : null;
   }
   function nearestMafiaPosition(game, player) {
+    if (isGathered(game, player)) return null;
     return livingPlayers(game).filter((other) => other.role === "mafia" && !isHidden(other) && !isJailed(other) && !isCloaked(game, other) && distanceBetween(player.position, other.position) <= LOCATION_LIVE_RANGE)
       .sort((first, second) => distanceBetween(player.position, first.position) - distanceBetween(player.position, second.position))[0]?.position || null;
   }

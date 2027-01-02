@@ -11,14 +11,14 @@
     { n: 3, title: "거짓말 찾기|Spot the Lie|うそを見抜く" },
     { n: 4, title: "첫 번째 보스|The First Boss|最初のボス", fight: true, boss: true, tier: "bronze", goal: "말과 기록이 다른 사람 찾기|Find the player whose words do not match the record|言葉と記録が違う人を探す" },
     { n: 5, title: "살아남기|Stay Alive|生き残る", lessons: [["job",[]]] },
-    { n: 6, title: "혼자 있지 않기|Never Alone|1人にならない", fight: true, tier: "bronze", goal: "빨간 핀이 보이면 사람이 있는 곳으로 가기|When a red pin appears, go where people are|赤いピンが見えたら、人がいる所へ行く" },
+    { n: 6, title: "빨간 핀 피하기|Dodge the Red Pin|赤いピンから逃げる", fight: true, tier: "bronze", goal: "빨간 핀이 보이면 버스로 멀리 가기|When a red pin appears, take a bus far away|赤いピンが見えたら、バスで遠くへ行く" },
     { n: 7, title: "시설 쓰기|Using Facilities|施設を使う", lessons: [["places",[]]] },
     { n: 8, title: "불 꺼진 밤|Lights Out|明かりの消えた夜", fight: true, boss: true, tier: "silver", goal: "정전이 되면 [전력 관리소]에 가서 고치기|When the power goes out, repair it at the [power station]|停電したら[電力管理所]で直す" },
     { n: 9, title: "반대편이 되어 보기|The Other Side|反対側になってみる", lessons: [["mafia",[0,1,2,3]]] },
     { n: 10, title: "오늘은 마피아|Mafia for a Day|今日はマフィア", fight: true, mafia: true, tier: "bronze", goal: "혼자 있는 시민을 고르고, 본 사람을 막고, 피 씻기|Pick a citizen who is alone, stop witnesses, wash the blood|1人でいる市民を選び、目撃者を止めて、血を洗う" },
     { n: 11, title: "의심 피하기|Avoid Suspicion|疑いを避ける", lessons: [["mafia",[4,5]]] },
     { n: 12, title: "끈질긴 추적자|The Relentless Hunter|しつこい追跡者", fight: true, boss: true, mafia: true, tier: "gold", goal: "물어보면 기록과 맞는 말로 대답하기|When asked, answer in line with your record|聞かれたら、記録と合う言葉で答える" },
-    { n: 13, title: "시간 읽기|Reading Time|時間を読む", fact: "사람을 암살한 마피아는 1분을 쉬어야 한다. 30초 사이에 사건이 두 번 났다면, 마피아는 둘이다.|After killing a person, the Mafia must wait one minute. Two cases within 30 seconds means there are two of them.|人を暗殺したマフィアは1分休まなければならない。30秒の間に事件が二つ起きたなら、マフィアは二人だ。", lessons: [["job",[]]] },
+    { n: 13, title: "시간 읽기|Reading Time|時間を読む", fact: "혼자 있던 사람을 암살한 마피아는 1분을 쉬어야 한다. 혼자 있던 두 사람이 30초 사이에 당했다면, 마피아는 둘이다.|After killing someone who was alone, the Mafia must wait one minute. If two people who were alone are killed within 30 seconds, there are two Mafia.|一人でいた人を暗殺したマフィアは、1分休まなければならない。一人でいた二人が30秒の間に襲われたなら、マフィアは二人だ。", lessons: [["job",[]]] },
     { n: 14, title: "보이지 않는 상대|The Unseen|見えない相手", fight: true, boss: true, tier: "platinum", goal: "사건 앞뒤의 기록을 비교해 범위 좁히기|Compare records before and after each incident|事件の前後の記録を比べて絞り込む" },
     { n: 15, title: "알림 걸어 두기|Set Alerts|通知をかけておく", lessons: [["alerts",[]]] },
     { n: 16, title: "두 명의 마피아|Two Mafia|2人のマフィア", fight: true, tier: "bronze", goal: "[참가자] 창 아래 [알림 설정]으로 지켜보며 두 명 모두 찾기|Use [Alerts] at the bottom of [Players] to keep watch and find both|[参加者]の下にある[通知設定]で見張りながら2人とも見つける" },
@@ -48,13 +48,13 @@
       ["채팅에서 한마디도 안 하는 사람은 어떻게 할까?|What about someone who never says a word?|チャットで一言も話さない人はどうする？", "어디 있었는지 물어본다|Ask where they were|どこにいたか聞く", "좋아. 대답이 나오면 기록이랑 맞춰 보면 돼.|Good. Then check the answer against the record.|いいね。答えが出たら記録と合わせればいい。", "바로 투표에 올린다|Put them up for a vote|すぐ投票にかける", "조용하다고 다 마피아는 아니야. 먼저 물어보자.|Quiet doesn't always mean Mafia. Let's ask first.|静かだからってマフィアとは限らない。まず聞いてみよう。"],
     ],
     6: [
-      ["누가 둘이서만 가자고 해. 어떻게 할까?|Someone wants to go with just you. What do we do?|誰かが2人だけで行こうって。どうする？", "한 명 더 불러서 셋이 간다|Bring one more and go as three|もう1人呼んで3人で行く", "그래. 셋이면 한 명이 나빠도 본 사람이 남아.|Yes. With three, someone is left to tell even if one is bad.|そう。3人なら、1人が悪くても見た人が残る。", "둘이서 조용히 간다|Go quietly, just us two|2人で静かに行く", "그 사람이 마피아면 큰일이야. 한 명 더 부르자.|What if they are the Mafia? Bring one more.|その人がマフィアなら大変。もう1人呼ぼう。"],
+      ["빨간 핀이 다가와. 어떻게 할까?|A red pin is coming closer. What do we do?|赤いピンが近づいてくる。どうする？", "버스를 타고 멀리 간다|Take a bus far away|バスで遠くへ行く", "그래. 멀어지면 쫓아오기 어려워.|Yes. The farther you are, the harder it is to follow.|そう。遠いほど追いにくい。", "사람들이 모인 곳에 숨는다|Hide where people gather|人が集まっている所に隠れる", "셋 이상 모이면 빨간 핀이 안 보여. 누가 마피아인지 모른 채로 있게 돼.|With three or more together, the red pin does not show. You would not know who is the Mafia.|3人以上集まると赤いピンが見えない。誰がマフィアか分からないままだよ。"],
     ],
     8: [
       ["불이 꺼졌는데, 의심스러운 사람이 생겼어. 뭐부터 할까?|It's dark, and someone looks suspicious. What first?|暗い中で、怪しい人が出た。何からする？", "불부터 고친다|Fix the lights first|まず明かりを直す", "맞아. 불이 켜져야 멀리 있는 사람의 기록도 다시 보여.|Right. We can't see faraway records again until the lights are on.|そう。明かりが戻らないと、遠くの人の記録も見えないからね。", "바로 투표를 연다|Open a vote right away|すぐ投票を開く", "지금은 기록이 안 보여서 확인할 수가 없어. 불부터 켜자.|We can't see the records now, so we can't check. Lights first.|今は記録が見えなくて確かめられない。まず明かりをつけよう。"],
     ],
     10: [
-      ["암살한 다음에는 뭘 먼저 할까?|What comes first after an assassination?|暗殺した後、まず何をする？", "본 사람이 있는지 살핀다|Check for witnesses|見た人がいないか確かめる", "맞아. 본 행인을 막고, 그다음 피를 씻어.|Right. Stop the witness, then wash the blood.|そう。見た通行人を止めて、次に血を洗って。", "바로 다음 사람을 찾는다|Look for the next target|すぐ次の人を探す", "1분은 쉬어야 해. 그동안 흔적부터 지우자.|You must wait 1 minute anyway. Clean up first.|1分は待たないと。その間に跡を消そう。"],
+      ["암살한 다음에는 뭘 먼저 할까?|What comes first after an assassination?|暗殺した後、まず何をする？", "본 사람이 있는지 살핀다|Check for witnesses|見た人がいないか確かめる", "맞아. 본 행인을 막고, 그다음 피를 씻어.|Right. Stop the witness, then wash the blood.|そう。見た通行人を止めて、次に血を洗って。", "바로 다음 사람을 찾는다|Look for the next target|すぐ次の人を探す", "피가 묻은 채로 다니면 금방 들켜. 흔적부터 지우자.|With blood on you, you get caught fast. Clean up first.|血がついたままだとすぐばれる。まず跡を消そう。"],
     ],
     12: [
       ["상대가 한 칸을 계속 지켜보고 있어.|They keep watching one area.|相手が1マスをずっと見張ってる。", "다른 동네에서 움직인다|Move in another part of town|別の町で動く", "좋아. 안 보는 곳이 네 무대야.|Good. Your stage is where they are not looking.|いいね。見ていない場所があなたの舞台。", "그 칸에서 빨리 끝낸다|Finish quickly right there|そのマスで素早く終わらせる", "거기 있으면 모두에게 보여. 자리를 옮겨.|Everyone can see you there. Move somewhere else.|そこにいると全員に見える。場所を変えて。"],
@@ -66,12 +66,12 @@
       ["두 사람이 서로 같이 있었다고 말해. 믿어도 될까?|Two people say they were together. Can we trust that?|二人がお互いに一緒にいたって言ってる。信じていい？", "두 사람의 기록을 따로 본다|Check each record separately|二人の記録を別々に見る", "맞아. 말은 맞춰도 기록까지 맞추기는 어려워.|Right. Matching words is easy. Matching records isn't.|そう。言葉は合わせられても、記録まで合わせるのは難しい。", "둘이 말이 같으니 믿는다|Their stories match, so trust them|話が同じだから信じる", "둘 다 마피아라면 서로 감싸 줄 거야. 기록도 보자.|If both are Mafia, they'd cover for each other. Check the records too.|二人ともマフィアなら、かばい合うはず。記録も見よう。"],
     ],
     18: [
-      ["폭탄을 피해서 나왔어. 그다음엔 어디로 갈까?|You got away from the bomb. Where to next?|爆弾から逃げられた。次はどこへ行く？", "사람들이 있는 곳|Where people are|人のいる所", "맞아. 혼자 도망친 사람을 노릴 수도 있으니까.|Right. They may go after someone who ran off alone.|そう。一人で逃げた人を狙うかもしれないから。", "아무도 없는 먼 곳|Far away, where nobody is|誰もいない遠い所", "혼자 있으면 더 위험해. 사람들 곁으로 가자.|Being alone is more dangerous. Let's go where people are.|一人の方が危ないよ。みんなの所へ行こう。"],
+      ["폭탄을 피해서 나왔어. 그다음엔 어디로 갈까?|You got away from the bomb. Where to next?|爆弾から逃げられた。次はどこへ行く？", "사람이 몰리지 않은 곳|Somewhere not crowded|人が集まっていない所", "맞아. 도망친 사람들이 몰린 곳을 노릴 수도 있으니까.|Right. They may go for the place everyone ran to.|そう。みんなが逃げた先を狙うかもしれないから。", "모두가 도망친 곳|Where everyone ran|みんなが逃げた所", "셋 이상 모이면 마피아가 와도 알림이 없어. 흩어지자.|With three or more together, there is no alert when the Mafia comes. Let's split up.|3人以上集まると、マフィアが来ても知らせがない。散らばろう。"],
     ],
     19: [
       ["네가 마피아라면 투표 때 어떻게 할래?|If you were the Mafia, what would you do in a vote?|あなたがマフィアなら、投票でどうする？", "시민끼리 의심하게 둔다|Let citizens suspect each other|市民同士で疑わせておく", "그렇지. 그러니까 남을 몰아가는 사람도 살펴봐.|Exactly. So watch whoever pushes blame on others.|そうだね。だから人を追い込む人も見て。", "제일 먼저 나선다|Take the lead|真っ先に前に出る", "눈에 띄면 위험해. 불만 붙이고 물러날 거야.|Standing out is risky. They stir things up and step back.|目立つと危ない。火だけつけて下がるはず。"],
       ["누구를 먼저 노릴래?|Who would you go for first?|誰を先に狙う？", "추리를 잘하는 시민|The citizen who reasons well|推理がうまい市民", "맞아. 그러니 단서를 찾으면 바로 모두에게 알려.|Right. So share a clue the moment you find it.|そう。だから手がかりはすぐみんなに知らせて。", "가장 조용한 시민|The quietest citizen|一番静かな市民", "조용한 사람은 덜 급해. 추리를 잘하는 사람이 먼저야.|The quiet one can wait. The sharp one goes first.|静かな人は後回し。推理がうまい人が先。"],
-      ["사건이 한참 없어. 왜일까?|No incident for a while. Why?|しばらく事件がない。なぜだろう？", "우리가 흩어지길 기다린다|They are waiting for us to split up|私たちが散らばるのを待ってる", "맞아. 조용할 때일수록 붙어 있어.|Right. The quieter it is, the closer we stay.|そう。静かな時ほど一緒にいよう。", "마피아가 포기했다|The Mafia gave up|マフィアがあきらめた", "포기는 없어. 흩어지기를 기다리는 거야.|They never give up. They are waiting for us to split up.|あきらめはしない。散らばるのを待ってる。"],
+      ["사건이 한참 없어. 왜일까?|No incident for a while. Why?|しばらく事件がない。なぜだろう？", "우리가 모이길 기다린다|They are waiting for us to gather|私たちが集まるのを待ってる", "맞아. 한곳에 모여 있으면 한꺼번에 당할 수 있어.|Right. If we are all in one place, they can get us all at once.|そう。一か所に集まると、まとめて狙われる。", "마피아가 포기했다|The Mafia gave up|マフィアがあきらめた", "포기는 없어. 우리가 모이기를 기다리는 거야.|They never give up. They are waiting for us to gather.|あきらめはしない。集まるのを待ってる。"],
     ],
     20: [
       ["이번 상대는 위치 기록까지 속인대. 뭘 더 봐야 할까?|This one can even fake location records. What else should we check?|今度の相手は位置記録までごまかすって。ほかに何を見る？", "목격 글과 사람들의 말|The witness posts and what people say|目撃の投稿とみんなの話", "맞아. 하나가 이상하면 다른 걸로 확인하자. 끝까지 같이 가.|Right. If one thing looks off, we check another. Together to the end.|そう。ひとつが変なら、ほかで確かめよう。最後まで一緒に。", "그래도 위치 기록만|Still just the location records|それでも位置記録だけ", "이번만은 하나로는 부족해. 목격 글이랑 사람들 말도 같이 보자.|This time one clue isn't enough. Check the posts and what people say too.|今回はひとつじゃ足りない。目撃の投稿とみんなの話も見よう。"],
@@ -665,7 +665,7 @@
   // 단계가 바뀔 때 친구가 알려 주는 다음 할 일. 한 번에 하나만 말한다.
   const ADVICE = {
     citizen: {
-      1: { bold: "먼저 단서부터! 사건이 나면 [SNS]에서 시각이랑 장소를 봐.|Clues first! When something happens, check the time and place on the [Feed].|まず手がかり！事件が起きたら[SNS]で時刻と場所を見て。", kind: "처음엔 사람들 곁에 있어요. 사건이 나면 [SNS]부터 볼까요?|Stay near people at first. When something happens, look at the [Feed].|最初は人のそばに。事件が起きたら[SNS]から見ましょう。" },
+      1: { bold: "먼저 단서부터! 사건이 나면 [SNS]에서 시각이랑 장소를 봐.|Clues first! When something happens, check the time and place on the [Feed].|まず手がかり！事件が起きたら[SNS]で時刻と場所を見て。", kind: "처음엔 한곳에 모이지 말아요. 사건이 나면 [SNS]부터 볼까요?|Don't gather in one place at first. When something happens, look at the [Feed].|最初は一か所に集まらないで。事件が起きたら[SNS]から見ましょう。" },
       2: { bold: "첫 단서다! [참가자]를 열어서 그때 그곳에 있던 사람을 찾아!|The first clue! Open [Players] and find who was there!|最初の手がかりだ！[参加者]を開いて、その時そこにいた人を探して！", kind: "이제 [참가자]에서 사건 시각의 기록을 비교해 봐요.|Now compare the records at that time in [Players].|今度は[参加者]で事件の時刻の記録を比べましょう。" },
       3: { bold: "결판낼 시간이야! 제일 의심스러운 사람을 [투표]에 올려!|Time to settle this! Put your top suspect to a [vote]!|決着の時間だ！一番怪しい人を[投票]にかけて！", kind: "이제 정할 때예요. 기록과 말이 안 맞는 사람을 [투표]에 올려요.|It is time to decide. Call a [vote] on whoever does not match the record.|決める時です。記録と言葉が合わない人を[投票]にかけましょう。" },
     },
@@ -679,56 +679,56 @@
   const RULES = {
     classic: [
       "기본 규칙부터 알려 드리겠습니다. 이 가운데 마피아가 숨어 있습니다. 마피아를 찾아 투표로 모두 내보내면 시민이 이깁니다.|First, the basic rules. The Mafia is hiding among you. Find them all and vote them out, and the citizens win.|まず基本のルールをご案内します。この中にマフィアが隠れています。マフィアを見つけて投票で全員追い出せば、市民の勝ちです。",
-      "지도에서 가고 싶은 곳을 누르면 움직입니다. 마피아는 혼자 있는 사람을 노리니, 사람들 곁에 있으십시오.|Tap a place on the map to go there. The Mafia goes after people who are alone, so stay near others.|地図で行きたい場所を押すと移動します。マフィアは一人でいる人を狙うので、みんなのそばにいてください。",
+      "지도에서 가고 싶은 곳을 누르면 움직입니다. 빨간 핀이 마피아입니다. 보이면 버스로 멀리 피하십시오. 셋 이상 모여 있으면 보이지 않습니다.|Tap a place on the map to go there. The red pin is the Mafia. If you see it, take a bus far away. It does not show when three or more people are together.|地図で行きたい場所を押すと移動します。赤いピンがマフィアです。見えたらバスで遠くへ逃げてください。3人以上集まると見えません。",
       "사건이 나면 [SNS]에 시각과 장소가 올라옵니다. [참가자]에서 그때 그곳에 있던 사람을 찾으십시오.|When something happens, the time and place appear on the [Feed]. Open [Players] and find who was there at that time.|事件が起きると[SNS]に時刻と場所が出ます。[参加者]で、その時そこにいた人を探してください。",
       "채팅에서 한 말과 위치 기록이 다르면, 그 사람을 의심하십시오.|If what someone says in chat does not match their location record, suspect them.|チャットの話と位置記録が違っていたら、その人を疑ってください。",
       "의심되는 사람을 [투표]에 올려 내보내면 됩니다. 그럼 이야기를 시작하겠습니다.|Put your suspect to a [vote] to send them out. Now, let the story begin.|怪しい人を[投票]にかけて追い出せばいいのです。では、物語を始めます。",
     ],
     horror: [
       "규칙부터 들어라. 너희 가운데 마피아가 숨어 있다. 마피아를 찾아 투표로 모두 내보내면 시민이 이긴다.|First, the basic rules. The Mafia is hiding among you. Find them all and vote them out, and the citizens win.|まず掟を聞け。お前たちの中にマフィアが隠れている。見つけ出し、投票で全員追い出せば市民の勝ちだ。",
-      "지도에서 가고 싶은 곳을 누르면 움직인다. 마피아는 혼자 있는 자를 노린다. 사람들 곁을 떠나지 마라.|Tap a place on the map to go there. The Mafia goes after people who are alone, so stay near others.|地図で行きたい場所を押せば動く。マフィアは一人でいる者を狙う。人のそばを離れるな。",
+      "지도에서 가고 싶은 곳을 누르면 움직인다. 빨간 핀이 마피아다. 보이면 버스로 멀리 달아나라. 셋 이상 모여 있으면 보이지 않는다.|Tap a place on the map to go there. The red pin is the Mafia. If you see it, take a bus far away. It does not show when three or more people are together.|地図で行きたい場所を押せば動く。赤いピンがマフィアだ。見えたらバスで遠くへ逃げろ。3人以上集まると見えない。",
       "사건이 나면 [SNS]에 시각과 장소가 적힌다. [참가자]에서 그때 그곳에 있던 자를 찾아라.|When something happens, the time and place appear on the [Feed]. Open [Players] and find who was there at that time.|事件が起きれば[SNS]に時刻と場所が記される。[参加者]で、その時そこにいた者を探せ。",
       "채팅에서 한 말과 위치 기록이 다르면, 그 자를 의심해라.|If what someone says in chat does not match their location record, suspect them.|チャットの話と位置記録が違えば、その者を疑え。",
       "의심되는 자를 [투표]에 올려 내보내라. 이제 이야기가 시작된다.|Put your suspect to a [vote] to send them out. Now, let the story begin.|怪しい者を[投票]にかけて追い出せ。さあ、物語が始まる。",
     ],
     pink: [
       "규칙부터 알려 준다냥! 이 중에 마피아가 숨어 있다냥. 마피아를 찾아서 투표로 모두 내보내면 시민이 이긴다냥!|First, the basic rules. The Mafia is hiding among you. Find them all and vote them out, and the citizens win, meow!|まずルールを教えるにゃ！この中にマフィアが隠れてるにゃ。見つけて投票で全員追い出せば、市民の勝ちだにゃ！",
-      "지도에서 가고 싶은 곳을 누르면 움직인다냥. 마피아는 혼자 있는 사람을 노린다냥. 꼭 같이 다녀라냥!|Tap a place on the map to go there. The Mafia goes after people who are alone, so stay near others, meow!|地図で行きたい場所を押すと動くにゃ。マフィアは一人でいる人を狙うにゃ。みんなと一緒にいるにゃ！",
+      "지도에서 가고 싶은 곳을 누르면 움직인다냥. 빨간 핀이 마피아다냥. 보이면 버스로 멀리 도망가라냥! 셋 이상 모여 있으면 안 보인다냥.|Tap a place on the map to go there. The red pin is the Mafia. If you see it, take a bus far away. It does not show when three or more people are together, meow!|地図で行きたい場所を押すと動くにゃ。赤いピンがマフィアにゃ。見えたらバスで遠くへ逃げるにゃ！3人以上集まると見えないにゃ。",
       "사건이 나면 [SNS]에 시각과 장소가 올라온다냥. [참가자]에서 그때 그곳에 있던 사람을 찾아라냥!|When something happens, the time and place appear on the [Feed]. Open [Players] and find who was there at that time, meow!|事件が起きると[SNS]に時刻と場所が出るにゃ。[参加者]で、その時そこにいた人を探すにゃ！",
       "채팅에서 한 말과 위치 기록이 다르면 수상하다냥!|If what someone says in chat does not match their location record, suspect them, meow!|チャットの話と位置記録が違ったら、怪しいにゃ！",
       "수상한 사람을 [투표]에 올려서 내보내면 된다냥. 그럼 이야기 시작이다냥!|Put your suspect to a [vote] to send them out. Now, let the story begin, meow!|怪しい人を[投票]にかけて追い出せばいいにゃ。じゃあ、お話の始まりだにゃ！",
     ],
     cyber: [
       "규칙부터 알려 줄게. 이 중에 마피아가 숨어 있어. 마피아를 찾아 투표로 모두 내보내면 시민이 이겨.|First, the basic rules. The Mafia is hiding among you. Find them all and vote them out, and the citizens win.|まずルールを教える。この中にマフィアが隠れてる。見つけて投票で全員追い出せば、市民の勝ち。",
-      "지도에서 가고 싶은 곳을 누르면 움직여. 마피아는 혼자 있는 사람을 노려. 사람들 곁에 있어.|Tap a place on the map to go there. The Mafia goes after people who are alone, so stay near others.|地図で行きたい場所を押すと動く。マフィアは一人でいる人を狙う。みんなのそばにいて。",
+      "지도에서 가고 싶은 곳을 누르면 움직여. 빨간 핀이 마피아야. 보이면 버스로 멀리 피해. 셋 이상 모여 있으면 안 보여.|Tap a place on the map to go there. The red pin is the Mafia. If you see it, take a bus far away. It does not show when three or more people are together.|地図で行きたい場所を押すと動く。赤いピンがマフィア。見えたらバスで遠くへ逃げて。3人以上集まると見えないよ。",
       "사건이 나면 [SNS]에 시각과 장소가 올라와. [참가자]에서 그때 그곳에 있던 사람을 찾아.|When something happens, the time and place appear on the [Feed]. Open [Players] and find who was there at that time.|事件が起きると[SNS]に時刻と場所が出る。[参加者]で、その時そこにいた人を探して。",
       "채팅에서 한 말과 위치 기록이 다르면, 의심해.|If what someone says in chat does not match their location record, suspect them.|チャットの話と位置記録が違ったら、疑って。",
       "수상한 사람을 [투표]에 올려서 내보내. 그럼 시작할게.|Put your suspect to a [vote] to send them out. Now, let the story begin.|怪しい人を[投票]にかけて追い出して。じゃあ、始めよう。",
     ],
     dungeon: [
       "규칙부터 알려 드리겠소. 그대들 가운데 마피아가 숨어 있소. 마피아를 찾아 투표로 모두 내보내면 시민이 이기오.|First, the basic rules. The Mafia is hiding among you. Find them all and vote them out, and the citizens win.|まず掟を教えよう。そなたらの中にマフィアが隠れておる。見つけて投票で全員追い出せば、市民の勝ちじゃ。",
-      "지도에서 가고 싶은 곳을 누르면 움직이오. 마피아는 혼자 있는 자를 노리니, 사람들 곁에 있으시오.|Tap a place on the map to go there. The Mafia goes after people who are alone, so stay near others.|地図で行きたい場所を押せば動くぞ。マフィアは一人でいる者を狙う。皆のそばにおるのじゃ。",
+      "지도에서 가고 싶은 곳을 누르면 움직이오. 빨간 핀이 마피아요. 보이면 버스로 멀리 피하시오. 셋 이상 모여 있으면 보이지 않소.|Tap a place on the map to go there. The red pin is the Mafia. If you see it, take a bus far away. It does not show when three or more people are together.|地図で行きたい場所を押せば動くぞ。赤いピンがマフィアじゃ。見えたらバスで遠くへ逃げるのじゃ。3人以上集まると見えぬ。",
       "사건이 나면 [SNS]에 시각과 장소가 올라오오. [참가자]에서 그때 그곳에 있던 자를 찾으시오.|When something happens, the time and place appear on the [Feed]. Open [Players] and find who was there at that time.|事件が起きれば[SNS]に時刻と場所が出る。[参加者]で、その時そこにいた者を探すのじゃ。",
       "채팅에서 한 말과 위치 기록이 다르면, 그자를 의심하시오.|If what someone says in chat does not match their location record, suspect them.|チャットの話と位置記録が違えば、その者を疑うのじゃ。",
       "의심되는 자를 [투표]에 올려 내보내시오. 그럼 이야기를 시작하겠소.|Put your suspect to a [vote] to send them out. Now, let the story begin.|怪しい者を[投票]にかけて追い出すのじゃ。では、物語を始めよう。",
     ],
     pirate: [
       "규칙부터 알려 주겠네. 이 가운데 마피아가 숨어 있네. 마피아를 찾아 투표로 모두 내보내면 시민이 이기네.|First, the basic rules. The Mafia is hiding among you. Find them all and vote them out, and the citizens win.|まず掟を教えてやろう。この中にマフィアが隠れている。見つけて投票で全員追い出せば、市民の勝ちだ。",
-      "지도에서 가고 싶은 곳을 누르면 움직이네. 마피아는 혼자 있는 사람을 노리니, 사람들 곁에 있게.|Tap a place on the map to go there. The Mafia goes after people who are alone, so stay near others.|地図で行きたい場所を押せば動く。マフィアは一人でいるやつを狙う。みんなのそばにいな。",
+      "지도에서 가고 싶은 곳을 누르면 움직이네. 빨간 핀이 마피아일세. 보이면 버스로 멀리 피하게. 셋 이상 모여 있으면 보이지 않네.|Tap a place on the map to go there. The red pin is the Mafia. If you see it, take a bus far away. It does not show when three or more people are together.|地図で行きたい場所を押せば動く。赤いピンがマフィアだ。見えたらバスで遠くへ逃げな。3人以上集まると見えないぜ。",
       "사건이 나면 [SNS]에 시각과 장소가 올라오네. [참가자]에서 그때 그곳에 있던 사람을 찾게.|When something happens, the time and place appear on the [Feed]. Open [Players] and find who was there at that time.|事件が起きると[SNS]に時刻と場所が出る。[参加者]で、その時そこにいたやつを探しな。",
       "채팅에서 한 말과 위치 기록이 다르면, 그 사람을 의심하게.|If what someone says in chat does not match their location record, suspect them.|チャットの話と位置記録が違ったら、そいつを疑いな。",
       "의심되는 사람을 [투표]에 올려 내보내면 되네. 그럼 이야기를 시작하지.|Put your suspect to a [vote] to send them out. Now, let the story begin.|怪しいやつを[投票]にかけて追い出すんだ。じゃあ、物語を始めるぞ。",
     ],
     space: [
       "기본 규칙을 안내합니다. 이 가운데 마피아가 숨어 있습니다. 마피아를 찾아 투표로 모두 내보내면 시민이 이깁니다.|First, the basic rules. The Mafia is hiding among you. Find them all and vote them out, and the citizens win.|基本のルールをご案内します。この中にマフィアが隠れています。見つけて投票で全員追い出せば、市民の勝ちです。",
-      "지도에서 가고 싶은 곳을 누르면 움직입니다. 마피아는 혼자 있는 사람을 노립니다. 사람들 곁에 있으십시오.|Tap a place on the map to go there. The Mafia goes after people who are alone, so stay near others.|地図で行きたい場所を押すと移動します。マフィアは一人でいる人を狙うので、みんなのそばにいてください。",
+      "지도에서 가고 싶은 곳을 누르면 움직입니다. 빨간 핀이 마피아입니다. 보이면 버스로 멀리 피하십시오. 셋 이상 모여 있으면 보이지 않습니다.|Tap a place on the map to go there. The red pin is the Mafia. If you see it, take a bus far away. It does not show when three or more people are together.|地図で行きたい場所を押すと移動します。赤いピンがマフィアです。見えたらバスで遠くへ逃げてください。3人以上集まると見えません。",
       "사건이 나면 [SNS]에 시각과 장소가 올라옵니다. [참가자]에서 그때 그곳에 있던 사람을 찾으십시오.|When something happens, the time and place appear on the [Feed]. Open [Players] and find who was there at that time.|事件が起きると[SNS]に時刻と場所が出ます。[参加者]で、その時そこにいた人を探してください。",
       "채팅에서 한 말과 위치 기록이 다르면 의심하십시오.|If what someone says in chat does not match their location record, suspect them.|チャットの話と位置記録が違っていたら、その人を疑ってください。",
       "의심되는 사람을 [투표]에 올려 내보내십시오. 이야기를 시작합니다.|Put your suspect to a [vote] to send them out. Now, let the story begin.|怪しい人を[投票]にかけて追い出してください。物語を開始します。",
     ],
     dev: [
       "규칙부터 알려 줌. 이 중에 마피아가 숨어 있음. 마피아를 찾아 투표로 모두 내보내면 시민이 이김.|First, the basic rules. The Mafia is hiding among you. Find them all and vote them out, and the citizens win.|まずルールの説明です。この中にマフィアが隠れています。見つけて投票で全員追い出せば、市民の勝ちです。",
-      "지도에서 가고 싶은 곳을 누르면 움직임. 마피아는 혼자 있는 사람을 노림. 사람들 곁에 있으면 안전함.|Tap a place on the map to go there. The Mafia goes after people who are alone, so stay near others.|地図で行きたい場所を押すと移動します。マフィアは一人でいる人を狙うので、みんなのそばにいてください。",
+      "지도에서 가고 싶은 곳을 누르면 움직임. 빨간 핀이 마피아임. 보이면 버스로 멀리 피하면 됨. 셋 이상 모여 있으면 안 보임.|Tap a place on the map to go there. The red pin is the Mafia. If you see it, take a bus far away. It does not show when three or more people are together.|地図で行きたい場所を押すと移動します。赤いピンがマフィアです。見えたらバスで遠くへ逃げてください。3人以上集まると見えません。",
       "사건이 나면 [SNS]에 시각과 장소가 올라옴. [참가자]에서 그때 그곳에 있던 사람을 찾으면 됨.|When something happens, the time and place appear on the [Feed]. Open [Players] and find who was there at that time.|事件が起きると[SNS]に時刻と場所が出ます。[参加者]で、その時そこにいた人を探してください。",
       "채팅에서 한 말과 위치 기록이 다르면 의심하면 됨.|If what someone says in chat does not match their location record, suspect them.|チャットの話と位置記録が違っていたら、その人を疑ってください。",
       "수상한 사람을 [투표]에 올려 내보내면 됨. 그럼 이야기 시작함.|Put your suspect to a [vote] to send them out. Now, let the story begin.|怪しい人を[投票]にかけて追い出せばOKです。では、物語を開始します。",

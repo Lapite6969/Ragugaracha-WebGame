@@ -69,7 +69,7 @@
     </script>
     <link rel="icon" href="./assets/site-icon.svg?v=roach-20261222" type="image/svg+xml" />
     <!-- 필요할 때 받는 파일과 파일마다의 지문. tools/build.js 가 적는다. -->
-    <meta name="files" content="app-words-en.js?v=93c2cfd9dc app-words-ja.js?v=d0956f71fa worlds.js?v=ec15f1ae57 world-sounds.js?v=4f06ee9f6d boss-sounds.js?v=ef00aa48e0 theme-home.js?v=729ebb504b story-words.js?v=e7afdc45dc story-tales.js?v=b3ffb4e0c2 story-book.js?v=ffe32c031c story-cuts.js?v=5f052a1f88 frames.css?v=53041697e1 first-case.js?v=24cfbd2aaf first-case.css?v=5b71c58c4f story.css?v=c4ec420df6 skin-store.js?v=2ca5fb2b87 skin-store.css?v=528ab8076c pay.js?v=2d14cf3856 pay.css?v=00b5e4e0a0 profile-frames.js?v=5d205fe721 skins.js?v=e2399e4e79 themes-classic.css?v=38133ed23c themes-horror.css?v=de84637dee themes-pink.css?v=86a150cbf8 themes-cyber.css?v=f652bc1a55 themes-dungeon.css?v=15cb82677e themes-pirate.css?v=68d030bf03 themes-space.css?v=5cf0dd4bbd themes-dev.css?v=6b21be53fb" />
+    <meta name="files" content="app-words-en.js?v=379639edb4 app-words-ja.js?v=568d257483 worlds.js?v=ec15f1ae57 world-sounds.js?v=4f06ee9f6d boss-sounds.js?v=ef00aa48e0 theme-home.js?v=7a0c738b40 story-words.js?v=37b7327d90 story-tales.js?v=5c089c0bc2 story-book.js?v=ffe32c031c story-cuts.js?v=5f052a1f88 frames.css?v=53041697e1 first-case.js?v=24cfbd2aaf first-case.css?v=5b71c58c4f story.css?v=c4ec420df6 skin-store.js?v=2ca5fb2b87 skin-store.css?v=528ab8076c pay.js?v=2d14cf3856 pay.css?v=00b5e4e0a0 profile-frames.js?v=5d205fe721 skins.js?v=e2399e4e79 themes-classic.css?v=38133ed23c themes-horror.css?v=7674aa41d4 themes-pink.css?v=86a150cbf8 themes-cyber.css?v=327be55866 themes-dungeon.css?v=94e83c14cf themes-pirate.css?v=a7f1bfffa0 themes-space.css?v=d7d9f76584 themes-dev.css?v=6b21be53fb" />
     <script>
       // 고른 스타일의 꾸밈 파일과 글꼴을 가장 먼저 부탁해 둔다. 입히는 일은 themes.js 가 한다.
       (function () {
@@ -510,14 +510,12 @@
       </section>
     </div>
     <section class="volume-panel hidden" id="volumePanel" role="dialog" aria-modal="false" aria-labelledby="volumePanelTitle">
-      <div class="window-titlebar"><span><i class="window-app-glyph" aria-hidden="true">♪</i><b id="volumePanelTitle">브금</b></span><button type="button" id="volumePanelClose" aria-label="닫기">×</button></div>
-      <div class="music-place" id="musicPlace" role="group" aria-label="어디에서 나올 음악인지 고르기"></div>
-      <div class="music-list" id="musicList" role="group" aria-label="브금 고르기"></div>
-      <button type="button" class="secondary-button music-more" id="soundSettingsButton">소리 크기와 효과 바꾸기</button>
+      <div class="window-titlebar"><span><i class="window-app-glyph" aria-hidden="true">♪</i><span id="volumePanelTitle">소리와 효과</span></span><button type="button" id="volumePanelClose" aria-label="닫기">×</button></div>
+      <div class="volume-panel-body" id="volumePanelBody"></div>
     </section>
     <div id="toast" class="toast" role="status"></div>
-    <link rel="stylesheet" href="./app.css?v=68ea772dd3" />
-    <script src="./app-parts.js?v=3495d68322" defer></script>
-    <script src="./app-game.js?v=7fe0e4bac3" defer></script>
+    <link rel="stylesheet" href="./app.css?v=62a2ddd466" />
+    <script src="./app-parts.js?v=3055950f7e" defer></script>
+    <script src="./app-game.js?v=c2cb1fe5bd" defer></script>
   </body>
 </html>

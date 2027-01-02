@@ -485,45 +485,51 @@ const volume = (() => {
     return { game: level("game"), music: level("music"), voice: level("voice") };
   } catch { return { ...DEFAULT_VOLUME }; }
 })();
+// 사람 귀에는 절반으로 줄인 소리가 거의 그대로 들리므로 눈금보다 크게 줄인다. 처음 값(70)에서는 그대로다.
+const GAME_LOUD = (value) => .7 * (value / 70) ** 1.8;
+// 아이폰은 audio.volume 을 바꿀 수 없어서 소리가 지나가는 길에서 줄인다.
+const FIXED_VOLUME = (() => { try { const probe = new Audio(); probe.volume = .5; return probe.volume !== .5; } catch { return false; } })();
+const audioGates = new WeakMap();
+function setAudioLevel(audio, level) {
+  audio.volume = level;
+  if (!FIXED_VOLUME) return;
+  if (!audioGates.has(audio)) { const gate = SOUND.route(audio); if (gate) audioGates.set(audio, gate); }
+  const gate = audioGates.get(audio);
+  if (gate) gate.gain.value = level; else audio.muted = !level;
+}
 // 음성 채팅을 하는 동안에는 게임 소리를 절반으로 낮춰 말소리가 묻히지 않게 한다.
 function gameSoundVolume(name) {
   if (MUSIC.hearing) return 0; // 상점에서 보스 곡을 듣는 동안에는 그 곡만 들리게 한다.
   const [, style, clip] = String(name).split("/");
-  return Math.max(0, Math.min(1, (VOICE_LEVEL[style]?.[clip] ?? SOUND_LEVEL[name] ?? .3) * volume.game / 100 * (window.VoiceChat?.live ? .5 : 1)));
+  return Math.max(0, Math.min(1, (VOICE_LEVEL[style]?.[clip] ?? SOUND_LEVEL[name] ?? .3) * GAME_LOUD(volume.game) * (window.VoiceChat?.live ? .5 : 1)));
 }
 function setVolume(kind, value) {
   volume[kind] = Math.max(0, Math.min(100, Math.round(Number(value) || 0)));
   storeWrite("blockout_volume", JSON.stringify(volume));
   if (kind === "voice") window.VoiceChat?.setVolume(volume.voice / 100);
   if (kind === "music") void MUSIC.update();
+  if (kind === "game" && playingVoice) setAudioLevel(playingVoice.audio, gameSoundVolume(playingVoice.name)); // 지금 나오는 안내부터 바로 바뀐다.
   renderVolumePanel();
 }
 function renderVolumePanel() {
-  for (const kind of ["game", "music", "voice"]) {
-    const slider = $(`${kind}VolumeSlider`);
-    if (slider && Number(slider.value) !== volume[kind]) slider.value = String(volume[kind]);
-    const label = $(`${kind}VolumeValue`);
-    if (label) label.textContent = volume[kind] ? String(volume[kind]) : "끔";
-  }
+  // 설정 화면과 작은 창에 같은 눈금이 하나씩 있으므로 모두 맞춘다.
+  for (const slider of document.querySelectorAll("[data-volume-slider]")) if (Number(slider.value) !== volume[slider.dataset.volumeSlider]) slider.value = String(volume[slider.dataset.volumeSlider]);
+  for (const label of document.querySelectorAll("[data-volume-value]")) label.textContent = volume[label.dataset.volumeValue] ? String(volume[label.dataset.volumeValue]) : "끔";
+  MUSIC.paint();
   document.querySelectorAll("[data-volume-toggle]").forEach((button) => button.classList.toggle("is-muted", !volume.game && !volume.music && !volume.voice));
 }
-function toggleVolumePanel(show = $("volumePanel").classList.contains("hidden"), place = "") {
+function toggleVolumePanel(show = $("volumePanel").classList.contains("hidden")) {
+  if (show) { setMarkup($("volumePanelBody"), soundSettings()); renderVolumePanel(); renderFxLevels(); }
   $("volumePanel").classList.toggle("hidden", !show);
   document.querySelectorAll("[data-volume-toggle]").forEach((button) => button.setAttribute("aria-expanded", String(show)));
-  if (show) MUSIC.open(place); else MUSIC.close();
 }
-// 소리 크기와 화면 효과. 설정에 있고, 게임 중에는 설정 화면으로 갈 수 없어 작은 창으로 연다.
-function soundSettings(places = "") {
-  const bar = (kind, name) => `<label for="${kind}VolumeSlider"><span>${name}</span><output id="${kind}VolumeValue" for="${kind}VolumeSlider"></output></label><input type="range" id="${kind}VolumeSlider" data-volume-slider="${kind}" min="0" max="100" step="5" />`;
-  return `<div class="sound-settings">${places}${bar("game", "게임 소리")}${bar("music", "브금")}${bar("voice", "마이크(다른 사람 목소리)")}<p>마이크로 대화하는 동안에는 게임 소리와 브금이 저절로 작아집니다.</p>
+// 음악, 소리 크기, 화면 효과. 설정과 소리 단추의 작은 창이 같은 것을 쓴다.
+function soundSettings() {
+  const pick = (place, name) => `<label><span>${name}</span><select class="modal-select" data-music-pick="${place}"></select></label>`;
+  const bar = (kind, name) => `<label><span>${name}</span><output data-volume-value="${kind}"></output><input type="range" data-volume-slider="${kind}" min="0" max="100" step="5" /></label>`;
+  return `<div class="sound-settings">${pick("home", "메인 화면 음악")}${pick("game", "게임 음악 (온라인 대전·랭킹전)")}<p data-music-more hidden>상점에서 캐릭터나 보스를 사면 고를 수 있는 곡이 늘어납니다.</p>
+    ${bar("game", "게임 소리")}${bar("music", "브금")}${bar("voice", "마이크(다른 사람 목소리)")}<p>마이크로 대화하는 동안에는 게임 소리와 브금이 저절로 작아집니다.</p>
     <fieldset class="fx-levels"><legend>화면 효과</legend><button type="button" data-fx-level="full">화려하게</button><button type="button" data-fx-level="calm">은은하게</button><button type="button" data-fx-level="off">끄기</button></fieldset></div>`;
-}
-function openSoundSettings() {
-  toggleVolumePanel(false);
-  if (state.screen === "gameScreen" || state.room) openModal({ title: "소리와 효과", body: soundSettings(), hideCancel: true });
-  else { openSettingsScreen(); openSettingsPage("sound"); }
-  renderVolumePanel();
-  renderFxLevels();
 }
 function playSfx(name) {
   // 화면 스타일마다 다른 소리. 울리는 때는 어디서나 같다.
@@ -537,7 +543,7 @@ function playSfx(name) {
     audio.preload = "auto";
     sfxPlayers.set(name, audio);
   }
-  audio.volume = gameSoundVolume(name);
+  setAudioLevel(audio, gameSoundVolume(name));
   audio.pause();
   try { audio.currentTime = 0; } catch { /* audio metadata may still be loading */ }
   const playback = audio.play();
@@ -560,7 +566,7 @@ function playAudioToEnd(url, name, voice = false) {
   return new Promise((resolve) => {
     const audio = new Audio(url);
     audio.preload = "auto";
-    audio.volume = gameSoundVolume(name);
+    setAudioLevel(audio, gameSoundVolume(name));
     let finished = false;
     const finish = () => {
       if (finished) return;
@@ -569,7 +575,7 @@ function playAudioToEnd(url, name, voice = false) {
       resolve();
     };
     // 음성이 나오는 동안에는 브금을 작게 한다.
-    if (voice) { playingVoice = { audio, stop: () => { audio.pause(); finish(); } }; MUSIC.duck(true); }
+    if (voice) { playingVoice = { audio, name, stop: () => { audio.pause(); finish(); } }; MUSIC.duck(true); }
     audio.addEventListener("ended", finish, { once: true });
     audio.addEventListener("error", finish, { once: true });
     audio.play().catch(finish);
@@ -5292,7 +5298,7 @@ const RULE_QUESTIONS = [
   ["사건이 나면 무엇부터 하나요?", ["[SNS]를 엽니다. 행인이 쓴 글에 사건이 난 시각과 장소가 있습니다.", "[참가자]에서 그때 그곳에 있던 사람을 찾습니다. 위치는 저절로 기록됩니다.", "250m 안에 있는 사람은 지도에 지금 위치가 보입니다. 누구인지는 나오지 않습니다.", "지도에는 2분 안에 일어난 가장 최근 사건 하나가 표시됩니다. 멀리 있는 사람의 기록은 최대 3분마다 새로 남고, 탈락한 사람의 기록도 볼 수 있습니다."], "alarm"],
   ["투표는 어떻게 하나요?", ["[투표]에서 한 사람을 지목하고 이유를 적어 제안합니다.", "살아 있는 사람 5명 중 2명꼴로 찬성하면 투표가 열립니다. 몇 명이 필요한지는 투표 창에 나옵니다.", "살아 있는 사람의 절반이 넘는 표를 받으면 탈락합니다. 그 사람이 마피아였다면 모두에게 알려 줍니다.", "투표 기회는 한 판에 마피아 1명당 2번입니다. 탈락한 사람이 없으면 기회는 줄지 않습니다.", "투표는 시민만 제안할 수 있습니다. 누가 제안했는지는 나오지 않습니다.", "한 번 제안한 사람은 5분 뒤에 다시 제안할 수 있습니다. 누가 암살당하면 바로 제안할 수 있습니다."], "vote"],
   ["다른 곳으로 어떻게 가나요?", ["[지도]에서 가고 싶은 곳을 누르고 [이동]을 누르면 버스가 출발합니다.", "멀수록 오래 걸립니다. 걸리는 시간은 출발하기 전에 보입니다.", "가는 동안에는 지도 아래에 남은 시간이 나옵니다."], "bus"],
-  ["마피아는 무엇을 할 수 있나요?", ["모두의 위치를 실시간으로 보고, 버스도 조금 더 빠릅니다. 대신 250m 안의 시민에게는 자신이 빨간 핀으로 보입니다. 이름은 보이지 않습니다.", "20m 안에 있는 시민을 암살합니다. 버스를 타고 지나가는 시민도 암살할 수 있습니다. 한 번 암살하면 1분을 기다려야 합니다.", "다른 참가자 곁으로 순간이동합니다. 6분마다 한 번 쓸 수 있습니다."], "knife"],
+  ["마피아는 무엇을 할 수 있나요?", ["모두의 위치를 실시간으로 보고, 버스도 조금 더 빠릅니다. 대신 250m 안의 시민에게는 자신이 빨간 핀으로 보입니다. 이름은 보이지 않습니다. 셋 이상 모인 곳에서는 빨간 핀도 알림도 나오지 않습니다.", "20m 안에 있는 시민을 암살합니다. 버스를 타고 지나가는 시민도 암살할 수 있습니다. 한 번 암살하면 1분을 기다려야 합니다. 250m 안에 다른 시민이 더 있으면 바로 또 암살할 수 있습니다.", "다른 참가자 곁으로 순간이동합니다. 6분마다 한 번 쓸 수 있습니다."], "knife"],
   ["마피아는 왜 들키나요?", ["가까이 있던 사람이 암살을 보면 SNS에 글이 올라갑니다. 행인은 글이 올라오기 전에 막을 수 있고, 행인을 암살한 일은 목격되지 않습니다.", "암살할 때마다 옷에 피가 쌓입니다. 많이 묻을수록 눈에 잘 띄니 화장실에서 씻으세요.", "암살한 뒤 첫 채팅은 정해진 글자 수로만 보낼 수 있습니다."], "eye"],
   ["시설에서는 무엇을 하나요?", ["전력 관리소: 마피아가 정전을 일으킵니다. 정전 동안 시민은 멀리 있는 사람을 볼 수 없습니다. 시민은 여기서 고칠 수 있습니다.", "상수도 관리소: 시민이 물을 끊습니다. 그동안 마피아는 피를 씻지 못합니다.", "정비소: 시민이 타이어를 갈 때마다 버스가 조금씩 빨라집니다.", "식당: 시민이 순두부를 먹으면, 자신을 암살한 마피아에게 피가 더 많이 묻습니다.", "교회: 시민이 기도하면 자신의 위치가 더 자주 기록됩니다.", "코인: 지도의 골드가 있는 곳에 가면 얻습니다. 1개를 쓰면 정비소, 식당, 교회 가운데 한 곳에서 5번 한 만큼 강해집니다.", "해킹, 수리, 물 끊기, 씻기는 끝나기 전에 자리를 떠나면 취소됩니다."], "place"],
   ["직업은 어떻게 얻나요?", ["12개는 처음부터 고를 수 있습니다. 나머지는 [직업 도감]에 적힌 미션을 끝내면 얻습니다.", "직업을 [랜덤]으로 두면 아직 얻지 못한 직업도 나올 수 있습니다.", "[직업 도감]에서 모든 직업의 모습과 능력을 볼 수 있습니다."], "job"],
@@ -5939,6 +5945,8 @@ function applyOnlineSnapshot(snapshot) {
         if (!voiced && gameIsOnScreen()) playSfx("danger");
         addLocalNotice("mafia-near", "마피아가 접근하고 있습니다.", Number(snapshot.serverNow) || Date.now(), voiced);
       }
+      // 처음 몇 판만, 셋 이상 모였을 때 한 번 알려 준다.
+      if (previousGame && justGathered(nextGame)) addLocalNotice("gathered", "셋 이상 모여 있으면 마피아가 다가와도 알림이 없습니다.", Number(snapshot.serverNow) || Date.now(), false);
       if (previousGame?.possessedBodyId && nextGame.players.some((player) => player.id === previousGame.possessedBodyId && !player.alive)
         && currentPlayer()?.alive) addLocalNotice("disguise-off", "사칭하던 사람이 탈락해 사칭이 풀렸습니다.", Number(snapshot.serverNow) || Date.now(), false);
       const reviveNotice = previousGame && (nextGame.messages || []).find((message) => message.kind === "revive" && !priorSystemMessages.has(message.id));
@@ -5996,6 +6004,14 @@ function applyOnlineSnapshot(snapshot) {
   window.VoiceChat?.updateRoom(state.room, state.game, state.userId);
 }
 
+// 눈에 보이는 사람만 센다. 그러지 않으면 숨은 마피아가 곁에 있는지 드러난다.
+function justGathered(game) {
+  const me = game.players.find((player) => player.id === state.userId), told = Number(storeRead("blockout_gather_told", "0"));
+  if (told >= 3 || state.gatherToldAt === game.startedAt || game.ended || !me?.alive || me.role !== "citizen" || (game.nearbyPings || []).length < 2) return false;
+  state.gatherToldAt = game.startedAt;
+  storeWrite("blockout_gather_told", String(told + 1));
+  return true;
+}
 // 250m 안에 마피아가 새로 들어왔을 때만 true. 경계를 들락거려도 되풀이해서 알리지 않는다.
 function mafiaJustApproached(game) {
   const me = game.players.find((player) => player.id === state.userId);
@@ -6818,15 +6834,11 @@ function setupEvents() {
     if (jobPicker.mode !== "ranked") closeJobPicker();
   });
   document.addEventListener("click", (event) => {
-    const place = event.target.closest("[data-music-open]")?.dataset.musicOpen;
-    if (place) toggleVolumePanel(true, place);
-    else if (event.target.closest("[data-volume-toggle]")) toggleVolumePanel();
-    else if (event.target.closest("#volumePanelClose") || !event.composedPath().includes($("volumePanel"))) toggleVolumePanel(false); // 곡을 고르면 목록을 다시 그리므로, 눌렀던 때의 자리로 본다.
+    if (event.target.closest("[data-volume-toggle]")) toggleVolumePanel();
+    else if (event.target.closest("#volumePanelClose") || !event.composedPath().includes($("volumePanel"))) toggleVolumePanel(false);
   });
   document.addEventListener("input", (event) => { const { volumeSlider: kind } = event.target.dataset; if (kind) setVolume(kind, event.target.value); });
-  document.addEventListener("change", (event) => { if (event.target.dataset.volumeSlider === "game") playSfx("coin"); });
-  $("soundSettingsButton").addEventListener("click", openSoundSettings);
-  $("volumePanel").addEventListener("click", (event) => { const { music, musicPlace } = event.target.closest("[data-music], [data-music-place]")?.dataset || {}; if (music) MUSIC.choose(music); else if (musicPlace) MUSIC.open(musicPlace); });
+  document.addEventListener("change", (event) => { const { volumeSlider, musicPick } = event.target.dataset; if (volumeSlider === "game") playSfx("coin"); if (musicPick) MUSIC.choose(musicPick, event.target.value); });
 }
 
 function updateClock() {
