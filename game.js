@@ -3458,12 +3458,13 @@ function updateGameRecommendationProgress(game, me) {
 function renderStoryGoal(game, me) {
   const line = $("storyGoal"), tale = state.room?.story;
   line.classList.toggle("hidden", !tale || !me || game.ended || state.tutorialMode);
+  if (typeof hideBossArt === "function" && (line.classList.contains("hidden") || !tale.art)) hideBossArt();
   if (line.classList.contains("hidden")) return;
   const living = game.players.filter((player) => player.alive).length, wait = secondsUntil(tale.raiseClientAt);
   const [title, detail] = !me.alive ? tale.raiseClientAt ? tale.wronged ? ["투표로 나갔습니다", `${wait}초 뒤에 친구가 누명을 벗겨 줍니다. 남은 기회 ${tale.raisesLeft}번`] : ["쓰러졌습니다", `${wait}초 뒤에 친구가 일으켜 줍니다. 남은 기회 ${tale.raisesLeft}번`] : ["쓰러졌습니다", "이번 실전은 여기까지입니다."]
     : me.role === "mafia" ? ["승리까지", `시민 ${Math.max(1, living - tale.mafias * 2)}명을 더 줄이세요`]
       : ["승리까지", `마피아 ${tale.mafias}명을 투표로 내보내세요`];
-  // 보스가 기술을 쓰면 잠깐 알리고, 한동안은 이 줄에 그 기술의 빈틈을 적어 둔다.
+  // 보스가 기술을 쓰면 위쪽에 판이 나온다(boss-duel.js). 이겨서 얻은 단서는 한동안 이 줄에 적어 둔다.
   const weak = me.alive && tale.art && typeof showBossArt === "function" ? showBossArt(tale) : null;
   line.classList.toggle("is-weak", Boolean(weak));
   if (weak) { setMarkup(line, weak); return; }

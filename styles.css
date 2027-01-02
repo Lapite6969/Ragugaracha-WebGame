@@ -6351,8 +6351,8 @@ body.game-immersive:has(#skillMenu:not(.hidden)) #toast.toast { bottom: var(--sk
 .map-illusion-pin circle { fill: rgba(255, 255, 255, .6); stroke: #6a2fb0; stroke-width: 2.5; stroke-dasharray: 4 3; }
 .map-illusion-pin text { fill: #4a1f7a; font: 700 13px var(--sans); paint-order: stroke; stroke: #fff; stroke-width: 4px; stroke-linejoin: round; }
 .map-job-range { fill: rgba(212, 0, 0, .06); stroke: #d40000; stroke-width: 2; stroke-dasharray: 7 5; }
-.map-art-zone { fill: rgba(212, 60, 0, .2); stroke: #d43c00; stroke-width: 2; }
-.map-art-spot { fill: rgba(212, 60, 0, .1); stroke: #d43c00; stroke-width: 3; stroke-dasharray: 9 5; }
+.map-art-zone { fill: rgba(226, 54, 20, .34); stroke: #e23614; stroke-width: 4; }
+.map-art-spot { fill: rgba(226, 54, 20, .24); stroke: #e23614; stroke-width: 5; stroke-dasharray: 11 6; animation: map-art-spot 1.6s ease-in-out infinite alternate; } @keyframes map-art-spot { to { fill: rgba(226, 54, 20, .5); } }
 .map-job-cell, .map-bomb-icon, .map-job-point { pointer-events: none; }
 .map-job-cell rect { fill: none; stroke-width: 2; }
 .map-job-cell text { fill: #111; font: 700 12px var(--sans); paint-order: stroke; stroke: #fff; stroke-width: 4px; stroke-linejoin: round; text-anchor: middle; }

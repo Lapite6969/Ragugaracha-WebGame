@@ -5,7 +5,7 @@
 (function (root) {
   const BOOKS = {
     classic: {
-      mio: { v: "96c280b4", rev: 2, title: "내일 돌려주세요|Give It Back Tomorrow|明日返してください", lead: "모든 것을 받아 적는 형사 미오. 수첩에 적히지 않은 사람은 단 한 명뿐이다.|Detective Mio writes everything down. Only one person is missing from the notebook.|何もかも書きとめる刑事ミオ。手帳に載っていない人は、ただ一人。", people: {"clerk": {"cast": "하루", "name": "편의점 직원|Store Clerk|コンビニの店員"}, "hound": {"name": "옛 사수|Former Partner|昔の相棒"}, "mourner": {"name": "문상객|Mourner|弔問客"}}, list: [
+      mio: { v: "f27fc64c", rev: 2, title: "내일 돌려주세요|Give It Back Tomorrow|明日返してください", lead: "모든 것을 받아 적는 형사 미오. 수첩에 적히지 않은 사람은 단 한 명뿐이다.|Detective Mio writes everything down. Only one person is missing from the notebook.|何もかも書きとめる刑事ミオ。手帳に載っていない人は、ただ一人。", people: {"clerk": {"cast": "하루", "name": "편의점 직원|Store Clerk|コンビニの店員"}, "hound": {"name": "옛 사수|Former Partner|昔の相棒"}, "mourner": {"name": "문상객|Mourner|弔問客"}}, list: [
         {"t": "비 오는 밤의 신고|A Call on a Rainy Night|雨の夜の通報", "s": [1]},
         {"t": "컵 두 개|Two Cups|カップ二つ", "s": [2], "f": [2]},
         {"t": "먼저 이름을 부르는 쪽|Whoever Says the Name First|先に名前を呼んだ方", "s": [3]},
@@ -23,7 +23,7 @@
         {"t": "음성 메시지 한 개|One Voice Message|メッセージ一件", "s": [19]},
         {"t": "우산을 돌려주러|To Return an Umbrella|傘を返しに", "s": [20], "f": [20]},
       ] },
-      haru: { v: "b1c29874", rev: 2, title: "어서 오세요|Welcome In|いらっしゃいませ", lead: "편의점 직원은 하루에 이백 명을 만난다. 칠 년 동안, 그의 이름을 물어본 사람은 단 한 명이다.|The clerk meets two hundred people a day. In seven years, only one has ever asked for his name.|コンビニの店員は一日に二百人と会う。七年で、名前を聞いてくれたのはたった一人だった。", people: {"rookie": {"cast": "유즈"}, "hound": {"name": "옛 사수|Old Partner|昔の相棒"}, "mina": {"name": "꼬마 손님|Little Customer|小さなお客さん"}, "sister": {"name": "문상객|Mourner|弔問客"}, "guest": {"name": "손님|Customer|お客さん"}, "circle": {"name": "우산을 쓴 사람|Person With an Umbrella|傘をさした人"}}, list: [
+      haru: { v: "f06fcd22", rev: 2, title: "어서 오세요|Welcome In|いらっしゃいませ", lead: "편의점 직원은 하루에 이백 명을 만난다. 칠 년 동안, 그의 이름을 물어본 사람은 단 한 명이다.|The clerk meets two hundred people a day. In seven years, only one has ever asked for his name.|コンビニの店員は一日に二百人と会う。七年で、名前を聞いてくれたのはたった一人だった。", people: {"rookie": {"cast": "유즈"}, "hound": {"name": "옛 사수|Old Partner|昔の相棒"}, "mina": {"name": "꼬마 손님|Little Customer|小さなお客さん"}, "sister": {"name": "문상객|Mourner|弔問客"}, "guest": {"name": "손님|Customer|お客さん"}, "circle": {"name": "우산을 쓴 사람|Person With an Umbrella|傘をさした人"}}, list: [
         {"t": "어서 오세요|Welcome In|いらっしゃいませ", "s": [1]},
         {"t": "노란 우산|The Yellow Umbrella|黄色い傘", "s": [2], "f": [2]},
         {"t": "빌려 드립니다|Free to Borrow|お貸しします"},
@@ -73,7 +73,7 @@
       ] },
     },
     horror: {
-      sayo: { v: "7b4e6610", rev: 2, title: "좋은 아침입니다|Good Morning|おはようございます", lead: "눈에 갇힌 산장의 안주인 사요는 아침마다 손님들에게 인사한다. 아직 아무도 대답하지 않았다.|Sayo keeps a lodge buried in snow and greets her guests every morning. No one has answered yet.|雪に閉ざされた山荘の女主人サヨは、毎朝お客に挨拶する。まだ誰も返事をしない。", people: {"towa": {"cast": "토와", "name": "토와|Towa|トワ"}, "coach": {"name": "늙은 마부|Old Coachman|老いた御者"}, "lamp": {"name": "등지기|Lamplighter|灯守"}, "tower": {"name": "탑지기|Tower Keeper|塔の番人"}, "station": {"name": "역무원|Station Attendant|駅員"}, "clown": {"name": "광대|Clown|道化師"}}, list: [
+      sayo: { v: "400a2fb2", rev: 2, title: "좋은 아침입니다|Good Morning|おはようございます", lead: "눈에 갇힌 산장의 안주인 사요는 아침마다 손님들에게 인사한다. 아직 아무도 대답하지 않았다.|Sayo keeps a lodge buried in snow and greets her guests every morning. No one has answered yet.|雪に閉ざされた山荘の女主人サヨは、毎朝お客に挨拶する。まだ誰も返事をしない。", people: {"towa": {"cast": "토와", "name": "토와|Towa|トワ"}, "coach": {"name": "늙은 마부|Old Coachman|老いた御者"}, "lamp": {"name": "등지기|Lamplighter|灯守"}, "tower": {"name": "탑지기|Tower Keeper|塔の番人"}, "station": {"name": "역무원|Station Attendant|駅員"}, "clown": {"name": "광대|Clown|道化師"}}, list: [
         {"t": "종이 아홉 번 울리면|When the Bell Rings Nine Times|鐘が九回鳴ったら", "s": [1]},
         {"t": "찻잔 여덟 개|Eight Teacups|八つのティーカップ", "s": [2], "f": [2]},
         {"t": "엎어 놓은 액자|The Frame Lying Face Down|伏せられた写真立て", "s": [3]},
@@ -136,7 +136,7 @@
       ] },
     },
     pink: {
-      momo: { v: "60fe26c2", rev: 2, title: "답장이 올 때까지|Until You Write Back|お返事が来るまで", lead: "모모의 교환일기에는 매일 다정한 답장이 온다. 소라의 글씨라고, 모모는 믿고 있다.|Every day, a tender reply waits in Momo's exchange diary. Momo believes it is Sora's handwriting.|モモの交換日記には、毎日やさしい返事が来る。ソラの字だと、モモは信じている。", people: {"yume": {"cast": "유메", "name": "유메|Yume|ユメ"}}, list: [
+      momo: { v: "c554d3c5", rev: 2, title: "답장이 올 때까지|Until You Write Back|お返事が来るまで", lead: "모모의 교환일기에는 매일 다정한 답장이 온다. 소라의 글씨라고, 모모는 믿고 있다.|Every day, a tender reply waits in Momo's exchange diary. Momo believes it is Sora's handwriting.|モモの交換日記には、毎日やさしい返事が来る。ソラの字だと、モモは信じている。", people: {"yume": {"cast": "유메", "name": "유메|Yume|ユメ"}}, list: [
         {"t": "사라진 생일 케이크|The Missing Birthday Cake|消えた誕生日ケーキ", "s": [1]},
         {"t": "교환일기 첫 장|The First Page|交換日記の一ページ目", "s": [2], "f": [2]},
         {"t": "고백 실패 기록|A Record of Failed Confessions|告白失敗の記録", "s": [3]},
@@ -185,7 +185,7 @@
       ] },
     },
     cyber: {
-      rei: { v: "de361366", rev: 2, title: "빌린 이름|Borrowed Names|借りた名前", lead: "레이는 남의 이름을 빌려 어디든 들어간다. 그런데 밤마다 세 시간, 자기가 무엇을 했는지 모른다.|Rei borrows other people's names and walks in anywhere. But for three hours every night, Rei has no idea what those hands have done.|レイは他人の名前を借りて、どこへでも入る。けれど毎晩三時間だけ、自分が何をしたのか知らない。", people: {"mei": {"cast": "메이", "name": "메이|Mei|メイ"}, "door": {"name": "병원 문|Hospital Door|病院の扉"}, "found": {"name": "담요를 두른 사람|Someone in a Blanket|毛布の人"}}, list: [
+      rei: { v: "c1887c5d", rev: 2, title: "빌린 이름|Borrowed Names|借りた名前", lead: "레이는 남의 이름을 빌려 어디든 들어간다. 그런데 밤마다 세 시간, 자기가 무엇을 했는지 모른다.|Rei borrows other people's names and walks in anywhere. But for three hours every night, Rei has no idea what those hands have done.|レイは他人の名前を借りて、どこへでも入る。けれど毎晩三時間だけ、自分が何をしたのか知らない。", people: {"mei": {"cast": "메이", "name": "메이|Mei|メイ"}, "door": {"name": "병원 문|Hospital Door|病院の扉"}, "found": {"name": "담요를 두른 사람|Someone in a Blanket|毛布の人"}}, list: [
         {"t": "지워지기 10분 전|Ten Minutes to Erasure|消去まで10分", "s": [1]},
         {"t": "신분 대여업|Identities for Hire|身分、貸します", "s": [2], "f": [2]},
         {"t": "표적 명단|The Target List|標的の名簿", "s": [3]},
@@ -220,7 +220,7 @@
       ] },
     },
     dungeon: {
-      kai: { v: "62a8c9bd", rev: 2, title: "꼴찌의 지도|The Map of Last Place|びりの地図", lead: "재능은 없지만 한 번 본 것은 잊지 않는 카이. 던전을 내려가며 그린 지도에, 범인은 처음부터 그려져 있었다.|Kai has no talent, but never forgets a thing once seen. On the map drawn on the way down, the culprit was there from the start.|才能はないが、一度見たものは忘れないカイ。迷宮を下りながら描いた地図に、犯人は最初から描かれていた。", people: {"saya": {"cast": "사야", "name": "사야|Saya|サヤ"}, "go": {"name": "고우|Go|ゴウ"}, "tomo": {"name": "토모|Tomo|トモ"}}, list: [
+      kai: { v: "071d3f6e", rev: 2, title: "꼴찌의 지도|The Map of Last Place|びりの地図", lead: "재능은 없지만 한 번 본 것은 잊지 않는 카이. 던전을 내려가며 그린 지도에, 범인은 처음부터 그려져 있었다.|Kai has no talent, but never forgets a thing once seen. On the map drawn on the way down, the culprit was there from the start.|才能はないが、一度見たものは忘れないカイ。迷宮を下りながら描いた地図に、犯人は最初から描かれていた。", people: {"saya": {"cast": "사야", "name": "사야|Saya|サヤ"}, "go": {"name": "고우|Go|ゴウ"}, "tomo": {"name": "토모|Tomo|トモ"}}, list: [
         {"t": "내 얼굴을 한 사람|Someone with My Face|私の顔をした人", "s": [1]},
         {"t": "지하 1층, 꼴찌|Floor 1, Last Place|地下一階、びり", "s": [2], "f": [2]},
         {"t": "지하 3층, 저녁밥|Floor 3, Supper|地下三階、晩ごはん", "s": [3]},
@@ -256,7 +256,7 @@
       ] },
     },
     pirate: {
-      nagi: { v: "7150a56f", rev: 2, title: "폭풍 선장의 항해 일지|The Log of Captain Storm|嵐の船長の航海日誌", lead: "허풍쟁이 선장과 거짓말을 고쳐 주는 항해사. 지어낸 이름 하나가 온 바다를 속인다.|A bragging captain, and a first mate who corrects every lie. One made-up name fools the whole sea.|ほら吹きの船長と、うそを直す航海士。作った名前ひとつが、海中をだます。", people: {"keeper": {"name": "술집 주인|Barkeep|酒場の主人"}, "sailor": {"name": "늙은 선원|Old Sailor|年寄りの船乗り"}, "fakeA": {"name": "가짜 폭풍 선장|Fake Captain Storm|偽の嵐の船長"}, "fakeB": {"name": "또 다른 폭풍 선장|Another Captain Storm|もう一人の嵐の船長"}, "seller": {"name": "경매인|Auctioneer|競り人"}, "storm": {"name": "늙은 선장|Old Captain|年老いた船長"}, "glove": {"name": "검은 장갑|Black Glove|黒い手袋"}, "mira": {"name": "시즈쿠|Shizuku|シズク"}}, list: [
+      nagi: { v: "a701daae", rev: 2, title: "폭풍 선장의 항해 일지|The Log of Captain Storm|嵐の船長の航海日誌", lead: "허풍쟁이 선장과 거짓말을 고쳐 주는 항해사. 지어낸 이름 하나가 온 바다를 속인다.|A bragging captain, and a first mate who corrects every lie. One made-up name fools the whole sea.|ほら吹きの船長と、うそを直す航海士。作った名前ひとつが、海中をだます。", people: {"keeper": {"name": "술집 주인|Barkeep|酒場の主人"}, "sailor": {"name": "늙은 선원|Old Sailor|年寄りの船乗り"}, "fakeA": {"name": "가짜 폭풍 선장|Fake Captain Storm|偽の嵐の船長"}, "fakeB": {"name": "또 다른 폭풍 선장|Another Captain Storm|もう一人の嵐の船長"}, "seller": {"name": "경매인|Auctioneer|競り人"}, "storm": {"name": "늙은 선장|Old Captain|年老いた船長"}, "glove": {"name": "검은 장갑|Black Glove|黒い手袋"}, "mira": {"name": "시즈쿠|Shizuku|シズク"}}, list: [
         {"t": "널빤지 위의 신참|The Rookie on the Plank|板の上の新入り", "s": [1]},
         {"t": "상어 열두 마리|Twelve Sharks|サメ十二匹", "s": [2], "f": [2]},
         {"t": "폭풍 선장이 셋|Three Captain Storms|嵐の船長が三人", "s": [3]},
@@ -293,7 +293,7 @@
       ] },
     },
     space: {
-      toki: { v: "597b85fc", rev: 2, title: "열일곱 분|Seventeen Minutes|十七分", lead: "토키의 아침은 17분마다 처음으로 돌아간다. 배가 터지기 전에, 범인을 찾아야 한다.|Every seventeen minutes, Toki's morning starts over. The culprit must be found before the ship explodes.|トキの朝は、十七分ごとに最初へ戻る。艦が爆発する前に、犯人を見つけなければならない。", people: {"kyo": {"cast": "쿄", "name": "쿄|Kyo|キョウ"}, "zero": {"cast": "토키", "name": "0번째 토키|The 0th Toki|0番目のトキ"}, "bolt": {"name": "볼트|Bolt|ボルト"}}, list: [
+      toki: { v: "16c5ec28", rev: 2, title: "열일곱 분|Seventeen Minutes|十七分", lead: "토키의 아침은 17분마다 처음으로 돌아간다. 배가 터지기 전에, 범인을 찾아야 한다.|Every seventeen minutes, Toki's morning starts over. The culprit must be found before the ship explodes.|トキの朝は、十七分ごとに最初へ戻る。艦が爆発する前に、犯人を見つけなければならない。", people: {"kyo": {"cast": "쿄", "name": "쿄|Kyo|キョウ"}, "zero": {"cast": "토키", "name": "0번째 토키|The 0th Toki|0番目のトキ"}, "bolt": {"name": "볼트|Bolt|ボルト"}}, list: [
         {"t": "멈춘 심장 신호|The Heartbeat That Stopped|止まった心拍", "s": [1]},
         {"t": "209번째 아침|The 209th Morning|209回目の朝", "s": [2], "f": [2]},
         {"t": "210번째, 용의자 넷|The 210th: Four Suspects|210回目、容疑者は四人", "s": [3]},
@@ -326,7 +326,7 @@
       ] },
     },
     dev: {
-      shin: { v: "f9cefb7f", rev: 2, title: "전설의 신입|The Legendary Rookie|伝説の新人", lead: "모른다고 말할 때를 놓친 신입 신. 아무 말이나 했는데 전부 정답이 된다. 누군가, 답을 맞춰 주고 있다.|Shin, a new hire, missed the moment to say “I don't know.” Every random word turns out to be right. Someone is making the answers fit.|「わかりません」と言うタイミングを逃した新人シン。何を言っても、全部正解になる。誰かが、答えを合わせている。", people: {"sae": {"cast": "사에", "name": "사에|Sae|サエ"}}, list: [
+      shin: { v: "38de9951", rev: 2, title: "전설의 신입|The Legendary Rookie|伝説の新人", lead: "모른다고 말할 때를 놓친 신입 신. 아무 말이나 했는데 전부 정답이 된다. 누군가, 답을 맞춰 주고 있다.|Shin, a new hire, missed the moment to say “I don't know.” Every random word turns out to be right. Someone is making the answers fit.|「わかりません」と言うタイミングを逃した新人シン。何を言っても、全部正解になる。誰かが、答えを合わせている。", people: {"sae": {"cast": "사에", "name": "사에|Sae|サエ"}}, list: [
         {"t": "자리가 사라지기 전에|Before My Desk Disappears|席がなくなる前に", "s": [1]},
         {"t": "첫 출근|First Day|初出勤", "s": [2], "f": [2]},
         {"t": "화장실 검색 기록|Bathroom Search History|トイレの検索履歴", "s": [3]},

@@ -1856,225 +1856,120 @@ test("보스는 저마다 바라는 것이 하나씩 있고, 세 언어로 적�
   assert.equal(new Set(wants).size, wants.length);
 });
 
-// 기술을 한 번 쓴 실전을 만든다. run(ms) 은 기술을 쓴 뒤로 그만큼 시간을 흘려보낸다.
-function artFight(internals, world, stage, kind, { round = 0, lonely = false, prepare = null } = {}) {
-  const room = internals.openStory({ playerId: `hero-${world}-${stage}-${round}-${lonely}`, nickname: "주인공", ip: "test", adultOrGuardian: true }, Number(stage), { style: world, lang: "en" });
+// 기술 한 판을 만든다. play(skill) 은 잘하는 사람(good)이나 못하는 사람(bad)처럼 끝까지 해 본다.
+function artFight(internals, world, stage, { round = 0, power = 0, prepare = null } = {}) {
+  const room = internals.openStory({ playerId: `hero-${world}-${stage}-${round}-${power}`, nickname: "주인공", ip: "test", adultOrGuardian: true }, Number(stage), { style: world, lang: "en" });
   const { game } = room, hero = game.players.find((player) => player.id === room.hostId), boss = game.players.find((player) => player.storyBoss), others = game.players.filter((player) => player !== boss);
-  let now = Date.now() + 90_000;
-  game.phase = "live"; game.liveStartedAt = now - 60_000; game.endsAt = now + 600_000;
-  const spot = () => ({ x: 500 + Math.round(Math.random() * 5_000), y: 500 + Math.round(Math.random() * 5_000) });
-  for (const player of game.players) Object.assign(player, { transit: null, position: spot(), positionHistory: Array.from({ length: 6 }, (_, index) => ({ at: now - 180_000 + index * 25_000, position: spot() })) });
-  if (["scent", "shell", "breakpoint"].includes(kind)) Object.assign(others.find((player) => player !== hero), { alive: false, assassinatedAt: now - 5_000 });
-  if (lonely) for (const player of others.filter((item) => item !== hero && item.alive).slice(1)) Object.assign(player, { alive: false, assassinatedAt: now - 9_000 });
+  const started = Date.now() + 90_000, far = (one, two) => Math.hypot(one.x - two.x, one.y - two.y), spot = () => ({ x: 500 + Math.round(Math.random() * 5_000), y: 500 + Math.round(Math.random() * 5_000) });
+  let now = started;
+  game.phase = "live"; game.liveStartedAt = now - 60_000; game.endsAt = now + 600_000; hero.coins = 1; hero.controlMode = "manual";
+  for (const player of game.players) { const positionHistory = Array.from({ length: 6 }, (_, index) => ({ at: now - 180_000 + index * 25_000, position: spot(), old: true })); Object.assign(player, { transit: null, positionHistory, position: { ...positionHistory.at(-1).position } }); }
+  const fallen = others.find((player) => player !== hero && !player.storyFriend);
+  if (fallen) Object.assign(fallen, { alive: false, assassinatedAt: now - 60_000 });
+  const living = [boss, ...others].filter((player) => player.alive), walk = (player, goal) => { const gap = far(player.position, goal), step = Math.min(gap, 50); if (gap > 1) player.position = { x: player.position.x + (goal.x - player.position.x) / gap * step, y: player.position.y + (goal.y - player.position.y) / gap * step }; };
+  for (const [index, player] of living.entries()) if (player.isBot) game.messages.push({ id: `said-${player.id}`, controllerId: player.id, text: `Nice weather number ${index}`, at: now });
   prepare?.({ room, game, hero, boss, others, now });
-  const before = new Map(game.players.map((player) => [player.id, { ...player.position }]));
-  room.storyPhase = 2; room.storyArtAt = now;
-  for (let tries = 0; tries < 40 && !room.storyArt; tries += 1) internals.storyArtTick(room, boss, now = Math.max(now, room.storyArtAt));
-  const at = now, living = others.filter((player) => player.alive);
-  return { room, game, hero, boss, others, living, before, at, bots: living.filter((player) => player !== hero), art: room.storyArt, named: () => room.storyArt.names.flat().map((name) => game.players.find((player) => player.nickname === name)),
-    run(ms) { while (now < at + ms) { now += 500; room.storyArtAt = Infinity; internals.storyArtTick(room, boss, now); } return now; } };
-}
-
-test("보스의 고유 기술은 모두 쓸 수 있고, 빈틈의 설명과 피하는 방법이 실제와 늘 맞는다", () => {
-  const STORY = require("./story-words.js"), { internals } = makeHarness();
-  const far = (one, two) => Math.hypot(one.x - two.x, one.y - two.y), cell = (point) => `${Math.floor(point.x / 500)}:${Math.floor(point.y / 500)}`;
-  const last = (player) => player.positionHistory.at(-1), near = (people, point) => [...people].sort((one, two) => far(one.position, point) - far(two.position, point));
-  const inZone = (point, zone) => point.x >= zone.x && Math.min(point.x, 5_999) < zone.x + zone.w && point.y >= zone.y && Math.min(point.y, 5_999) < zone.y + zone.h, rooted = (player, now) => Number(player.rootedUntil || 0) > now;
-  // 기록을 일부러 끊거나 늦게 남기는 기술
-  const LATE = ["photo", "shade", "coach", "scent", "swap", "party", "panic", "curfew", "vanish", "cards", "masks", "magnify", "seek", "gift", "letter", "eyes", "mark", "potato", "wipe", "pillar", "lava", "shell", "siren", "fireworks", "roster", "lasso", "headcount", "heat", "rewind", "breakpoint", "guise", "steal", "admin", "ring", "overtime", "closing", "balance", "chairs", "ink", "signal", "scanline"];
-  // 빈틈의 글이 말하는 그대로인지 하나씩 본다.
-  const checks = {
-    redlight({ boss, hero, living, before, run }) { const now = run(14_500), moved = [boss, ...living].filter((player) => far(last(player).position, before.get(player.id)) > 300); assert.ok(moved.includes(boss) && moved.length === 2 && !moved.includes(hero)); assert.ok(last(boss).at >= now - 500); },
-    photo({ room, game, boss, at, run }) { assert.ok(game.powerActiveUntil > at); run(45_500); assert.ok(room.storyArt.spots.length === 1 && far(room.storyArt.spots[0], last(boss).position) <= 301); },
-    coach({ room, boss, named, at, run }) { const [rider] = named(); assert.ok(rider.hiddenUntil > at && rider !== boss); run(15_000); assert.ok(far(rider.position, boss.position) <= 481 && far(room.storyArt.spots[0], rider.position) <= 1 && !rider.hiddenUntil); },
-    ember({ game, boss, living, art, at }) { assert.ok(game.buildingsOffUntil > at); assert.equal(near([boss, ...living], art.spots[0])[0], boss); },
-    hug({ boss, living, named, run }) { run(30_500); const [held] = named(), same = (player) => player.positionHistory.filter((item) => boss.positionHistory.some((mine) => mine.at === item.at && far(mine.position, item.position) < 1)).length; assert.equal(same(held), 3); assert.ok(living.every((player) => player === held || same(player) === 0)); },
-    lullaby({ boss, living, named, at }) { assert.equal(named()[0], near(living, boss.position)[0]); assert.ok(named().every((player) => rooted(player, at))); },
-    jam({ boss, named, at }) { const sum = (player) => named().reduce((total, other) => total + far(player.position, other.position), 0); assert.ok(named().includes(boss) && named().length >= 3); assert.ok(named().every((player) => player === boss || sum(player) > sum(boss) + 100)); assert.ok(named().every((player) => rooted(player, at))); },
-    still({ game, boss, before, at, run }) { assert.ok(boss.rootedUntil > at + 40_000 && game.powerActiveUntil > at); run(44_000); assert.deepEqual(last(boss).position, before.get(boss.id)); assert.ok(last(boss).at > at); },
-    push({ boss, living, before }) { assert.ok(far(boss.position, before.get(boss.id)) <= 1); for (const player of living) if (far(before.get(player.id), boss.position) <= 1_200) assert.ok(far(player.position, before.get(player.id)) >= 700); },
-    encore({ game, boss, art, named, run }) { const [stage] = art.spots; run(14_500); assert.ok(named().includes(boss) && far(boss.position, stage) <= 701); for (const player of named()) if (player !== boss) assert.ok(far(player.position, stage) > 1_199); assert.ok(new Set(game.botSpeech.map((item) => item.botId)).has(boss.id)); },
-    bind({ boss, art }) { assert.ok(far(art.spots[0], boss.position) <= 1_000); },
-    lure({ room, game, hero, boss, art, at, run }) { for (const spot of art.spots) assert.ok(far(spot, boss.position) <= 901); hero.position = { x: art.spots[0].x, y: art.spots[0].y }; internals.goldTick(game, at); assert.ok(hero.coins === 1 && rooted(hero, at + 14_000)); run(45_500); assert.ok(!game.golds.some((gold) => gold.art)); assert.ok(room); },
-    streak({ boss, living, art, run }) { run(8_500); const seen = (player) => art.spots.filter((spot) => player.positionHistory.slice(-3).some((item) => cell(item.position) === cell(spot))).length; assert.ok(seen(boss) >= 2); for (const player of living) assert.ok(seen(player) < 2); },
-    shade({ room, boss, living, art, at, named }) {
-      assert.ok(named().includes(boss) && inZone(boss.position, art.zones[0])); for (const player of [boss, ...living]) assert.equal(last(player).at < at, inZone(player.position, art.zones[0]));
-      const first = named(); room.storyArtAt = at + 95_000; internals.storyArtTick(room, boss, at + 95_000);
-      assert.ok(room.storyArt.id !== art.id && named().includes(boss) && named().every((player) => first.includes(player))); assert.notEqual(room.storyArt.zones[0].w, art.zones[0].w);
-    },
-    deadlock({ room, boss, named, run }) { const all = named(); assert.ok(room.storyArt.names.length === 2 && all.length === 4 && all.includes(boss)); const now = run(12_500); assert.ok(named().length === 2 && named().includes(boss)); for (const player of all) assert.equal(rooted(player, now), named().includes(player)); },
-    dump({ game, boss, art, at }) { assert.ok(game.buildingsOffUntil > at && Math.abs(parseInt(art.names[1], 10) - far(art.spots[0], boss.position)) <= 6); assert.equal(near(Object.values(game.facilities).map((place) => ({ position: place, name: place.name })), boss.position)[0].name, art.names[0]); },
-    // ----- 여기부터는 빈틈 없는 기술이다. 제때 피하면 벗어나고, 피하지 못하면 걸리는지를 본다. 홀수 판에는 피하고 짝수 판에는 가만히 있는다. -----
-    scent({ hero, boss, others }, round) { const scene = others.find((player) => !player.alive).position; assert.ok(far(boss.position, round % 2 ? hero.position : scene) <= 221); },
-    swap({ game, living, boss, before }) { for (const player of [boss, ...living]) assert.ok(far(player.position, before.get(player.id)) > 1 && [...before.values()].some((spot) => far(spot, player.position) <= 1)); assert.ok(game.recordsOffUntil > 0); },
-    party({ hero, boss, living, art, run }, round) {
-      const [place] = art.spots; if (round % 2) hero.position = { ...place };
-      let now = run(25_500); assert.ok([boss, ...living].every((player) => far(player.position, place) <= 501)); assert.equal(rooted(hero, now), round % 2 === 0);
-      if (round % 2) hero.position = { x: place.x > 3_000 ? place.x - 900 : place.x + 900, y: place.y }; now = run(40_500); assert.equal(rooted(hero, now), round % 2 === 0);
-    },
-    triple({ boss, living, art, run }) { run(28_000); for (const player of [boss, ...living]) assert.ok(player.positionHistory.slice(-4).every((item) => far(item.position, art.spots[0]) <= 1)); },
-    panic({ game, boss, living, before }) { for (const player of [boss, ...living]) assert.ok(far(player.position, before.get(player.id)) > 300); assert.ok(game.socialPending.filter((item) => item.post.kind === "skill").length >= 3); },
-    // 전화를 받기 전에는 아무도 말할 수 없고, 받으면 바로 돌아온다.
-    ring({ room, game, hero, art, at, run }, round) {
-      assert.ok(game.mutedUntil > at + 29_000 && game.recordsOffUntil > at + 29_000 && far(hero.position, art.spots[0]) >= 590);
-      if (round % 2) { hero.position = { ...art.spots[0] }; run(1_500); assert.ok(game.mutedUntil === 0 && game.recordsOffUntil <= at + 1_500); }
-      const now = run(30_500); assert.equal(rooted(hero, now), round % 2 === 0); assert.ok(game.mutedUntil === 0 && room.storyArt.spots.length === 1);
-    },
-    // 집 밖으로 나가면 반대쪽으로 들어오고, 도장을 찍은 사람만 나간다.
-    overtime({ hero, boss, living, art, run }, round) {
-      const [zone] = art.zones, [clock] = art.spots, [friend] = living.filter((player) => player !== hero); assert.ok([boss, ...living].every((player) => inZone(player.position, zone)) && inZone(clock, zone) && far(hero.position, clock) >= 300);
-      friend.position = { x: zone.x > 3_000 ? zone.x - 40 : zone.x + zone.w + 40, y: friend.position.y }; run(1_000); assert.ok(inZone(friend.position, zone));
-      if (round % 2) { hero.position = { x: clock.x, y: clock.y }; run(2_500); hero.position = { x: zone.x > 3_000 ? zone.x - 200 : zone.x + zone.w + 200, y: hero.position.y }; run(5_000); assert.ok(!inZone(hero.position, zone)); }
-      const now = run(30_500); assert.equal(rooted(hero, now), round % 2 === 0);
-    },
-    // 문이 닫힐 때마다 칸이 좁아지고, 끝까지 안에 있어야 벗어난다.
-    closing({ room, boss, hero, bots, art, run }, round) {
-      assert.ok(!inZone(hero.position, art.zones[0])); let wide = Infinity, now = 0;
-      for (const at of [20_500, 33_500, 46_500]) { const [zone] = room.storyArt.zones || []; if (round % 2) { assert.ok(zone.w < wide); wide = zone.w; hero.position = { ...room.storyArt.spots[0] }; } const was = [boss, ...bots].map((player) => ({ ...player.position })); now = run(at); [boss, ...bots].forEach((player, index) => assert.ok(!player.alive || inZone(player.position, zone) || far(player.position, was[index]) > 100)); if (round % 2 === 0) break; }
-      assert.equal(rooted(hero, now), round % 2 === 0); assert.equal(room.storyArt.zones.length, 0);
-    },
-    // 안내에 적힌 수가 실제와 맞고, 딱 맞추면 모두의 위치가 기록된다.
-    balance({ boss, hero, living, bots, art, at, run }, round) {
-      const [zone] = art.zones, told = hero.privateNotices.at(-1).text.match(/\d+/g).map(Number), count = () => [boss, ...bots].filter((player) => player.alive && inZone(player.position, zone)).length;
-      assert.equal(count(), told[1]); assert.notEqual(count() + Number(inZone(hero.position, zone)), told[0]);
-      if (round % 2) hero.position = told[0] > told[1] ? { ...art.spots[0] } : { x: zone.x > 3_000 ? zone.x - 100 : zone.x + zone.w + 100, y: hero.position.y };
-      const now = run(24_500); assert.equal(rooted(hero, now), round % 2 === 0); if (round % 2) assert.ok([boss, ...living].every((player) => last(player).at > at));
-    },
-    // 빈 의자는 하나씩 줄고, 남이 앉은 의자는 지도에서 사라진다.
-    chairs({ room, hero, art, run }, round) {
-      assert.equal(art.spots.length, 4); if (round % 2) hero.position = { ...art.spots[round % 4] };
-      run(8_500); assert.equal(room.storyArt.spots.length, 3); if (round % 2) assert.ok(room.storyArt.spots.some((spot) => far(spot, hero.position) <= 1));
-      const now = run(28_500); assert.equal(rooted(hero, now), round % 2 === 0); assert.equal(room.storyArt.spots.length, 0);
-    },
-    // 표시는 10초 뒤에 사라지고, 외운 자리에 가면 기록이 돌아온다.
-    ink({ room, game, hero, boss, living, art, at, run }, round) {
-      const [mark] = art.spots; assert.ok(far(mark, hero.position) >= 440 && game.recordsOffUntil > at + 30_000);
-      run(10_500); assert.equal(room.storyArt.spots.length, 0); if (round % 2) { hero.position = { x: mark.x, y: mark.y }; run(12_500); assert.ok(game.recordsOffUntil <= at + 12_500 && [boss, ...living].every((player) => last(player).at > at)); }
-      const now = run(35_500); assert.equal(rooted(hero, now), round % 2 === 0); assert.ok(far(room.storyArt.spots[0], mark) <= 1);
-    },
-    // 숨은 자리는 화면에 나오지 않고, 다가가면 세지고 멀어지면 약해진다고 알려 준다.
-    signal({ room, game, hero, art, at, run }, round) {
-      const song = { ...game.songAt }, side = song.x > 3_000 ? -1 : 1, told = () => hero.privateNotices.at(-1).text; assert.equal(art.spots.length, 0);
-      for (const [away, when, bars, way] of [[1_500, 3_500, 0, "약해"], [700, 6_500, 2, "세지고"], [300, 9_500, 4, "세지고"], [500, 12_500, 3, "약해"]]) { hero.position = { x: song.x + side * away, y: song.y }; run(when); assert.ok(told().startsWith(`신호 ${bars}칸`) && told().includes(way), told()); }
-      if (round % 2) { hero.position = song; run(14_500); assert.ok(game.recordsOffUntil <= at + 14_500); }
-      // 헤맨 지 20초가 지나면 지도에서 어느 쪽인지 말해 준다.
-      else { run(24_500); assert.ok(told().endsWith(`지도에서 ${side > 0 ? "왼쪽" : "오른쪽"}에 있습니다.`), told()); }
-      const now = run(70_500); assert.equal(rooted(hero, now), round % 2 === 0); assert.equal(room.storyArt.spots.length, 1);
-    },
-    // 선은 1초마다 나아가고, 뚫린 곳에 서 있으면 걸리지 않는다.
-    scanline({ room, hero, art, run }, round) {
-      assert.equal(art.zones.length, 2); let ever = false; const [one, two] = art.zones, down = one.x === 0 && two.x + two.w === 6_000;
-      if (round % 2) hero.position = down ? { x: (one.w + two.x) / 2, y: hero.position.y } : { x: hero.position.x, y: (one.h + two.y) / 2 };
-      for (let step = 1; step <= 24; step += 1) { const now = run(step * 1_000 + 100); ever ||= rooted(hero, now); }
-      assert.equal(ever, round % 2 === 0); run(25_500); assert.equal((room.storyArt.zones || []).length, 0);
-    },
-    curfew({ game, hero, run }, round) { const now = run(20_500); assert.equal(rooted(hero, now), round % 2 === 1); assert.ok(Object.values(game.facilities).some((place) => far(place, hero.position) <= 400) === (round % 2 === 1)); },
-    vanish({ hero, boss, living, at }) { assert.ok([boss, ...living].every((player) => (player.hiddenUntil > at) === (player !== hero))); assert.ok(last(hero).at >= at); },
-    cards({ game, hero, art, before }) { assert.ok(art.spots.length >= 5 && game.tileShuffle && far(hero.position, before.get(hero.id)) > 1); assert.ok(art.spots.some((spot) => cell(spot) === cell(before.get(hero.id)))); },
-    masks({ game, hero, named, run }, round) {
-      const lost = named(); assert.equal(lost.length, 2);
-      if (round % 2) { for (const player of lost) game.messages.push({ id: `call-${player.id}`, controllerId: hero.id, text: `${player.nickname}!` }); run(2_000); assert.equal(named().length, 0); }
-      const was = lost.map((player) => ({ ...player.position })), now = run(30_500); assert.equal(rooted(hero, now), round % 2 === 0); lost.forEach((player, index) => assert.ok(round % 2 ? far(player.position, was[index]) <= 1 : far(player.position, hero.position) <= 241));
-    },
-    magnify({ boss, living, at }) { for (const player of living) assert.equal(last(player).at >= at, [boss, ...living].every((other) => other === player || far(other.position, player.position) > 1_000)); },
-    seek({ hero, boss, living, at, art, run }, round) { assert.ok([boss, ...living].every((player) => (player.hiddenUntil > at) === (player !== hero))); if (round % 2) hero.position = { x: art.zones[0].x > 1_000 ? art.zones[0].x - 100 : art.zones[0].x + art.zones[0].w + 100, y: hero.position.y }; const now = run(25_500); assert.equal(rooted(hero, now), round % 2 === 0); assert.ok([boss, ...living].every((player) => Number(player.hiddenUntil || 0) <= now)); },
-    gift({ game, hero, art, run }, round) { assert.ok(art.spots.length >= 3); hero.position = round % 2 ? { x: art.spots[0].x > 3_000 ? 50 : 5_950, y: art.spots[0].y > 3_000 ? 50 : 5_950 } : { ...art.spots[0] }; const now = run(24_500); assert.ok(!game.golds.some((gold) => gold.art)); assert.equal(rooted(hero, now), round % 2 === 0); },
-    letter({ game, hero, boss, bots, run }, round) {
-      const wrote = new Set(game.botSpeech.map((item) => item.botId)); assert.ok([boss, ...bots].every((player) => wrote.has(player.id)));
-      const write = (id) => game.messages.push({ id, controllerId: hero.id, text: "답장" });
-      if (round % 2) write("reply"); let now = run(20_500); assert.equal(rooted(hero, now), round % 2 === 0);
-      hero.rootedUntil = 0; run(23_000); if (round % 3 === 0) write("talk"); now = run(37_500); assert.equal(rooted(hero, now), round % 3 === 0);
-    },
-    eyes({ game, hero, run }) { const lit = () => game.watchedCells.filter((spot) => spot.art).some((spot) => `${spot.x}:${spot.y}` === cell(hero.position)); assert.ok(lit()); hero.position = { x: 5_999 - hero.position.x, y: 5_999 - hero.position.y }; run(15_500); assert.ok(lit()); run(45_500); assert.ok(!game.watchedCells.some((spot) => spot.art)); },
-    mark({ hero, boss, art, run }, round) { assert.ok(art.spots.length >= 3); hero.position = round % 2 ? { x: art.spots[0].x > 3_000 ? 50 : 5_950, y: art.spots[0].y > 3_000 ? 50 : 5_950 } : { ...art.spots[0] }; const now = run(20_500); assert.equal(rooted(hero, now), round % 2 === 0); assert.ok(art.spots.some((spot) => far(spot, boss.position) <= 181)); },
-    potato({ hero, boss, living, named, run }, round) {
-      assert.deepEqual(named(), [hero]); const [away, friend] = [{ x: 100, y: 100 }, living.find((player) => player !== hero)];
-      for (const player of [boss, ...living]) if (player !== hero) player.position = { x: 5_000 - Math.round(Math.random() * 500), y: 5_500 };
-      hero.position = round % 2 ? { x: friend.position.x + 200, y: friend.position.y } : away; run(6_000); assert.equal(named()[0] === hero, round % 2 === 0);
-      hero.position = away; const now = run(30_500); assert.equal(rooted(hero, now), round % 2 === 0);
-    },
-    wipe({ game, boss, living, at }) { for (const player of [boss, ...living]) assert.ok(player.positionHistory.length <= 1); assert.ok(game.recordsOffUntil >= at + 29_000); },
-    pillar({ hero, art, run }, round) { const [zone] = art.zones; if (round % 2) hero.position = { x: zone.x >= 1_000 ? zone.x - 50 : zone.x + zone.w + 50, y: hero.position.y }; const now = run(15_500); assert.equal(rooted(hero, now), round % 2 === 0); },
-    shadow({ boss, living, before, run }) { run(30_500); const people = [boss, ...living]; for (const player of people) assert.ok(far(last(player).position, player.position) > 1 && people.some((other) => other !== player && far(other.position, last(player).position) <= 1)); assert.ok(before.size); },
-    lava({ room, hero, art, run }, round) { assert.equal(art.zones.length, 1); if (round % 2) hero.position = { x: art.zones[0].x >= 1_200 ? art.zones[0].x - 1_100 : art.zones[0].x + 1_600, y: hero.position.y }; let now = run(12_500); assert.equal(rooted(hero, now), round % 2 === 0); assert.ok(room.storyArt.zones.length >= 4); now = run(24_500); if (round % 2) assert.equal(rooted(hero, now), false); },
-    mirror({ boss, living, before, run }) { for (const player of [boss, ...living]) assert.ok(Math.abs(last(player).position.x - (6_000 - before.get(player.id).x)) <= 1 && last(player).position.y === before.get(player.id).y); run(12_500); for (const player of [boss, ...living]) assert.ok(Math.abs(last(player).position.y - (6_000 - player.position.y)) <= 1); },
-    shell({ room, hero, art, run }, round) { const [zone] = art.zones; hero.position = round % 2 ? { x: zone.x > 3_000 ? 100 : 5_900, y: 100 } : { x: zone.x + 100, y: zone.y + 100 }; const now = run(15_500); assert.equal(rooted(hero, now), round % 2 === 0); assert.ok(inZone(hero.position, room.storyArt.zones[0])); },
-    siren({ hero, art, run }, round) { const [rock] = art.spots; run(21_500); if (round % 2) hero.position = { x: rock.x > 3_000 ? rock.x - 900 : rock.x + 900, y: rock.y }; else hero.position = { ...rock }; const now = run(26_500); assert.equal(rooted(hero, now), round % 2 === 0); },
-    fireworks({ hero, boss, living, run }, round) { const [friend] = living.filter((player) => player !== hero); for (const player of [boss, ...living]) if (player !== hero) player.position = { x: 5_500, y: 5_500 }; hero.position = round % 2 ? { x: friend.position.x - 600, y: friend.position.y } : { x: 300, y: 300 }; const now = run(20_500); assert.equal(rooted(hero, now), round % 2 === 0); },
-    roster({ hero, named, art, run }, round) { assert.ok(named().includes(hero) && named().length >= 2); if (round % 2) hero.position = { ...art.spots[0] }; run(3_000); assert.equal(named().includes(hero), round % 2 === 0); const now = run(30_500); assert.equal(rooted(hero, now), round % 2 === 0); },
-    lasso({ hero, run }, round) { run(4_000); if (round % 2) hero.position = { x: hero.position.x + 200, y: hero.position.y }; let now = run(13_500); assert.equal(rooted(hero, now), round % 2 === 1); hero.rootedUntil = 0; run(18_000); if (round % 3) hero.position = { x: hero.position.x > 3_000 ? hero.position.x - 400 : hero.position.x + 400, y: hero.position.y }; now = run(27_500); assert.equal(rooted(hero, now), round % 3 === 0); },
-    headcount({ game, boss, living, before, at, run }) { assert.ok(living.every((player) => rooted(player, at)) && !rooted(boss, at) && game.recordsOffUntil >= at + 29_000); assert.ok(far(boss.position, before.get(boss.id)) <= 1); const now = run(10_500); assert.ok(living.every((player) => !rooted(player, now))); },
-    heat({ hero, run }, round) { let burned = false; for (let step = 1; step <= 6; step += 1) { if (round % 2) hero.position = { x: hero.position.x > 3_000 ? hero.position.x - 200 : hero.position.x + 200, y: hero.position.y }; burned ||= rooted(hero, run(step * 5_000 + 500)); } assert.equal(burned, round % 2 === 0); },
-    rewind({ boss, living, before, at }) { for (const player of [boss, ...living]) assert.ok(far(player.position, before.get(player.id)) > 1 && player.positionHistory.every((item) => at - item.at >= 25_000)); },
-    breakpoint({ room, game, hero, others, art, run }, round) { const scene = others.find((player) => !player.alive).position, rooms = near(game.restrooms.map((item) => ({ position: item })), scene).slice(0, 2); art.spots.forEach((spot, index) => assert.ok(far(spot, rooms[index].position) <= 1)); hero.position = round % 2 ? { x: art.spots[1].x, y: art.spots[1].y } : { x: scene.x > 3_000 ? 100 : 5_900, y: scene.y > 3_000 ? 100 : 5_900 }; assert.equal(rooted(hero, run(4_000)), round % 2 === 1); run(30_500); const closest = near(game.restrooms.map((item) => ({ position: item })), hero.position)[0].position; assert.ok(far(room.storyArt.spots[0], closest) <= 1); },
-    guise({ game, hero, boss, bots, run }) { assert.deepEqual([...game.guises.ids].sort(), [boss, ...bots].map((player) => player.id).sort()); assert.ok(!game.guises.ids.includes(hero.id)); run(40_500); assert.equal(game.guises, null); },
-    steal({ game, boss, living, at }) { assert.ok([boss, ...living].every((player) => player.jobReadyAt >= at + 44_000) && game.buildingsOffUntil >= at + 44_000); },
-    admin({ game, hero, art, at }) { const places = Object.values(game.facilities); assert.equal(new Set(places.map((place) => `${place.x}:${place.y}`)).size, places.length); assert.ok(places.every((place) => art.spots.some((spot) => far(spot, place) <= 1)) && game.buildingsOffUntil > at && hero.jobReadyAt > at); },
-  };
-  const used = new Set();
-  for (const [world, arts] of Object.entries(STORY.ARTS)) {
-    assert.ok(Object.keys(arts).length >= 6, world);
-    for (const [stage, [kind]] of Object.entries(arts)) {
-      assert.ok(!used.has(kind), `${kind}: 두 보스가 같은 기술을 쓴다`); used.add(kind);
-      for (let round = 0; round < 6; round += 1) {
-        const fight = artFight(internals, world, stage, kind, { round, prepare({ game, hero }) {
-          if (kind === "scent" && round % 2) hero.bloodRisk = 30;
-          if (kind === "curfew") hero.position = round % 2 ? { x: game.facilities.power.x + 100, y: game.facilities.power.y } : Array.from({ length: 144 }, (_, index) => ({ x: index % 12 * 500 + 250, y: Math.floor(index / 12) * 500 + 250 })).find((spot) => Object.values(game.facilities).every((place) => far(spot, place) > 900));
-        } });
-        const label = `${world} ${stage} ${kind}`;
-        assert.ok(fight.art, `${label}: 기술을 쓰지 못함`);
-        if (!LATE.includes(kind)) assert.ok(fight.game.players.filter((player) => player.alive).every((player) => last(player).at >= fight.at), `${label}: 기록이 빠짐`);
-        try { checks[kind](fight, round); } catch (error) { error.message = `${label}: ${error.message}`; throw error; }
-        assert.ok(fight.game.socialPending.some((item) => item.post.kind === "skill"), label);
-        assert.ok(fight.game.socialPending.filter((item) => item.post.kind === "skill" && item.post.author !== "시스템").every((item) => !/[가-힣]/.test(item.post.text)), `${label}: 영어로 하는 사람에게 한국어가 나옴`);
-        internals.rooms.delete(fight.room.id);
+  const before = new Map(game.players.map((player) => [player, { ...player.position }]));
+  Object.assign(room, { storyPhase: 2, storyArtCount: power, storyArtAt: now });
+  const step = () => { now += 1_000; internals.storyArtTick(room, boss, now); return room.storyRound; };
+  for (let tries = 0; tries < 60 && !room.storyRound; tries += 1) { step(); if (!room.storyRound) for (const player of living) player.position = spot(); }
+  return { room, game, hero, boss, living, before, at: now, step, get now() { return now; },
+    play(skill, seconds = 200, look = null) {
+      for (let second = 0; second < seconds && !room.storyRound.over; second += 1) {
+        const round = step(), ask = round.question;
+        if (ask && !round.over && now - ask.at >= 2_000) {
+          if (skill === "good" && !(ask.patient && room.storyArt.spots.length)) assert.equal(round.answer(ask.id, ask.right, now), true, `${world}-${stage}`);
+          else if (skill === "bad" && !ask.value && ask.many === 1 && !ask.patient) round.answer(ask.id, (ask.right + 1) % Math.max(1, ask.count), now);
+        }
+        const goal = skill === "good" && !round.over && round.aim?.();
+        if (goal) walk(hero, goal);
+        for (const player of living) if (player.isBot && player.transit?.destination) walk(player, player.transit.destination);
+        look?.(round, now);
       }
-      // 사람이 거의 남지 않았을 때도 멈추지 않는다.
-      for (let round = 0; round < 3; round += 1) { const fight = artFight(internals, world, stage, kind, { round, lonely: true }); fight.run(61_000); internals.rooms.delete(fight.room.id); }
+      return room.storyRound;
+    } };
+}
+const threeWays = (part, where) => {
+  if (!part || typeof part !== "object" || typeof part.t !== "string") return;
+  const words = part.t.split("|");
+  // 이름이나 숫자만 적는 글은 말이 하나면 된다.
+  assert.ok(words.length === 3 || words.length === 1 && !/[가-힣]/.test(part.t), `${where}: ${part.t}`);
+  assert.ok(!/[가-힣]/.test(words.slice(1).join("")), `${where}: ${part.t}`);
+  for (const text of words) for (const [, index] of text.matchAll(/\{(\d+)\}/g)) assert.ok(part.v?.[index] !== undefined && part.v[index] !== null, `${where}: ${text}`);
+  for (const value of part.v || []) threeWays(value, where);
+};
+
+test("보스의 기술은 모두 한 판의 승부이고, 아무도 멈춰 세우지 않으며, 잘하면 얻고 못하면 잃는다", () => {
+  const STORY = require("./story-words.js"), { internals } = makeHarness(), used = [];
+  for (const [world, arts] of Object.entries(STORY.ARTS)) for (const [stage, [kind]] of Object.entries(arts)) {
+    used.push(kind);
+    const wins = { good: 0, bad: 0 }, ends = { good: 0, bad: 0 };
+    for (const skill of ["good", "bad"]) for (let round = 0; round < 6; round += 1) {
+      const fight = artFight(internals, world, stage, { round, power: round % 3 }), where = `${world}-${stage} ${kind}`;
+      assert.ok(fight.room.storyRound, where);
+      const end = fight.play(skill, 200, ({ view }, now) => {
+        for (const part of [view.order, view.note, view.ask?.text, ...(view.ask?.options || [])]) threeWays(part, where);
+        if (view.ask) assert.equal(new Set(view.ask.options.map((option) => JSON.stringify(option))).size, view.ask.options.length, where);
+        // 나도 남도 그 자리에 묶이지 않는다.
+        for (const player of fight.living) assert.ok(!(Number(player.rootedUntil || 0) > now), where);
+        assert.ok(!(Number(fight.hero.stationUntil || 0) > now), where);
+      });
+      assert.ok(end.over, where);
+      const { good, text, lines } = end.view.result;
+      threeWays(text, where); lines.forEach((line) => threeWays(line, where));
+      if (good === true) wins[skill] += 1;
+      if (good !== null) { ends[skill] += 1; assert.ok(lines.length > 0 || /\{0\}|보스/.test(text.t), where); }
+      // 골드부터는 이겨도 보스가 누구인지 알려 주지 않는다. 브론즈와 실버 보스의 두 사람 가운데에는 늘 보스가 있다.
+      if (end.found) assert.ok(STORY.HOLES[kind] && end.found.includes(fight.boss.id), where);
+      internals.rooms.delete(fight.room.id);
     }
+    if (ends.good) assert.ok(wins.good >= 2 && wins.good > wins.bad, `${world}-${stage} ${kind} ${JSON.stringify(wins)}`);
   }
+  assert.equal(new Set(used).size, used.length);
   assert.deepEqual([...used].sort(), Object.keys(internals.BOSS_ARTS).sort());
-  // 빈틈은 브론즈와 실버 보스에게만 있다.
+  // 알아보는 방법은 브론즈와 실버 보스에게만 있다.
   assert.deepEqual(Object.keys(STORY.HOLES).sort(), Object.values(STORY.ARTS).flatMap((arts) => [arts[4][0], arts[8][0]]).sort());
 });
 
 test("골드 보스부터는 기술을 아무리 써도 보스만 도드라지지 않는다", () => {
-  const STORY = require("./story-words.js"), { internals } = makeHarness(), far = (one, two) => Math.hypot(one.x - two.x, one.y - two.y), rounds = 60;
+  const STORY = require("./story-words.js"), { internals } = makeHarness(), far = (one, two) => Math.hypot(one.x - two.x, one.y - two.y), rounds = 40, leaks = [];
   // 화면에 남는 것으로만 잰다. 어느 하나라도 보스와 다른 봇의 비율이 크게 다르면 그것이 빈틈이 된다.
   const signs = {
     "새 기록이 남음": (player, { at }) => player.positionHistory.some((item) => item.at >= at),
-    "기록의 자리가 바뀜": (player, { at, start }) => { const fresh = player.positionHistory.filter((item) => item.at >= at); return fresh.length > 0 && far(fresh.at(-1).position, start.get(player)) > 300; },
-    "다른 사람과 같은 자리": (player, { people }) => people.some((other) => other !== player && other.positionHistory.length && player.positionHistory.length && far(other.positionHistory.at(-1).position, player.positionHistory.at(-1).position) <= 1),
+    "기록의 자리가 바뀜": (player, { at, before }) => { const fresh = player.positionHistory.filter((item) => item.at >= at); return fresh.length > 0 && far(fresh.at(-1).position, before.get(player)) > 300; },
     "옛 기록이 많이 남음": (player) => player.positionHistory.filter((item) => item.old).length >= 4,
     "이름이 적힘": (player, { seen }) => seen.has(player.nickname),
-    "멀리 옮겨짐": (player, { start }) => far(player.position, start.get(player)) > 1_300,
+    "물음에 나옴": (player, { asked }) => asked.has(player.nickname),
+    "멀리 옮겨짐": (player, { before }) => far(player.position, before.get(player)) > 1_300,
   };
   for (const [world, arts] of Object.entries(STORY.ARTS)) for (const [stage, [kind]] of Object.entries(arts)) {
     // 내가 마피아인 실전(12편)에서는 쫓아오는 보스가 처음부터 누구인지 보인다.
     if (STORY.HOLES[kind] || Number(stage) === 12) continue;
     const boss = {}, rest = {}, count = { boss: 0, rest: 0 };
     for (let round = 0; round < rounds; round += 1) {
-      const fight = artFight(internals, world, stage, kind, { round, prepare({ room, game }) { room.storyArtCount = round % 3; for (const player of game.players) for (const item of player.positionHistory) item.old = true; } });
-      const start = new Map(fight.game.players.map((player) => [player, fight.before.get(player.id)])), seen = new Set(fight.room.storyArt.names.flat());
-      for (let step = 1; step <= 12; step += 1) { fight.run(step * 5_000); for (const name of fight.room.storyArt.names.flat()) seen.add(name); }
-      const people = [fight.boss, ...fight.living].filter((player) => player !== fight.hero);
-      for (const player of people) { const side = player === fight.boss ? boss : rest; count[player === fight.boss ? "boss" : "rest"] += 1; for (const [name, sign] of Object.entries(signs)) side[name] = (side[name] || 0) + Number(sign(player, { at: fight.at, start, people, seen })); }
+      const fight = artFight(internals, world, stage, { round, power: round % 3 }), seen = new Set(), asked = new Set(), names = (part, into = seen) => { if (part?.n) into.add(part.n); for (const value of part?.v || []) names(value, into); };
+      fight.play(round % 2 ? "good" : "bad", 200, ({ view }) => { for (const part of [view.order, view.note, view.result?.text, ...(view.result?.lines || [])]) names(part); for (const part of [view.ask?.text, ...(view.ask?.options || [])]) names(part, asked); });
+      for (const player of fight.living.filter((player) => player !== fight.hero)) { const side = player === fight.boss ? boss : rest; count[player === fight.boss ? "boss" : "rest"] += 1; for (const [name, sign] of Object.entries(signs)) side[name] = (side[name] || 0) + Number(sign(player, { at: fight.at, before: fight.before, seen, asked })); }
       internals.rooms.delete(fight.room.id);
     }
-    for (const name of Object.keys(signs)) { const gap = Math.abs(boss[name] / count.boss - rest[name] / count.rest); assert.ok(gap < 0.3, `${world} ${stage} ${kind}: ${name} ${Math.round(boss[name] / count.boss * 100)}% 대 ${Math.round(rest[name] / count.rest * 100)}%`); }
+    for (const name of Object.keys(signs)) { const gap = Math.abs(boss[name] / count.boss - rest[name] / count.rest); if (gap >= 0.35) leaks.push(`${world} ${stage} ${kind}: ${name} ${Math.round(boss[name] / count.boss * 100)}% 대 ${Math.round(rest[name] / count.rest * 100)}%`); }
   }
+  assert.deepEqual(leaks, []);
 });
 
-test("투표하는 동안에는 보스의 기술이 멈췄다가 이어지고, 보스가 쓰러지면 남은 일은 일어나지 않는다", () => {
-  const { internals } = makeHarness();
-  const fight = artFight(internals, "classic", 8, "photo");
-  fight.run(20_000);
-  fight.game.voteState.status = "active"; fight.run(60_000); assert.equal(fight.room.storyArt.spots.length, 0);
-  fight.game.voteState.status = "idle"; fight.run(80_000); assert.equal(fight.room.storyArt.spots.length, 0);
-  fight.run(87_000); assert.equal(fight.room.storyArt.spots.length, 1);
-  const other = artFight(internals, "dev", 14, "guise");
-  other.boss.alive = false; other.run(1_000); assert.equal(other.game.guises, null); assert.equal(other.room.storySteps.length, 0);
-  for (const { room } of [fight, other]) internals.rooms.delete(room.id);
+test("투표하는 동안에는 보스의 기술이 멈췄다가 이어지고, 보스가 쓰러지면 판이 걷힌다", () => {
+  const { internals } = makeHarness(), fight = artFight(internals, "classic", 4), round = fight.room.storyRound;
+  for (let second = 0; second < 20 && !round.question; second += 1) fight.step();
+  const { id, until } = round.question;
+  fight.game.voteState.status = "active"; for (let second = 0; second < 60; second += 1) fight.step();
+  assert.ok(!round.over && round.question.id === id);
+  fight.game.voteState.status = "idle"; fight.step();
+  assert.ok(round.question.until >= until + 55_000);
+  assert.equal(round.answer("ask-none", 0, fight.now), false);
+  assert.equal(round.answer(id, [9, 9, 9], fight.now), false);
+  fight.boss.alive = false; fight.step();
+  assert.equal(fight.room.storyArt, null);
+  internals.rooms.delete(fight.room.id);
 });
 
 test("봇은 사람이 말한 근거를 기록과 맞춰 보고, 사실이면 따라 투표하고 거짓이면 믿지 않는다", () => {

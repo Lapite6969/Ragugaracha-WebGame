@@ -6,7 +6,7 @@
 
 const story = { enter: 0, /* 그림 한 장으로 등장할 보스의 편 */ cut: null, /* 화면에 있는 컷씬(story-cuts.js) */ score: undefined, /* 컷씬부터 실전까지 이어지는 보스의 곡. 0 이면 잠시 조용하다 */ world: "", /* 읽고 있는 이야기의 세계. 화면의 테마(uiStyle)와는 따로다. */ stage: 0, picked: 0, names: {}, scene: null, page: null, pick: null, run: null, part: 0, auto: false, fighting: false, queued: 0, losses: {} };
 let storyReady = null;
-const STORY_FILES = Object.freeze(["story.css", "worlds.js", "story-words.js", "story-tales.js", "first-case.js", "story-cuts.js", "story-book.js", "boss-sounds.js"]);
+const STORY_FILES = Object.freeze(["story.css", "worlds.js", "story-words.js", "story-tales.js", "first-case.js", "story-cuts.js", "story-book.js", "boss-sounds.js", "boss-duel.js"]);
 function loadStory() {
   storyReady ||= Promise.all([
     // 기본 테마로도 다른 세계의 이야기를 읽을 수 있도록 그 세계의 이름을 받아 둔다.
@@ -536,45 +536,7 @@ function bossArtRow(number, stage) {
   const hole = STORY.HOLES[art[0]];
   return `<dt>${title}</dt><dd><b data-raw>${storyText(art[1])}</b> · ${storyText(art[2])}</dd>${hole ? `<dt>빈틈</dt><dd>${storyText(hole)}</dd>` : ""}`;
 }
-const BOSS_ART_MS = 9_000, BOSS_HOLE_MS = 80_000, BOSS_ORDER_MS = 25_000;
-let bossArtSeen = "", bossArtTurn = 0, bossArtAt = 0, bossArtTimer = 0;
-// 기술을 쓴 순간에는 보스의 그림과 기술 이름이 위쪽에 잠깐 나온다. 돌려주는 글은 목표 줄에 남는다.
-// 브론즈와 실버 보스는 빈틈을, 그보다 센 보스는 지금 당장 할 일만 알려 준다.
-// 칸 이름은 지도와 기록에 나오는 그 세계의 이름이어야 찾을 수 있으므로, 이름만 빼고 세계의 말로 바꾸게 둔다.
-function showBossArt(tale) {
-  const art = STORY.ARTS[tale.world]?.[tale.stage], { id, at, spots, names = [], link = "·", turn = 0 } = tale.art;
-  if (!art) return null;
-  const mafia = Boolean(storyStage(tale.stage).mafia), hole = STORY.HOLES[art[0]] ? storyText(STORY.HOLES[art[0]]) : "", called = (list) => list.map((name) => LANG.t(name)).join(` ${link} `), pairs = Array.isArray(names[0]);
-  const where = [...(mafia ? [] : [clockLabel(at)]), ...spots.map((spot) => plainPlace(LANG.t(spot.location))), ...(pairs ? names.map(called) : names.length ? [called(names)] : [])].map(esc).join(" · ");
-  if (id !== bossArtSeen) {
-    const first = !bossArtSeen && Date.now() - at > BOSS_ART_MS;
-    [bossArtSeen, bossArtTurn, bossArtAt] = [id, turn, Date.now()];
-    if (!first) {
-      if (!$("bossArt")) document.body.insertAdjacentHTML("beforeend", '<aside id="bossArt" class="boss-art" role="status"></aside>');
-      story.world = tale.world;
-      $("bossArt").innerHTML = `<img src="${storyPicture(tale.stage, true)}" alt="" /><div><small data-raw>${taleText(STORY.WORLDS[tale.world].boss[tale.stage][0])}</small><b data-raw>${storyText(art[1])}</b><p>${storyText(art[2])}</p>${hole ? `<p class="boss-art-hole"><i>빈틈</i><span>${hole}</span></p>` : ""}</div>`;
-      $("bossArt").dataset.world = tale.world;
-      $("bossArt").classList.add("is-shown");
-      clearTimeout(bossArtTimer);
-      bossArtTimer = setTimeout(() => $("bossArt").classList.remove("is-shown"), BOSS_ART_MS);
-      if (!playBossSfx(`${tale.world}-${tale.stage}`)) playSfx("danger");
-    }
-  }
-  // 기술이 이어지며 이름이나 자리가 바뀌면, 바뀐 때부터 다시 보여 준다.
-  if (turn !== bossArtTurn) { [bossArtTurn, bossArtAt] = [turn, Date.now()]; playBossSfx(`${tale.world}-${tale.stage}`, .6); }
-  if (!hole) {
-    const order = (state.game?.privateNotices || []).findLast((notice) => notice.urgent && notice.at >= tale.art.from);
-    return order && Date.now() - order.at < BOSS_ORDER_MS ? `<b>지금 할 일</b><span>${esc(order.text)}</span>` : null;
-  }
-  return Date.now() - bossArtAt < BOSS_HOLE_MS ? `<b>빈틈</b><span>${where ? `${where} · ` : ""}${hole}</span>` : null;
-}
-// 빈틈이 보이는 동안에는 기술이 닿은 자리도 지도에 표시한다.
-function bossArtMarks(point) {
-  const art = state.room?.story?.art;
-  if (!art || art.id !== bossArtSeen || Date.now() - bossArtAt >= BOSS_HOLE_MS) return "";
-  const zones = (art.zones || []).map((zone) => { const [x, y] = point(zone.x, zone.y).split(","); return `<rect class="map-art-zone" x="${x}" y="${y}" width="${zone.w / 10}" height="${zone.h / 10}"/>`; });
-  return [...zones, ...art.spots.map((spot) => { const [x, y] = point(spot.x, spot.y).split(","); return `<circle class="map-art-spot" cx="${x}" cy="${y}" r="16"/>`; })].join("");
-}
+// 기술을 쓴 뒤의 한 판은 boss-duel.js 가 그린다.
 
 const storyFriendIn = (id) => Boolean(state.room?.story?.friends?.includes(id));
 

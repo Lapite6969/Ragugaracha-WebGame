@@ -2789,6 +2789,8 @@ const LANG_WORDS = [
   ["루루","Ruru","ルル"],
   ["이상한 소리가 나게 고치는 정비사","Mechanic whose repairs make odd noises","変な音が鳴るように直す整備士"],
   ["마지막 한 바퀴","One Last Ride","最後のひとまわり"],
+  ["보스에게 표를 빼앗겨 이번 투표에서는 내 표가 세지지 않습니다.", "The boss took your vote, so it won't count this time.", "ボスに票を奪われ、今回の投票では自分の票が数えられません。"],
+  ["보스가 표시한 곳으로 이동 중", "Going to the place the boss marked", "ボスが印をつけた場所へ移動中"],
   ["보스 스킨 + 보스 테마곡","Boss skin + boss song","ボススキン + ボス曲"],
   ["화면 테마는 설정의 테마에서 바꿉니다.","Change your theme in Settings, under Theme.","画面のテーマは設定の「テーマ」で変えられます。"],
   ["캐릭터를 사면 이야기가 열립니다","Get this character to open the story","キャラクターを買うと物語が開きます"],

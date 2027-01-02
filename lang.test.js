@@ -220,7 +220,7 @@ test("이야기의 글은 모두 세 언어로 있고, 시설과 진행 방식�
   assert.deepEqual(Object.keys(CASE.OPENING).sort(), [...worlds].sort());
   assert.equal(new Set(worlds.map((world) => CASE.OPENING[world].goal)).size, worlds.length, "놀이는 세계마다 다르다");
   assert.ok(count > 500, `${count}`);
-  for (const table of [STORY.PLACES, STORY.PHASES, STORY.JOB_TALES]) assert.deepEqual(Object.keys(table).sort(), [...worlds].sort());
+  for (const table of [STORY.PLACES, STORY.ARTS, STORY.JOB_TALES]) assert.deepEqual(Object.keys(table).sort(), [...worlds].sort());
   // 소개하는 시설의 이름은 원래 이름으로 적어야 그 세계의 이름으로 바뀐다.
   const names = { power: "[전력 관리소]", water: "[상수도 관리소]", garage: "[정비소]", restaurant: "[식당]", church: "[교회]" };
   for (const world of worlds) {

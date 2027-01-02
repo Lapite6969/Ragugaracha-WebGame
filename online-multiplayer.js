@@ -366,7 +366,7 @@ function frozenUntil(game, player, now = Date.now()) {
   const jailed = Number(player?.jailedUntil || 0);
   const seal = game?.groundSeal;
   const sealed = seal && seal.until > now && seal.ownerId !== player?.id && pointInCells(player?.position, seal.cells) ? seal.until : 0;
-  const until = Math.max(jailed, sealed, Number(player?.stationUntil || 0), Number(player?.rootedUntil || 0));
+  const until = Math.max(jailed, sealed, Number(player?.stationUntil || 0));
   return until > now ? until : 0;
 }
 // 우주정거장에 있는 사람은 지도에 없다. 아무도 볼 수도, 건드릴 수도 없고, 본인도 채팅과 투표만 할 수 있다.
@@ -2307,7 +2307,6 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       for (const spot of goldsFor(game, player).filter((item) => !(item.art && item.ownerId === player.id) && distanceBetween(player.position, item) <= KILL_RANGE)) {
         game.golds = game.golds.filter((item) => item !== spot);
         const owner = spot.shared && !spot.art ? gamePlayer(game, spot.ownerId) : null;
-        if (spot.holds) { stopTransitAtCurrentPosition(game, player, now); player.rootedUntil = Math.max(Number(player.rootedUntil || 0), now + spot.holds); tellPlayer(player, "불빛에 붙잡혔습니다. 15초 동안 움직일 수 없습니다.", now, true); }
         if (owner) owner.goldRefillAt = now + PIRATE_GOLD_REFILL_MS;
         gainCoin(player, "골드를 주워 코인 1개를 얻었습니다.", now);
         changed = true;
@@ -2318,7 +2317,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
   function gainCoin(player, text, now) {
     player.coins = Number(player.coins || 0) + 1;
     player.coinUseAt = now + randomInt(6_000, 25_000);
-    tellPlayer(player, text, now);
+    if (text) tellPlayer(player, text, now);
   }
   // 코인 1개로 정비소·식당·교회 가운데 한 곳의 성장을 5번 한 만큼 한꺼번에 얻는다. 마피아는 버스만 빨라진다.
   function useCoin(room, player, facilityId, now = Date.now()) {
@@ -3083,6 +3082,8 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       announceAgitation(game, actor, now);
     } else if (action === "job.use") {
       useJobAbility(room, actor, data);
+    } else if (action === "boss.answer") {
+      answerBoss(room, actor, data);
     } else if (action === "coin.use") {
       useCoin(room, actor, String(data.facilityId || ""));
     } else if (action === "station.leave") {
@@ -3275,7 +3276,8 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     const livingCount = livingPlayers(game).length;
     const counts = new Map([...vote.draft.nominees.filter((id) => gamePlayer(game, id)?.alive).map((id) => [id, 0]), [SKIP_BALLOT, 0]]);
     for (const [voterId, ballot] of vote.ballots) {
-      if (!eligibleVoters.includes(voterId)) continue;
+      // 보스의 기술로 빼앗긴 표는 세지 않는다.
+      if (!eligibleVoters.includes(voterId) || game.lostVotes?.has(voterId)) continue;
       for (const nominee of voteBallotChoices(ballot)) if (counts.has(nominee)) counts.set(nominee, counts.get(nominee) + 1);
     }
     const skipCount = counts.get(SKIP_BALLOT) || 0;
@@ -3330,6 +3332,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     vote.eligibleVoterIds = [];
     vote.startedAt = 0;
     vote.endsAt = 0;
+    game.lostVotes = null;
     game.voteChat = [{ id: makeId("vchat"), authorId: "system", nickname: "안내", text: result, at: Date.now() }];
     game.messages.push({ id: makeId("msg"), system: true, kind: "vote-ended", nickname: "SYSTEM", text: "투표가 종료되었습니다.", at: Date.now() });
     if (game.messages.length > 500) game.messages.splice(0, game.messages.length - 500);
@@ -3618,7 +3621,9 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     const others = livingPlayers(game).filter((player) => player.id !== bot.id && player.id !== target.id), said = game.accusers?.get(target.id);
     const backers = others.filter((player) => game.voteState.approvals.has(player.id) || now - Number(said?.get(player.id) || 0) < 240_000);
     // 사람이 앞장선 의심은 그대로 믿고 따라간다. 봇끼리만 몰아가면 게임이 금방 끝나므로 조금만 따라간다.
-    return (clear + backers.length / Math.max(1, others.length) * (clear ? 0.6 : 0.2)) * (backers.some((player) => !player.isBot && !onAuto(player)) ? 1 : 0.15);
+    // 보스의 기술로 누명을 쓴 사람은 한동안 모두가 더 의심한다.
+    const framed = now < Number(game.artDoubts?.get(target.id) || 0) ? 0.45 : 0;
+    return framed + (clear + backers.length / Math.max(1, others.length) * (clear ? 0.6 : 0.2)) * (backers.some((player) => !player.isBot && !onAuto(player)) ? 1 : 0.15);
   }
   /* 사람의 설득. 봇은 말한 근거를 공개된 기록과 맞춰 본다. 맞으면 더 믿고, 다르면 오히려 덜 믿으며 어디가 다른지 말한다.
      여러 번 말할수록 믿지만, 기록으로 보아 사건 자리에 갈 수 없던 사람은 아무리 말해도 믿지 않는다. 앞장서서 시민을 내보낸 사람의 말도 덜 믿는다. */
@@ -5024,6 +5029,9 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     if (match && !match.result && ticTacToeSide(match, player.id) === match.turn && match.turnEndsAt - now <= 22_000) {
       return assistantDispatch(room, player, "gamemaster.play", { cell: BotEngine.ticTacToeMove(match.board, match.turn) }, "틱택토를 두고 있어요", now);
     }
+    // 보스의 기술이 가라고 하는 곳으로 먼저 간다. 물음에는 boss-round.js 가 대신 답한다.
+    const round = room.storyRound, goal = round && !round.over && round.hero === player ? round.aim?.() : null;
+    if (goal) { assistantRoute(room, player, goal, "보스가 표시한 곳", now); return true; }
     const bomb = bombAt(game, player.position);
     if (!bomb || player.assistantBombId === bomb.id || bomb.explodesAt - now > BOMB_FUSE_MS - 3_000
       || Number(game.transitPausedUntil || 0) > now || frozenUntil(game, player, now)) return false;
@@ -5300,7 +5308,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     // 한 단계씩만 넘어간다.
     room.storyPhase = (room.storyPhase || 1) + 1;
     if (room.storyPhase === 3) boss.skill = Math.min(1, Number(boss.skill || 0) + 0.2);
-    room.storyArtAt = now;
+    if (!room.storyRound || room.storyRound.over) room.storyArtAt = now;
     storyArtTick(room, boss, now);
     return true;
   }
@@ -5328,9 +5336,9 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     return true;
   }
   // ===== 보스의 고유 기술 =====
-  // 49명의 기술은 boss-arts.js 에 있다. 여기서는 언제 쓰는지와, 쓴 뒤에 차례로 일어나는 일만 맡는다.
-  // 빈틈이 있는 브론즈·실버 보스는 천천히, 골드 보스부터는 더 자주 쓴다.
-  const ART_REST_MS = Object.freeze({ easy: { 2: 95_000, 3: 70_000 }, hard: { 2: 75_000, 3: 50_000 } });
+  // 57명의 기술은 boss-arts.js 에 있고, 한 판을 벌이는 도구는 boss-round.js 에 있다. 여기서는 언제 쓰는지만 맡는다.
+  // 한 판이 끝난 뒤에 쉬는 시간. 빈틈이 있는 브론즈·실버 보스는 천천히, 골드 보스부터는 더 자주 쓴다.
+  const ART_REST_MS = Object.freeze({ easy: { 2: 70_000, 3: 50_000 }, hard: { 2: 55_000, 3: 35_000 } });
   const lastScene = (game) => game.players.filter((player) => !player.alive && player.assassinatedAt).sort((a, b) => b.assassinatedAt - a.assassinatedAt)[0]?.position || null;
   function storyDark(game, lasts, now) {
     if (game.powerActiveUntil > now) return;
@@ -5344,49 +5352,46 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     game.civicFacilityTasks.clear();
     for (const player of game.players) player.prayerHoldStartedAt = 0;
   }
-  const { ARTS: BOSS_ARTS, clear: clearBossArt } = makeBossArts({
-    WORLD_SIZE, TILE_SHUFFLE_MS, distanceBetween, livingPlayers, isHidden, isJailed, inStation, worldRegion, pointInRegion, pointInCells, cellCenter, clampToWorld, randomPointAround, randomInt, shuffle, relocate,
-    stopTransit: stopTransitAtCurrentPosition, sealGround, shiftTiles, storyDark, stopBuildings, lastScene, tellPlayer, sight, makeId, snapshotIntervalMs: locationSnapshotIntervalMs, calledIn: (text, people) => BotBrain.mentionedPlayers(String(text || ""), people),
-    say: (game, bot, words, now, readMs = null) => { const [ko, en, ja] = words.split("|"); return bot.isBot && botSay(game, bot, botWords(game, { ko, en, ja }), { now, readMs, haste: 0.6 }); },
+  // 이야기 방의 말로 바꾼 글
+  const inTale = (room, text) => { const made = room.game.botWords?.get(cleanText(text, 300)); return made?.[room.storyLang] || text; };
+  const { ARTS: BOSS_ARTS, Round: BossRound, clear: clearBossArt } = makeBossArts({
+    WORLD_SIZE, distanceBetween, livingPlayers, isHidden, isJailed, inStation, worldRegion, pointInRegion, clampToWorld, randomPointAround, randomInt, shuffle, relocate, routeTo, gainCoin, locationLabel, JOB_LABELS: JOBS,
+    storyDark, stopBuildings, lastScene, sight, makeId, snapshotIntervalMs: locationSnapshotIntervalMs, jobName: (id) => JOBS[id] || "일반인",
+    say: (game, bot, words, now) => { const [ko, en, ja] = words.split("|"); return bot.isBot && botSay(game, bot, botWords(game, { ko, en, ja }), { now, haste: 0.6 }); },
     post: (room, words, point, now) => queueSocialPost(room.game, { text: STORY.at(words, room.storyLang), ...point, kind: "skill" }, now),
+    // 그 사람의 말투로 하는 한마디. 빈자리가 남은 말은 쓰지 않는다.
+    voiceLine: (room, bot, intent) => { for (let tries = 0; bot?.isBot && tries < 6; tries += 1) { const text = inTale(room, botLine(room.game, bot, intent)); if (text && !/[{}|]/.test(text)) return text; } return ""; },
+    // 채팅에서 실제로 오간 말
+    chatOf: (room, people) => room.game.messages.filter((message) => !message.system && !message.spectatorOnly && !message.displayPersonaId && String(message.text || "").length > 3).map((message) => ({ player: people.find((player) => player.id === message.controllerId), text: inTale(room, message.text).replaceAll("|", " ") })).filter((item) => item.player),
+    // 이번 판에 없는 사람들의 이름
+    outsiders: (room) => Object.values(CAST.CREW).flat().map((person) => (person.alias || person.name)[Math.max(0, ["ko", "en", "ja"].indexOf(room.storyLang))]).filter((called) => !room.game.players.some((player) => player.nickname === called)),
   });
-  // 화면에 적고 지도에 표시할 것. turn 이 바뀌면 화면이 새로 알린다.
-  function showBossArt(room, { spots, names, link, zones }) {
-    const art = room.storyArt;
-    if (spots) art.spots = spots.map((point) => ({ x: Math.round(point.x), y: Math.round(point.y), location: locationLabel(point) }));
-    if (names) art.names = names;
-    if (zones) art.zones = zones;
-    if (link) art.link = link;
-    art.turn += 1;
-  }
-  // 기술을 쓴 뒤 차례로 일어나는 일. 투표하는 동안에는 멈췄다가, 멈춘 만큼 미뤄서 잇는다.
-  function storyStepTick(room, boss, now) {
-    const { game } = room, steps = room.storySteps ||= [];
-    if (!boss.alive || game.ended) { if (steps.length || game.guises) { room.storySteps = []; clearBossArt(game); } return false; }
-    if (!steps.length) return false;
-    if (game.voteState.status === "active") { room.storyHeldAt ||= now; return false; }
-    if (room.storyHeldAt) { for (const step of steps) step.at += now - room.storyHeldAt; room.storyHeldAt = 0; }
-    let ran = false;
-    while (steps.length && steps[0].at <= now) { steps.shift().run(now, (patch) => { showBossArt(room, patch); room.storyArt.at = now; }); ran = true; }
-    return ran;
+  // 주인공이 보스의 물음에 답한다.
+  function answerBoss(room, actor, data, now = Date.now()) {
+    const round = room.story && room.storyRound;
+    if (!round || round.hero !== actor || room.game.voteState.status === "active") return;
+    round.answer(String(data.ask || ""), data.pick, now);
   }
   function storyArtTick(room, boss, now) {
-    const { game } = room, ran = storyStepTick(room, boss, now);
-    if (!boss.alive || room.storySteps.length || now < Number(room.storyArtAt || Infinity) || game.voteState.status === "active") return ran;
+    const { game } = room, round = room.storyRound;
+    if (!boss.alive || game.ended) { if (round) { room.storyRound = null; room.storyArt = null; clearBossArt(game); return true; } return false; }
+    // 투표하는 동안에는 멈췄다가, 멈춘 만큼 미뤄서 잇는다.
+    if (game.voteState.status === "active") { if (round && !round.over) room.storyHeldAt ||= now; return false; }
+    if (room.storyHeldAt) { round?.hold(now - room.storyHeldAt); if (round) round.now = now; room.storyHeldAt = 0; }
+    if (round && !round.over) {
+      const ran = round.tick(now);
+      if (round.over) room.storyArtAt = now + ART_REST_MS[STORY.HOLES[round.id] ? "easy" : "hard"][room.storyPhase === 3 ? 3 : 2];
+      return ran;
+    }
+    if (now < Number(room.storyArtAt || Infinity)) return false;
     const hero = gamePlayer(game, room.hostId), art = STORY.ARTS[room.storyWorld]?.[room.story], others = livingPlayers(game).filter((player) => player !== boss && !inStation(player, now));
-    if (!art || !others.length || !hero?.alive || isJailed(boss, now)) return ran;
-    // 4편과 8편은 바로 앞에서 배운 일(멈춘 버스, 정전)을 함께 일으킨다.
-    const first = !room.storyArt;
-    if (first && room.story === 4) pauseTransit(game, boss, now);
-    const made = BOSS_ARTS[art[0]]({ room, game, boss, hero, others, now, power: Math.min(3, Number(room.storyArtCount || 0) + 1) });
-    if (!made) { room.storyArtAt = now + 6_000; return ran; }
-    if (first && room.story === 8) storyDark(game, 60_000, now);
-    room.storyArtCount = Number(room.storyArtCount || 0) + 1;
-    room.storyArtAt = now + ART_REST_MS[STORY.HOLES[art[0]] ? "easy" : "hard"][room.storyPhase === 3 ? 3 : 2];
-    room.storySteps = (made.later || []).map(([wait, run]) => ({ at: now + wait, run }));
-    room.storyArt = { id: makeId("art"), at: now, from: now, turn: 0, spots: [], names: [], zones: [], link: "·" };
-    showBossArt(room, made);
-    queueSocialPost(game, { author: STORY.at(STORY.WORLDS[room.storyWorld].boss[room.story][0], room.storyLang), text: `${STORY.at(art[1], room.storyLang)}. ${STORY.at(art[2], room.storyLang)}`, ...(made.spots?.[0] ? { x: made.spots[0].x, y: made.spots[0].y } : cellCenter({ x: 5, y: 5 })), kind: "skill" }, now);
+    if (!art || others.length < 2 || !hero?.alive || isJailed(boss, now) || isJailed(hero, now) || inStation(hero, now) || inStation(boss, now)) return false;
+    const next = new BossRound({ room, game, boss, hero, others, now, power: Math.min(3, Number(room.storyArtCount || 0) + 1), hard: !STORY.HOLES[art[0]] });
+    next.id = art[0];
+    // 지금은 쓸 수 없는 기술이면 조금 뒤에 다시 해 본다.
+    if (BOSS_ARTS[art[0]](next) === false) { room.storyArtAt = now + 8_000; return false; }
+    Object.assign(room, { storyRound: next, storyArt: next.view, storyArtCount: Number(room.storyArtCount || 0) + 1, storyArtAt: Infinity });
+    queueSocialPost(game, { author: STORY.at(STORY.WORLDS[room.storyWorld].boss[room.story][0], room.storyLang), text: `${STORY.at(art[1], room.storyLang)}. ${STORY.at(art[2], room.storyLang)}`, ...cellCenter({ x: 5, y: 5 }), kind: "skill" }, now);
     return true;
   }
   // 그 주인공의 이야기에서 이 실전 앞까지 나온 직업
@@ -5405,7 +5410,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     do { id = `S-${crypto.randomInt(1000, 10_000)}`; } while (rooms.has(id));
     const hero = { ...makeMember(session), nickname: called(chosen), avatarUrl: null, controlMode: "manual", jobId: STORY.jobAt(style, number), storyMafia: stage.role === "mafia" };
     const room = {
-      id, name: "스토리 모드", story: number, storyWorld: Object.hasOwn(STORY.WORLDS, style) ? style : "classic", storyLang: lang, storyArt: null, storyArtAt: 0, storySteps: [], storyHeldAt: 0, storyRaises: STORY_RAISES + easier, durationMinutes: stage.minutes, mafiaCount: stage.mafias, maxPlayers: stage.bots + 1, bannedJobs: new Set(), randomJobs: false,
+      id, name: "스토리 모드", story: number, storyWorld: Object.hasOwn(STORY.WORLDS, style) ? style : "classic", storyLang: lang, storyArt: null, storyArtAt: 0, storyRound: null, storyHeldAt: 0, storyRaises: STORY_RAISES + easier, durationMinutes: stage.minutes, mafiaCount: stage.mafias, maxPlayers: stage.bots + 1, bannedJobs: new Set(), randomJobs: false,
       hostId: hero.id, members: new Map([[hero.id, hero]]), bannedPlayerIds: new Set(), voiceEnabled: new Set(), secret: true, passwordFailures: new Map(), chat: [], game: null, createdAt: Date.now(),
     };
     // 이야기의 세 사람은 주인공과 친구로만 나온다. 다른 자리에 같은 이름이 앉지 않게 한다.
@@ -5489,6 +5494,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     vote.eligibleVoterIds = livingPlayers(game).map((player) => player.id);
     vote.ballots = new Map();
     for (const player of game.players) {
+      if (!player.isBot && game.lostVotes?.has(player.id)) tellPlayer(player, "보스에게 표를 빼앗겨 이번 투표에서는 내 표가 세지지 않습니다.", vote.startedAt);
       if (player.isBot) player.botNextBallotAt = vote.startedAt + randomInt(BOT_VOTE_BALLOT_DELAY_MIN_MS, BOT_VOTE_BALLOT_DELAY_MAX_MS);
     }
     game.voteChat = [{ id: makeId("vchat"), authorId: "system", nickname: "안내", text: "투표가 시작되었습니다. 제한 시간은 2분입니다.", at: Date.now() }];
