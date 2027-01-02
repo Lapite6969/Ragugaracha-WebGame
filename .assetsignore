@@ -1,6 +1,13 @@
 # 여기 적은 파일만 웹에 공개된다. server.js의 PUBLIC_FILES와 같게 유지한다.
 *
 !/index.html
+!/app.css
+!/app-first.css
+!/app-head.js
+!/app-parts.js
+!/app-game.js
+!/app-words-en.js
+!/app-words-ja.js
 !/styles.css
 !/business-info.js
 !/pay.html
