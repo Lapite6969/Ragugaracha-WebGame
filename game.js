@@ -545,6 +545,14 @@ function playSfx(name) {
     playback?.then(() => setTimeout(() => { audio.pause(); try { audio.currentTime = 0; } catch { /* ignore an unloaded audio source */ } }, name === "key" ? 105 : 125)).catch(() => {});
   } else playback?.catch(() => {});
 }
+// 보스의 기술 소리(boss-sounds.js). who 는 <테마>-<편>. 소리가 없는 보스면 false 를 돌려준다.
+function playBossSfx(who, share = 1) {
+  if (!who || !SOUND.has(`boss:${who}`)) return false;
+  SOUND.play(`boss:${who}`, gameSoundVolume("made") * share);
+  return true;
+}
+// 내가 입은 보스. 그 보스의 소리는 내가 능력을 쓸 때 나에게만 들린다(남에게 들리면 내 직업이 드러난다). 이야기에서는 상대 보스의 소리와 헷갈리므로 쓰지 않는다.
+const wornBoss = () => (state.room?.story ? "" : /^[a-z]+-\d+/.exec(myLook()?.who || "")?.[0] || "");
 
 function playAudioToEnd(url, name, voice = false) {
   if (!url) return Promise.resolve();

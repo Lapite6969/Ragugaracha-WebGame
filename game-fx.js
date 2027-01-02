@@ -45,6 +45,7 @@ function gameEffects(previous, next) {
   const danger = me?.alive && me.role === "citizen" && !next.ended && (next.mafiaNearUnseen || (next.nearbyPings || []).some((ping) => ping.kind === "mafia"));
   const dark = me?.alive && me.role === "citizen" && Boolean(world.facilities?.power?.active);
   setMood(next.ended || !me?.alive || state.screen !== "gameScreen" ? "" : world.frozenClientUntil > Date.now() ? "ice" : danger ? "danger" : dark ? "dark" : "");
+  if (wornBoss() && !globalThis.BOSS_SOUNDS) void loadWorld(["boss-sounds.js"]); // 내가 입은 보스의 기술 소리
   if (!previous || previous.startedAt !== next.startedAt || next.ended || !me || !gameIsOnScreen()) return;
   const was = previous.players.find((player) => player.id === me.id), old = previous.world || {};
   // 탈락한 뒤에는 되살아날 때까지 효과가 없다.
@@ -78,7 +79,7 @@ function gameEffects(previous, next) {
   // 내 능력. 차원 교환자는 암살한 뒤 능력이 잠시 막히는데, 그것은 쓴 것이 아니다.
   const usedSkill = [...(killed && me.jobId === "dimension_swapper" ? [] : ["jobReadyAt"]), "agitatorReadyAt", "socialDeleteReadyAt", "powerWorkerHackReadyAt", "transitStopReadyAt"].some((key) => later(next[key], previous[key]))
     || (Number.isFinite(next.jobUsesLeft) && next.jobUsesLeft < previous.jobUsesLeft) || (next.possessedBodyId && !previous.possessedBodyId);
-  if (usedSkill) { playSfx("skill"); FX.pop(skillSpot(), color, { count: 40, power: 440 }); FX.beam(color, { alpha: .28 }); }
+  if (usedSkill) { if (!playBossSfx(wornBoss())) playSfx("skill"); FX.pop(skillSpot(), color, { count: 40, power: 440 }); FX.beam(color, { alpha: .28 }); }
 
   // 시설 일
   const grown = next.upgrades && previous.upgrades;

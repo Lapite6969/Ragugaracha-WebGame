@@ -142,11 +142,16 @@ const SOUND = (() => {
   // 소리마다 크기를 고르게 맞추는 배율. 실제로 만들어 재어 본 값이다.
   const TRIM = { error: 1.5, notice: 2.34, arrive: 0.85, slash: 0.62, dead: 0.56, danger: 0.8, tick: 8.85, boom: 0.48, skill: 1.4, gavel: 1.2, coin: 1.43, fanfare: 1.19, matched: 0.33, turn: 0.76 };
   // 이어서 울리면 시끄러운 소리는 잠깐 쉬었다가 다시 낸다(밀리초).
-  const REST = { notice: 1_200, danger: 8_000, tick: 300 };
+  const REST = { notice: 1_200, danger: 8_000, tick: 300 }, BOSS_REST = 5_000;
 
   // 화면 스타일마다 다른 소리(world-sounds.js). 없는 소리는 기본 소리를 쓴다.
-  let worlds = null;
+  // 보스의 기술 소리(boss-sounds.js)는 boss:<테마>-<편> 으로 부른다.
+  let worlds = null, bosses = null;
   function recipeOf(name, world) {
+    if (name.startsWith("boss:")) {
+      const who = name.slice(5), recipe = (bosses ||= globalThis.BOSS_SOUNDS?.({ tone, air, bell, pluck, thump, run, shape, finish }) || null)?.[who];
+      return recipe ? { recipe, trim: globalThis.BOSS_SOUND_TRIM[who] ?? 1 } : null;
+    }
     if (world && !worlds) worlds = globalThis.WORLD_SOUNDS?.({ tone, air, bell, pluck, thump, run }) || null;
     const own = world && worlds?.[world]?.[name];
     return own ? { recipe: own, trim: globalThis.WORLD_SOUND_TRIM?.[world]?.[name] ?? 1 } : RECIPES[name] ? { recipe: RECIPES[name], trim: TRIM[name] } : null;
@@ -156,7 +161,7 @@ const SOUND = (() => {
     const { recipe, trim } = recipeOf(name, globalThis.WORLD?.id) || {};
     if (!recipe || !(level > 0) || document.hidden) return;
     const now = performance.now();
-    if (now - (lastAt.get(name) ?? -1e9) < (REST[name] ?? 60)) return;
+    if (now - (lastAt.get(name) ?? -1e9) < (REST[name] ?? (name.startsWith("boss:") ? BOSS_REST : 60))) return;
     // 아직 한 번도 누르지 않은 화면에서는 브라우저가 소리를 막는다. 쌓아 두지 않고 건너뛴다.
     if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
     if (!ready()) return;

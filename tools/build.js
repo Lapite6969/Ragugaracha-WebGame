@@ -13,7 +13,7 @@ const PAGES = ["index.html", "pay.html", "about.html", "privacy.html"];
 // 화면이 뜬 뒤 필요할 때 받는 파일. index.html 의 <meta name="files"> 에 지문을 적어 둔다(lang.js 의 fileUrl 이 읽는다).
 // 결제 화면도 쓰는 파일. 첫 화면에서는 묶은 파일에 들어 있지만, 여기 적어 두어야 결제 화면이 저장해 두고 쓴다(security-headers.js 의 cacheRule).
 const PAY_FILES = ["profile-frames.js", "skins.js"];
-const LATER = ["app-words-en.js", "app-words-ja.js", "worlds.js", "world-sounds.js", "theme-home.js", "story-words.js", "story-tales.js", "story-book.js", "story-cuts.js", "frames.css", "first-case.js", "first-case.css", "story.css", "skin-store.js", "skin-store.css", "pay.js", "pay.css", ...PAY_FILES, ...STYLES.map((style) => `themes-${style}.css`)];
+const LATER = ["app-words-en.js", "app-words-ja.js", "worlds.js", "world-sounds.js", "boss-sounds.js", "theme-home.js", "story-words.js", "story-tales.js", "story-book.js", "story-cuts.js", "frames.css", "first-case.js", "first-case.css", "story.css", "skin-store.js", "skin-store.css", "pay.js", "pay.css", ...PAY_FILES, ...STYLES.map((style) => `themes-${style}.css`)];
 
 // 한데 묶는 파일. 적은 차례대로 이어 붙이므로 차례가 중요하다. 게임 코드는 자주 바뀌므로 따로 묶어, 바뀌지 않은 쪽은 다시 받지 않게 한다.
 const SCRIPTS = {

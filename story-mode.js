@@ -6,7 +6,7 @@
 
 const story = { enter: 0, /* 그림 한 장으로 등장할 보스의 편 */ cut: null, /* 화면에 있는 컷씬(story-cuts.js) */ score: undefined, /* 컷씬부터 실전까지 이어지는 보스의 곡. 0 이면 잠시 조용하다 */ world: "", /* 읽고 있는 이야기의 세계. 화면의 테마(uiStyle)와는 따로다. */ stage: 0, picked: 0, names: {}, scene: null, page: null, pick: null, run: null, part: 0, auto: false, fighting: false, queued: 0, losses: {} };
 let storyReady = null;
-const STORY_FILES = Object.freeze(["story.css", "worlds.js", "story-words.js", "story-tales.js", "first-case.js", "story-cuts.js", "story-book.js"]);
+const STORY_FILES = Object.freeze(["story.css", "worlds.js", "story-words.js", "story-tales.js", "first-case.js", "story-cuts.js", "story-book.js", "boss-sounds.js"]);
 function loadStory() {
   storyReady ||= Promise.all([
     // 기본 테마로도 다른 세계의 이야기를 읽을 수 있도록 그 세계의 이름을 받아 둔다.
@@ -557,11 +557,11 @@ function showBossArt(tale) {
       $("bossArt").classList.add("is-shown");
       clearTimeout(bossArtTimer);
       bossArtTimer = setTimeout(() => $("bossArt").classList.remove("is-shown"), BOSS_ART_MS);
-      playSfx("danger");
+      if (!playBossSfx(`${tale.world}-${tale.stage}`)) playSfx("danger");
     }
   }
   // 기술이 이어지며 이름이나 자리가 바뀌면, 바뀐 때부터 다시 보여 준다.
-  if (turn !== bossArtTurn) [bossArtTurn, bossArtAt] = [turn, Date.now()];
+  if (turn !== bossArtTurn) { [bossArtTurn, bossArtAt] = [turn, Date.now()]; playBossSfx(`${tale.world}-${tale.stage}`, .6); }
   if (!hole) {
     const order = (state.game?.privateNotices || []).findLast((notice) => notice.urgent && notice.at >= tale.art.from);
     return order && Date.now() - order.at < BOSS_ORDER_MS ? `<b>지금 할 일</b><span>${esc(order.text)}</span>` : null;

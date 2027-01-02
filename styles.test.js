@@ -27,6 +27,18 @@ test("보스와 안내역의 그림 파일이 모두 있다", () => {
   for (const style of STYLES) for (const name of ["guide", ...Object.keys(STORY.WORLDS[style].boss).filter((stage) => stage < 22)]) assert.ok(has(`assets/themes/${style}-${name}.svg`), `${style}-${name}`);
 });
 
+test("보스마다 기술 소리가 하나씩 있고 모두 다르며, 입은 보스의 소리는 나에게만 들린다", () => {
+  const { BOSS_SOUNDS, BOSS_SOUND_TRIM } = Function(`const globalThis = {}; ${read("boss-sounds.js")}; return globalThis;`)(), made = BOSS_SOUNDS(new Proxy({}, { get: () => () => {} }));
+  const bosses = Object.entries(STORY.ARTS).flatMap(([world, arts]) => Object.keys(arts).map((stage) => `${world}-${stage}`)).sort();
+  assert.deepEqual(Object.keys(made).sort(), bosses);
+  assert.deepEqual(Object.keys(BOSS_SOUND_TRIM).sort(), bosses);
+  assert.equal(new Set(Object.values(made).map(String)).size, bosses.length);
+  for (const trim of Object.values(BOSS_SOUND_TRIM)) assert.ok(trim > .1 && trim < 5);
+  // 내가 능력을 썼을 때만 울리고, 이야기에서는 상대 보스의 소리만 난다.
+  assert.match(read("game-fx.js"), /if \(usedSkill\) \{ if \(!playBossSfx\(wornBoss\(\)\)\) playSfx\("skill"\)/);
+  assert.match(read("game.js"), /const wornBoss = \(\) => \(state\.room\?\.story \? ""/);
+});
+
 test("완성된 캐릭터 그림은 전신과 얼굴 파일이 모두 있고, 얼굴 자리가 그림 안에 있다", () => {
   for (const [id, art] of Object.entries(CAST.ART)) {
     assert.ok(has(`assets/cast/${id}.webp`), id);
