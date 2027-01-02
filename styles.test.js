@@ -66,7 +66,7 @@ test("스타일마다 주인공이 셋이고 이름이 겹치지 않는다", () 
 test("배경 음악은 스타일마다 두 곡에 어두운 곡과 보스의 곡 여섯이고 파일이 모두 있다", () => {
   const long = JSON.parse(`{${/LONG = Object\.freeze\(\{(.*?)\}\)/.exec(read("music.js"))[1]}}`);
   const dark = [.../"([\w-]+-dark)": "/g[Symbol.matchAll](/DARK_SONGS = Object\.freeze\(\{([\s\S]*?)\}\)/.exec(read("music.js"))[1])].map((found) => found[1]);
-  assert.deepEqual(Object.keys(long).sort(), STYLES.flatMap((style) => [style, `${style}-boss`, ...[4, 8, 12, 14, 18, 20].map((stage) => `${style}-${stage}`)]).concat("classic-26", "classic-27", "horror-27", dark).sort());
+  assert.deepEqual(Object.keys(long).sort(), STYLES.flatMap((style) => [style, `${style}-boss`, ...[4, 8, 12, 14, 18, 20].map((stage) => `${style}-${stage}`)]).concat("classic-26", "pink-27", "classic-27", "horror-27", dark).sort());
   assert.ok(STYLES.every((style) => dark.includes(`${style}-dark`)));
   // 다른 이야기의 주인공이 쫓아오는 싸움(24번)이 있는 테마에는 그 사람의 곡이 하나 있다.
   for (const style of STYLES) if (Object.keys(CAST.ROUTES[style]).some((hero) => has(`assets/story/${style}-${hero}-ko.json`) && read(`assets/story/${style}-${hero}-ko.json`).includes('["f",24]'))) assert.equal(dark.filter((id) => id.startsWith(`${style}-`) && id.split("-").length === 3).length, 1, style);

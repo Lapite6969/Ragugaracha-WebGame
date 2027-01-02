@@ -277,7 +277,7 @@ function coinTutorialScene(game) {
 function coinTutorialUsed(game, changes) {
   state.jobPick = null;
   game.coins = 0;
-  game.upgrades = { tires: 0, stepMs: 5_000, baseStepMs: 5_000, soup: 0, recordMs: 60_000, baseRecordMs: 60_000, ...changes };
+  game.upgrades = { tires: 0, stepMs: 5_000, baseStepMs: 5_000, soup: 0, recordCutMs: 0, ...changes };
 }
 function gameMasterTutorialBoard(game, board, myTurn = true) {
   game.ticTacToe = { id: "tutorial-ttt", side: "master", board, myTurn, clientTurnEndsAt: Date.now() + 35_000, result: null };
@@ -1201,7 +1201,7 @@ const TUTORIAL_JOBS = {
         ask: "어디에 쓸까요?",
         picks: [
           { on: '.map-facility-marker[data-facility-id="garage"]', name: "정비소", after: (game) => coinTutorialUsed(game, { tires: 5 }), result: "버스가 훨씬 빨라졌습니다. 달아나거나 쫓아갈 때 좋습니다." },
-          { on: '.map-facility-marker[data-facility-id="church"]', name: "교회", after: (game) => coinTutorialUsed(game, { recordMs: 35_000 }), result: "내 위치 기록이 훨씬 자주 남습니다. 의심받을 때 결백을 보여 주기 좋습니다." },
+          { on: '.map-facility-marker[data-facility-id="church"]', name: "교회", after: (game) => coinTutorialUsed(game, { recordCutMs: 25_000 }), result: "내 위치 기록이 훨씬 자주 남습니다. 의심받을 때 결백을 보여 주기 좋습니다." },
           { on: '.map-facility-marker[data-facility-id="restaurant"]', name: "식당", after: (game) => coinTutorialUsed(game, { soup: 5 }), result: "나를 암살한 마피아에게 피가 더 많이 묻습니다. 친구들이 범인을 찾기 쉬워집니다." },
         ],
       },
@@ -1233,7 +1233,7 @@ const TUTORIAL_JOBS = {
         ask: "어디에 쓸까요?",
         picks: [
           { on: '.map-facility-marker[data-facility-id="garage"]', name: "정비소", after: (game) => coinTutorialUsed(game, { tires: 5 }), result: "버스가 훨씬 빨라졌습니다. 달아나거나 쫓아갈 때 좋습니다." },
-          { on: '.map-facility-marker[data-facility-id="church"]', name: "교회", after: (game) => coinTutorialUsed(game, { recordMs: 35_000 }), result: "내 위치 기록이 훨씬 자주 남습니다. 의심받을 때 결백을 보여 주기 좋습니다." },
+          { on: '.map-facility-marker[data-facility-id="church"]', name: "교회", after: (game) => coinTutorialUsed(game, { recordCutMs: 25_000 }), result: "내 위치 기록이 훨씬 자주 남습니다. 의심받을 때 결백을 보여 주기 좋습니다." },
           { on: '.map-facility-marker[data-facility-id="restaurant"]', name: "식당", after: (game) => coinTutorialUsed(game, { soup: 5 }), result: "나를 암살한 마피아에게 피가 더 많이 묻습니다. 친구들이 범인을 찾기 쉬워집니다." },
         ],
       },

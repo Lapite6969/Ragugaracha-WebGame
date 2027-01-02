@@ -170,6 +170,19 @@
         {"t": "방울 소리|The Bell|鈴の音", "s": [20], "f": [20]},
         {"t": "받는 사람, 나비 선생님|To Miss Nabi|ナビ先生へ"},
       ] },
+      hina: { v: "2478848a", rev: 2, title: "한 번 더 탈 수 있는 표|A Ticket for One More Ride|もう一回乗れる切符", lead: "한 달 뒤 문을 닫는 놀이공원. 매일 네 시, 말 없는 펭귄이 히나의 꽃집에 해바라기를 한 송이 사러 온다.|An amusement park with one month left to live. Every day at four, a silent penguin comes to Hina's shop to buy one sunflower.|一か月後に閉まる遊園地。毎日四時、しゃべらないペンギンが、ヒナの花屋へひまわりを一本買いに来る。", people: {"moko": {"name": "모코|Moko|モコ"}, "gen": {"name": "겐 할아버지|Grandpa Gen|ゲンじいさん"}, "post": {"name": "우체부|Mail Carrier|郵便屋さん"}, "kid": {"name": "아이|Child|子ども"}}, list: [
+        {"t": "네 시의 손님|The Four O'Clock Customer|四時のお客さん", "s": [1, 2], "f": [2]},
+        {"t": "가지런한 나사|The Bolts in a Row|きれいに並んだねじ", "s": [4], "f": [4]},
+        {"t": "밤에 불을 끄는 펭귄|The Penguin Who Puts Out the Lights|夜に明かりを消すペンギン", "s": [6], "f": [6]},
+        {"t": "한 달 늦은 편지|A Letter One Month Late|一か月おくれの手紙"},
+        {"t": "열두 번째 손님|The Twelfth Customer|十二人目のお客さん", "s": [7]},
+        {"t": "미아 보호소의 장부|The Ledger of Lost Children|迷子センターの帳面", "s": [14], "f": [14]},
+        {"t": "멈추게 하는 사람|The One Who Makes It Stop|止める人"},
+        {"t": "원장실|The Director's Office|園長室"},
+        {"t": "마지막 날|The Last Day|最後の日", "s": [18], "f": [18]},
+        {"t": "한 바퀴|One Turn|ひと回り", "s": [27], "f": [27]},
+        {"t": "하루 뒤|One Day After|一日あと"},
+      ] },
     },
     cyber: {
       rei: { v: "de361366", rev: 2, title: "빌린 이름|Borrowed Names|借りた名前", lead: "레이는 남의 이름을 빌려 어디든 들어간다. 그런데 밤마다 세 시간, 자기가 무엇을 했는지 모른다.|Rei borrows other people's names and walks in anywhere. But for three hours every night, Rei has no idea what those hands have done.|レイは他人の名前を借りて、どこへでも入る。けれど毎晩三時間だけ、自分が何をしたのか知らない。", people: {"mei": {"cast": "메이", "name": "메이|Mei|メイ"}, "door": {"name": "병원 문|Hospital Door|病院の扉"}, "found": {"name": "담요를 두른 사람|Someone in a Blanket|毛布の人"}}, list: [

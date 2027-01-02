@@ -1245,7 +1245,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
       myBloodRisk: own?.role === "mafia" ? Math.round(Number(own.bloodRisk) || 0) : 0,
       upgrades: own?.role === "citizen" ? {
         tires: Number(own.tireChanges || 0), stepMs: transitInterval(own), baseStepMs: transitInterval({ jobId: own.jobId }),
-        soup: Number(own.soupBloodBonus || 0), recordMs: locationSnapshotIntervalMs(game.players, own), baseRecordMs: locationSnapshotBaseIntervalMs(game.players, own),
+        soup: Number(own.soupBloodBonus || 0), recordCutMs: Math.max(0, LOCATION_SAMPLE_INTERVAL_MS - Number(own.locationSampleIntervalMs || LOCATION_SAMPLE_INTERVAL_MS)), // 기도로 당긴 시간만. 가까운 사람과의 거리에 따라 바뀌는 값을 보내면 아무것도 안 해도 오른 것처럼 보인다
       } : null,
       assassinationTargets,
       messages: visibleMessages,

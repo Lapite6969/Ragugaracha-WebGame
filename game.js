@@ -108,14 +108,19 @@ const WHO_VOICES = Object.freeze([
   "classic-akari", "classic-aoi", "classic-chika", "classic-haru", "classic-jinwoo", "classic-kotone", "classic-mio", "classic-misaki", "classic-natsu", "classic-shiro", "classic-yuzu",
   "classic-4", "classic-12", "classic-14", "classic-20", "classic-27",
   "cyber-jin", "cyber-mei", "cyber-rei", "cyber-rin",
+  "cyber-12", "cyber-20",
   "dev-aya", "dev-nene", "dev-sae", "dev-shin",
+  "dev-4", "dev-12",
   "dungeon-kai", "dungeon-nemu", "dungeon-saya", "dungeon-suzu",
+  "dungeon-4", "dungeon-20",
   "horror-chiyo", "horror-honoka", "horror-kaya", "horror-mahiru", "horror-nao", "horror-ren", "horror-sayo", "horror-shizu", "horror-towa", "horror-tsumugi",
-  "horror-4", "horror-27",
-  "pink-kurumi", "pink-momo", "pink-sora", "pink-yume",
+  "horror-4", "horror-8", "horror-12", "horror-14", "horror-27",
+  "pink-anzu", "pink-hina", "pink-kurumi", "pink-momo", "pink-ruru", "pink-sora", "pink-yume",
+  "pink-12", "pink-20", "pink-27",
   "pirate-nagi", "pirate-shiori",
   "pirate-12", "pirate-18",
   "space-kyo", "space-nana", "space-toki", "space-yuri",
+  "space-4", "space-12",
 ]);
 // 인물이 보스로 나오는 모습은 그 인물의 목소리를 그대로 쓴다.
 const BOSS_VOICE_OF = Object.freeze({ "classic-26": "classic-jinwoo" });
@@ -4560,7 +4565,7 @@ function renderFacilityUpgrades(game = state.game) {
   };
   show("garageUpgrade", `${upgrades?.tires || 0}번 교체`, `버스 1km에 ${shortDuration(upgrades?.stepMs || 0)}`, upgrades?.tires ? `처음 ${shortDuration(upgrades.baseStepMs)}` : "");
   show("restaurantUpgrade", currentPlayer()?.jobId === "herbalist" ? "순두부와 약초" : `${upgrades?.soup || 0}그릇`, upgrades?.soup ? `내가 암살당하면 마피아에게 피가 ${upgrades.soup}% 더 묻음` : "먹을수록 나를 암살한 마피아에게 피가 더 묻음", "");
-  show("churchUpgrade", "위치 기록", `${shortDuration(upgrades?.recordMs || 0)}마다 기록`, upgrades && upgrades.recordMs < upgrades.baseRecordMs ? `처음 ${shortDuration(upgrades.baseRecordMs)}` : "");
+  show("churchUpgrade", "위치 기록", upgrades?.recordCutMs ? `기도로 ${shortDuration(upgrades.recordCutMs)} 더 자주 남음` : "30초를 채울 때마다 5초 더 자주 남음", "");
 }
 
 /* ---------- 직업 능력 ---------- */

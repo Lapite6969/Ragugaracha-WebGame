@@ -252,6 +252,9 @@
     "pirate-guide": { size: [1248, 1824], face: [382, 0, 518], box: [495, 90, 195, 285], moods: [] },
     "space-guide": { size: [1248, 1824], face: [338, 0, 645], box: [495, 195, 345, 390], moods: [] },
     "dev-guide": { size: [1248, 1824], face: [338, 248, 720], box: [450, 615, 405, 322], moods: [] },
+    "pink-hina": { size: [1248, 1824], face: [128, 240, 645], box: [322, 518, 278, 248], moods: [] },
+    "pink-anzu": { size: [1248, 1824], face: [322, 240, 720], box: [450, 578, 300, 240], moods: [] },
+    "pink-ruru": { size: [1248, 1824], face: [180, 278, 780], box: [308, 592, 405, 375], moods: [] },
     "classic-hound": { size: [1248, 1824], face: [322, 525, 645], box: [518, 720, 232, 270], moods: [] },
     "classic-circle": { size: [1248, 1824], face: [240, 720, 750], box: [518, 1050, 180, 180], moods: [] },
     "classic-sister": { size: [1248, 1824], face: [128, 506, 826], box: [432, 702, 283, 360], moods: [] },
@@ -273,6 +276,10 @@
     "classic-sachi": { size: [1248, 1824], face: [398, 368, 495], box: [502, 608, 262, 180], moods: [] },
     "horror-toru": { size: [1248, 1824], face: [450, 285, 660], box: [570, 585, 345, 270], moods: [] },
     "horror-boss": { size: [1248, 1824], face: [393, 393, 480], box: [532, 600, 210, 285], moods: [] },
+    "pink-moko": { size: [1248, 1824], face: [105, 60, 720], box: [450, 360, 240, 360], moods: [] },
+    "pink-gen": { size: [1248, 1824], face: [405, 60, 570], box: [525, 315, 270, 232], moods: [] },
+    "pink-post": { size: [1248, 1824], face: [142, 645, 465], box: [308, 885, 195, 172], moods: [] },
+    "pink-kid": { size: [1248, 1824], face: [270, 638, 480], box: [420, 818, 232, 188], moods: [] },
   /*그림 끝*/};
   const ART_FOLDER = "./assets/cast/";
   // 휴대폰과 보통 모니터에는 작은 그림(assets/cast/m)이면 충분하다. 받는 양이 절반이다.
@@ -412,6 +419,9 @@
       { id: "sora", type: "calm", name: ["소라", "Sora", "ソラ"] },
       { id: "kurumi", type: "bold", name: ["쿠루미", "Kurumi", "クルミ"] },
       { id: "yume", type: "calm", name: ["유메", "Yume", "ユメ"] },
+      { id: "hina", type: "bold", name: ["히나", "Hina", "ヒナ"] },
+      { id: "anzu", type: "calm", name: ["안즈", "Anzu", "アンズ"] },
+      { id: "ruru", type: "kind", name: ["루루", "Ruru", "ルル"] },
     ],
     cyber: [
       { id: "rei", type: "calm", name: ["레이", "Rei", "レイ"] },
@@ -447,7 +457,7 @@
   const ROUTES = { ...Object.fromEntries(Object.entries(HEROES).map(([world, three]) => [world, Object.fromEntries(three.map((hero) => [hero.id, [hero, ...three.filter((one) => one !== hero).sort((one) => one.type === (hero.type === "kind" ? "bold" : "kind") ? -1 : 1)].map((one) => one.id)]))])),
     classic: { mio: ["mio", "yuzu", "shiro"], haru: ["haru", "shiro", "mio"], aoi: ["aoi", "chika", "kotone"], natsu: ["natsu", "misaki", "akari"] },
     horror: { sayo: ["sayo", "shizu", "ren"], ren: ["ren", "sayo", "shizu"], kaya: ["kaya", "tsumugi", "chiyo"], nao: ["nao", "honoka", "mahiru"] },
-    pink: { momo: ["momo", "sora", "kurumi"], yume: ["yume", "momo", "kurumi"] },
+    pink: { momo: ["momo", "sora", "kurumi"], yume: ["yume", "momo", "kurumi"], hina: ["hina", "anzu", "ruru"] },
     cyber: { rei: ["rei", "rin", "jin"], jin: ["jin", "rei", "rin"] },
     dungeon: { kai: ["kai", "suzu", "nemu"], saya: ["saya", "kai", "suzu"] },
     space: { toki: ["toki", "nana", "yuri"], kyo: ["kyo", "toki", "nana"] },
@@ -467,6 +477,9 @@
   const IDS = new Map([...Object.entries(CREW).flatMap(([world, people]) => people.map((one) => [one.name[0], `${world}-${one.id}`])), ...Object.entries(HEROES).flatMap(([world, heroes]) => heroes.map((hero) => [hero.name[0], `${world}-${hero.id}`])), ...Object.entries(NEIGHBORS)]);
   // 봇으로 만나는 인물의 소개. habit 은 게임하는 버릇(참가자 창), mind 는 속마음(게임이 끝난 뒤). bot-engine.js 의 PLAY, bot-mind.js 와 뜻이 같아야 한다.
   const NOTES = {
+    "pink-hina": { habit: ["꽃에도 빗자루에도 이름을 지어 주고, 아침마다 인사한다", "Gives names to flowers and brooms alike, and greets them every morning", "花にもほうきにも名前をつけて、毎朝あいさつする"], mind: ["이름을 불러 주면 누구든 조금은 덜 외로워진다고 믿는다", "Believes anyone feels a little less lonely once you call them by name", "名前を呼べば、誰でも少しはさびしくなくなると信じている"] },
+    "pink-anzu": { habit: ["차갑게 말한 다음, 집에 가는 길에 꼭 과자를 두고 간다", "Says something cold, then always leaves sweets on your doorstep", "冷たいことを言ったあと、帰りに必ずお菓子を置いていく"], mind: ["말로는 못 해도 과자로는 거짓말을 못 한다", "Can't say it in words, and can't lie in pastry", "言葉では言えないけれど、お菓子ではうそをつけない"] },
+    "pink-ruru": { habit: ["불안하면 나사를 크기대로 한 줄로 늘어놓는다", "Lines up screws by size whenever something worries her", "不安になると、ねじを大きさ順に一列に並べる"], mind: ["한 번도 다친 사람이 없다는 것이 상장보다 자랑스럽다", "Prouder of zero injuries than of any award", "けが人が一人もいないことが、どんな賞よりも自慢"] },
     "horror-nao": { habit: ["무서운 말을 하려다가 꼭 친절한 말로 끝내고, 마지막 사람이 갈 때까지 배웅한다", "Starts out scary and always ends up kind, and sees everyone off until the last one has gone", "怖いことを言おうとして必ず親切で終わり、最後の一人が帰るまで見送る"], mind: ["무서우면 소리를 지르고, 지른 다음에 바로 도와주러 간다", "Screams when scared, then goes straight to help", "怖ければ叫び、叫んだあとすぐ助けに行く"] },
     "horror-honoka": { habit: ["무서운 것을 보면 잘 만들었는지부터 살핀다. 얼굴은 늘 그대로다", "On seeing something scary, she first checks how well it's made. Her face never changes", "怖いものを見ると、まず出来ばえを調べる。表情はいつもそのまま"], mind: ["좋아하는 것은 말로 하지 않고 그림으로 그려 둔다", "Doesn't say what she likes. She draws it instead", "好きなものは口に出さず、絵に描いておく"] },
     "horror-mahiru": { habit: ["무엇을 보든 소리부터 지르고, 다 지른 다음에 제일 정확하게 설명한다", "Screams first at everything, then gives the most accurate account of it", "何を見てもまず叫び、叫び終わると誰よりも正確に説明する"], mind: ["무서운데도 도망가지 않는다. 다리가 안 움직여서가 아니라고 한다", "Scared, but never runs away. Says it isn't because her legs won't move", "怖いのに逃げない。足が動かないからではない、と言っている"] },
@@ -569,7 +582,7 @@
     return made.get(key);
   }
   // 그림이 있는 보스. 없는 보스는 예전 그림을 그대로 쓴다. (studio/draw/bossart.py 가 고친다)
-  const BOSSES = new Set([/*보스 시작*/"classic-12", "classic-14", "classic-18", "classic-20", "classic-26", "classic-27", "classic-4", "classic-8", "cyber-12", "cyber-14", "cyber-18", "cyber-20", "cyber-4", "cyber-8", "dev-12", "dev-14", "dev-18", "dev-20", "dev-4", "dev-8", "dungeon-12", "dungeon-14", "dungeon-18", "dungeon-20", "dungeon-4", "dungeon-8", "horror-12", "horror-14", "horror-18", "horror-20", "horror-27", "horror-4", "horror-8", "pink-12", "pink-14", "pink-18", "pink-20", "pink-4", "pink-8", "pirate-12", "pirate-14", "pirate-18", "pirate-20", "pirate-4", "pirate-8", "space-12", "space-14", "space-18", "space-20", "space-4", "space-8",/*보스 끝*/]);
+  const BOSSES = new Set([/*보스 시작*/"classic-12", "classic-14", "classic-18", "classic-20", "classic-26", "classic-27", "classic-4", "classic-8", "cyber-12", "cyber-14", "cyber-18", "cyber-20", "cyber-4", "cyber-8", "dev-12", "dev-14", "dev-18", "dev-20", "dev-4", "dev-8", "dungeon-12", "dungeon-14", "dungeon-18", "dungeon-20", "dungeon-4", "dungeon-8", "horror-12", "horror-14", "horror-18", "horror-20", "horror-27", "horror-4", "horror-8", "pink-12", "pink-14", "pink-18", "pink-20", "pink-27", "pink-4", "pink-8", "pirate-12", "pirate-14", "pirate-18", "pirate-20", "pirate-4", "pirate-8", "space-12", "space-14", "space-18", "space-20", "space-4", "space-8",/*보스 끝*/]);
   // 얼굴이 그림 가운데에 있는 보스는 대화할 때 조금 올려서, 얼굴이 글상자에 가리지 않게 한다. [그림에서 보여 줄 높이 %]
   const BOSS_LOW = { "classic-4": 34, "classic-8": 26, "pirate-4": 24, "pirate-12": 20 };
   const boss = (world, stage, small = false) => BOSSES.has(`${world}-${stage}`) ? `./assets/boss/${small ? "face/" : ""}${world}-${stage}.webp` : `./assets/themes/${world}-${stage}.svg`;

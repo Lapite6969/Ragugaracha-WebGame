@@ -36,6 +36,7 @@ const STORY_TITLES = Object.freeze({
   "horror-kaya": "마지막 한 사람|The Last One Down|最後の一人",
   "horror-nao": "퇴근하겠습니다|Clocking Out|お先に失礼します",
   "pink-momo": "답장이 올 때까지|Until You Write Back|お返事が来るまで",
+  "pink-hina": "한 번 더 탈 수 있는 표|A Ticket for One More Ride|もう一回乗れる切符",
   "cyber-rei": "빌린 이름|Borrowed Names|借りた名前",
   "cyber-jin": "식은 커피|Cold Coffee|冷めたコーヒー",
   "dungeon-kai": "꼴찌의 지도|The Map of Last Place|最下位の地図",
@@ -47,9 +48,9 @@ const STORY_TITLES = Object.freeze({
 });
 // 이 물건을 사면 열리는 이야기의 주인공. 기본 테마의 이야기는 처음부터 무료라 없다.
 function storyOfItem(id) {
-  const world = SKINS.worldOf(id), hero = SKINS.pictureOf(id).split("-")[1], own = SKINS.STORIES[world] || [];
+  const world = SKINS.worldOf(id), hero = SKINS.leadOf(world, SKINS.pictureOf(id).split("-")[1]);
   if (world === SKINS.FREE || !SKINS.WORLDS[world] || !["who", "dress", "set"].includes(SKINS.kindOf(id))) return null;
-  return { world, hero: own.length && !own.includes(hero) ? own[0] : hero, title: STORY_TITLES[`${world}-${hero}`] || STORY_TITLES[world] || STORY_TITLES[`${world}-${own[0]}`] };
+  return { world, hero, title: STORY_TITLES[`${world}-${hero}`] || STORY_TITLES[world] };
 }
 const storeSay = (text) => text.split("|")[Math.max(0, ["ko", "en", "ja"].indexOf(LANG.code))];
 

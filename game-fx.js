@@ -86,7 +86,7 @@ function gameEffects(previous, next) {
   const work = (view, tone) => { if (appWindowIsOpen(view)) FX.pop($(GAME_APP_WINDOWS[view].id), tone, { size: 11, count: 24 }); };
   if (grown && next.upgrades.tires > previous.upgrades.tires) work("garage", "#7ec8ff");
   if (grown && next.upgrades.soup > previous.upgrades.soup) work("restaurant", "#ffb35c");
-  if (grown && next.upgrades.recordMs < previous.upgrades.recordMs) work("church", "#d8c2ff");
+  if (grown && next.upgrades.recordCutMs > previous.upgrades.recordCutMs) work("church", "#d8c2ff");
 
   // 투표와 틱택토
   const vote = next.voteState || {}, before = previous.voteState || {};

@@ -16,6 +16,9 @@ const personalities = Object.freeze({
 //  polite 존댓말 · talk 말수 · msPerChar 타자 속도 · laugh 웃음 · typo 급하게 치는 버릇 · eye/nerves 눈썰미와 배짱의 작은 차이
 //  open/close 입버릇(한국어|영어|일본어)과 그 버릇이 나오는 정도(habit) · favorite 자주 들르는 시설
 const CHARACTERS = Object.freeze({
+  "pink-hina": { label: "무엇에든 이름을 붙이는 꽃집 주인", polite: false, talk: 0.9, msPerChar: 90, laugh: 0.4, typo: 0.03, eye: 0.02, nerves: 0, open: ["있지, 있지!|Hey, guess what!|ねえ、ねえ！", "아, 이름 생각났다!|Oh, I thought of a name!|あ、名前思いついた！"], close: ["!|!|！"], habit: 0.45, favorite: "church" },
+  "pink-anzu": { label: "칭찬을 받으면 빨개지는 제과사", polite: false, talk: 0.55, msPerChar: 115, laugh: 0.04, typo: 0, eye: 0.03, nerves: 0.02, open: ["…별로,|...It's not like,|…べつに、", "착각하지 마.|Don't get the wrong idea.|勘違いしないで。"], close: [".|.|。"], habit: 0.45, favorite: "restaurant" },
+  "pink-ruru": { label: "이상한 소리가 나게 고치는 정비사", polite: false, talk: 0.8, msPerChar: 95, laugh: 0.3, typo: 0.04, eye: 0.02, nerves: -0.01, open: ["으쌰!|Heave-ho!|よいしょ！", "끼익 소리 났지?|Did you hear a squeak?|今、キーッて鳴ったよね？"], close: ["!|!|！"], habit: 0.4, favorite: "garage" },
   "horror-nao": { label: "계단을 걱정하는 유령 안내원", polite: true, talk: 0.9, msPerChar: 85, laugh: 0.3, typo: 0.04, eye: 0, nerves: 0, open: ["우어어! …앗, 안녕하세요!|Woooo! ...Oh, hello!|うおおお！…あっ、こんにちは！", "조심하세요,|Watch out,|気をつけてください、"], close: ["!|!|！"], habit: 0.45, favorite: "church" },
   "horror-honoka": { label: "딸기잼을 끓이는 분장사", polite: false, talk: 0.45, msPerChar: 125, laugh: 0.04, typo: 0, eye: 0.04, nerves: 0, open: ["잘 봤는데,|I had a good look, and|よく見たけど、", "재료가 보여.|I can see what it's made of.|材料が見える。"], close: [".|.|。"], habit: 0.4, favorite: "restaurant" },
   "horror-mahiru": { label: "자기 그림자에도 놀라는 비명 담당", polite: true, talk: 0.8, msPerChar: 90, laugh: 0.05, typo: 0.08, eye: 0.15, nerves: 0.05, open: ["꺄악!|Eek!|きゃっ！", "저, 저기, 봤는데요,|U-Um, I saw it, and|あ、あの、見たんですけど、"], close: ["!|!|！"], habit: 0.45, favorite: "garage" },
@@ -95,6 +98,9 @@ const CHARACTERS = Object.freeze({
 //  obsess 집착하는 게임 시스템 · view 마피아를 보는 눈 · snap 무너졌을 때의 모양(freeze 얼어붙음, rush 뛰쳐나감, cling 매달림, isolate 숨음, repeat 되풀이, silent 말을 잃음)
 //  pace 쉬는 시간의 배수(작을수록 가만있지 못함) · near 사람 곁에 있으려는 마음(음수면 피함) · crowd 다수를 따르는 마음(음수면 거스름) · hold 능력을 쓰기 전에 망설이는 초
 const PLAY = Object.freeze({
+  "pink-hina": { obsess: "person", view: "personal", snap: "cling", pace: 0.7, near: 0.5, crowd: 0.15, hold: 0 },
+  "pink-anzu": { obsess: "restaurant", view: "rival", snap: "isolate", pace: 1, near: 0.2, crowd: 0, hold: 3 },
+  "pink-ruru": { obsess: "garage", view: "bug", snap: "rush", pace: 0.7, near: 0.4, crowd: 0, hold: 1 },
   "horror-nao": { obsess: "scene", view: "pity", snap: "rush", pace: 0.7, near: 0.6, crowd: 0.1, hold: 0 },
   "horror-honoka": { obsess: "blood", view: "pattern", snap: "isolate", pace: 1.2, near: 0, crowd: -0.1, hold: 6 },
   "horror-mahiru": { obsess: "scene", view: "fear", snap: "cling", pace: 0.8, near: 0.7, crowd: 0.05, hold: 0 },
@@ -248,6 +254,9 @@ const catalog = Object.freeze([
   ["나오", "playful", "civilian", "horror-nao"],
   ["호노카", "skeptic", "civilian", "horror-honoka"],
   ["마히루", "cautious", "civilian", "horror-mahiru"],
+  ["히나", "helper", "civilian", "pink-hina"],
+  ["안즈", "skeptic", "civilian", "pink-anzu"],
+  ["루루", "bold", "civilian", "pink-ruru"],
 ].map(([nickname, personality, jobId, castId], index) => Object.freeze({
   id: `bot_${String(index + 1).padStart(2, "0")}`,
   nickname,

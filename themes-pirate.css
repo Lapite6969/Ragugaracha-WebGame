@@ -823,6 +823,9 @@ html[data-ui-style="pirate"][data-ui-style] body.game-immersive .phone-bottom > 
 html[data-ui-style="pirate"][data-ui-style] body.game-immersive .phone-bottom #gameControlModeToggle:not(.hidden) { order: 3 !important; flex: 0 0 124px !important; width: 124px !important; min-width: 0 !important; max-width: 124px !important; }
 html[data-ui-style="pirate"][data-ui-style] body.game-immersive .phone-bottom #gameControlModeToggle :is(.mode-button-label, .mode-button-state) { font-size: 13px !important; letter-spacing: -.04em !important; }
 html[data-ui-style="pirate"][data-ui-style] #homeScreen #startMenuWindow .start-menu-button:nth-of-type(n):nth-of-type(n):nth-of-type(n) > b { width: auto !important; min-width: 0 !important; margin: 0 !important; padding: 0 !important; overflow: visible !important; font-size: inherit !important; text-align: center !important; white-space: nowrap !important; }
+@media (max-width: 899px) {
+html[data-ui-style="pirate"][data-ui-style] #homeScreen #startMenuWindow #tutorialButton.start-menu-button:nth-of-type(n):nth-of-type(n):nth-of-type(n) > b { font-size: .8em !important; line-height: 1.15 !important; white-space: normal !important; word-break: keep-all !important; }
+}
 html[data-ui-style="pirate"][data-ui-style] body.game-immersive .phone-bottom { height: 84px !important; }
 html[data-ui-style="pirate"][data-ui-style] body.game-immersive.task-panel-open .phone-bottom { height: 50px !important; }
 }
