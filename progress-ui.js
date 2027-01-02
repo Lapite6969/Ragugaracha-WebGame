@@ -115,7 +115,7 @@ function wallpaperSettings() {
   return `<ul class="skin-list">${photo}${skin ? skinTile(skin) : ""}</ul>`;
 }
 // 패스에서 받은 스킨은 보관함에서 고른다. 배경화면 설정에는 지금 스킨만 보인다.
-function skinBag() { return `<ul class="skin-list">${(progressUi.data?.skins || []).filter((skin) => skin.open).map(skinTile).join("")}<li class="is-bought"><b>산 스킨 ${progressUi.data?.looks?.owned.length || 0}개</b><button type="button" class="secondary-button" data-skin-store>${progressUi.data?.looks?.owned.length ? "고르기" : "상점"}</button></li></ul>`; }
+function skinBag() { return `<ul class="skin-list">${(progressUi.data?.skins || []).filter((skin) => skin.open).map(skinTile).join("")}<li class="is-bought"><b>가진 스킨 ${skinsInHand().length}개</b><button type="button" class="secondary-button" data-skin-store>${skinsInHand().length ? "고르기" : "상점"}</button></li></ul>`; }
 function skinTile(skin) {
   const now = skin.id === progressUi.data.skin && !(wallpaper.on && wallpaper.photo) && uiStyle() === "classic";
   return `<li class="${now ? "is-now" : ""}">${skinSample(skin.id)}<b>${skin.name}</b>${now ? "<i>쓰는 중</i>" : `<button type="button" class="secondary-button" data-skin-use="${skin.id}">쓰기</button>`}</li>`;
@@ -128,6 +128,8 @@ function useSkin(id) { setUiStyle("classic"); if (id === progressUi.data?.skin |
 // 산 것과, 지금 쓸 수 있는 것(무료 기간에는 상점의 스킨 모두).
 const boughtThings = () => progressUi.data?.looks?.owned || [];
 const myThings = () => SKINS.withGift(boughtThings());
+// 입고 벗는 스킨은 구글 계정에 있다.
+const skinsInHand = () => (state.googleProfile ? myThings() : boughtThings());
 // 보스는 판매가 열려 있고 그 보스전을 이긴 사람만 살 수 있다. 살 수 없는 보스는 상점에도 첫 화면에도 보이지 않는다.
 const bossForSale = (id) => { const [world, stage] = SKINS.pictureOf(id).split("-"); return SKINS.bossSale() && storyBeaten(world, Number(stage)); };
 const hasTheme = (world) => SKINS.hasTheme(world, myThings());
@@ -379,7 +381,7 @@ function promoSlides() {
     const isBoss = SKINS.kindOf(id) === "boss", picture = SKINS.pictureOf(id), [world, person] = picture.split("-");
     const names = isBoss ? progressUi.data?.looks?.bosses?.find((item) => item.id === id)?.names : CAST.heroOf(world, person)?.name;
     const about = isBoss ? "보스 스킨 + 보스 테마곡" : world === SKINS.FREE ? "캐릭터 + 기본 테마" : "이야기 + 테마 + 음악 + 내 모습";
-    const price = SKINS.giftOn() ? LANG.t("1월 30일까지 무료") : LANG.code === "ko" ? `${SKINS.PRICE[SKINS.kindOf(id)].toLocaleString()}원` : `₩${SKINS.PRICE[SKINS.kindOf(id)].toLocaleString()}`;
+    const price = SKINS.giftOn() ? LANG.t(state.googleProfile ? "가지고 있음 · 1월 30일까지" : "1월 30일까지 무료") : LANG.code === "ko" ? `${SKINS.PRICE[SKINS.kindOf(id)].toLocaleString()}원` : `₩${SKINS.PRICE[SKINS.kindOf(id)].toLocaleString()}`;
     return { id, key: `shop-${id}`, src: isBoss ? `boss/${picture}` : `cast/m/${picture}`, tag: SKINS.WORLDS[world] || "스킨 상점", title: names?.[speech] || "보스", text: about, price, go: () => showSkinStore(world, id) };
   });
 }
@@ -589,7 +591,7 @@ function setupProgress() {
     else if (photoUse !== undefined) showWallpaper(true);
     else if (uiStyleChoice) { pickTheme(uiStyleChoice); renderSettingsScreen(); }
     else if (skinUse) useSkin(skinUse);
-    else if (button.hasAttribute("data-skin-store")) void showSkinStore(progressUi.data?.looks?.owned.length ? "mine" : "");
+    else if (button.hasAttribute("data-skin-store")) void showSkinStore(skinsInHand().length ? "mine" : "");
   });
   $("wallpaperFile").addEventListener("change", (event) => {
     const [file] = event.target.files;

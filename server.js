@@ -218,7 +218,7 @@ async function signInWithGoogle(req, res) {
     }
     const user = publicGoogleProfile(claims);
     startGoogleSession(req, res, { subject: claims.sub, user });
-    sendJson(res, 200, { user });
+    sendJson(res, 200, { user, ...(await savedName(claims.sub)) });
   } catch (error) {
     const status = error?.status || error?.code;
     if (status === 413) { sendJson(res, 413, { error: "요청 크기가 너무 큽니다." }); return; }
@@ -227,8 +227,16 @@ async function signInWithGoogle(req, res) {
   }
 }
 
+// 계정에 저장된 닉네임. 정한 적이 없으면 null, 지금 확인하지 못했으면 아무것도 적지 않는다.
+async function savedName(subject) {
+  const late = new Promise((resolve) => { setTimeout(resolve, 2_500, undefined).unref(); });
+  const nickname = await Promise.race([progress.nameOf(accountId(subject)), late]).catch(() => undefined);
+  return nickname === undefined ? {} : { nickname };
+}
+
 function signOutGoogle(req, res) {
   if (!validOrigin(req)) { sendJson(res, 403, { error: "요청 출처가 올바르지 않습니다." }); return; }
+  onlineMultiplayer.signOut(req);
   setGoogleSessionCookie(req, res, "", 0);
   sendJson(res, 200, { ok: true });
 }
@@ -449,7 +457,7 @@ const server = http.createServer(async (req, res) => {
     const session = currentGoogleSession(req);
     // 자주 오는 사람은 기한이 계속 뒤로 밀린다.
     if (session && Date.now() - session.at > GOOGLE_SESSION_RENEW_MS) startGoogleSession(req, res, session);
-    sendJson(res, 200, { user: session?.user || null });
+    sendJson(res, 200, { user: session?.user || null, ...(session && await savedName(session.subject)) });
     return;
   }
   if (req.method === "POST" && url.pathname === "/api/auth/google") {

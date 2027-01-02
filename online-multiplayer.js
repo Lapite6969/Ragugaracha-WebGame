@@ -510,8 +510,11 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
   function lookOf(player) { return player && !player.isBot && progress && isSavedAccount(player.rankingKey) ? progress.look(player.rankingKey) : null; }
 
   function refreshRankingIdentity(session, req) {
-    const subject = getGoogleSubject(req);
-    if (typeof subject === "string" && subject.length > 0) session.googleSubject = subject;
+    // 로그아웃했거나 다른 계정으로 바꿨으면 그대로 따라간다.
+    session.googleSubject = getGoogleSubject(req) || null;
+    return followAccount(session);
+  }
+  function followAccount(session) {
     const previousKey = session.rankingKey || session.playerId;
     const nextKey = rankingIdentity(session);
     if (previousKey !== nextKey && !previousKey.startsWith("google_")) {
@@ -527,6 +530,14 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
     else if (!scores.has(nextKey)) scores.set(nextKey, 0);
     scoreProfiles.set(nextKey, { nickname: session.nickname, avatarUrl: session.avatarUrl || null });
     return nextKey;
+  }
+
+  // 구글 로그아웃. 하던 게임의 기록은 그 계정에 남고, 그다음부터는 게스트다.
+  function signOut(req) {
+    const session = sessions.get(parseCookies(req)[SESSION_COOKIE] || "");
+    if (!session?.googleSubject) return;
+    Object.assign(session, { googleSubject: null, avatarUrl: null });
+    followAccount(session);
   }
 
   function activeSession(req) {
@@ -5605,6 +5616,8 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
         const nickname = cleanText(input.nickname, 18).replace(/[\r\n\t]/g, " ") || "게스트";
         session.nickname = nickname;
         session.avatarUrl = safeAvatar(input.avatarUrl);
+        progress?.rename(session.rankingKey || "", nickname);
+        if (input.keep === true) progress?.keepName(session.rankingKey || "", nickname); // 본인이 정한 이름은 계정을 따라다닌다.
         scoreProfiles.set(session.rankingKey || session.playerId, { nickname, avatarUrl: session.avatarUrl });
         const room = currentRoom(session.playerId);
         if (room) {
@@ -5616,14 +5629,18 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
               member.nickname = nameIn(room, nickname, member.id);
               member.avatarUrl = session.avatarUrl;
             }
-            member.rankingKey = session.rankingKey || session.playerId;
+            if (!gameInProgress) member.rankingKey = session.rankingKey || session.playerId;
           }
           if (player) {
             if (!gameInProgress) {
               player.nickname = nameIn(room, nickname, player.id);
               player.avatarUrl = session.avatarUrl;
             }
-            player.rankingKey = session.rankingKey || session.playerId;
+            // 하던 게임의 결과는 시작할 때의 계정에 남는다. 게스트로 들어와 도중에 연결한 사람만 그 계정으로 바뀐다.
+            if (!gameInProgress || !String(player.rankingKey).startsWith("google_")) {
+              player.rankingKey = session.rankingKey || session.playerId;
+              if (member) member.rankingKey = player.rankingKey;
+            }
           }
           broadcastRoom(room);
         }
@@ -5950,7 +5967,7 @@ function createOnlineMultiplayer({ secureCookies = false, getClientIp = () => "u
   function isPlaying() { return [...rooms.values()].some((room) => room.game && !room.game.ended && roomPlayers(room).some((member) => !member.isBot)); }
   function isEmpty() { return !rooms.size && !wss.clients.size; }
 
-  return { handleHttp, attach, announceClosing, isPlaying, isEmpty, onlineCount: () => wss.clients.size };
+  return { handleHttp, attach, signOut, announceClosing, isPlaying, isEmpty, onlineCount: () => wss.clients.size };
 }
 
 module.exports = { createOnlineMultiplayer, STORY_STAGES };

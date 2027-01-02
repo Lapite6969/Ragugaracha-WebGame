@@ -549,3 +549,48 @@ test("접속 IP는 어디에도 남지 않고, 구글 계정으로만 기억한�
   const records = (await fs.readFile(path.join(folder, "participation-audit.jsonl"), "utf8")).trim().split("\n").map((line) => JSON.parse(line));
   assert.deepEqual(records.map((record) => record.account), [undefined, accountId("나"), null]);
 });
+
+test("닉네임과 사진은 구글 계정을 따라가고, 로그아웃하면 게스트로 돌아간다", async (t) => {
+  const { Readable } = require("node:stream");
+  const folder = await fs.mkdtemp(path.join(os.tmpdir(), "names-"));
+  t.after(() => fs.rm(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 }));
+  const progress = createProgress({ store: fileProgressStore(path.join(folder, "progress.json")) });
+  let hooks, who = null, cookie = "";
+  const online = createOnlineMultiplayer({ progress, getGoogleSubject: () => who, testHooks: (value) => { hooks = value; } });
+  const ask = () => Object.assign(Readable.from([Buffer.from(JSON.stringify({ nickname: "손님" }))]), { method: "POST", socket: {}, headers: { host: "game.test", origin: "http://game.test", "content-type": "application/json", cookie } });
+  // 접속하거나 계정을 바꾼 뒤에 브라우저가 부르는 것과 같다.
+  const enter = async () => {
+    let body = "";
+    const res = { headersSent: false, setHeader: (name, value) => { if (name === "Set-Cookie") cookie = value.split(";")[0]; }, writeHead: () => res, end: (text) => { body = String(text || ""); } };
+    await online.handleHttp(ask(), res, new URL("http://game.test/api/play/session"));
+    return JSON.parse(body).player;
+  };
+  const guest = await enter();
+  assert.equal(guest.rankingId, guest.id);
+  who = "aaa";
+  const first = (await enter()).rankingId;
+  assert.match(first, /^google_/);
+  assert.equal(await progress.nameOf(first), null, "정한 적이 없으면 비어 있다");
+  const socket = { session: { playerId: guest.id, rankingKey: first, nickname: "손님", ip: "test" }, readyState: 1, OPEN: 1, bufferedAmount: 0, send: () => {} };
+  hooks.sockets.set(guest.id, socket);
+  hooks.handleMessage(socket, { type: "profile.update", nickname: "그냥 접속" });
+  assert.equal(await progress.nameOf(first), null, "접속만 해서는 저장하지 않는다");
+  hooks.handleMessage(socket, { type: "profile.update", nickname: "내 이름", keep: true });
+  assert.equal(await progress.nameOf(first), "내 이름");
+  // 다른 계정으로 바꾸면 그 계정이 된다. 앞 계정의 이름은 그대로 남는다.
+  who = "bbb";
+  const second = (await enter()).rankingId;
+  assert.match(second, /^google_/);
+  assert.notEqual(second, first);
+  assert.equal(await progress.nameOf(second), null);
+  assert.equal(await progress.nameOf(first), "내 이름");
+  // 로그아웃하면 곧바로 게스트다.
+  const request = ask();
+  who = null;
+  online.signOut(request);
+  assert.equal((await enter()).rankingId, guest.id);
+  // 서버가 다시 켜져도 이름은 남아 있다.
+  await progress.flush();
+  const again = createProgress({ store: fileProgressStore(path.join(folder, "progress.json")) });
+  assert.equal(await again.nameOf(first), "내 이름");
+});

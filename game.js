@@ -846,7 +846,7 @@ function setNickname(nextName) {
   const changed = safeName !== state.nickname;
   state.nickname = safeName;
   storeWrite("blockout_nickname", safeName);
-  if (window.OnlineGame?.connected) window.OnlineGame.updateProfile({ nickname: safeName, avatarUrl: state.googleProfile?.picture || null });
+  if (window.OnlineGame?.connected) window.OnlineGame.updateProfile({ nickname: safeName, avatarUrl: state.googleProfile?.picture || null, keep: true });
   updateProfileUI();
   if (state.room) {
     const member = state.room.members.find((item) => item.id === state.userId);
@@ -1010,7 +1010,7 @@ async function newRoom(name, options = {}) {
       toast("온라인 서버에 연결 중입니다. 잠시만 기다려 주세요.");
       await window.OnlineGame.connect({ nickname: state.nickname, avatarUrl: state.googleProfile?.picture || null });
     }
-    window.OnlineGame.updateProfile({ nickname: state.nickname, avatarUrl: state.googleProfile?.picture || null });
+    sendProfile();
     if (!window.OnlineGame.send("room.create", { name, secret: Boolean(options.secret), password: options.password || "" })) throw new Error("방을 만들지 못했습니다. 서버 연결을 확인해 주세요.");
   } catch (error) {
     if (!window.OnlineGame.connected) setOnlineConnectionStatus("서버에 연결하지 못했습니다. 잠시 뒤 새로고침을 눌러 주세요.", true);
@@ -5345,8 +5345,30 @@ function showCredits() {
   openModal({ title: "에셋과 외부 자료 출처", kicker: "CREDITS / ATTRIBUTION", body: `<div data-plain><p><strong>픽셀 표시 글꼴:</strong> Neo둥근모 (NeoDunggeunmo), Dalgona (Eunbin Jeong), SIL Open Font License 1.1. 제목과 짧은 화면 이름에 사용하며, 라이선스 전문은 assets/fonts/LICENSE-NeoDunggeunmo.txt에 있습니다.</p><p><strong>일본어 글꼴:</strong> DotGothic16 (Fontworks), SIL Open Font License 1.1. 게임에 나오는 글자만 담았으며, 라이선스 전문은 assets/fonts/LICENSE-DotGothic16.txt에 있습니다.</p><p><strong>화면 스타일 글꼴:</strong> Black Han Sans, Do Hyeon, Dokdo, Gugi, Jua, Nanum Gothic Coding, Pretendard, Song Myung, Hahmlet. 모두 SIL Open Font License 1.1이며, 라이선스 전문은 assets/fonts 폴더에 있습니다.</p><p><strong>픽셀 그림:</strong> 직업과 지도 그림은 이 게임을 위해 직접 만들었습니다.</p><p><strong>캐릭터, 보스, 음식, 자동차 그림:</strong> AI 그림 도구 <a href="https://huggingface.co/circlestone-labs/Anima" target="_blank" rel="noopener noreferrer">Anima</a> (CircleStone Labs)로 그리고 다듬었습니다. 만든 그림은 상업적으로도 쓸 수 있습니다. 실제 인물이나 다른 작품의 캐릭터가 아닙니다.</p><p><strong>배경과 재질:</strong> <a href="https://polyhaven.com" target="_blank" rel="noopener noreferrer">Poly Haven</a>의 사진, 재질, 배 모형 (CC0 1.0)을 고쳐서 사용합니다.</p><p><strong>아이콘:</strong> Delapouite, Lorc, Skoll의 그림입니다. <a href="https://game-icons.net" target="_blank" rel="noopener noreferrer">game-icons.net</a> (<a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener noreferrer">CC BY 3.0</a>). 색을 바꾸어 사용합니다.</p><p><strong>배경 음악:</strong> 이 게임을 위해 직접 만든 곡입니다. 악기 소리는 <a href="https://musescore.org/en/handbook/2/soundfonts-and-sfz-files" target="_blank" rel="noopener noreferrer">MuseScore General SoundFont</a> (MIT)이며, Frank Wen, Michael Cowgill, S. Christian Collins, Ethan Winer, Michael Schorsch의 작업입니다.</p><p><strong>버튼 클릭·키 입력음:</strong> Kenney, <a href="https://kenney.nl/assets/ui-audio" target="_blank" rel="noopener noreferrer">UI Audio</a> (CC0 1.0). 클릭음은 click1.wav, 키 입력음은 click3.wav를 사용합니다.</p><p><strong>게임 시작·종료음:</strong> Kenney, <a href="https://kenney.nl/assets/music-jingles" target="_blank" rel="noopener noreferrer">Music Jingles</a> (CC0 1.0). 시작에는 jingles_NES07, 승리에는 jingles_NES03, 패배에는 jingles_NES00을 사용합니다. 그 밖의 효과음은 게임이 직접 만들어 냅니다.</p><p><strong>음성:</strong> 캐릭터와 안내 음성은 AI 음성 도구 Qwen3-TTS로 만들었고, 기본 스타일의 그 밖의 안내는 브라우저 음성으로 읽습니다. Qwen3-TTS는 <a href="https://huggingface.co/Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice" target="_blank" rel="noopener noreferrer">모델 카드</a>에 Apache 2.0 라이선스로 표시되어 있으며, 사람 음성 녹음의 복제 없이 생성했습니다.</p></div>`, confirmText: "닫기", hideCancel: true });
 }
 
-async function applyGoogleProfile(user) {
-  if (user && window.OnlineGame?.refreshIdentity) {
+// 서버에 내 이름과 사진을 알린다. 계정에 처음 저장할 이름이면 함께 저장하고, 티어·스킨·테두리도 그 계정 것으로 다시 받는다.
+function sendProfile() {
+  if (!window.OnlineGame?.connected) return;
+  window.OnlineGame.updateProfile({ nickname: state.nickname, avatarUrl: state.googleProfile?.picture || null, keep: state.nicknameToKeep });
+  state.nicknameToKeep = false;
+  window.OnlineGame.send("progress.get");
+}
+// 지금 닉네임이 누구의 것인지 적어 둔다. 게스트는 빈 글.
+const NICKNAME_OWNER = "blockout_nickname_owner";
+// 계정에 저장된 닉네임(saved)이 있으면 그것을 쓴다. 저장된 것이 없으면(null) 내가 정한 이름을 그 계정에 저장하고,
+// 정한 적이 없거나 다른 계정의 이름이면 구글 이름을 쓴다. 로그아웃하면 새 게스트 이름을 받는다.
+function followNickname(user, saved) {
+  const owner = storeRead(NICKNAME_OWNER, ""), account = user ? state.accountId : "";
+  if (!user && !owner) return;
+  const given = [storeRead("blockout_nickname_given", ""), "게스트"].includes(state.nickname), mine = !given && (!owner || owner === account);
+  const name = !user ? nameGuest() : saved || (mine ? state.nickname : user.name);
+  state.nickname = String(name).trim().replace(/[\r\n\t]/g, " ").slice(0, 18) || nameGuest();
+  storeWrite("blockout_nickname", state.nickname);
+  storeWrite(NICKNAME_OWNER, account);
+  return Boolean(user) && saved === null;
+}
+// user: 구글 프로필(로그아웃이면 null). saved: 그 계정에 저장된 닉네임(없으면 null, 확인하지 못했으면 undefined).
+async function applyGoogleProfile(user, saved) {
+  if (window.OnlineGame?.refreshIdentity) {
     try {
       const player = await window.OnlineGame.refreshIdentity();
       state.accountId = player?.rankingId || player?.id || state.userId;
@@ -5357,14 +5379,15 @@ async function applyGoogleProfile(user) {
     state.accountId = state.userId;
     storeWrite("blockout_account_id", state.accountId);
   }
+  const keep = followNickname(user, saved);
   state.googleProfile = user && typeof user.name === "string"
     ? { name: user.name.slice(0, 80), email: String(user.email || "").slice(0, 254), picture: typeof user.picture === "string" && /^https:\/\/[a-z0-9.-]+\.googleusercontent\.com\//i.test(user.picture) ? user.picture : null }
     : null;
-  if (window.OnlineGame?.connected) window.OnlineGame.updateProfile({ nickname: state.nickname, avatarUrl: state.googleProfile?.picture || null });
-  if (state.googleProfile && [storeRead("blockout_nickname_given", ""), "게스트"].includes(state.nickname)) setNickname(state.googleProfile.name);
+  state.nicknameToKeep = keep;
+  sendProfile();
   if (state.room) {
     const member = state.room.members.find((item) => item.id === state.userId);
-    if (member) member.avatarUrl = state.googleProfile?.picture || null;
+    if (member) { member.avatarUrl = state.googleProfile?.picture || null; if (!state.game || state.game.ended) member.nickname = state.nickname; }
     renderLobby();
   }
   if (state.game) {
@@ -5388,7 +5411,8 @@ async function loadGoogleAuthState() {
     const session = sessionResponse.ok ? await sessionResponse.json() : { user: null };
     state.googleClientId = config.enabled && typeof config.clientId === "string" ? config.clientId : "";
     state.googleConfigReady = true;
-    if (session.user) await applyGoogleProfile(session.user);
+    // 다른 곳에서 로그아웃했거나 기한이 지났으면 그 계정의 이름을 그대로 쓰지 않는다.
+    if (session.user || (sessionResponse.ok && storeRead(NICKNAME_OWNER, ""))) await applyGoogleProfile(session.user, session.nickname);
     else updateProfileUI();
   } catch {
     state.googleClientId = "";
@@ -5443,7 +5467,7 @@ async function handleGoogleCredential(response) {
     });
     const payload = await result.json();
     if (!result.ok || !payload.user) { toast(payload.error || "Google 연결에 실패했습니다."); return; }
-    await applyGoogleProfile(payload.user);
+    await applyGoogleProfile(payload.user, payload.nickname);
     toast("Google 프로필을 연결했습니다.");
     openGoogleConnectModal();
   } catch {
@@ -5478,7 +5502,7 @@ async function disconnectGoogleProfile() {
   try {
     await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: "{}" });
   } catch { /* clear local display even if the local server is offline */ }
-  applyGoogleProfile(null);
+  await applyGoogleProfile(null);
   $("modalBackdrop").classList.add("hidden");
   toast("Google 연결을 해제했습니다.");
 }
@@ -6092,7 +6116,7 @@ function initializeOnlinePlay() {
       resetToRoomList();
       openModal({ title: "방에서 나왔습니다", body: "<p>연결이 오래 끊겼거나 서버가 다시 시작되어 방이 없어졌습니다. 방을 새로 만들거나 다른 방에 참가해 주세요.</p>", confirmText: "확인", hideCancel: true });
     }
-    window.OnlineGame.updateProfile({ nickname: state.nickname, avatarUrl: state.googleProfile?.picture || null });
+    sendProfile();
     const inviteParams = new URLSearchParams(location.search);
     const invite = inviteParams.get("room");
     if (invite && !state.room && !progressUi.rejoinSince) {
@@ -6148,7 +6172,7 @@ function initializeOnlinePlay() {
     if (player?.id) { state.userId = player.id; storeWrite("blockout_user_id", player.id); }
     state.accountId = player?.rankingId || player?.id || state.userId;
     storeWrite("blockout_account_id", state.accountId);
-    window.OnlineGame.updateProfile({ nickname: state.nickname, avatarUrl: state.googleProfile?.picture || null });
+    sendProfile();
     window.OnlineGame.send("rooms.list");
   }).catch((error) => {
     state.onlineReady = false;
@@ -6193,7 +6217,7 @@ async function retryOnlineConnection() {
     if (player?.id) { state.userId = player.id; storeWrite("blockout_user_id", player.id); }
     state.accountId = player?.rankingId || player?.id || state.userId;
     storeWrite("blockout_account_id", state.accountId);
-    window.OnlineGame.updateProfile({ nickname: state.nickname, avatarUrl: state.googleProfile?.picture || null });
+    sendProfile();
     window.OnlineGame.send("rooms.list");
     setOnlineConnectionStatus(connectedText());
   } catch (error) {

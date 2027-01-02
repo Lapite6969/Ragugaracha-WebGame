@@ -177,7 +177,7 @@
 
   function updateProfile(profile = {}) {
     if (profile.nickname) player = { ...player, nickname: profile.nickname, avatarUrl: profile.avatarUrl || null };
-    return send("profile.update", { nickname: profile.nickname || player?.nickname || "게스트", avatarUrl: profile.avatarUrl || player?.avatarUrl || null });
+    return send("profile.update", { nickname: profile.nickname || player?.nickname || "게스트", avatarUrl: (profile.nickname ? profile.avatarUrl : player?.avatarUrl) || null, ...(profile.keep ? { keep: true } : {}) });
   }
 
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkConnection(); });

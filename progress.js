@@ -243,6 +243,14 @@ function createProgress({ store, now = () => Date.now() }) {
   async function seenRules(id) { return Boolean((await load(id)).data.rules); }
   function keepRules(id) { if (!cache.get(id)?.data.rules) change(id, (data) => { data.rules = true; }); }
 
+  // 계정에서 쓰는 닉네임. 어느 기기에서 들어와도 같은 이름이 나온다. 정한 적이 없으면 null.
+  async function nameOf(id) { return (await load(id)).data.name || null; }
+  function keepName(id, name) {
+    if (!isSaved(id) || !name || cache.get(id)?.data.name === name) return;
+    change(id, (data) => { data.name = name; });
+    cache.get(id).nickname = name;
+  }
+
   /* ---------- 산 스킨 ---------- */
 
   // looks: { orders: { 주문 번호: { item, price, gives, at, status, paidAt } }, use: { plate, who, fx } }
@@ -409,7 +417,7 @@ function createProgress({ store, now = () => Date.now() }) {
     setInterval(flush, RETRY_MS).unref();
   }
   return {
-    start, load, flush, seenRules, keepRules, refreshLeaders, isReady: () => ready, isLoaded: (id) => !isSaved(id) || Boolean(cache.get(id)?.loadedAt), count, claimMission, claimLevel, useSkin, hasJob, openJob, looks, keepLooks, look, ownedNow, mmr, recordRanked, ranking, moveGuest, view,
+    start, load, flush, seenRules, keepRules, nameOf, keepName, refreshLeaders, isReady: () => ready, isLoaded: (id) => !isSaved(id) || Boolean(cache.get(id)?.loadedAt), count, claimMission, claimLevel, useSkin, hasJob, openJob, looks, keepLooks, look, ownedNow, mmr, recordRanked, ranking, moveGuest, view,
     unlockAll: (id) => { if (!masters.has(id)) { masters.add(id); changed(id); } },
     rename: (id, nickname) => { if (cache.has(id)) cache.get(id).nickname = nickname; },
     onChange: (listener) => { listeners.add(listener); },
