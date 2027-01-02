@@ -6842,3 +6842,5 @@ updateClock();
 setInterval(updateClock, 30_000);
 // 첫 화면이 다 뜨고 한가해지면 이야기 창의 파일을 받아 둔다.
 window.addEventListener("load", () => setTimeout(() => (globalThis.requestIdleCallback || setTimeout)(() => { if (state.screen === "homeScreen") fetchAhead(STORY_FILES.map(fileUrl)); }), 2_000), { once: true });
+document.removeEventListener("click", EARLY_PRESS.hear, true);
+EARLY_PRESS.button?.click();

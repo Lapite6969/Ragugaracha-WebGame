@@ -46,6 +46,10 @@ const SCREEN_FIT = (() => {
 })();
 
 
+// 게임 코드가 다 오기 전에 누른 첫 화면의 단추는 기억해 두었다가, 준비되면 대신 눌러 준다(game.js 의 맨 끝).
+const EARLY_PRESS = { button: null, hear(event) { EARLY_PRESS.button = event.target.closest?.("#homeScreen button, .site-header button") || EARLY_PRESS.button; } };
+document.addEventListener("click", EARLY_PRESS.hear, true);
+
 // 화면 스타일. 규칙은 같고 세계가 다르다. 색과 배치는 themes.css, 이름과 말투는 worlds.js, 메뉴의 놀이는 theme-home.js 에 있다.
 // 화면이 그려지기 전에 입혀야 하므로 index.html 의 머리에서 바로 불러온다.
 const UI_STYLES = Object.freeze([
