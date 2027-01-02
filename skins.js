@@ -16,7 +16,9 @@
   const DRESSES = Object.freeze({/*의상 시작*//*의상 끝*/});
   // 보스. 한 명마다 모습과 그 보스의 테마곡을 함께 준다. 묶음이나 전체 소장에는 들지 않고 따로만 판다.
   // 그림이 완성된 것만 적는다. 마지막 편의 보스가 맨 앞이다. 상점은 이 순서대로 맨 위에 보여 준다.
-  const BOSSES = Object.freeze({/*보스 시작*/classic: ["20", "18", "14", "12", "8", "4", "26", "27"], horror: ["20", "18", "14", "12", "8", "4", "27"], pink: ["12", "8", "4"], cyber: ["4"], pirate: ["20", "18", "14", "12", "8", "4"],/*보스 끝*/});
+  const BOSSES = Object.freeze({/*보스 시작*/classic: ["20", "18", "14", "12", "8", "4", "26", "27"], horror: ["20", "18", "14", "12", "8", "4", "27"], pink: ["20", "12", "8", "4"], cyber: ["4"], pirate: ["20", "18", "14", "12", "8", "4"],/*보스 끝*/});
+  // 그림에서 보스의 얼굴이 있는 높이(위에서부터 몇 %). 휴대폰의 상점처럼 좁은 곳에서 얼굴이 가려지지 않게 맞춘다.
+  const BOSS_FACE = Object.freeze({/*얼굴 시작*/"classic-12": 33, "classic-14": 15, "classic-18": 18, "classic-20": 34, "classic-26": 14, "classic-27": 29, "classic-4": 46, "classic-8": 41, "cyber-4": 47, "horror-12": 19, "horror-14": 16, "horror-18": 25, "horror-20": 35, "horror-27": 17, "horror-4": 30, "horror-8": 33, "pink-12": 32, "pink-20": 21, "pink-4": 16, "pink-8": 23, "pirate-12": 33, "pirate-14": 17, "pirate-18": 30, "pirate-20": 18, "pirate-4": 41, "pirate-8": 26/*얼굴 끝*/});
   // 보스 그림이 모두 끝나면 true 로 바꾼다. 그전에는 상점에 "곧 나옵니다"로 보이기만 하고 살 수 없다.
   const BOSS_OPEN = false;
   const PRICE = Object.freeze({ plate: 3_000, who: 5_000, fx: 9_900, dress: 14_900, boss: 59_000, all: 100_000 });
@@ -78,7 +80,7 @@
   // 그림이 있는 자리. 보스와 캐릭터는 폴더가 다르다. size: ""(보통) · "m"(작은 전신) · "face"(얼굴)
   const fileOf = (picture, size = "") => /^[a-z]+-\d+$/.test(picture) ? `./assets/boss/${size === "face" ? "face/" : ""}${picture}.webp` : `./assets/cast/${size ? `${size}/` : ""}${picture}.webp`;
 
-  const api = { WORLDS, PEOPLE, DRESSES, BOSSES, PRICE, KINDS, SLOTS, items, contains, partsOf, bossesOf, isPerson, bossSale, STORIES, FREE, FREE_STORY, hasTheme, hasStory, hasSong, hasBot, fileOf, quote, kindOf, worldOf, pictureOf, worthOf };
+  const api = { WORLDS, PEOPLE, DRESSES, BOSSES, BOSS_FACE, PRICE, KINDS, SLOTS, items, contains, partsOf, bossesOf, isPerson, bossSale, STORIES, FREE, FREE_STORY, hasTheme, hasStory, hasSong, hasBot, fileOf, quote, kindOf, worldOf, pictureOf, worthOf };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.SKINS = api;
 }(typeof globalThis === "undefined" ? this : globalThis));

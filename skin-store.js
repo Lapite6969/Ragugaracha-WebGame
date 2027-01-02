@@ -153,6 +153,7 @@ function renderSkinStore() {
       <div class="acts">${tale && kind !== "set" && has ? `<button type="button" class="act" data-act="story">${LANG.t("이야기 보기")}</button>` : ""}<button type="button" class="act${tale && kind !== "set" && has ? " is-second" : ""}" data-act="${act[0]}" ${act[2] ? "disabled" : ""}>${act[1]}</button></div>
       <p>${tale && has && uiStyle() !== world ? `${LANG.t("화면 테마는 설정의 테마에서 바꿉니다.")} ` : ""}${["who", "set", "all"].includes(kind) ? `${LANG.t("캐릭터를 입으면 게임 안내가 그 목소리로 나오고, 온라인 대전과 랭킹전에 봇으로도 찾아옵니다.")} ` : ""}${LANG.t("모습만 바뀌고 능력은 그대로입니다.")} <button type="button" class="link" data-refund>${LANG.t("환불 규정")}</button></p></div></section>`;
   shade.querySelector(".list").scrollTop = top;
+  if (kind === "boss") shade.querySelector(".people").style.setProperty("--face", `${SKINS.BOSS_FACE[SKINS.pictureOf(pick)] || 30}%`);
   runHear();
 }
 async function skinStoreClick(event) {

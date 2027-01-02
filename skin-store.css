@@ -53,5 +53,6 @@ nav button:hover { color: #fff; } nav button[aria-pressed="true"] { border-botto
   .shade { padding: 0; } .store { grid-template: auto minmax(180px, 43%) minmax(0, 1fr) / minmax(0, 1fr); width: 100%; height: 100%; border: 0; }
   header { flex-wrap: wrap; gap: 0 8px; padding: 0 6px 0 14px; } h2 { flex: 1 1 auto; } nav { order: 3; flex: 1 0 100%; } nav button { min-height: 44px; }
   .side { border-top: 1px solid var(--line); border-left: 0; } .stage > .name-plate { margin-bottom: 10px; font-size: 17px; } .stage:has(.taste) > .name-plate { display: none; } .hear { margin-bottom: 8px; padding-block: 4px; } .shot { width: 116px; } .shot span { display: none; } .taste b { font-size: 18px; } /* 낮은 화면에서도 얼굴이 먼저 보이게 위에서부터 맞춘다. */ .people.is-one { inset: 8px 0 0; align-items: flex-start; } .people.is-one img { height: 165%; margin: 0; }
+  /* 보스는 미리듣기 단추가 얼굴을 가리지 않게, 얼굴을 단추 위쪽에 맞춘다. */ .stage:has(.hear) .people.is-one img { height: 130%; translate: 0 min(0%, 24% - var(--face, 30%)); }
 }
 @media (prefers-reduced-motion: reduce) { .people img { animation: none; } }
