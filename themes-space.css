@@ -904,6 +904,10 @@ html[data-ui-style="space"][data-ui-style] body.game-immersive .game-action-pane
 html[data-ui-style="space"][data-ui-style] body.game-immersive .game-action-panel .game-action-panel-body #storyGoal { order: -1 !important; grid-area: aim !important; margin: 0 !important; }
 html[data-ui-style="space"][data-ui-style] body.game-immersive:not(.tutorial-active) .game-action-panel.game-action-panel .game-action-panel-body:has(#storyGoal:not(.hidden)) { grid-template-areas: "aim" "task" "why" "clock" "go" "news" !important; }
 }
+@media (max-width: 760px) {
+html[data-ui-style="space"][data-ui-style] body.game-immersive:not(.tutorial-active, .game-app-open) #toast.toast { top: 388px !important; bottom: auto !important; left: 8px !important; right: 8px !important; width: auto !important; max-width: none !important; }
+html[data-ui-style="space"][data-ui-style] body.game-immersive.game-app-open #toast.toast { bottom: 116px !important; }
+}
 html[data-ui-style][data-ui-style] body.game-immersive .phone-home-heading .phone-role-badge { white-space: nowrap !important; }
 @media (max-width: 760px) {
 html[data-ui-style="space"][data-ui-style] body.game-immersive.has-skill:not(.tutorial-active) #phoneHome { bottom: 92px !important; }
