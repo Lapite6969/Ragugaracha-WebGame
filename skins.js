@@ -6,7 +6,7 @@
   const WORLDS = Object.freeze({ classic: "클래식", horror: "호러", pink: "핑크핑크", cyber: "사이버펑크", dungeon: "던전", pirate: "해적", space: "우주", dev: "개발자" });
   // 스타일마다 고를 수 있는 캐릭터(assets/cast 의 그림 이름)
   const PEOPLE = Object.freeze({
-    classic: ["classic-mio", "classic-yuzu", "classic-shiro", "classic-haru", "classic-aoi", "classic-chika", "classic-kotone", "classic-jinwoo"], horror: ["horror-sayo", "horror-towa", "horror-shizu", "horror-ren", "horror-kaya", "horror-tsumugi", "horror-chiyo"], pink: ["pink-momo", "pink-sora", "pink-kurumi", "pink-yume"],
+    classic: ["classic-mio", "classic-yuzu", "classic-shiro", "classic-haru", "classic-aoi", "classic-chika", "classic-kotone", "classic-jinwoo", "classic-natsu", "classic-misaki", "classic-akari"], horror: ["horror-sayo", "horror-towa", "horror-shizu", "horror-ren", "horror-kaya", "horror-tsumugi", "horror-chiyo", "horror-nao", "horror-honoka", "horror-mahiru"], pink: ["pink-momo", "pink-sora", "pink-kurumi", "pink-yume"],
     cyber: ["cyber-rei", "cyber-rin", "cyber-mei", "cyber-jin"], dungeon: ["dungeon-kai", "dungeon-suzu", "dungeon-nemu", "dungeon-saya"], pirate: ["pirate-nagi", "pirate-shiori"],
     space: ["space-toki", "space-nana", "space-yuri", "space-kyo"], dev: ["dev-shin", "dev-nene", "dev-aya", "dev-sae"],
   });
@@ -16,7 +16,7 @@
   const DRESSES = Object.freeze({/*의상 시작*//*의상 끝*/});
   // 보스. 한 명마다 모습과 그 보스의 테마곡을 함께 준다. 묶음이나 전체 소장에는 들지 않고 따로만 판다.
   // 그림이 완성된 것만 적는다. 마지막 편의 보스가 맨 앞이다. 상점은 이 순서대로 맨 위에 보여 준다.
-  const BOSSES = Object.freeze({/*보스 시작*/classic: ["20", "18", "14", "12", "8", "4", "26"], horror: ["4"], pink: ["4"], pirate: ["20", "18", "14", "12", "8", "4"],/*보스 끝*/});
+  const BOSSES = Object.freeze({/*보스 시작*/classic: ["20", "18", "14", "12", "8", "4", "26", "27"], horror: ["4", "27"], pink: ["4"], pirate: ["20", "18", "14", "12", "8", "4"],/*보스 끝*/});
   // 보스 그림이 모두 끝나면 true 로 바꾼다. 그전에는 상점에 "곧 나옵니다"로 보이기만 하고 살 수 없다.
   const BOSS_OPEN = false;
   const PRICE = Object.freeze({ plate: 3_000, who: 5_000, fx: 9_900, dress: 14_900, boss: 59_000, all: 100_000 });
@@ -31,7 +31,7 @@
   const isPerson = (id) => Number(id.split("-")[2]) > 20;
   const bossSale = () => BOSS_OPEN;
   // 자기 이야기가 따로 있는 주인공. 첫 번째 사람의 이야기가 그 테마의 기본 이야기다. 여기 없는 테마는 이야기 하나를 모두가 함께 쓴다.
-  const STORIES = Object.freeze({ classic: ["mio", "haru", "aoi"], horror: ["sayo", "ren", "kaya"], pink: ["momo", "yume"], cyber: ["rei", "jin"], dungeon: ["kai", "saya"], pirate: ["nagi", "shiori"], space: ["toki", "kyo"], dev: ["shin", "sae"] });
+  const STORIES = Object.freeze({ classic: ["mio", "haru", "aoi", "natsu"], horror: ["sayo", "ren", "kaya", "nao"], pink: ["momo", "yume"], cyber: ["rei", "jin"], dungeon: ["kai", "saya"], pirate: ["nagi", "shiori"], space: ["toki", "kyo"], dev: ["shin", "sae"] });
   const FREE = "classic"; // 처음부터 누구나 쓰는 테마. 첫 이야기에서 게임을 배우므로 이야기도 무료다.
   const FREE_STORY = `${FREE}-${STORIES[FREE][0]}`; // 누구나 보는 이야기. 같은 테마라도 다른 주인공의 이야기는 그 캐릭터를 사야 열린다.
   // 캐릭터를 사면 그 테마의 화면, 이야기, 음악이 함께 열린다. 의상과 보스를 산 사람도 같다.

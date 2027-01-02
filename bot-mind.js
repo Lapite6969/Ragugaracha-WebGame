@@ -66,6 +66,8 @@ const PATTERNS = Object.freeze({
   abandoned: type("버려질까 하는 두려움", { faith: 0.64, lie: 0.15, base: 0.55, gain: 1.6, loss: 1.6, heal: 1.4, need: -0.06, heed: 1.2, goals: { watch: 2, place: 1, guard: 6, hide: 0 } }),
 });
 const OF = Object.freeze({
+  "horror-nao": "brave", "horror-honoka": "dry", "horror-mahiru": "sunny",
+  "classic-natsu": "sunny", "classic-misaki": "patient", "classic-akari": "sunny",
   "classic-jinwoo": "dry",
   "horror-kaya": "brave", "horror-tsumugi": "sunny", "horror-chiyo": "dry",
   "classic-aoi": "sunny", "classic-chika": "brave", "classic-kotone": "patient",

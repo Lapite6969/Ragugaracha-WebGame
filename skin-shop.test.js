@@ -39,7 +39,7 @@ test("값은 3,000원에서 100,000원 사이이고, 많이 살수록 따로 살
 });
 
 test("파는 캐릭터는 모두 자기 목소리가 있고, 그 목소리는 이야기에서 나오지 않는다", () => {
-  const game = fs.readFileSync(path.join(__dirname, "game.js"), "utf8"), [, ids] = game.match(/const WHO_VOICES = Object\.freeze\(\[([^\]]*)\]\)/), voiced = ids.match(/[a-z]+-[a-z]+/g) || [], sold = SKINS.contains("all-all").filter((one) => SKINS.kindOf(one) === "who").map(SKINS.pictureOf);
+  const game = fs.readFileSync(path.join(__dirname, "game.js"), "utf8"), [, ids] = game.match(/const WHO_VOICES = Object\.freeze\(\[([^\]]*)\]\)/), voiced = ids.match(/[a-z]+-(?:[a-z]+|\d+)/g) || [], sold = SKINS.contains("all-all").filter((one) => SKINS.kindOf(one) === "who").map(SKINS.pictureOf);
   for (const id of sold) assert.ok(voiced.includes(id), `${id} 목소리 없음`);
   for (const id of voiced) for (const clip of ["start", "vote", "voteEnd", "mafiaWin", "citizenWin"]) assert.ok(fs.statSync(path.join(__dirname, "assets/voice/who", id, `ko-${clip}.mp3`)).size > 4_000, `${id} ${clip}`);
   assert.match(game, /function wornVoice\(clip\) \{\s+if \(state\.room\?\.story/);

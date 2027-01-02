@@ -264,6 +264,15 @@
     "dev-aya": { size: [1248, 1824], face: [435, 8, 675], box: [555, 300, 390, 345], moods: [] },
     "dev-nene": { size: [1248, 1824], face: [510, 240, 630], box: [615, 450, 330, 285], moods: [] },
     "dev-sae": { size: [1248, 1824], face: [420, 112, 675], box: [615, 330, 300, 300], moods: [] },
+    "classic-natsu": { size: [1248, 1824], face: [482, 462, 593], box: [529, 685, 207, 250], moods: [] },
+    "classic-misaki": { size: [1248, 1824], face: [748, 204, 492], box: [777, 429, 172, 165], moods: [] },
+    "classic-akari": { size: [1248, 1824], face: [228, 27, 693], box: [496, 338, 324, 237], moods: [] },
+    "horror-nao": { size: [1248, 1824], face: [374, 438, 548], box: [530, 630, 328, 255], moods: [] },
+    "horror-honoka": { size: [1248, 1824], face: [288, 64, 657], box: [466, 338, 345, 273], moods: [] },
+    "horror-mahiru": { size: [1248, 1824], face: [438, 434, 501], box: [597, 657, 214, 237], moods: [] },
+    "classic-sachi": { size: [1248, 1824], face: [398, 368, 495], box: [502, 608, 262, 180], moods: [] },
+    "horror-toru": { size: [1248, 1824], face: [450, 285, 660], box: [570, 585, 345, 270], moods: [] },
+    "horror-boss": { size: [1248, 1824], face: [393, 393, 480], box: [532, 600, 210, 285], moods: [] },
   /*그림 끝*/};
   const ART_FOLDER = "./assets/cast/";
   // 휴대폰과 보통 모니터에는 작은 그림(assets/cast/m)이면 충분하다. 받는 양이 절반이다.
@@ -382,6 +391,9 @@
       { id: "chika", type: "bold", name: ["치카", "Chika", "チカ"] },
       { id: "kotone", type: "calm", name: ["코토네", "Kotone", "コトネ"] },
       { id: "jinwoo", type: "bold", name: ["이진우", "Lee Jinwoo", "イ・ジヌ"] },
+      { id: "natsu", type: "bold", name: ["나츠", "Natsu", "ナツ"] },
+      { id: "misaki", type: "calm", name: ["미사키", "Misaki", "ミサキ"] },
+      { id: "akari", type: "kind", name: ["아카리", "Akari", "アカリ"] },
     ],
     horror: [
       { id: "sayo", type: "calm", name: ["사요", "Sayo", "サヨ"] },
@@ -391,6 +403,9 @@
       { id: "kaya", type: "bold", name: ["카야", "Kaya", "カヤ"] },
       { id: "tsumugi", type: "kind", name: ["츠무기", "Tsumugi", "ツムギ"] },
       { id: "chiyo", type: "calm", name: ["치요", "Chiyo", "チヨ"] },
+      { id: "nao", type: "bold", name: ["나오", "Nao", "ナオ"] },
+      { id: "honoka", type: "calm", name: ["호노카", "Honoka", "ホノカ"] },
+      { id: "mahiru", type: "kind", name: ["마히루", "Mahiru", "マヒル"] },
     ],
     pink: [
       { id: "momo", type: "bold", name: ["모모", "Momo", "モモ"] },
@@ -430,8 +445,8 @@
   };
   // 주인공마다 이야기가 다르다. [주인공, 늘 곁에 있는 사람, 또 한 친구]. 새 이야기가 아직 없는 스타일은 처음의 세 사람 가운데 한 명이 주인공이고 이야기는 같다.
   const ROUTES = { ...Object.fromEntries(Object.entries(HEROES).map(([world, three]) => [world, Object.fromEntries(three.map((hero) => [hero.id, [hero, ...three.filter((one) => one !== hero).sort((one) => one.type === (hero.type === "kind" ? "bold" : "kind") ? -1 : 1)].map((one) => one.id)]))])),
-    classic: { mio: ["mio", "yuzu", "shiro"], haru: ["haru", "shiro", "mio"], aoi: ["aoi", "chika", "kotone"] },
-    horror: { sayo: ["sayo", "shizu", "ren"], ren: ["ren", "sayo", "shizu"], kaya: ["kaya", "tsumugi", "chiyo"] },
+    classic: { mio: ["mio", "yuzu", "shiro"], haru: ["haru", "shiro", "mio"], aoi: ["aoi", "chika", "kotone"], natsu: ["natsu", "misaki", "akari"] },
+    horror: { sayo: ["sayo", "shizu", "ren"], ren: ["ren", "sayo", "shizu"], kaya: ["kaya", "tsumugi", "chiyo"], nao: ["nao", "honoka", "mahiru"] },
     pink: { momo: ["momo", "sora", "kurumi"], yume: ["yume", "momo", "kurumi"] },
     cyber: { rei: ["rei", "rin", "jin"], jin: ["jin", "rei", "rin"] },
     dungeon: { kai: ["kai", "suzu", "nemu"], saya: ["saya", "kai", "suzu"] },
@@ -452,6 +467,12 @@
   const IDS = new Map([...Object.entries(CREW).flatMap(([world, people]) => people.map((one) => [one.name[0], `${world}-${one.id}`])), ...Object.entries(HEROES).flatMap(([world, heroes]) => heroes.map((hero) => [hero.name[0], `${world}-${hero.id}`])), ...Object.entries(NEIGHBORS)]);
   // 봇으로 만나는 인물의 소개. habit 은 게임하는 버릇(참가자 창), mind 는 속마음(게임이 끝난 뒤). bot-engine.js 의 PLAY, bot-mind.js 와 뜻이 같아야 한다.
   const NOTES = {
+    "horror-nao": { habit: ["무서운 말을 하려다가 꼭 친절한 말로 끝내고, 마지막 사람이 갈 때까지 배웅한다", "Starts out scary and always ends up kind, and sees everyone off until the last one has gone", "怖いことを言おうとして必ず親切で終わり、最後の一人が帰るまで見送る"], mind: ["무서우면 소리를 지르고, 지른 다음에 바로 도와주러 간다", "Screams when scared, then goes straight to help", "怖ければ叫び、叫んだあとすぐ助けに行く"] },
+    "horror-honoka": { habit: ["무서운 것을 보면 잘 만들었는지부터 살핀다. 얼굴은 늘 그대로다", "On seeing something scary, she first checks how well it's made. Her face never changes", "怖いものを見ると、まず出来ばえを調べる。表情はいつもそのまま"], mind: ["좋아하는 것은 말로 하지 않고 그림으로 그려 둔다", "Doesn't say what she likes. She draws it instead", "好きなものは口に出さず、絵に描いておく"] },
+    "horror-mahiru": { habit: ["무엇을 보든 소리부터 지르고, 다 지른 다음에 제일 정확하게 설명한다", "Screams first at everything, then gives the most accurate account of it", "何を見てもまず叫び、叫び終わると誰よりも正確に説明する"], mind: ["무서운데도 도망가지 않는다. 다리가 안 움직여서가 아니라고 한다", "Scared, but never runs away. Says it isn't because her legs won't move", "怖いのに逃げない。足が動かないからではない、と言っている"] },
+    "classic-natsu": { habit: ["조용해지면 못 참고 말을 걸고, 누가 말하는 동안에는 절대로 끼어들지 않는다", "Can't bear silence and always starts talking, yet never interrupts anyone who is speaking", "静かになると我慢できずに話しかけ、誰かが話している間は絶対に割り込まない"], mind: ["틀려도 웃고 다시 읽는다. 실수도 방송의 일부라고 생각한다", "Laughs and reads it again after a mistake. Thinks slips are part of the show", "まちがえても笑って読み直す。失敗も放送のうちだと思っている"] },
+    "classic-misaki": { habit: ["말보다 손짓이 먼저 나오고, 아무도 못 듣는 소리를 혼자 듣는다", "Signs before she speaks, and hears sounds that no one else can", "言葉より先に手が動き、誰にも聞こえない音を一人だけ聞いている"], mind: ["도와주고도 말하지 않는다. 대신 다음에도 또 도와준다", "Helps and never mentions it. Then quietly does it again", "助けても言わない。その代わり、次もまた助ける"] },
+    "classic-akari": { habit: ["잘 울지만, 울면서도 표를 만들고 숫자를 끝까지 센다", "Cries easily, yet keeps making charts and counting through the tears", "よく泣くけれど、泣きながらも表を作り、最後まで数える"], mind: ["울고 나면 밥을 잘 먹는다. 우는 것을 창피해하지 않는다", "Eats well after a good cry, and isn't ashamed of crying", "泣いたあとはよく食べる。泣くことを恥ずかしがらない"] },
     "classic-jinwoo": { habit: ["배고프면 먹고 졸리면 눕는다. 큰 거짓말을 할 때마다 넥타이를 쥔다", "Eats when hungry, lies down when sleepy, and grips his necktie with every big lie", "お腹がすけば食べ、眠ければ横になる。大きなうそをつくたびにネクタイを握る"], mind: ["모두가 자기 말을 믿어 주는 순간이 딸기잼만큼 좋다", "Loves the moment everyone believes him as much as he loves strawberry jam", "みんなが自分の話を信じる瞬間が、いちごジャムと同じくらい好き"] },
     "horror-kaya": { habit: ["사건이 나면 맨 먼저 달려가고, 돌아올 때는 사람 수를 센다", "First to run when something happens, and counts heads on the way back", "何か起きると一番に走り、帰りには人数を数える"], mind: ["자기 몸부터 챙겨야 남도 구할 수 있다는 것을 안다", "Knows you have to look after yourself before you can save anyone", "まず自分の体を守らないと、人も助けられないと知っている"] },
     "horror-tsumugi": { habit: ["누구 옷인지, 언제 해졌는지 옷만 보고도 안다", "Knows whose clothes they are, and when they wore thin, at a glance", "誰の服で、いつほつれたか、見ただけでわかる"], mind: ["느려도 끝까지 뜨면 언젠가 목도리가 된다고 믿는다", "Believes that slow stitches still become a scarf in the end", "遅くても編み続ければ、いつかマフラーになると信じている"] },
@@ -548,7 +569,7 @@
     return made.get(key);
   }
   // 그림이 있는 보스. 없는 보스는 예전 그림을 그대로 쓴다. (studio/draw/bossart.py 가 고친다)
-  const BOSSES = new Set([/*보스 시작*/"classic-12", "classic-14", "classic-18", "classic-20", "classic-26", "classic-4", "classic-8", "horror-4", "pink-4", "pirate-12", "pirate-14", "pirate-18", "pirate-20", "pirate-4", "pirate-8",/*보스 끝*/]);
+  const BOSSES = new Set([/*보스 시작*/"classic-12", "classic-14", "classic-18", "classic-20", "classic-26", "classic-27", "classic-4", "classic-8", "horror-27", "horror-4", "pink-4", "pirate-12", "pirate-14", "pirate-18", "pirate-20", "pirate-4", "pirate-8",/*보스 끝*/]);
   // 얼굴이 그림 가운데에 있는 보스는 대화할 때 조금 올려서, 얼굴이 글상자에 가리지 않게 한다. [그림에서 보여 줄 높이 %]
   const BOSS_LOW = { "classic-4": 34, "classic-8": 26, "pirate-4": 24, "pirate-12": 20 };
   const boss = (world, stage, small = false) => BOSSES.has(`${world}-${stage}`) ? `./assets/boss/${small ? "face/" : ""}${world}-${stage}.webp` : `./assets/themes/${world}-${stage}.svg`;

@@ -105,13 +105,16 @@ const STYLE_VOICE_OF = Object.freeze({
 });
 // 상점에서 산 캐릭터를 입고 있으면 게임 안내를 그 사람이 말한다(assets/voice/who/<스타일-이름>/ko-<이름>.mp3). 이야기에서는 쓰지 않는다.
 const WHO_VOICES = Object.freeze([
-  "classic-aoi", "classic-chika", "classic-haru", "classic-jinwoo", "classic-kotone", "classic-mio", "classic-shiro", "classic-yuzu",
+  "classic-akari", "classic-aoi", "classic-chika", "classic-haru", "classic-jinwoo", "classic-kotone", "classic-mio", "classic-misaki", "classic-natsu", "classic-shiro", "classic-yuzu",
+  "classic-4", "classic-12", "classic-14", "classic-20", "classic-27",
   "cyber-jin", "cyber-mei", "cyber-rei", "cyber-rin",
   "dev-aya", "dev-nene", "dev-sae", "dev-shin",
   "dungeon-kai", "dungeon-nemu", "dungeon-saya", "dungeon-suzu",
-  "horror-chiyo", "horror-kaya", "horror-ren", "horror-sayo", "horror-shizu", "horror-towa", "horror-tsumugi",
+  "horror-chiyo", "horror-honoka", "horror-kaya", "horror-mahiru", "horror-nao", "horror-ren", "horror-sayo", "horror-shizu", "horror-towa", "horror-tsumugi",
+  "horror-4", "horror-27",
   "pink-kurumi", "pink-momo", "pink-sora", "pink-yume",
   "pirate-nagi", "pirate-shiori",
+  "pirate-12", "pirate-18",
   "space-kyo", "space-nana", "space-toki", "space-yuri",
 ]);
 // 인물이 보스로 나오는 모습은 그 인물의 목소리를 그대로 쓴다.
