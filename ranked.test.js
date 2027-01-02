@@ -39,8 +39,12 @@ const until = (hooks, room, done) => { let at = Date.now(); for (let count = 0; 
 const ANY_JOB = ["politician", "doctor", "racer", "agitator", "influencer", "bomber", "ninja", "warden", "herbalist", "architect", "clown", "sniper", "watcher"];
 const freeJob = (room) => ANY_JOB.find((id) => !room.bannedJobs.has(id));
 
+// 무료 기간이 끝난 것처럼 만든다.
+const paidOnly = (t) => { const { gift } = require("./skins.js"), { until } = gift; gift.until = 0; t.after(() => { gift.until = until; }); };
+
 test("산 캐릭터만 봇으로 오고, 나머지 자리는 이야기 없는 이웃이 앉는다", async (t) => {
   const { hooks, join, open, progress } = await setup(t), { catalog, personalities } = require("./bot-engine.js"), plain = catalog.map((bot) => bot.plain);
+  paidOnly(t);
   const bots = (room) => [...room.members.values()].filter((member) => member.isBot);
   join("가"); join("나");
   const before = open();
@@ -64,7 +68,15 @@ test("산 캐릭터만 봇으로 오고, 나머지 자리는 이야기 없는 �
   assert.ok(!JSON.stringify(hooks.publicRooms?.() || []).includes("castId"));
 });
 
+test("무료 기간에는 아무도 사지 않은 방에도 캐릭터 봇이 온다", async (t) => {
+  const { gift } = require("./skins.js"), { until } = gift; gift.until = Infinity; t.after(() => { gift.until = until; });
+  const { join, open } = await setup(t);
+  join("가"); join("나");
+  assert.ok([...open().members.values()].some((member) => member.isBot && member.castId));
+});
+
 test("이야기가 하나뿐이던 때 렌이나 유메를 산 사람은 보던 이야기를 잃지 않는다", async (t) => {
+  paidOnly(t);
   const { progress } = await setup(t), shop = require("./skins.js"), early = Date.parse("2026-12-31T04:00:00+09:00"), later = Date.parse("2027-01-02T00:00:00+09:00");
   const buy = async (name, item, paidAt, status = "paid") => { await progress.keepLooks(`google_${name}`, (looks) => { looks.orders[item] = { item, price: 5_000, gives: [item], at: paidAt, status, paidAt }; }); return (await progress.looks(`google_${name}`)).owned; };
   assert.deepEqual(await buy("가", "who-horror-ren", early), ["who-horror-ren", "who-horror-sayo"]);

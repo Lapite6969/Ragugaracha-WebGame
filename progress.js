@@ -253,9 +253,10 @@ function createProgress({ store, now = () => Date.now() }) {
   // 운영자 계정(server.js 의 MASTER_LOGIN)은 산 것이 없어도 모두 가진 것으로 친다. 저장하지는 않는다.
   const masters = new Set(), EVERYTHING = Object.keys(SKIN_SHOP.WORLDS).flatMap((world) => [...SKIN_SHOP.partsOf(world), ...SKIN_SHOP.bossesOf(world)]);
   const looksIn = (data, id) => {
-    const orders = data.looks?.orders || {}, all = masters.has(id), owned = all ? [...EVERYTHING] : [...new Set(Object.values(orders).filter((order) => order.status === "paid").flatMap(givesOf))];
+    const orders = data.looks?.orders || {}, all = masters.has(id), bought = all ? [...EVERYTHING] : [...new Set(Object.values(orders).filter((order) => order.status === "paid").flatMap(givesOf))];
+    const owned = all ? bought : SKIN_SHOP.withGift(bought, now()); // 지금 쓸 수 있는 것. 무료 기간에는 산 것보다 많다.
     const use = Object.fromEntries(["plate", "who", "fx"].map((slot) => { const item = data.looks?.use?.[slot]; return [slot, owned.includes(item) && (all || SKIN_SHOP.contains(item).length) ? item : null]; }));
-    return { orders, owned, use };
+    return { orders, bought, owned, use };
   };
   // 새 버전을 올릴 때는 서버 두 대가 잠깐 함께 돈다. 결제는 늘 저장된 최신 기록을 보고 처리한다.
   async function looks(id) { await load(id, { again: true }); return structuredClone(looksIn(cache.get(id)?.data || fresh(), id)); }
@@ -267,8 +268,8 @@ function createProgress({ store, now = () => Date.now() }) {
     for (let attempt = 0; attempt < 3 && entry.waiting.includes(mine); attempt += 1) await flush();
     if (!isSaved(id) || entry.waiting.includes(mine)) throw problem("저장하지 못했습니다. 잠시 뒤 다시 시도해 주세요.", 503);
   }
-  // 이미 불러온 기록에서 산 것만 바로 본다. 아직 불러오지 않았으면 없는 것으로 친다.
-  const ownedNow = (id) => { const data = cache.get(id)?.data; return masters.has(id) ? [...EVERYTHING] : data?.looks ? looksIn(data, id).owned : []; };
+  // 이미 불러온 기록에서 쓸 수 있는 것만 바로 본다. 아직 불러오지 않았으면 산 것이 없는 것으로 친다.
+  const ownedNow = (id) => { const data = cache.get(id)?.data; return masters.has(id) ? [...EVERYTHING] : data?.looks ? looksIn(data, id).owned : SKIN_SHOP.withGift([], now()); };
   // 다른 사람에게 보일 내 모습. 아직 불러오지 않았으면 아무것도 보이지 않는다.
   function look(id) {
     const data = cache.get(id)?.data;
@@ -398,7 +399,7 @@ function createProgress({ store, now = () => Date.now() }) {
       tickets: data.tickets,
       jobs: Object.fromEntries(Object.entries(JOB_MISSIONS).map(([jobId, item]) => [jobId, { text: item.text, need: item.need, count: Math.min(item.need, data.counts[item.event] || 0), open: masters.has(id) || data.jobs.includes(jobId) }])),
       skins: Object.entries(SKINS).map(([skin, name]) => ({ id: skin, name, open: skin === "classic" || masters.has(id) || data.skins.includes(skin) })), skin: data.skin,
-      master: masters.has(id), looks: { owned: looksIn(data, id).owned, use: looksIn(data, id).use, bossSale: SKIN_SHOP.bossSale(), bosses: BOSS_CARDS },
+      master: masters.has(id), looks: { owned: looksIn(data, id).bought, use: looksIn(data, id).use, bossSale: SKIN_SHOP.bossSale(), bosses: BOSS_CARDS },
     };
   }
 

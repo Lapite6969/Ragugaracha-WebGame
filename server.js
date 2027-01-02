@@ -368,15 +368,15 @@ async function pruneAudit() {
   await fs.rename(temporary, AUDIT_FILE);
 }
 
-// 산 이야기의 대본. 그 캐릭터를 산 계정에만 준다. 누구나 보는 첫 이야기 하나만 assets/story 에서 바로 나간다.
+// 산 이야기의 대본. 그 캐릭터를 산 계정에만 준다(무료 기간에는 누구에게나). 누구나 보는 첫 이야기 하나만 assets/story 에서 바로 나간다.
 async function serveStory(req, res, name) {
   const [, world, hero, lang] = /^([a-z]+)-([a-z]+)-(ko|en|ja)$/.exec(name) || [], subject = currentGoogleSession(req)?.subject;
   if (!world || !Object.hasOwn(SKINS.WORLDS, world)) { sendJson(res, 404, { error: "이야기를 찾을 수 없습니다." }); return; }
   try {
-    const owned = subject ? (await progress.looks(accountId(subject))).owned : [];
+    const looks = subject ? await progress.looks(accountId(subject)) : null, owned = looks?.owned || SKINS.withGift();
     if (!SKINS.hasStory(world, hero, owned)) { sendJson(res, 403, { error: "상점에서 캐릭터를 사면 볼 수 있습니다." }); return; }
     const text = await fs.readFile(path.join(ROOT, "assets/story", `${world}-${hero}-${lang}.json`));
-    res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "private, max-age=31536000" });
+    res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": `private, max-age=${SKINS.hasStory(world, hero, looks?.bought) ? 31_536_000 : 3_600}` }); // 무료 기간에 빌려 보는 이야기는 오래 남기지 않는다
     res.end(text);
   } catch (error) { sendJson(res, error.code === "ENOENT" ? 404 : 503, { error: "이야기를 불러오지 못했습니다." }); }
 }

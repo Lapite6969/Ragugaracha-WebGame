@@ -127,7 +127,9 @@ function useSkin(id) { setUiStyle("classic"); if (id === progressUi.data?.skin |
 
 /* ---------- 산 테마 ---------- */
 
-const myThings = () => progressUi.data?.looks?.owned || [];
+// 산 것과, 지금 쓸 수 있는 것(무료 기간에는 상점의 스킨 모두).
+const boughtThings = () => progressUi.data?.looks?.owned || [];
+const myThings = () => SKINS.withGift(boughtThings());
 // 보스는 판매가 열려 있고 그 보스전을 이긴 사람만 살 수 있다. 살 수 없는 보스는 상점에도 첫 화면에도 보이지 않는다.
 const bossForSale = (id) => { const [world, stage] = SKINS.pictureOf(id).split("-"); return SKINS.bossSale() && storyBeaten(world, Number(stage)); };
 const hasTheme = (world) => SKINS.hasTheme(world, myThings());
@@ -328,8 +330,8 @@ function applyProgress(data) {
   if (data.skin !== document.documentElement.dataset.skin) applySkin(data.skin);
   if (JSON.stringify(before?.looks) !== JSON.stringify(data.looks)) { updateProfileUI(); MUSIC.follow(); }
   // 다음에 열 때 서버의 답을 기다리지 않고 홍보 그림을 고르도록, 산 것을 적어 둔다. 지금 보이는 그림이 이미 산 것이면 다시 고른다.
-  storeWrite("blockout_owned", myThings().join(","));
-  if (promo.slides.some((slide) => myThings().includes(slide.id))) promo.shown = "";
+  storeWrite("blockout_owned", boughtThings().join(","));
+  if (promo.slides.some((slide) => boughtThings().includes(slide.id))) promo.shown = "";
   const opened = before ? Object.keys(data.jobs).filter((id) => data.jobs[id].open && before.jobs[id] && !before.jobs[id].open) : [];
   // 선택권으로 연 직업은 보고 있는 창에서 바로 나타난다.
   if (opened.includes(jobPicker.openedId)) { playSfx("fanfare"); FX.win(JOB_ART.color(jobPicker.openedId)); }
@@ -370,7 +372,7 @@ function promoSlides() {
   const speech = Math.max(0, ["ko", "en", "ja"].indexOf(LANG.code)), asked = new URLSearchParams(location.search).get("style");
   // 보스전을 이겼는지는 이야기의 목차로 안다. 이야기를 읽은 사람만 받아 온다.
   if (SKINS.bossSale() && !globalThis.STORY_BOOKS && Object.keys(storySaves()).length) loadStory().then(() => { promo.shown = ""; renderPromo(); }).catch(() => {});
-  const goods = SKINS.items().filter((id) => SKINS.kindOf(id) === "who" || SKINS.kindOf(id) === "boss" && bossForSale(id)), owned = progressUi.data ? myThings() : storeRead("blockout_owned", "").split(","), fresh = goods.filter((id) => !owned.includes(id));
+  const goods = SKINS.items().filter((id) => SKINS.kindOf(id) === "who" || SKINS.kindOf(id) === "boss" && bossForSale(id)), owned = progressUi.data ? boughtThings() : storeRead("blockout_owned", "").split(","), fresh = goods.filter((id) => !owned.includes(id));
   const [people, bosses] = ["who", "boss"].map((kind) => mixed((fresh.length ? fresh : goods).filter((id) => SKINS.kindOf(id) === kind))), half = Math.max(PROMO_GOODS / 2, PROMO_GOODS - people.length);
   const picked = mixed([...bosses.slice(0, half), ...people.slice(0, PROMO_GOODS - Math.min(half, bosses.length))]);
   // 어떤 세계의 그림이 붙은 주소로 왔으면 그 세계의 물건을 맨 앞에 보여 준다.
@@ -379,7 +381,7 @@ function promoSlides() {
     const isBoss = SKINS.kindOf(id) === "boss", picture = SKINS.pictureOf(id), [world, person] = picture.split("-");
     const names = isBoss ? progressUi.data?.looks?.bosses?.find((item) => item.id === id)?.names : CAST.heroOf(world, person)?.name;
     const about = isBoss ? "보스 스킨 + 보스 테마곡" : world === SKINS.FREE ? "캐릭터 + 기본 테마" : "이야기 + 테마 + 음악 + 내 모습";
-    const price = LANG.code === "ko" ? `${SKINS.PRICE[SKINS.kindOf(id)].toLocaleString()}원` : `₩${SKINS.PRICE[SKINS.kindOf(id)].toLocaleString()}`;
+    const price = SKINS.giftOn() ? LANG.t("1월 30일까지 무료") : LANG.code === "ko" ? `${SKINS.PRICE[SKINS.kindOf(id)].toLocaleString()}원` : `₩${SKINS.PRICE[SKINS.kindOf(id)].toLocaleString()}`;
     return { id, key: `shop-${id}`, src: isBoss ? `boss/${picture}` : `cast/m/${picture}`, tag: SKINS.WORLDS[world] || "스킨 상점", title: names?.[speech] || "보스", text: about, price, go: () => showSkinStore(world, id) };
   });
 }

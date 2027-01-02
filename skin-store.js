@@ -115,6 +115,8 @@ function paintHear(failed) {
 // 화면을 다시 그려도 진행 막대는 듣던 곳에서 이어진다.
 function runHear() { if (MUSIC.hearing?.since) skinStore.host.shadowRoot.querySelector(".hear")?.style.setProperty("--at", `${Math.round(MUSIC.hearing.since - performance.now())}ms`); }
 const skinOwned = (id) => (skinStore.data?.account?.owned || []).includes(id);
+// 무료 기간에 사지 않고 쓸 수 있는 것
+const skinFree = (id) => !skinOwned(id) && myThings().includes(id);
 const skinInUse = (id) => Object.values(skinStore.data?.account?.use || {}).includes(id);
 function skinPriceOf(id) { return skinStore.data?.items.find((item) => item.id === id) || { price: SKINS.quote(id).price, full: SKINS.quote(id).full }; }
 
@@ -132,27 +134,27 @@ function renderSkinStore() {
   const plate = kind === "plate" || !single ? world : own?.use.plate?.slice(6) || "";
   const row = (id) => {
     const { price, full } = skinPriceOf(id), bundle = !["who", "plate", "fx", "dress", "boss"].includes(SKINS.kindOf(id)), face = ["who", "dress", "boss"].includes(SKINS.kindOf(id));
-    const state = skinInUse(id) ? LANG.t("쓰는 중") : skinOwned(id) || !price ? LANG.t("가지고 있음") : skinPrice(price);
+    const state = skinInUse(id) ? LANG.t("쓰는 중") : skinOwned(id) || !price ? LANG.t("가지고 있음") : skinFree(id) ? LANG.t("무료") : skinPrice(price);
     return `<li><button type="button" class="row${bundle ? " is-bundle" : ""}" data-pick="${id}" aria-pressed="${id === pick}">
       ${face ? `<img src="${SKINS.fileOf(SKINS.pictureOf(id), "face")}" alt="" loading="lazy" />` : `<i class="mark is-${SKINS.kindOf(id)}" data-world="${SKINS.worldOf(id)}" aria-hidden="true"></i>`}
       <span><b>${esc(isMine && ["plate", "fx"].includes(SKINS.kindOf(id)) ? LANG.t(`${SKINS.WORLDS[SKINS.worldOf(id)]} ${SKINS.KINDS[SKINS.kindOf(id)]}`) : skinTitle(id))}</b><small>${esc(skinAbout(id))}</small></span>
-      <em class="${skinInUse(id) || skinOwned(id) || !price ? "is-own" : ""}">${price && full > price ? `<s>${skinPrice(full)}</s>` : ""}${state}</em></button></li>`;
+      <em class="${skinInUse(id) || skinOwned(id) || !price ? "is-own" : ""}">${price && (full > price || skinFree(id)) ? `<s>${skinPrice(full)}</s>` : ""}${state}</em></button></li>`;
   };
-  const { price } = skinPriceOf(pick), has = single && skinOwned(pick), using = skinInUse(pick);
+  const { price } = skinPriceOf(pick), has = single && (skinOwned(pick) || skinFree(pick)), using = skinInUse(pick);
   const act = !data ? ["", LANG.t("불러오는 중입니다."), true]
     : !own ? ["login", LANG.t(data.failed ? "다시 불러오기" : "Google 계정 연결"), false]
-      : has ? ["use", LANG.t(using ? "빼기" : "쓰기"), false]
+      : has ? ["use", LANG.t(using ? "빼기" : skinFree(pick) ? "무료로 쓰기" : "쓰기"), false]
         : !price ? ["", LANG.t("가지고 있음"), true]
           : data.open ? ["buy", LANG.t(`${skinPrice(price)}에 사기`), false] : ["", LANG.t("지금은 결제할 수 없습니다"), true];
   const shade = skinStore.host.shadowRoot.querySelector(".shade");
-  const top = shade.querySelector(".list")?.scrollTop || 0, tale = storyOfItem(pick);
+  const top = shade.querySelector(".list")?.scrollTop || 0, left = shade.querySelector("nav")?.scrollLeft || 0, tale = storyOfItem(pick);
   shade.innerHTML = `<section class="store" role="dialog" aria-modal="true" aria-label="${LANG.t("스킨 상점")}" data-world="${world}">
     <header><h2>${LANG.t("스킨 상점")}</h2><nav>${[...(mine.length ? [["mine", "내 스킨"]] : []), ...Object.entries(SKINS.WORLDS)].map(([id, name]) => `<button type="button" data-world-pick="${id}" aria-pressed="${id === skinStore.world}">${LANG.t(name)}</button>`).join("")}</nav><button type="button" class="close" data-close aria-label="${LANG.t("닫기")}">×</button></header>
     <div class="stage" data-world="${world}"><div class="people is-${shown.length > 3 ? "crowd" : shown.length > 1 ? "trio" : "one"}">${shown.map((id) => `<img src="${SKINS.fileOf(id, "m")}" alt="" />`).join("")}</div>${tale ? `<button type="button" class="shot" data-shot aria-label="${LANG.t("테마 화면 크게 보기")}"><img src="./assets/themes/shot-${world}.webp" alt="" /><span>${LANG.t("이 테마의 화면")}</span></button><div class="taste"><b>${esc(storeSay(tale.title))}</b></div>` : ""}${kind === "boss" ? hearButton(songOf(pick)) : ""}<mark class="name-plate" data-plate="${plate}">${esc(userNickname() === "게스트" ? LANG.t("게스트") : userNickname())}</mark></div>
-    <div class="side"><ul class="list">${(isMine ? parts : [...bossRows(skinStore.world), set, ...parts, "all-all"]).map(row).join("")}<li><button type="button" class="row is-frame" data-frames><i class="mark is-frame" aria-hidden="true"></i><span><b>${LANG.t("프로필 테두리")}</b><small>${LANG.t("뽑기 5,000원 · 나올 확률은 모두 같습니다")}</small></span></button></li></ul>
+    <div class="side"><ul class="list">${(isMine ? parts : [...bossRows(skinStore.world), ...(SKINS.giftOn() ? parts : [set, ...parts, "all-all"])]).map(row).join("")}<li><button type="button" class="row is-frame" data-frames><i class="mark is-frame" aria-hidden="true"></i><span><b>${LANG.t("프로필 테두리")}</b><small>${LANG.t("뽑기 5,000원 · 나올 확률은 모두 같습니다")}</small></span></button></li></ul>
       <div class="acts">${tale && kind !== "set" && has ? `<button type="button" class="act" data-act="story">${LANG.t("이야기 보기")}</button>` : ""}<button type="button" class="act${tale && kind !== "set" && has ? " is-second" : ""}" data-act="${act[0]}" ${act[2] ? "disabled" : ""}>${act[1]}</button></div>
-      <p>${tale && has && uiStyle() !== world ? `${LANG.t("화면 테마는 설정의 테마에서 바꿉니다.")} ` : ""}${["who", "set", "all"].includes(kind) ? `${LANG.t("캐릭터를 입으면 게임 안내가 그 목소리로 나오고, 온라인 대전과 랭킹전에 봇으로도 찾아옵니다.")} ` : ""}${LANG.t("모습만 바뀌고 능력은 그대로입니다.")} <button type="button" class="link" data-refund>${LANG.t("환불 규정")}</button></p></div></section>`;
-  shade.querySelector(".list").scrollTop = top;
+      <p>${SKINS.giftOn() ? `<b>${LANG.t("1월 30일까지 모두 무료입니다.")}</b> ${LANG.t("1월 31일에 모두 회수되고, 저절로 결제되지 않습니다.")} ` : ""}${tale && has && uiStyle() !== world ? `${LANG.t("화면 테마는 설정의 테마에서 바꿉니다.")} ` : ""}${["who", "set", "all"].includes(kind) && !SKINS.giftOn() ? `${LANG.t("캐릭터를 입으면 게임 안내가 그 목소리로 나오고, 온라인 대전과 랭킹전에 봇으로도 찾아옵니다.")} ` : ""}${LANG.t("모습만 바뀌고 능력은 그대로입니다.")} <button type="button" class="link" data-refund>${LANG.t("환불 규정")}</button></p></div></section>`;
+  shade.querySelector(".list").scrollTop = top; shade.querySelector("nav").scrollLeft = left;
   if (kind === "boss") shade.querySelector(".people").style.setProperty("--face", `${SKINS.BOSS_FACE[SKINS.pictureOf(pick)] || 30}%`);
   runHear();
 }

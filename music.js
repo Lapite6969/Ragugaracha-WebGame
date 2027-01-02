@@ -41,7 +41,7 @@ const MUSIC = (() => {
   const bossTitle = (id) => BOSS_SONGS[id] || DARK_SONGS[RIVAL_SONGS[id]];
   const isTheme = (id) => id.endsWith("-boss") || id.endsWith("-dark");
   const openDark = (id, owned) => { const [world, hero] = id.slice(0, -5).split("-"); return hero ? owned.includes(`who-${world}-${hero}`) || owned.includes(`boss-${world}-24`) : SKINS.hasSong(world, owned); };
-  const isLocked = (id) => { const owned = typeof progressUi === "object" ? progressUi.data?.looks?.owned || [] : []; return DARK_SONGS[id] ? !openDark(id, owned) : BOSS_SONGS[id] ? !(isTheme(id) ? SKINS.hasSong(id.slice(0, -5), owned) : owned.includes(`boss-${id}`)) : Boolean(SONGS[id]) && !SKINS.hasTheme(id, owned); };
+  const isLocked = (id) => { const owned = typeof progressUi === "object" ? myThings() : []; return DARK_SONGS[id] ? !openDark(id, owned) : BOSS_SONGS[id] ? !(isTheme(id) ? SKINS.hasSong(id.slice(0, -5), owned) : owned.includes(`boss-${id}`)) : Boolean(SONGS[id]) && !SKINS.hasTheme(id, owned); };
   // 하나로 고르던 때의 곡은 게임에도 그대로 이어 준다.
   try { const old = localStorage.getItem(KEYS.home); if (old && localStorage.getItem(KEYS.game) === null) localStorage.setItem(KEYS.game, old); } catch { /* 저장소를 못 쓰면 테마에 맞춘다. */ }
   const choice = (place) => { try { const picked = localStorage.getItem(KEYS[place]) || "auto"; return isLocked(picked) ? "auto" : picked; } catch { return "auto"; } };

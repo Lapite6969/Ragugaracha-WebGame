@@ -10,7 +10,7 @@ const ME = "google_me", OTHER = "google_other", EMAIL = "buyer@example.com", DAY
 
 // 가짜 결제사와 임시 파일만 쓴다. 바깥으로는 아무것도 보내지 않는다.
 async function setup(t, options = {}) {
-  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "skin-")), "progress.json"), clock = { at: 1.8e12 };
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "skin-")), "progress.json"), clock = { at: 1.82e12 }; // 무료 기간이 끝난 뒤
   t.after(() => fs.rmSync(path.dirname(file), { recursive: true, force: true }));
   const store = fileProgressStore(file), broken = { write: false };
   const progress = createProgress({ store: { ...store, write: (...args) => broken.write ? Promise.reject(new Error("끊김")) : store.write(...args) }, now: () => clock.at });
@@ -122,17 +122,40 @@ test("가진 스킨만, 맞는 자리에만 쓸 수 있고 빼기도 된다", as
 
 test("주문한 서버와 결제를 확인하는 서버가 달라도 스킨을 받는다", async (t) => {
   const { shop, progress, pay, payments, store } = await setup(t);
-  const other = createProgress({ store, now: () => 1.8e12 });
+  const other = createProgress({ store, now: () => 1.82e12 });
   await other.refreshLeaders();
   await other.looks(ME);
   const order = await shop.order(ME, "who-pink-momo", EMAIL);
   pay(order);
-  const second = createSkinShop({ progress: other, durable: true, mode: "live", storeId: "store-1", channelKey: "channel-1", publicOrigin: "https://game.example", portone: { readPayment: async (id) => payments.get(id) }, now: () => 1.8e12 });
+  const second = createSkinShop({ progress: other, durable: true, mode: "live", storeId: "store-1", channelKey: "channel-1", publicOrigin: "https://game.example", portone: { readPayment: async (id) => payments.get(id) }, now: () => 1.82e12 });
   await second.complete(ME, order.orderId);
   // 앞 서버가 그 뒤에 다른 기록을 저장해도 산 스킨은 지워지지 않는다.
   progress.count(ME, "game"); await progress.flush();
   assert.deepEqual((await progress.looks(ME)).owned, ["who-pink-momo"]);
   assert.deepEqual((await other.looks(ME)).owned, ["who-pink-momo"]);
+});
+
+test("무료 기간에는 누구나 상점의 스킨을 쓰고 스킨 결제는 막히며, 1월 31일 0시에 산 것과 운영자 계정만 빼고 모두 회수한다", async (t) => {
+  const { shop, progress, pay, clock } = await setup(t), everything = SKINS.contains("all-all").sort(), until = Date.parse("2027-01-31T00:00:00+09:00");
+  assert.equal(SKINS.gift.until, until);
+  // 무료 기간보다 먼저 결제한 사람이 있다고 친다.
+  const order = await shop.order(OTHER, "who-pirate-shiori", EMAIL); pay(order); await shop.complete(OTHER, order.orderId);
+  progress.unlockAll("google_master"); await progress.load("google_master");
+  clock.at = until - 1;
+  assert.deepEqual((await progress.looks(ME)).owned.filter((id) => SKINS.kindOf(id) !== "boss").sort(), everything);
+  assert.deepEqual(progress.ownedNow("guest_1").filter((id) => SKINS.kindOf(id) !== "boss").sort(), everything, "계정을 잇지 않아도 이야기와 봇은 만난다");
+  for (const [slot, id] of [["plate", "plate-pirate"], ["who", "who-horror-ren"], ["fx", "fx-space"]]) await shop.use(ME, slot, id);
+  assert.deepEqual(progress.look(ME), { plate: "pirate", who: "horror-ren", fx: "space" });
+  const status = await shop.status(ME);
+  assert.deepEqual(status.account.owned, [], "빌린 것은 산 것으로 적지 않는다");
+  assert.ok(status.items.every((item) => !["who", "plate", "fx"].includes(SKINS.kindOf(item.id)) || item.price > 0));
+  for (const id of ["who-horror-ren", "set-pirate", "all-all"]) await assert.rejects(shop.order(ME, id, EMAIL), /모든 스킨이 무료/);
+  clock.at = until;
+  assert.deepEqual([(await progress.looks(ME)).owned, progress.ownedNow("guest_1"), progress.look(ME)], [[], [], null]);
+  await assert.rejects(shop.use(ME, "who", "who-horror-ren"));
+  assert.deepEqual((await progress.looks(OTHER)).owned, ["who-pirate-shiori"], "결제한 것은 남는다");
+  assert.ok(everything.every((id) => progress.ownedNow("google_master").includes(id)));
+  assert.equal((await shop.order(ME, "who-horror-ren", EMAIL)).payment.totalAmount, SKINS.PRICE.who);
 });
 
 test("결제 연결이나 저장소가 없으면 팔지 않는다", async (t) => {

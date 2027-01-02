@@ -104,6 +104,7 @@ function skinInside(shop) {
 function renderSkin(shop, message = "") {
   const product = shop.items.find((item) => item.id === skinItem), back = '<a class="pay-link" href="/#skins">상점으로 돌아가기</a>';
   const note = message ? `<p id="paymentStatus" role="status" aria-live="polite">${escapeText(message)}</p>` : "";
+  if (product?.price && SKINS.giftOn()) { payBody.innerHTML = `<p>1월 30일까지 모든 스킨이 무료입니다.</p><p>결제하지 않고 상점에서 바로 쓸 수 있습니다.</p>${note}${back}`; return; }
   if (!shop.account) { payBody.innerHTML = `<p>Google 계정을 연결하면 스킨을 살 수 있습니다.</p><p>게임 화면에서 Google 계정을 연결해 주세요.</p>${note}${back}`; return; }
   if (!product || product.soon) { payBody.innerHTML = `${note || `<p>${product ? "곧 나옵니다" : "없는 스킨입니다."}</p>`}${back}`; return; }
   const has = !product.price;

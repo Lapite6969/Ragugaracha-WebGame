@@ -91,7 +91,7 @@ function createSkinShop({ progress, durable = false, mode = "", storeId = "", ch
       try { restored = await settle(account); }
       catch (error) { process.stderr.write(`스킨 주문 확인 실패: ${error.diagnostic || error.message}\n`); }
     }
-    const looks = account ? await progress.looks(account) : null, owned = looks?.owned || [];
+    const looks = account ? await progress.looks(account) : null, owned = looks?.bought || [];
     return {
       open: isOpen(), test: config.mode === "test", restored,
       items: SKINS.items().map((id) => { const isBoss = SKINS.kindOf(id) === "boss", soon = isBoss && !SKINS.bossSale(), { price, full } = soon ? { price: SKINS.PRICE.boss, full: SKINS.PRICE.boss } : SKINS.quote(id, owned); return { id, title: titleOf(id), price, full, ...(soon ? { soon } : {}), ...(storyOf(id) ? { story: storyOf(id) } : {}), ...(isBoss ? { names: ["ko", "en", "ja"].map((lang) => bossName(SKINS.pictureOf(id), lang)) } : {}) }; }),
@@ -102,7 +102,8 @@ function createSkinShop({ progress, durable = false, mode = "", storeId = "", ch
     if (typeof buyerEmail !== "string" || buyerEmail.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(buyerEmail)) throw problem(409, "결제용 이메일 정보를 확인할 수 없습니다. Google 계정에서 다시 로그인해 주세요.");
     if (!isOpen()) throw problem(503, "결제 연결을 확인할 수 없습니다.");
     if (!SKINS.contains(item).length) throw problem(400, "없는 스킨입니다.");
-    const restored = await settle(account), looks = await progress.looks(account), { price, left } = SKINS.quote(item, looks.owned);
+    if (SKINS.giftOn(now())) throw problem(409, "지금은 모든 스킨이 무료입니다. 결제하지 않고 상점에서 바로 쓸 수 있습니다.");
+    const restored = await settle(account), looks = await progress.looks(account), { price, left } = SKINS.quote(item, looks.bought);
     if (restored && !left.length) return { orderId: restored.orderId, completed: true };
     if (!left.length) throw problem(409, "이미 가지고 있는 스킨입니다.");
     const old = Object.entries(looks.orders).find(([, one]) => one.status === "ready" && one.item === item && one.price === price && now() - one.at < REUSE_MS);
