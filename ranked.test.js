@@ -15,7 +15,7 @@ const shipped = require("./ai-model.json");
 
 async function setup(t, { mmr = {}, ai = null } = {}) {
   const folder = await fs.mkdtemp(path.join(os.tmpdir(), "ranked-"));
-  t.after(() => fs.rm(folder, { recursive: true, force: true }));
+  t.after(() => fs.rm(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 }));
   const clock = { now: Date.now() };
   const progress = createProgress({ store: fileProgressStore(path.join(folder, "progress.json")), now: () => clock.now });
   const real = progress.mmr;
@@ -255,7 +255,7 @@ test("랭킹전 보스는 실버부터 가끔 한 명만 난입하고, 실력만
 
 test("마스터 티어에만 AI가 하나 들어오고, 끝나면 배운 것을 저장한다", async (t) => {
   const folder = await fs.mkdtemp(path.join(os.tmpdir(), "ai-"));
-  t.after(() => fs.rm(folder, { recursive: true, force: true }));
+  t.after(() => fs.rm(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 }));
   const file = path.join(folder, "model.json");
   const ai = createAi({ store: fileAiStore(file), shipped });
   let opened = 0;
@@ -480,7 +480,7 @@ async function freePort() {
 
 test("서버가 꺼질 때 남은 점수를 저장하고, 다시 켜도 그대로다", async (t) => {
   const folder = await fs.mkdtemp(path.join(os.tmpdir(), "ranked-"));
-  t.after(() => fs.rm(folder, { recursive: true, force: true }));
+  t.after(() => fs.rm(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 }));
   const env = { AUDIT_DIR: folder, PORT: String(await freePort()) };
   const first = await runServer(env, 'await progress.load(id); win(); print(progress.mmr(id)); process.emit("SIGTERM");');
   assert.equal(first.status, 0, first.out);
@@ -506,7 +506,7 @@ test("랭킹전 테이블이 없으면 저장되지 않는다고 알리고, 테�
   await new Promise((resolve) => supabase.listen(0, "127.0.0.1", resolve));
   t.after(() => supabase.close());
   const folder = await fs.mkdtemp(path.join(os.tmpdir(), "ranked-"));
-  t.after(() => fs.rm(folder, { recursive: true, force: true }));
+  t.after(() => fs.rm(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 }));
   const env = { AUDIT_DIR: folder, PORT: String(await freePort()), SUPABASE_URL: `http://127.0.0.1:${supabase.address().port}`, SUPABASE_SECRET_KEY: "sb_secret_test" };
   const { values, out } = await runServer(env, 'win(); await progress.flush(); print((await health()).saved); await fetch(process.env.SUPABASE_URL + "/make"); await progress.flush(); print((await health()).saved); print(progress.mmr(id)); process.exit(0);');
   assert.deepEqual(values.slice(0, 2), [false, true], out);
@@ -516,7 +516,7 @@ test("랭킹전 테이블이 없으면 저장되지 않는다고 알리고, 테�
 test("접속 IP는 어디에도 남지 않고, 구글 계정으로만 기억한다", async (t) => {
   const { accountId, sealLogin } = require("./accounts.js");
   const folder = await fs.mkdtemp(path.join(os.tmpdir(), "ranked-"));
-  t.after(() => fs.rm(folder, { recursive: true, force: true }));
+  t.after(() => fs.rm(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 }));
   // 예전 서버가 남긴 파일: 동의 기록, 비밀 값, 주소가 적힌 참여 기록
   const secret = Buffer.from("예전부터 쓰던 비밀 값"), at = new Date().toISOString();
   await fs.writeFile(path.join(folder, "participation-consent.json"), "{}");

@@ -14,7 +14,7 @@ const ME = accountId("me"), OTHER = accountId("other");
 // frames를 주면 ME가 그 테두리를 가진 것으로 본다.
 async function setup(t, { frames = [] } = {}) {
   const folder = await fs.mkdtemp(path.join(os.tmpdir(), "frame-accounts-"));
-  t.after(() => fs.rm(folder, { recursive: true, force: true }));
+  t.after(() => fs.rm(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 }));
   const store = fileStore(path.join(folder, "accounts.json"));
   const read = store.read;
   store.read = async (id) => ({ ...await read(id), frames: id === ME ? frames : [] });

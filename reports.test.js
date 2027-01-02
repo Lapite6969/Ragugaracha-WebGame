@@ -15,7 +15,7 @@ const { createOnlineMultiplayer } = require("./online-multiplayer.js");
 const HOUR = 3_600_000;
 async function folderFor(t) {
   const folder = await fs.mkdtemp(path.join(os.tmpdir(), "reports-"));
-  t.after(() => fs.rm(folder, { recursive: true, force: true }));
+  t.after(() => fs.rm(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 }));
   return folder;
 }
 async function setup(t) {
