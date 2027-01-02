@@ -291,11 +291,11 @@ test("시작 위치는 서로 500m보다 멀어서 시작하자마자 마피아 
   assert.equal(internals.snapshotFor(room, citizen.id).game.nearbyPings.length, 0);
 });
 
-test("직접 만든 방의 봇은 실버 티어 봇만큼 하고, 사람에게는 실력을 매기지 않는다", () => {
+test("직접 만든 방의 봇은 실버 티어 봇만큼, AUTO 모드는 브론즈 봇만큼 한다", () => {
   const { room, host } = makeHarness();
   const bots = room.game.players.filter((player) => player.isBot);
   assert.ok(bots.length && bots.every((bot) => bot.skill === 0.25));
-  assert.equal(room.game.players.find((player) => player.id === host.id).skill, undefined);
+  assert.equal(room.game.players.find((player) => player.id === host.id).skill, 0);
 });
 
 test("방에 추가한 봇의 직업은 모두 일반인이다", () => {
@@ -1594,7 +1594,7 @@ test("봇과 AUTO는 새 직업 능력을 규칙에 맞게 쓴다", () => {
   for (const [jobId, setUp] of Object.entries(scenes)) {
     const context = makeJobGame(jobId);
     Object.assign(context.game, { liveStartedAt: Now - 600_000 });
-    context.actor.jobReadyAt = 0;
+    Object.assign(context.actor, { jobReadyAt: 0, botHunterNoticeAt: Now }); // 가까이 온 마피아를 이미 알아챘다
     setUp(context);
     let planned = null;
     for (let attempt = 0; attempt < 300 && !planned; attempt += 1) planned = context.internals.planJobAbility(context.game, context.actor, Now);

@@ -365,7 +365,7 @@ test("일반 방의 봇은 실버 봇만큼 하고 AI를 쓰지 않는다", asyn
   for (let count = 0; count < 5; count += 1) hooks.addBot(room);
   hooks.newGame(room);
   assert.equal(room.game.commander, undefined);
-  assert.ok(room.game.players.every((player) => player.skill === (player.isBot ? 0.25 : undefined)));
+  assert.ok(room.game.players.every((player) => player.skill === (player.isBot ? 0.25 : 0)));
 });
 
 test("MMR은 이기면 오르고 수가 적은 마피아가 이기면 더 오르며, 골드부터는 지면 티어만큼 깎인다", async (t) => {
