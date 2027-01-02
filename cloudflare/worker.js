@@ -146,7 +146,9 @@ function loadFirstPage(env, url) {
 async function toFile(request, env, url) {
   if (request.method !== "GET" && request.method !== "HEAD") return json(405, { error: "method not allowed" });
   if (url.pathname === "/") url.pathname = "/index.html";
-  const [file, { html, hashes }] = await Promise.all([env.ASSETS.fetch(new Request(url, request)), loadFirstPage(env, url)]);
+  // 첫 화면은 한 번 읽어 둔 것을 바로 보낸다. 새로 배포하면 이 코드도 새로 시작하므로 옛것이 남지 않는다.
+  const first = url.pathname === "/index.html" && request.method === "GET" && loadFirstPage(env, url).then(({ html }) => new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8" } }));
+  const [file, { html, hashes }] = await Promise.all([first || env.ASSETS.fetch(new Request(url, request)), loadFirstPage(env, url)]);
   // 첫 화면에는 접속한 나라를 적어 보낸다. 화면이 그것을 보고 언어를 정한다.
   const page = url.pathname === "/index.html" && file.ok && request.method === "GET";
   const response = new Response(page ? localizePage(await file.text(), { country: request.cf?.country, agent: request.headers.get("User-Agent") || "", lang: url.searchParams.get("lang"), style: url.searchParams.get("style"), room: url.searchParams.get("room") }) : file.body, file);
@@ -156,9 +158,17 @@ async function toFile(request, env, url) {
   return response;
 }
 
+// 쉬고 있던 게임 서버는 켜지는 데 몇 초 걸린다. 사람이 첫 화면을 여는 순간 미리 깨워, 버튼을 누를 때쯤에는 켜져 있게 한다.
+const ROBOT = /bot|crawl|spider|lighthouse|slurp|yeti|daum|preview|scrap|curl|monitor|headless|http/i;
+function wakeGameServer(request, env, context) {
+  if (request.method !== "GET" || !/^Mozilla\//.test(request.headers.get("User-Agent") || "") || ROBOT.test((request.headers.get("User-Agent") || "").slice(12)) || !(request.headers.get("Accept") || "").includes("text/html")) return;
+  context.waitUntil(env.GAME_SERVER.getByName("main", { locationHint: "apac-ne" }).fetch("http://container/api/health").then((answer) => answer.body?.cancel()).catch(() => {}));
+}
+
 export default {
-  fetch(request, env) {
+  fetch(request, env, context) {
     const url = new URL(request.url);
+    if (url.pathname === "/") wakeGameServer(request, env, context);
     return url.pathname === "/ws" || url.pathname.startsWith("/api/") ? toGameServer(request, env, url) : toFile(request, env, url);
   },
 };

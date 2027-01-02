@@ -139,6 +139,8 @@ c*=1.-.42*smoothstep(.45,1.05,length((v-.5)*vec2(1.15,1.)));c=mix(c,vec3(0.),dim
   // 이야기를 읽는 동안에는 화면의 테마와 상관없이 그 이야기의 배경을 그린다.
   const worldNow = () => document.body?.classList.contains("story-talking") && document.getElementById("storyTalk").dataset.world || uiStyle();
   async function show(style = worldNow()) {
+    // 기본 테마의 첫 화면에는 이 배경이 보이지 않는다. 이야기를 열기 전에는 그림도 그리기 프로그램도 준비하지 않는다.
+    if (!canvas && style === "classic" && !document.body.classList.contains("story-talking")) { wanted = ""; return; }
     wanted = style;
     const root = document.documentElement;
     root.style.setProperty("--scene", `url("${address(style, KINDS[style]?.night || KINDS[style]?.storm ? "still" : "bg")}")`);

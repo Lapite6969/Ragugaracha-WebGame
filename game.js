@@ -4,6 +4,17 @@ const $ = (id) => document.getElementById(id);
 const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]);
 const storeRead = (key, fallback) => { try { const value = localStorage.getItem(key); return value === null ? fallback : value; } catch { return fallback; } };
 const storeWrite = (key, value) => { try { localStorage.setItem(key, value); } catch { /* private mode: keep this session in memory */ } };
+// 한가할 때 다음에 열 만한 화면의 파일을 하나씩 미리 받아 둔다. 누른 뒤에 받으면 그만큼 기다려야 한다. 데이터 절약을 켠 사람에게는 하지 않는다.
+const aheadFiles = new Set();
+let aheadTail = Promise.resolve();
+function fetchAhead(urls) {
+  if (navigator.connection?.saveData) return;
+  for (const url of urls) {
+    if (!url || aheadFiles.has(url)) continue;
+    aheadFiles.add(url);
+    aheadTail = aheadTail.then(() => fetch(url, { priority: "low", credentials: "same-origin" })).then((answer) => answer.blob()).catch(() => { aheadFiles.delete(url); });
+  }
+}
 const makeId = (prefix = "id") => `${prefix}_${Math.random().toString(36).slice(2, 9)}${Date.now().toString(36).slice(-3)}`;
 const SKIP_BALLOT = "__skip__";
 const pointerFirstActivatedButtons = new WeakSet();
@@ -695,6 +706,7 @@ function showScreen(id) {
   document.dispatchEvent(new CustomEvent("screenchange", { detail: id }));
   renderMatchStatus();
   if (id === "lobbyScreen") {
+    fetchAhead([...facilityFiles(), ...(LANG.code !== "ko" ? [] : [uiStyle() === "classic" ? VOICE.gameStarted : `./assets/voice/${uiStyle()}/ko-${STYLE_VOICE_OF.gameStarted}.mp3?v=4`]), uiStyle() === "classic" ? SFX.start : ""]);
     const lobby = $("lobbyScreen");
     if (lobby) {
       lobby.scrollTop = 0;
@@ -1204,6 +1216,8 @@ const CUTIN_EDGES = { start: [24, 50, 102], vote: [62, 38, 96], voteEnd: [40, 50
 // 색이 바뀌는 곳을 바둑판처럼 섞어 주는 옛 게임의 점 무늬
 const CUTIN_DITHER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 const CUTIN_CURTAIN_MS = 560, CUTIN_FADE_MS = 200;
+// 게임 중의 컷인은 읽을 만큼만 보여 주고 바로 비킨다. 음성은 게임 화면 위에서 이어진다.
+const CUTIN_SHOW_MS = { start: 900, vote: 1_300, voteEnd: 2_000 }, CUTIN_HURRY = 0.6;
 function cutinCurtainPainter(look) {
   const canvas = $("cutinCurtain"), cell = Math.max(window.innerWidth, window.innerHeight) / 60;
   const columns = canvas.width = Math.ceil(window.innerWidth / cell), rows = canvas.height = Math.ceil(window.innerHeight / cell);
@@ -1254,6 +1268,7 @@ async function showGameCutin(kind, detail, after, resultSound = "win", job = new
   let scene = null, spare = null;
   try { scene = THEME_FX.curtain($("cutinCurtain"), kind === "voteEnd" ? "vote" : look, winners.find((player) => player.look.fx)?.look.fx); } catch { /* 장면을 못 만들면 기본 커튼을 쓴다 */ }
   // 장면을 그리다 실패해도(그림을 못 받았을 때 등) 컷인은 반드시 나오고, 다음 컷인의 줄도 막히지 않는다.
+  const curtain = (scene?.time || CUTIN_CURTAIN_MS) * (ending ? 1 : CUTIN_HURRY);
   const paint = (...frame) => {
     if (!spare && scene) try { scene.paint(...frame); return; } catch { scene.stop(); }
     spare ||= cutinCurtainPainter(look);
@@ -1273,7 +1288,7 @@ async function showGameCutin(kind, detail, after, resultSound = "win", job = new
   void overlay.offsetWidth;
   overlay.classList.add("is-visible");
   try {
-    if (!still) await moveCutinCurtain(paint, false, scene?.time);
+    if (!still) await moveCutinCurtain(paint, false, curtain);
     if (job.epoch !== announcementEpoch) return;
     overlay.classList.add("message-visible");
     if (scene && !spare && FX.level === "full") scene.idle();
@@ -1285,13 +1300,8 @@ async function showGameCutin(kind, detail, after, resultSound = "win", job = new
       Promise.resolve().then(() => playVoice(voiceName)).catch(() => {}),
       playSfxToEnd(ending ? resultSound : kind.startsWith("vote") ? "gavel" : "start").catch(() => {}),
     ]);
-    let audioTimeout;
-    try {
-      await Promise.race([audioPlayback, new Promise((resolve) => { audioTimeout = setTimeout(resolve, scene ? 3_600 : 12_000); })]);
-    } finally {
-      clearTimeout(audioTimeout);
-    }
-    const remaining = 2_000 - (performance.now() - shownAt);
+    if (ending) await Promise.race([audioPlayback, new Promise((resolve) => { setTimeout(resolve, scene ? 3_600 : 12_000); })]);
+    const remaining = (CUTIN_SHOW_MS[kind] || 2_000) - (performance.now() - shownAt);
     if (remaining > 0) await new Promise((resolve) => setTimeout(resolve, remaining));
   } finally {
     scene?.stop();
@@ -1302,7 +1312,7 @@ async function showGameCutin(kind, detail, after, resultSound = "win", job = new
       if (still) overlay.classList.remove("is-visible");
       await new Promise((resolve) => setTimeout(resolve, CUTIN_FADE_MS));
     }
-    if (job.epoch === announcementEpoch && !still) await moveCutinCurtain(paint, true, scene?.time);
+    if (job.epoch === announcementEpoch && !still) await moveCutinCurtain(paint, true, curtain);
     if (job.epoch === announcementEpoch) { overlay.classList.add("hidden"); overlay.classList.remove("is-visible"); }
     if (job.epoch === announcementEpoch || ending) after?.();
   }
@@ -1469,13 +1479,14 @@ function initializeGaragePuzzle() {
 const FOOD_SPOT = {/*음식 시작*/ classic: [20.91, 19.53, 57.93, 47.27], horror: [20.31, 32.23, 56.25, 31.25], pink: [23.32, 12.5, 53.61, 41.8], cyber: [23.56, 31.25, 53.12, 31.64], dungeon: [18.99, 21.68, 61.78, 41.41], pirate: [12.98, 15.04, 73.56, 57.42], space: [19.59, 23.05, 64.42, 34.38], dev: [20.91, 30.86, 58.65, 34.38] /*음식 끝*/};
 const GARAGE_SPOT = {/*차 시작*/ classic: [[10.7, 63.26, 15.99, 25.19], [74.04, 63.07, 16.23, 25.57]], horror: [[12.98, 58.33, 14.3, 22.54], [71.88, 58.33, 14.3, 22.54]], pink: [[2.16, 57.95, 22.24, 39.2], [68.27, 53.41, 28.97, 45.64]], cyber: [[18.63, 44.13, 13.1, 20.64], [72.48, 44.13, 13.1, 20.64]], dungeon: [[26.8, 54.36, 22.96, 41.48], [65.87, 55.11, 18.63, 36.93]], pirate: [[16.95, 32.39, 23.2, 30.49], [43.27, 26.33, 25.48, 34.47]], space: [[36.42, 58.33, 14.54, 22.92], [50.12, 58.33, 14.54, 22.92]], dev: [[17.07, 19.51, 30.65, 48.3], [52.04, 19.51, 30.65, 48.3]] /*차 끝*/};
 const facilityPictures = new Map();
+const facilityFiles = (world = uiStyle()) => [`food/${world}`, `food/${world}-soup`, `garage/${world}`, ...[0, 1].flatMap((index) => [`garage/${world}-part${index}`, `garage/${world}-gap${index}`])].map((name) => `./assets/${name}.webp`);
 // 게임이 시작되면 시설 그림을 미리 받아 풀어 둔다. 누르는 순간에 받으면 잠깐 비어 보인다.
 function prepareFacilityArt(world = uiStyle()) {
   if (facilityPictures.has(world)) return;
-  facilityPictures.set(world, [`food/${world}`, `food/${world}-soup`, `garage/${world}`, ...[0, 1].flatMap((index) => [`garage/${world}-part${index}`, `garage/${world}-gap${index}`])].map((name) => {
+  facilityPictures.set(world, facilityFiles(world).map((url) => {
     const image = new Image();
     image.fetchPriority = "low";
-    image.src = `./assets/${name}.webp`;
+    image.src = url;
     image.decode?.().catch(() => { /* 화면에 낼 때 다시 받는다 */ });
     return image;
   }));
@@ -6829,3 +6840,5 @@ window.VoiceChat?.setVolume(volume.voice / 100);
 renderVolumePanel();
 updateClock();
 setInterval(updateClock, 30_000);
+// 첫 화면이 다 뜨고 한가해지면 이야기 창의 파일을 받아 둔다.
+window.addEventListener("load", () => setTimeout(() => (globalThis.requestIdleCallback || setTimeout)(() => { if (state.screen === "homeScreen") fetchAhead(STORY_FILES.map(fileUrl)); }), 2_000), { once: true });

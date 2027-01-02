@@ -64,7 +64,7 @@ async function openSkinStore(world = "", pick = "") {
   if (!skinStore.host) {
     const host = skinStore.host = document.createElement("div");
     host.id = "skinStore";
-    host.attachShadow({ mode: "open" }).innerHTML = `<link rel="stylesheet" href="${document.querySelector('link[href*="frames.css"]').href}" /><link rel="stylesheet" href="${fileUrl("skin-store.css")}" /><div class="shade" part="shade"></div>`;
+    host.attachShadow({ mode: "open" }).innerHTML = `<link rel="stylesheet" href="${fileUrl("frames.css")}" /><link rel="stylesheet" href="${fileUrl("skin-store.css")}" /><div class="shade" part="shade"></div>`;
     host.shadowRoot.addEventListener("click", skinStoreClick);
     // 상점의 꾸밈이 늦게 오면 자리가 바뀌므로 다시 맞춘다.
     host.shadowRoot.querySelector('link[href*="skin-store"]').addEventListener("load", () => { if (skinStore.pick) showPicked(); });

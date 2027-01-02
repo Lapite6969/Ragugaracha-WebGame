@@ -327,6 +327,9 @@ function applyProgress(data) {
   if (location.hash === "#skins" && state.screen === "homeScreen") { history.replaceState(null, "", location.pathname); void showSkinStore("mine"); }
   if (data.skin !== document.documentElement.dataset.skin) applySkin(data.skin);
   if (JSON.stringify(before?.looks) !== JSON.stringify(data.looks)) { updateProfileUI(); MUSIC.follow(); }
+  // 다음에 열 때 서버의 답을 기다리지 않고 홍보 그림을 고르도록, 산 것을 적어 둔다. 지금 보이는 그림이 이미 산 것이면 다시 고른다.
+  storeWrite("blockout_owned", myThings().join(","));
+  if (promo.slides.some((slide) => myThings().includes(slide.id))) promo.shown = "";
   const opened = before ? Object.keys(data.jobs).filter((id) => data.jobs[id].open && before.jobs[id] && !before.jobs[id].open) : [];
   // 선택권으로 연 직업은 보고 있는 창에서 바로 나타난다.
   if (opened.includes(jobPicker.openedId)) { playSfx("fanfare"); FX.win(JOB_ART.color(jobPicker.openedId)); }
@@ -364,21 +367,20 @@ const PROMO_GOODS = 6;
 const promo = { slides: [], index: 0, timer: 0, shown: "" };
 const mixed = (list) => { const left = [...list]; return Array.from({ length: left.length }, () => left.splice(Math.floor(Math.random() * left.length), 1)[0]); };
 function promoSlides() {
-  if (!progressUi.data) return [];
   const speech = Math.max(0, ["ko", "en", "ja"].indexOf(LANG.code)), asked = new URLSearchParams(location.search).get("style");
   // 보스전을 이겼는지는 이야기의 목차로 안다. 이야기를 읽은 사람만 받아 온다.
   if (SKINS.bossSale() && !globalThis.STORY_BOOKS && Object.keys(storySaves()).length) loadStory().then(() => { promo.shown = ""; renderPromo(); }).catch(() => {});
-  const goods = SKINS.items().filter((id) => SKINS.kindOf(id) === "who" || SKINS.kindOf(id) === "boss" && bossForSale(id)), fresh = goods.filter((id) => !myThings().includes(id));
+  const goods = SKINS.items().filter((id) => SKINS.kindOf(id) === "who" || SKINS.kindOf(id) === "boss" && bossForSale(id)), owned = progressUi.data ? myThings() : storeRead("blockout_owned", "").split(","), fresh = goods.filter((id) => !owned.includes(id));
   const [people, bosses] = ["who", "boss"].map((kind) => mixed((fresh.length ? fresh : goods).filter((id) => SKINS.kindOf(id) === kind))), half = Math.max(PROMO_GOODS / 2, PROMO_GOODS - people.length);
   const picked = mixed([...bosses.slice(0, half), ...people.slice(0, PROMO_GOODS - Math.min(half, bosses.length))]);
   // 어떤 세계의 그림이 붙은 주소로 왔으면 그 세계의 물건을 맨 앞에 보여 준다.
   const first = [...people, ...bosses].find((id) => SKINS.worldOf(id) === asked);
   return (first ? [first, ...picked.filter((id) => id !== first)].slice(0, PROMO_GOODS) : picked).map((id) => {
     const isBoss = SKINS.kindOf(id) === "boss", picture = SKINS.pictureOf(id), [world, person] = picture.split("-");
-    const names = isBoss ? progressUi.data.looks?.bosses?.find((item) => item.id === id)?.names : CAST.heroOf(world, person)?.name;
+    const names = isBoss ? progressUi.data?.looks?.bosses?.find((item) => item.id === id)?.names : CAST.heroOf(world, person)?.name;
     const about = isBoss ? "보스 스킨 + 보스 테마곡" : world === SKINS.FREE ? "캐릭터 + 기본 테마" : "이야기 + 테마 + 음악 + 내 모습";
     const price = LANG.code === "ko" ? `${SKINS.PRICE[SKINS.kindOf(id)].toLocaleString()}원` : `₩${SKINS.PRICE[SKINS.kindOf(id)].toLocaleString()}`;
-    return { key: `shop-${id}`, src: isBoss ? `boss/${picture}` : `cast/${picture}`, tag: SKINS.WORLDS[world] || "스킨 상점", title: names?.[speech] || "보스", text: about, price, go: () => showSkinStore(world, id) };
+    return { id, key: `shop-${id}`, src: isBoss ? `boss/${picture}` : `cast/m/${picture}`, tag: SKINS.WORLDS[world] || "스킨 상점", title: names?.[speech] || "보스", text: about, price, go: () => showSkinStore(world, id) };
   });
 }
 function renderPromo(step = 0) {
@@ -597,6 +599,7 @@ function setupProgress() {
   $("codexButton").addEventListener("click", () => openCodex());
   $("promoCard").addEventListener("click", () => promo.slides[promo.index]?.go());
   $("promoDots").addEventListener("click", (event) => { const dot = event.target.closest("[data-promo]"); if (dot) renderPromo(Number(dot.dataset.promo) - promo.index); });
+  renderPromo();
   $("jobPicker").addEventListener("click", handleJobPickerClick);
   $("rankPrep").addEventListener("click", handlePrepClick);
   $("rankScreen").addEventListener("click", (event) => {
