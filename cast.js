@@ -569,7 +569,7 @@
     return made.get(key);
   }
   // 그림이 있는 보스. 없는 보스는 예전 그림을 그대로 쓴다. (studio/draw/bossart.py 가 고친다)
-  const BOSSES = new Set([/*보스 시작*/"classic-12", "classic-14", "classic-18", "classic-20", "classic-26", "classic-27", "classic-4", "classic-8", "cyber-4", "horror-14", "horror-18", "horror-20", "horror-27", "horror-4", "horror-8", "pink-4", "pirate-12", "pirate-14", "pirate-18", "pirate-20", "pirate-4", "pirate-8",/*보스 끝*/]);
+  const BOSSES = new Set([/*보스 시작*/"classic-12", "classic-14", "classic-18", "classic-20", "classic-26", "classic-27", "classic-4", "classic-8", "cyber-4", "horror-12", "horror-14", "horror-18", "horror-20", "horror-27", "horror-4", "horror-8", "pink-12", "pink-4", "pink-8", "pirate-12", "pirate-14", "pirate-18", "pirate-20", "pirate-4", "pirate-8",/*보스 끝*/]);
   // 얼굴이 그림 가운데에 있는 보스는 대화할 때 조금 올려서, 얼굴이 글상자에 가리지 않게 한다. [그림에서 보여 줄 높이 %]
   const BOSS_LOW = { "classic-4": 34, "classic-8": 26, "pirate-4": 24, "pirate-12": 20 };
   const boss = (world, stage, small = false) => BOSSES.has(`${world}-${stage}`) ? `./assets/boss/${small ? "face/" : ""}${world}-${stage}.webp` : `./assets/themes/${world}-${stage}.svg`;
